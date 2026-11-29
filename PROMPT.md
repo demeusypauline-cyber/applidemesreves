@@ -30,7 +30,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Icônes au trait, même épaisseur que le texte.
 - Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
-- Pas de barre de défilement visible, pas de phrases d'explication en grisé.
+- Pas de barre de défilement visible.
+- Aucune petite explication inutile (textes en petit ou en grisé sous les titres, les boutons ou les champs).
 - Cibles tactiles d'au moins 44 px ; rien ne déborde à 320 px de large.
 
 ## Animations (règles d'animation)
