@@ -242,3 +242,22 @@ html:active-view-transition-type(fermeture)::view-transition-old(panneau) { anim
   ::view-transition-new(*) { animation: none !important; }
   .zone, .bouton-maison, .onglet { transition: none; }
 }
+
+/* ---------- Appli intégrée (Méthode des J) ---------- */
+#sphere.avec-appli {
+  display: flex; flex-direction: column;
+  block-size: 100dvh; min-block-size: 0;
+  padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
+}
+#sphere.avec-appli[hidden] { display: none; }
+#sphere.avec-appli .entete { margin-block-end: 0.5rem; }
+.appli-integree {
+  flex: 1; min-block-size: 0;
+  inline-size: calc(100% + 2 * var(--marge));
+  margin-inline: calc(-1 * var(--marge));
+  border: 0; display: block;
+  background: transparent;
+  opacity: 0; transition: opacity var(--duree) var(--sortie);
+}
+.appli-integree.pret { opacity: 1; }
+.appli-integree[hidden] { display: none; }
