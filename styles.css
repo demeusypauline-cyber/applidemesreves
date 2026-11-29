@@ -121,8 +121,8 @@ a { color: inherit; text-decoration: none; }
 /* Icône intégrée : grand motif au trait qui déborde du coin, fondu dans la couleur de la carte */
 .motif {
   position: absolute; z-index: -1;
-  inset-inline-end: -14%; inset-block-end: -14%;
-  inline-size: 72%; block-size: 72%;
+  inset-inline-end: -7%; inset-block-end: -7%;
+  inline-size: 66%; block-size: 66%;
   color: var(--bordeaux);
   opacity: 0.22;
   mix-blend-mode: multiply;
@@ -156,8 +156,9 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-color-scheme: dark) {
   .entete-sphere { background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 30%, #33111C), color-mix(in oklch, var(--couleur) 18%, #22090F)); }
 }
-.entete-sphere h1 { font-size: 2rem; padding-inline-end: 3.5rem; min-inline-size: 0; }
-.entete-sphere .motif { inset-inline-end: -0.75rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
+.entete-sphere h1 { font-size: clamp(1.6rem, 8cqi, 2rem); padding-inline-end: 3rem; min-inline-size: 0; }
+.entete-sphere { container-type: inline-size; }
+.entete-sphere .motif { inset-inline-end: 0.25rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
 
 .bouton-maison {
   display: grid; place-items: center;
