@@ -7,7 +7,7 @@
    Palette « La Dolce Vita », dégradés en OKLCH, bordures semi-transparentes, rayons concentriques, unités dvh. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light; /* toujours clair : pas de mode sombre */
   /* Palette La Dolce Vita */
   --dolce-pink: #FADADD;
   --bougie-blossom: #F78CA8;
@@ -37,15 +37,6 @@
   --barre: 4.25rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #22090F;
-    --surface: #33111C; /* premier plan plus clair en mode sombre */
-    --texte: var(--dolce-pink);
-    --accent: var(--bougie-blossom);
-    --bordure: rgb(250 218 221 / 0.12);
-  }
-}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -73,7 +64,6 @@ h1 { font-family: var(--manuscrit); font-weight: 600; font-size: 2.3rem; line-he
 h2 { font-size: 1.15rem; font-weight: 600; }
 /* petite étoile magenta à côté des titres manuscrits */
 .etoile { display: inline-block; margin-inline-start: 0.35rem; color: var(--miami-magenta); font-family: system-ui, sans-serif; font-size: 0.9rem; vertical-align: super; }
-@media (prefers-color-scheme: dark) { .etoile { color: var(--bougie-blossom); } }
 [tabindex="-1"]:focus { outline: none; }
 
 svg {
@@ -115,9 +105,6 @@ a { color: inherit; text-decoration: none; }
   box-shadow: var(--ombre);
   transition: scale 120ms var(--sortie);
 }
-@media (prefers-color-scheme: dark) {
-  .zone { background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 30%, #33111C), color-mix(in oklch, var(--couleur) 18%, #22090F)); }
-}
 .zone:active { scale: 0.97; }
 
 /* Icône intégrée : grand motif au trait qui déborde du coin, fondu dans la couleur de la carte */
@@ -132,11 +119,7 @@ a { color: inherit; text-decoration: none; }
 }
 .motif svg { inline-size: 100%; block-size: 100%; stroke-width: 2.25px; vector-effect: non-scaling-stroke; }
 .motif svg * { vector-effect: non-scaling-stroke; }
-@media (prefers-color-scheme: dark) {
-  .motif { color: var(--couleur); opacity: 0.3; mix-blend-mode: normal; }
-}
 .zone-nom { font-family: var(--manuscrit); font-weight: 600; font-size: 1.7rem; line-height: 1.05; color: var(--bordeaux); }
-@media (prefers-color-scheme: dark) { .zone-nom { color: var(--dolce-pink); } }
 
 /* Entrée des zones : décalées de 30 ms, ease out */
 @media (prefers-reduced-motion: no-preference) {
@@ -155,9 +138,6 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
   border: 1px solid var(--bordure);
 }
-@media (prefers-color-scheme: dark) {
-  .entete-sphere { background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 30%, #33111C), color-mix(in oklch, var(--couleur) 18%, #22090F)); }
-}
 .entete-sphere h1 { font-size: clamp(1.6rem, 8cqi, 2rem); padding-inline-end: 3rem; min-inline-size: 0; }
 .entete-sphere { container-type: inline-size; }
 .entete-sphere .motif { inset-inline-end: 0.25rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
@@ -171,10 +151,6 @@ a { color: inherit; text-decoration: none; }
   transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
 }
 .bouton-maison:active { background: rgb(110 18 48 / 0.08); }
-@media (prefers-color-scheme: dark) {
-  .bouton-maison { color: var(--dolce-pink); }
-  .bouton-maison:active { background: rgb(250 218 221 / 0.1); }
-}
 .bouton-maison:active { scale: 0.97; }
 
 .panneau {
@@ -212,9 +188,6 @@ a { color: inherit; text-decoration: none; }
 .onglet[aria-current="page"] {
   color: var(--bordeaux);
   background: var(--couleur);
-}
-@media (prefers-color-scheme: dark) {
-  .onglet[aria-current="page"] { color: var(--couleur); background: color-mix(in oklch, var(--couleur) 18%, transparent); }
 }
 
 /* ---------- Transitions entre vues ---------- */
