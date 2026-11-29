@@ -22,7 +22,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
   - Beauté : Skin care, Maquillage, Routines.
   - Méthode des J : Exercices, Tableau de bord.
 - En haut de chaque sphère, un en-tête avec le nom de la sphère et un bouton maison qui ramène à l'écran principal.
-- Chaque onglet a une adresse (`#/sphère/onglet`) ; le bouton retour du téléphone fonctionne.
+- Chaque onglet a une adresse (`#/sphère/onglet`). Le bouton retour du téléphone fait exactement comme le bouton maison : depuis n'importe quel onglet d'une sphère, il ramène à l'écran principal (changer d'onglet n'ajoute pas d'étape dans l'historique), même si l'appli a été ouverte directement sur une sphère.
 - Contenu des onglets : vide pour l'instant (« À construire. »).
 
 ## Design

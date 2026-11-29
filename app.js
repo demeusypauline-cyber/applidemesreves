@@ -142,14 +142,34 @@ function naviguer() {
   });
 }
 
-$('#bouton-maison').addEventListener('click', () => {
-  location.hash = '#/';
+// Historique : toujours [accueil, sphère]. Changer d'onglet remplace l'entrée au lieu d'en ajouter une,
+// donc le bouton retour du téléphone ramène à l'accueil, exactement comme le bouton maison.
+$('#onglets').addEventListener('click', (e) => {
+  const lien = e.target.closest('a.onglet');
+  if (!lien) return;
+  e.preventDefault();
+  location.replace(lien.getAttribute('href'));
 });
 
-window.addEventListener('hashchange', naviguer);
+$('#bouton-maison').addEventListener('click', () => {
+  if (history.state?.depuisAccueil) history.back();
+  else location.replace('#/');
+});
+
+window.addEventListener('hashchange', () => {
+  // Une sphère ouverte depuis l'accueil : marquer l'entrée pour que le bouton maison fasse « retour ».
+  if (lireAdresse().sphere && !etat.sphere) history.replaceState({ depuisAccueil: true }, '');
+  naviguer();
+});
 
 dessinerAccueil();
 etat = lireAdresse();
+// Ouverture directe sur une sphère : glisser l'accueil dessous, pour que « retour » y mène.
+if (etat.sphere) {
+  const adresse = location.hash;
+  history.replaceState(null, '', '#/');
+  history.pushState({ depuisAccueil: true }, '', adresse);
+}
 appliquer(etat);
 
 if ('serviceWorker' in navigator) {
