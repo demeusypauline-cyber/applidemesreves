@@ -25,7 +25,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Contenu des onglets : vide pour l'instant (« À construire. »).
 
 ## Design
-- Palette « La Dolce Vita » : Dolce Pink #FADADD, Bougie Blossom #F78CA8, Miami Magenta #E91E63, Peach Sorbet #FFD1B6, Sunlit #FFE08A, Sea Mist #A7D8DB. Bordeaux #6E1230 pour le texte et l'accentuation.
+- Style girly, à plat : titres manuscrits en Dancing Script (hébergée dans l'appli), texte en Poppins (hébergée dans l'appli), petite étoile ✦ magenta à côté du titre « Mes sphères », fond à pois très léger, formes très arrondies (en-tête de sphère, bouton maison et onglet actif en pilule).
+- Palette « La Dolce Vita » : Dolce Pink #FADADD, Bougie Blossom #F78CA8, Miami Magenta #E91E63, Peach Sorbet #FFD1B6, Sunlit #FFE08A, Sea Mist #A7D8DB. Bordeaux #6E1230 pour le texte et l'accentuation. Texte bordeaux sur tous les pastels, jamais blanc. Miami Magenta en petites touches seulement. Répartition 60 % fond Dolce Pink et cartes blanches, 30 % pastels des sphères, 10 % bordeaux et magenta. Couleurs supplémentaires (catégories du Planning, etc.) : nuances plus claires ou plus foncées des 6 couleurs de la palette, jamais de couleur étrangère.
 - Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
 - À plat : pas d'ombres, pas de relief prononcé ; dégradés très légers interpolés en OKLCH.
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
