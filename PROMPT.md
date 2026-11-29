@@ -25,7 +25,9 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Contenu des onglets : vide pour l'instant (« À construire. »).
 
 ## Design
-- Couleurs en OKLCH ; une teinte par sphère, dégradés interpolés en OKLCH.
+- Palette « La Dolce Vita » : Dolce Pink #FADADD, Bougie Blossom #F78CA8, Miami Magenta #E91E63, Peach Sorbet #FFD1B6, Sunlit #FFE08A, Sea Mist #A7D8DB. Bordeaux #6E1230 pour le texte et l'accentuation.
+- Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
+- À plat : pas d'ombres, pas de relief prononcé ; dégradés très légers interpolés en OKLCH.
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
 - Icônes au trait, même épaisseur que le texte.
 - Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
