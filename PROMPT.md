@@ -14,11 +14,12 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 ## Interface
 - Écran principal « Mes sphères » : une zone cliquable par sphère de vie, en grille de cartes carrées avec une icône et le nom.
-- Sphères, dans cet ordre : Objectifs, Relations, Garde-robe, Méthode des J.
+- Sphères, dans cet ordre : Objectifs, Relations, Garde-robe, Beauté, Méthode des J.
 - En ouvrant une sphère, une barre d'onglets propre à la sphère apparaît en bas de l'écran.
   - Objectifs : Objectifs, Planning, Suivi. Le Planning de Méthode des J (vues jour, semaine, mois, année) va dans cet onglet.
   - Relations : Contacts, Tags.
   - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
+  - Beauté : Skin care, Maquillage, Routines.
   - Méthode des J : Exercices, Tableau de bord.
 - En haut de chaque sphère, un en-tête avec le nom de la sphère et un bouton maison qui ramène à l'écran principal.
 - Chaque onglet a une adresse (`#/sphère/onglet`) ; le bouton retour du téléphone fonctionne.
@@ -27,10 +28,10 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 ## Design
 - Style girly, à plat : titres manuscrits en Dancing Script (hébergée dans l'appli), texte en Poppins (hébergée dans l'appli), petite étoile ✦ magenta à côté du titre « Mes sphères », fond à pois très léger, formes très arrondies (en-tête de sphère, bouton maison et onglet actif en pilule).
 - Palette « La Dolce Vita » : Dolce Pink #FADADD, Bougie Blossom #F78CA8, Miami Magenta #E91E63, Peach Sorbet #FFD1B6, Sunlit #FFE08A, Sea Mist #A7D8DB. Bordeaux #6E1230 pour le texte et l'accentuation. Texte bordeaux sur tous les pastels, jamais blanc. Miami Magenta en petites touches seulement. Répartition 60 % fond Dolce Pink et cartes blanches, 30 % pastels des sphères, 10 % bordeaux et magenta. Couleurs supplémentaires (catégories du Planning, etc.) : nuances plus claires ou plus foncées des 6 couleurs de la palette, jamais de couleur étrangère.
-- Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
+- Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Beauté corail (nuance : Miami Magenta 32 % mêlé à Peach Sorbet), Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
 - À plat : pas d'ombres, pas de relief prononcé ; dégradés très légers interpolés en OKLCH.
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
-- Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow » (cible avec flèche), Relations « users-heart », Garde-robe « hanger-2 », Méthode des J « progress-check » (cercle en pointillés avec coche). Bouton maison « home-heart ». Onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, pencil, layout-dashboard.
+- Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow » (cible avec flèche), Relations « users-heart », Garde-robe « hanger-2 », Beauté « perfume », Méthode des J « progress-check » (cercle en pointillés avec coche). Bouton maison « home-heart ». Onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, droplet-heart, brush, sun-moon, pencil, layout-dashboard.
 - Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde légèrement du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
 - Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).

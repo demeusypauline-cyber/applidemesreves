@@ -16,6 +16,8 @@
   --sunlit: #FFE08A;
   --sea-mist: #A7D8DB;
   --bordeaux: #6E1230;
+  /* Nuance de la palette : Miami Magenta mêlé à Peach Sorbet */
+  --corail: color-mix(in oklch, var(--miami-magenta) 32%, var(--peach-sorbet));
   --manuscrit: 'Dancing Script', 'Brush Script MT', cursive;
 
   --fond: color-mix(in oklch, var(--dolce-pink) 45%, white);
