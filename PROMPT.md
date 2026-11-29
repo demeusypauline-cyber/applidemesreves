@@ -1,0 +1,45 @@
+# Prompt de l'appli
+
+Liste des consignes à redonner en un seul prompt pour obtenir la même appli. Ce n'est pas un historique.
+
+---
+
+Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes applis, reliées entre elles (par exemple Objectifs accède à ce que je fais dans Méthode des J).
+
+## Format
+- Appli web installable (manifest, icône), en HTML, CSS et JavaScript sans bibliothèque ni police externe.
+- D'abord pour moi seule, sur téléphone et tablette.
+- Fonctionne hors ligne (service worker : réseau d'abord, cache sinon). Les données restent sur l'appareil.
+- En français.
+
+## Interface
+- Écran principal « Mes sphères » : une zone cliquable par sphère de vie, en grille de cartes carrées avec une icône et le nom.
+- Sphères, dans cet ordre : Objectifs, Relations, Garde-robe, Méthode des J.
+- En ouvrant une sphère, une barre d'onglets propre à la sphère apparaît en bas de l'écran.
+  - Objectifs : Objectifs, Suivi.
+  - Relations : Contacts, Tags.
+  - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
+  - Méthode des J : Exercices, Tableau de bord.
+- En haut de chaque sphère, un en-tête avec le nom de la sphère et un bouton maison qui ramène à l'écran principal.
+- Chaque onglet a une adresse (`#/sphère/onglet`) ; le bouton retour du téléphone fonctionne.
+- Contenu des onglets : vide pour l'instant (« À construire. »).
+
+## Design
+- Couleurs en OKLCH ; une teinte par sphère, dégradés interpolés en OKLCH.
+- Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
+- Icônes au trait, même épaisseur que le texte.
+- Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
+- Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
+- Pas de barre de défilement visible, pas de phrases d'explication en grisé.
+- Cibles tactiles d'au moins 44 px ; rien ne déborde à 320 px de large.
+
+## Animations (règles d'animation)
+- Entrées en ease out ; mouvements en ease in out ; sorties 20 % plus courtes ; pas de ressort.
+- Zones de l'écran principal qui entrent décalées de 30 ms.
+- Boutons, zones et onglets à 0,97 à l'appui.
+- La sphère s'ouvre depuis la zone touchée et s'y referme (View Transitions, nom partagé entre la zone et l'en-tête).
+- Changement d'onglet : le contenu glisse dans le sens de la barre ; la barre passe en fondu + flou.
+- Ancien et nouvel état mêlés (fondu croisé).
+- Animations coupées si le téléphone demande moins de mouvement.
+- Sans View Transitions, l'appli change de vue directement.
+- Après chaque changement de vue, le focus va sur le titre.
