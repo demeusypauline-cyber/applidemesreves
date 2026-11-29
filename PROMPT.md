@@ -16,7 +16,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Écran principal « Mes sphères » : une zone cliquable par sphère de vie, en grille de cartes carrées avec une icône et le nom.
 - Sphères, dans cet ordre : Objectifs, Relations, Garde-robe, Méthode des J.
 - En ouvrant une sphère, une barre d'onglets propre à la sphère apparaît en bas de l'écran.
-  - Objectifs : Objectifs, Suivi.
+  - Objectifs : Objectifs, Planning, Suivi. Le Planning de Méthode des J (vues jour, semaine, mois, année) va dans cet onglet.
   - Relations : Contacts, Tags.
   - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
   - Méthode des J : Exercices, Tableau de bord.
@@ -29,7 +29,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
 - À plat : pas d'ombres, pas de relief prononcé ; dégradés très légers interpolés en OKLCH.
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
-- Icônes au trait, même épaisseur que le texte.
+- Icônes au trait, même épaisseur que le texte. Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
 - Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
 - Pas de barre de défilement visible.
