@@ -33,7 +33,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
 - Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow » (cible avec flèche), Relations « users-heart », Garde-robe « hanger-2 », Beauté « perfume », Méthode des J « progress-check » (cercle en pointillés avec coche). Bouton maison « home-heart ». Onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, droplet-heart, brush, sun-moon, pencil, layout-dashboard.
 - Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde légèrement du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
-- Pas de mode sombre : l'appli reste toujours claire, même si le téléphone est en mode sombre.
+- Mode sombre automatique : identique au mode clair, sauf que les fonds blancs (fond de page, cartes blanches, barre d'onglets) deviennent noir AMOLED #000. Les cartes et en-têtes pastel ne changent pas et gardent leur texte bordeaux ; le texte posé sur le noir passe en Dolce Pink.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
 - Pas de barre de défilement visible.
 - Aucune petite explication inutile (textes en petit ou en grisé sous les titres, les boutons ou les champs).

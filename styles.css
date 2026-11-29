@@ -7,7 +7,7 @@
    Palette « La Dolce Vita », dégradés en OKLCH, bordures semi-transparentes, rayons concentriques, unités dvh. */
 
 :root {
-  color-scheme: light; /* toujours clair : pas de mode sombre */
+  color-scheme: light dark;
   /* Palette La Dolce Vita */
   --dolce-pink: #FADADD;
   --bougie-blossom: #F78CA8;
@@ -37,6 +37,18 @@
   --barre: 4.25rem;
 }
 
+
+/* Mode sombre : comme le mode clair, mais les fonds blancs deviennent noir AMOLED.
+   Les cartes pastel restent identiques ; seul le texte posé sur le noir passe en rose clair. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #000;
+    --surface: #000;
+    --texte: var(--dolce-pink);
+    --accent: var(--bougie-blossom);
+    --bordure: rgb(250 218 221 / 0.16);
+  }
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -138,7 +150,7 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
   border: 1px solid var(--bordure);
 }
-.entete-sphere h1 { font-size: clamp(1.6rem, 8cqi, 2rem); padding-inline-end: 3rem; min-inline-size: 0; }
+.entete-sphere h1 { color: var(--bordeaux); font-size: clamp(1.6rem, 8cqi, 2rem); padding-inline-end: 3rem; min-inline-size: 0; }
 .entete-sphere { container-type: inline-size; }
 .entete-sphere .motif { inset-inline-end: 0.25rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
 
