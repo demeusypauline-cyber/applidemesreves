@@ -20,22 +20,22 @@ const icones = {
 
 // Les sphères et leurs onglets. Les onglets sont provisoires : ils seront remplis sphère par sphère.
 export const spheres = [
-  { id: 'objectifs', nom: 'Objectifs', teinte: 25, onglets: [
+  { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--sunlit)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'objectifs' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
   ] },
-  { id: 'relations', nom: 'Relations', teinte: 300, onglets: [
+  { id: 'relations', nom: 'Relations', couleur: 'var(--peach-sorbet)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'relations' },
     { id: 'tags', nom: 'Tags', icone: 'tag' },
   ] },
-  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', teinte: 350, onglets: [
+  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--bougie-blossom)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'liste' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue' },
     { id: 'journal', nom: 'Journal', icone: 'journal' },
     { id: 'stats', nom: 'Stats', icone: 'stats' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
   ] },
-  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', teinte: 200, onglets: [
+  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--sea-mist)', onglets: [
     { id: 'exercices', nom: 'Exercices', icone: 'exercice' },
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau' },
   ] },
@@ -55,7 +55,7 @@ function lireAdresse() {
 function dessinerAccueil() {
   $('#zones').innerHTML = spheres.map((s, i) => `
     <li style="--i:${i}">
-      <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--teinte:${s.teinte}">
+      <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}">
         <span class="zone-icone">${svg(s.icone ?? s.id)}</span>
         <span class="zone-nom">${s.nom}</span>
       </a>
@@ -64,7 +64,7 @@ function dessinerAccueil() {
 
 function dessinerSphere(sphere, onglet) {
   const vue = $('#sphere');
-  vue.style.setProperty('--teinte', sphere.teinte);
+  vue.style.setProperty('--couleur', sphere.couleur);
   $('#titre-sphere').textContent = sphere.nom;
   $('#onglets').innerHTML = sphere.onglets.map((o) => `
     <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
