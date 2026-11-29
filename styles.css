@@ -90,9 +90,11 @@ a { color: inherit; text-decoration: none; }
 
 .zone {
   position: relative;
-  display: flex; flex-direction: column; justify-content: space-between;
+  display: flex; flex-direction: column; justify-content: flex-start;
   aspect-ratio: 1;
-  padding: 12px;
+  padding: 14px;
+  overflow: hidden; /* l'icône-motif déborde du coin */
+  isolation: isolate;
   border-radius: var(--rayon);
   background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
   border: 1px solid var(--bordure);
@@ -104,15 +106,20 @@ a { color: inherit; text-decoration: none; }
 }
 .zone:active { scale: 0.97; }
 
-.zone-icone {
-  display: grid; place-items: center;
-  inline-size: 3rem; block-size: 3rem;
-  border-radius: var(--rayon-int);
-  background: oklch(100% 0 0 / 0.55);
+/* Icône intégrée : grand motif au trait qui déborde du coin, fondu dans la couleur de la carte */
+.motif {
+  position: absolute; z-index: -1;
+  inset-inline-end: -14%; inset-block-end: -14%;
+  inline-size: 72%; block-size: 72%;
   color: var(--bordeaux);
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
+.motif svg { inline-size: 100%; block-size: 100%; stroke-width: 2.25px; vector-effect: non-scaling-stroke; }
+.motif svg * { vector-effect: non-scaling-stroke; }
 @media (prefers-color-scheme: dark) {
-  .zone-icone { background: rgb(255 255 255 / 0.1); color: var(--couleur); }
+  .motif { color: var(--couleur); opacity: 0.3; mix-blend-mode: normal; }
 }
 .zone-nom { font-weight: 650; font-size: 1.05rem; color: var(--bordeaux); }
 @media (prefers-color-scheme: dark) { .zone-nom { color: var(--dolce-pink); } }
@@ -128,6 +135,7 @@ a { color: inherit; text-decoration: none; }
 #sphere { padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + var(--marge)); }
 
 .entete-sphere {
+  position: relative; overflow: hidden; isolation: isolate;
   padding: 6px;
   border-radius: var(--rayon);
   background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
@@ -137,17 +145,20 @@ a { color: inherit; text-decoration: none; }
   .entete-sphere { background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 30%, #33111C), color-mix(in oklch, var(--couleur) 18%, #22090F)); }
 }
 .entete-sphere h1 { font-size: 1.35rem; }
+.entete-sphere .motif { inset-inline-end: -0.75rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
 
 .bouton-maison {
   display: grid; place-items: center;
   min-inline-size: var(--cible); min-block-size: var(--cible);
   border: 0; border-radius: var(--rayon-int);
-  background: oklch(100% 0 0 / 0.55); color: var(--bordeaux);
+  background: transparent; color: var(--bordeaux);
   cursor: pointer;
-  transition: scale 120ms var(--sortie);
+  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
 }
+.bouton-maison:active { background: rgb(110 18 48 / 0.08); }
 @media (prefers-color-scheme: dark) {
-  .bouton-maison { background: rgb(255 255 255 / 0.1); color: var(--couleur); }
+  .bouton-maison { color: var(--dolce-pink); }
+  .bouton-maison:active { background: rgb(250 218 221 / 0.1); }
 }
 .bouton-maison:active { scale: 0.97; }
 

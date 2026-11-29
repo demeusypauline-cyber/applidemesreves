@@ -22,6 +22,7 @@ const icones = {
 export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--sunlit)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'objectifs' },
+    { id: 'planning', nom: 'Planning', icone: 'journal' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
   ] },
   { id: 'relations', nom: 'Relations', couleur: 'var(--peach-sorbet)', onglets: [
@@ -56,8 +57,8 @@ function dessinerAccueil() {
   $('#zones').innerHTML = spheres.map((s, i) => `
     <li style="--i:${i}">
       <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}">
-        <span class="zone-icone">${svg(s.icone ?? s.id)}</span>
         <span class="zone-nom">${s.nom}</span>
+        <span class="motif">${svg(s.icone ?? s.id)}</span>
       </a>
     </li>`).join('');
 }
@@ -66,6 +67,7 @@ function dessinerSphere(sphere, onglet) {
   const vue = $('#sphere');
   vue.style.setProperty('--couleur', sphere.couleur);
   $('#titre-sphere').textContent = sphere.nom;
+  $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
   $('#onglets').innerHTML = sphere.onglets.map((o) => `
     <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
       ${svg(o.icone)}<span>${o.nom}</span>
