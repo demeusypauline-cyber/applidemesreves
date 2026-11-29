@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes rêves</title>
+  <meta name="theme-color" content="#f7f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a1f" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mes rêves">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <!-- Écran principal : une zone par sphère de vie -->
+  <main id="accueil" class="vue" aria-labelledby="titre-accueil">
+    <header class="entete">
+      <h1 id="titre-accueil" tabindex="-1">Mes sphères</h1>
+    </header>
+    <ul class="zones" id="zones"></ul>
+  </main>
+
+  <!-- Vue d'une sphère : contenu + barre d'onglets propre à la sphère -->
+  <section id="sphere" class="vue" hidden aria-labelledby="titre-sphere">
+    <header class="entete entete-sphere" id="entete-sphere">
+      <button class="bouton-maison" id="bouton-maison" type="button" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <h1 id="titre-sphere" tabindex="-1"></h1>
+    </header>
+    <div class="contenu" id="contenu"></div>
+    <nav class="onglets" id="onglets" aria-label="Onglets de la sphère"></nav>
+  </section>
+</body>
+</html>

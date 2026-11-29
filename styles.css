@@ -1,0 +1,224 @@
+/* L'appli de mes rêves — styles du squelette.
+   Couleurs en OKLCH, bordures semi-transparentes, rayons concentriques, unités dvh. */
+
+:root {
+  color-scheme: light dark;
+  --fond: oklch(97% 0.012 70);
+  --surface: oklch(99.5% 0.005 70);
+  --texte: oklch(25% 0.02 300);
+  --texte-doux: oklch(45% 0.02 300);
+  --bordure: oklch(25% 0.02 300 / 0.1);
+  --ombre: 0 1px 2px oklch(25% 0.02 300 / 0.06), 0 6px 20px oklch(25% 0.02 300 / 0.06);
+  --marge: 1rem;
+  --rayon-int: 14px;
+  --rayon: calc(var(--rayon-int) + 12px); /* rayon concentrique : intérieur + marge */
+  --cible: 44px;
+  --sortie: cubic-bezier(0.22, 1, 0.36, 1);   /* ease out : entrées */
+  --deplacement: cubic-bezier(0.65, 0, 0.35, 1); /* ease in out : mouvements */
+  --duree: 320ms;
+  --duree-sortie: 256ms; /* sorties 20 % plus courtes */
+  --barre: 4.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: oklch(19% 0.012 300);
+    --surface: oklch(25% 0.015 300); /* premier plan plus clair en mode sombre */
+    --texte: oklch(94% 0.01 70);
+    --texte-doux: oklch(75% 0.015 70);
+    --bordure: oklch(100% 0 0 / 0.1);
+    --ombre: 0 1px 2px oklch(0% 0 0 / 0.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scrollbar-width: none; /* pas de barre de défilement visible */
+  scroll-padding-bottom: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+html::-webkit-scrollbar { display: none; }
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background: var(--fond);
+  color: var(--texte);
+  font: 400 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1, h2 { text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; font-weight: 650; }
+[tabindex="-1"]:focus { outline: none; }
+
+svg {
+  inline-size: 1.5rem; block-size: 1.5rem;
+  fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+a { color: inherit; text-decoration: none; }
+
+:focus-visible { outline: 2px solid oklch(60% 0.15 var(--teinte, 300)); outline-offset: 3px; }
+
+.vue {
+  min-block-size: 100dvh;
+  padding: max(var(--marge), env(safe-area-inset-top, 0px)) max(var(--marge), env(safe-area-inset-right, 0px)) var(--marge) max(var(--marge), env(safe-area-inset-left, 0px));
+}
+.vue[hidden] { display: none; }
+
+.entete { display: flex; align-items: center; gap: 0.75rem; min-block-size: 3.5rem; margin-block-end: var(--marge); }
+
+/* ---------- Écran principal ---------- */
+
+.zones {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+}
+
+.zone {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-between;
+  aspect-ratio: 1;
+  padding: 12px;
+  border-radius: var(--rayon);
+  background: linear-gradient(in oklch 150deg, oklch(93% 0.05 var(--teinte)), oklch(86% 0.08 calc(var(--teinte) + 30)));
+  border: 1px solid var(--bordure);
+  box-shadow: var(--ombre);
+  transition: scale 120ms var(--sortie);
+}
+@media (prefers-color-scheme: dark) {
+  .zone { background: linear-gradient(in oklch 150deg, oklch(34% 0.06 var(--teinte)), oklch(27% 0.05 calc(var(--teinte) + 30))); }
+}
+.zone:active { scale: 0.97; }
+
+.zone-icone {
+  display: grid; place-items: center;
+  inline-size: 3rem; block-size: 3rem;
+  border-radius: var(--rayon-int);
+  background: oklch(100% 0 0 / 0.55);
+  color: oklch(40% 0.12 var(--teinte));
+}
+@media (prefers-color-scheme: dark) {
+  .zone-icone { background: oklch(100% 0 0 / 0.1); color: oklch(85% 0.08 var(--teinte)); }
+}
+.zone-nom { font-weight: 650; font-size: 1.05rem; }
+
+/* Entrée des zones : décalées de 30 ms, ease out */
+@media (prefers-reduced-motion: no-preference) {
+  .zones li { animation: entree var(--duree) var(--sortie) both; animation-delay: calc(var(--i) * 30ms); }
+}
+@keyframes entree { from { opacity: 0; translate: 0 10px; scale: 0.98; } }
+
+/* ---------- Vue sphère ---------- */
+
+#sphere { padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + var(--marge)); }
+
+.entete-sphere {
+  padding: 6px;
+  border-radius: var(--rayon);
+  background: linear-gradient(in oklch 150deg, oklch(93% 0.05 var(--teinte)), oklch(86% 0.08 calc(var(--teinte) + 30)));
+  border: 1px solid var(--bordure);
+}
+@media (prefers-color-scheme: dark) {
+  .entete-sphere { background: linear-gradient(in oklch 150deg, oklch(34% 0.06 var(--teinte)), oklch(27% 0.05 calc(var(--teinte) + 30))); }
+}
+.entete-sphere h1 { font-size: 1.35rem; }
+
+.bouton-maison {
+  display: grid; place-items: center;
+  min-inline-size: var(--cible); min-block-size: var(--cible);
+  border: 0; border-radius: var(--rayon-int);
+  background: oklch(100% 0 0 / 0.55); color: oklch(40% 0.12 var(--teinte));
+  cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+@media (prefers-color-scheme: dark) {
+  .bouton-maison { background: oklch(100% 0 0 / 0.1); color: oklch(85% 0.08 var(--teinte)); }
+}
+.bouton-maison:active { scale: 0.97; }
+
+.panneau {
+  padding: var(--marge);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  box-shadow: var(--ombre);
+  view-transition-name: panneau;
+}
+.vide { margin: 0.5rem 0 0; }
+
+/* Barre d'onglets propre à la sphère */
+.onglets {
+  position: fixed; inset-inline: 0; inset-block-end: 0;
+  display: flex; justify-content: space-around;
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  background: color-mix(in oklch, var(--surface) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-block-start: 1px solid var(--bordure);
+  view-transition-name: onglets;
+}
+.onglet {
+  flex: 1 1 0; min-inline-size: 0; min-block-size: var(--cible);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 4px 2px;
+  border-radius: var(--rayon-int);
+  color: var(--texte-doux);
+  font-size: 0.72rem; font-weight: 550; text-align: center;
+  transition: scale 120ms var(--sortie), color 200ms var(--deplacement), background-color 200ms var(--deplacement);
+}
+.onglet span { overflow-wrap: anywhere; }
+.onglet:active { scale: 0.97; }
+.onglet[aria-current="page"] {
+  color: oklch(42% 0.13 var(--teinte));
+  background: oklch(60% 0.12 var(--teinte) / 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  .onglet[aria-current="page"] { color: oklch(85% 0.09 var(--teinte)); background: oklch(80% 0.08 var(--teinte) / 0.14); }
+}
+
+/* ---------- Transitions entre vues ---------- */
+
+::view-transition-group(*) { animation-duration: var(--duree); animation-timing-function: var(--deplacement); }
+/* Ancien et nouvel état mêlés : fondu croisé */
+::view-transition-old(root) { animation: sortie var(--duree-sortie) var(--deplacement) both; }
+::view-transition-new(root) { animation: entree var(--duree) var(--sortie) both; }
+@keyframes sortie { to { opacity: 0; } }
+
+/* La sphère s'ouvre depuis sa zone et s'y referme : forme partagée */
+::view-transition-old(sphere), ::view-transition-new(sphere) { block-size: 100%; object-fit: cover; }
+
+/* Changement d'onglet : le contenu glisse dans le sens de la barre, icônes en fondu + flou */
+html:active-view-transition-type(avant)::view-transition-old(panneau) { animation: vers-gauche var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(avant)::view-transition-new(panneau) { animation: depuis-droite var(--duree) var(--sortie) both; }
+html:active-view-transition-type(arriere)::view-transition-old(panneau) { animation: vers-droite var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(arriere)::view-transition-new(panneau) { animation: depuis-gauche var(--duree) var(--sortie) both; }
+html:active-view-transition-type(avant, arriere)::view-transition-old(onglets) { animation: flou-sortie var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(avant, arriere)::view-transition-new(onglets) { animation: flou-entree var(--duree) var(--sortie) both; }
+
+/* Ouverture / fermeture : la barre d'onglets monte ou descend */
+html:active-view-transition-type(ouverture)::view-transition-new(onglets) { animation: monte var(--duree) var(--sortie) both; }
+html:active-view-transition-type(fermeture)::view-transition-old(onglets) { animation: descend var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(ouverture)::view-transition-new(panneau) { animation: entree var(--duree) var(--sortie) 60ms both; }
+html:active-view-transition-type(fermeture)::view-transition-old(panneau) { animation: sortie var(--duree-sortie) var(--deplacement) both; }
+
+@keyframes vers-gauche { to { opacity: 0; translate: -24px 0; } }
+@keyframes depuis-droite { from { opacity: 0; translate: 24px 0; } }
+@keyframes vers-droite { to { opacity: 0; translate: 24px 0; } }
+@keyframes depuis-gauche { from { opacity: 0; translate: -24px 0; } }
+@keyframes flou-sortie { to { opacity: 0; filter: blur(4px); } }
+@keyframes flou-entree { from { opacity: 0; filter: blur(4px); } }
+@keyframes monte { from { translate: 0 100%; } }
+@keyframes descend { to { translate: 0 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .zone, .bouton-maison, .onglet { transition: none; }
+}
