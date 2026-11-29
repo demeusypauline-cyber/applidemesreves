@@ -2,7 +2,10 @@
 
 Une seule appli qui regroupe toutes mes applis, reliées entre elles : Objectifs, Relations (contacts par tags), Garde-robe, Méthode des J.
 
-## Lancer l'appli
+## Installer l'appli
+Ouvrir https://demeusypauline-cyber.github.io/applidemesreves/ dans Chrome sur le téléphone, puis menu ⋮ → « Installer l'application ».
+
+## Lancer l'appli en local
 Ouvrir `index.html` via un petit serveur (par exemple `python3 -m http.server`), puis aller sur `http://localhost:8000`.
 
 ## Fichiers
