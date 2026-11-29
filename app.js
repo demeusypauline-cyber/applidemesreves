@@ -3,10 +3,10 @@
 // le bouton maison ramène à l'écran principal. Adresse : #/<sphère>/<onglet>.
 
 const icones = {
-  objectifs: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  objectifs: '<circle cx="10" cy="14" r="7.5"/><circle cx="10" cy="14" r="3.8"/><path d="M10 14 19.5 4.5M19.5 4.5h2.5M19.5 4.5V2M17.5 6.5h2.5M17.5 6.5V4"/>',
   relations: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .8 3.2 2.5 3.5 5.2"/>',
   garderobe: '<path d="M12 5.5a2 2 0 1 1 2 2c-1 0-2 .7-2 1.6v.4l8.6 6.2A1.8 1.8 0 0 1 19.6 19H4.4a1.8 1.8 0 0 1-1-3.3L12 9.5"/>',
-  methodej: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+  methodej: '<path d="M3.5 20.5Q13 19.5 19.5 5"/><path d="M16 6.2 19.5 5l1.2 3.4"/><circle cx="3.5" cy="20.5" r="1.4"/><circle cx="9" cy="19.2" r="1.4"/><circle cx="14.6" cy="15" r="1.4"/>',
   liste: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".8"/><circle cx="4" cy="12" r=".8"/><circle cx="4" cy="18" r=".8"/>',
   suivi: '<path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/>',
   tag: '<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l8 8a1 1 0 0 1 0 1.4l-7.7 7.7a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.3"/>',
