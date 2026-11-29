@@ -30,7 +30,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Fond clair Dolce Pink ; une couleur par sphère : Objectifs Sunlit, Relations Peach Sorbet, Garde-robe Bougie Blossom, Méthode des J Sea Mist. Onglet actif sur la couleur de la sphère.
 - À plat : pas d'ombres, pas de relief prononcé ; dégradés très légers interpolés en OKLCH.
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
-- Icônes au trait, même épaisseur que le texte. Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
+- Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow » (cible avec flèche), Relations « users-heart », Garde-robe « hanger-2 », Méthode des J « progress-check » (cercle en pointillés avec coche). Bouton maison « home-heart ». Onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, pencil, layout-dashboard.
+- Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde légèrement du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
 - Mode sombre automatique, avec des éléments de premier plan plus clairs que le fond.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
 - Pas de barre de défilement visible.
