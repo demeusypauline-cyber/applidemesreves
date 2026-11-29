@@ -8,7 +8,7 @@ import { icones } from './icones.js';
 export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--sunlit)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'cible' },
-    { id: 'planning', nom: 'Planning', icone: 'planning' },
+    { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
   ] },
   { id: 'relations', nom: 'Relations', couleur: 'var(--peach-sorbet)', onglets: [
@@ -28,8 +28,11 @@ export const spheres = [
     { id: 'routines', nom: 'Routines', icone: 'routines' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--sea-mist)', onglets: [
-    { id: 'exercices', nom: 'Exercices', icone: 'exercice' },
-    { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau' },
+    { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
+    { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
+    { id: 'exos', nom: 'Exos', icone: 'exercice', mdj: 'exos' },
+    { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
+    { id: 'reglages', nom: 'Réglages', icone: 'reglages', mdj: 'set' },
   ] },
 ];
 
@@ -63,11 +66,68 @@ function dessinerSphere(sphere, onglet) {
     <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
       ${svg(o.icone)}<span>${o.nom}</span>
     </a>`).join('');
+  if (onglet.mdj) {
+    vue.classList.add('avec-appli');
+    $('#contenu').hidden = true;
+    $('#contenu').innerHTML = '';
+    ouvrirMdj(onglet.mdj);
+    return;
+  }
+  vue.classList.remove('avec-appli');
+  cacherMdj();
+  $('#contenu').hidden = false;
   $('#contenu').innerHTML = `
     <div class="panneau" data-onglet="${onglet.id}">
       <h2>${onglet.nom}</h2>
       <p class="vide">À construire.</p>
     </div>`;
+}
+
+// ---------- Méthode des J (version 197, copiée telle quelle dans methode-des-j/) ----------
+// Un seul cadre pour toute l'appli : Méthode des J et Objectifs › Planning montrent la même instance,
+// donc les données sont toujours à jour. Les onglets de la sphère appuient sur les boutons de vue de Méthode des J.
+let vueMdj = null;
+function piloterMdj() {
+  const doc = $('#mdj').contentDocument;
+  const bouton = doc?.querySelector(`#tabs button[data-view="${vueMdj}"]`);
+  if (bouton && bouton.getAttribute('aria-pressed') !== 'true') bouton.click();
+}
+function ouvrirMdj(vue) {
+  const cadre = $('#mdj');
+  vueMdj = vue;
+  cadre.hidden = false;
+  if (!cadre.getAttribute('src')) {
+    cadre.addEventListener('load', () => {
+      piloterMdj();
+      cadre.classList.add('pret');
+      suivreMdj(cadre.contentDocument);
+    });
+    cadre.src = 'methode-des-j/index.html';
+  } else {
+    piloterMdj();
+  }
+}
+// Quand Méthode des J change de vue elle-même (ex. « Ouvrir À faire » depuis le Planning),
+// les onglets de la sphère suivent.
+function suivreMdj(doc) {
+  const barre = doc?.querySelector('#tabs');
+  if (!barre) return;
+  new MutationObserver(() => {
+    const v = barre.querySelector('button[aria-pressed="true"]')?.dataset.view;
+    if (!v || v === vueMdj || $('#mdj').hidden) return;
+    for (const s of spheres) {
+      const o = s.onglets.find((x) => x.mdj === v);
+      if (o) { vueMdj = v; remplacerAdresse(`#/${s.id}/${o.id}`); return; }
+    }
+  }).observe(barre, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+}
+
+function cacherMdj() {
+  const cadre = $('#mdj');
+  if (cadre.hidden) return;
+  cadre.hidden = true;
+  // en quittant : fermer une fenêtre restée ouverte dans Méthode des J
+  cadre.contentDocument?.querySelectorAll('dialog[open]').forEach((d) => d.close());
 }
 
 let etat = { sphere: null, onglet: null };
@@ -80,6 +140,7 @@ function appliquer(nouvel) {
     accueil.hidden = true;
     vueSphere.hidden = false;
   } else {
+    cacherMdj();
     vueSphere.hidden = true;
     accueil.hidden = false;
   }
@@ -148,8 +209,14 @@ $('#onglets').addEventListener('click', (e) => {
   const lien = e.target.closest('a.onglet');
   if (!lien) return;
   e.preventDefault();
-  location.replace(lien.getAttribute('href'));
+  remplacerAdresse(lien.getAttribute('href'));
 });
+
+// Change d'adresse sans ajouter d'étape à l'historique, en gardant le repère « venu de l'accueil ».
+function remplacerAdresse(adresse) {
+  history.replaceState(history.state, '', adresse);
+  naviguer();
+}
 
 $('#bouton-maison').addEventListener('click', () => {
   if (history.state?.depuisAccueil) history.back();

@@ -20,10 +20,19 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
   - Relations : Contacts, Tags.
   - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
   - Beauté : Skin care, Maquillage, Routines.
-  - Méthode des J : Exercices, Tableau de bord.
+  - Méthode des J : Tableau de bord, À faire, Exos, Matières, Réglages.
 - En haut de chaque sphère, un en-tête avec le nom de la sphère et un bouton maison qui ramène à l'écran principal.
 - Chaque onglet a une adresse (`#/sphère/onglet`). Le bouton retour du téléphone fait exactement comme le bouton maison : depuis n'importe quel onglet d'une sphère, il ramène à l'écran principal (changer d'onglet n'ajoute pas d'étape dans l'historique), même si l'appli a été ouverte directement sur une sphère.
-- Contenu des onglets : vide pour l'instant (« À construire. »).
+- Contenu des onglets : vide pour l'instant (« À construire. »), sauf Méthode des J et Objectifs › Planning.
+
+## Méthode des J (intégrée)
+- Reprendre entièrement l'appli Méthode des J, version 197 (dépôt GitHub demeusypauline-cyber/Methode-des-J-), copiée telle quelle dans `methode-des-j/` : son code (`app.js`) n'est jamais modifié ; seuls le visuel et la disposition changent.
+- Elle s'affiche dans un cadre (iframe) unique, sous l'en-tête de la sphère. Les onglets de la sphère appuient sur ses propres boutons de vue (dash, today, exos, mats, set) ; Objectifs › Planning affiche sa vue Planning (plan) dans le même cadre, donc les données sont toujours à jour. Quand elle change de vue elle-même (ex. « Ouvrir À faire »), les onglets de la sphère suivent.
+- `methode-des-j/integration.js` (chargé seulement dans le cadre) : ajoute la classe `integre`, remplace `style.css` par `style-reves.css` (+ `style-reves-sombre.css` en mode sombre) et `integre.css`, et neutralise son `history.pushState` pour que le bouton retour reste « retour = maison ». En quittant Méthode des J, une fenêtre restée ouverte se ferme.
+- `outils/style-reves.py` produit `style-reves.css` et `style-reves-sombre.css` à partir de `style.css` : rose framboise → bordeaux, roses → palette, Chancery → Dancing Script, ombres portées supprimées ; en sombre, fonds blancs → noir AMOLED, teintes pâles → rose très sombre, texte → rose clair, accent → Bougie Blossom. Relancer l'outil si `style.css` change.
+- `integre.css` : barre d'onglets et titre de Méthode des J cachés, boutons Filtres et Menu à droite sur fond transparent, fond à pois, formes plus arrondies.
+- Données : mêmes clés qu'avant (`mes-exercices-v1`…), sur l'appareil ; synchronisation Drive inchangée.
+- Ses tests d'origine (`methode-des-j/tests/`) doivent tous passer sur la copie.
 
 ## Design
 - Style girly, à plat : titres manuscrits en Dancing Script (hébergée dans l'appli), texte en Poppins (hébergée dans l'appli), petite étoile ✦ magenta à côté du titre « Mes sphères », fond à pois très léger, formes très arrondies (en-tête de sphère, bouton maison et onglet actif en pilule).

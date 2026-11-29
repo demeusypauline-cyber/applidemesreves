@@ -1,0 +1,23 @@
+/* Disposition de Méthode des J dans L'appli de mes rêves (visuel et disposition seulement). */
+/* La barre d'onglets de la sphère remplace celle de Méthode des J. */
+html.integre #tabs { display: none; }
+html.integre body {
+  padding-top: 0; padding-bottom: 16px;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(247 140 168 / 0.22) 1.2px, transparent 1.8px) 0 0 / 22px 22px,
+    var(--bg);
+  font-family: 'Poppins', system-ui, sans-serif;
+  scrollbar-width: none;
+}
+html.integre::-webkit-scrollbar, html.integre body::-webkit-scrollbar { display: none; }
+/* En-tête : le titre est déjà dans l'en-tête de la sphère ; on garde seulement les boutons Filtres et Menu. */
+html.integre header { background: transparent; color: var(--bord); padding: 0 8px; min-height: 0; justify-content: flex-end; }
+html.integre header h1 { display: none; }
+html.integre .hbtns { margin-inline-start: auto; }
+html.integre header .icon { color: var(--bord); min-width: 44px; min-height: 44px; }
+html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; }
+/* Formes plus arrondies, comme le reste de l'appli */
+html.integre .card, html.integre .kpi { border-radius: 22px; }
+html.integre .btn, html.integre .primary, html.integre .plain, html.integre .danger, html.integre .row,
+html.integre input, html.integre select, html.integre textarea { border-radius: 14px; }
+html.integre dialog { border-radius: 26px; }
