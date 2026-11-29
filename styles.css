@@ -1,3 +1,8 @@
+@font-face { font-family: 'Dancing Script'; font-weight: 400 700; font-display: swap; src: url(fonts/dancing-script-600.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url(fonts/poppins-Regular.woff) format('woff'); }
+@font-face { font-family: 'Poppins'; font-weight: 500 600; font-display: swap; src: url(fonts/poppins-Medium.woff) format('woff'); }
+@font-face { font-family: 'Poppins'; font-weight: 700 900; font-display: swap; src: url(fonts/poppins-Bold.woff) format('woff'); }
+
 /* L'appli de mes rêves — styles du squelette.
    Palette « La Dolce Vita », dégradés en OKLCH, bordures semi-transparentes, rayons concentriques, unités dvh. */
 
@@ -11,6 +16,7 @@
   --sunlit: #FFE08A;
   --sea-mist: #A7D8DB;
   --bordeaux: #6E1230;
+  --manuscrit: 'Dancing Script', 'Brush Script MT', cursive;
 
   --fond: color-mix(in oklch, var(--dolce-pink) 45%, white);
   --surface: #FFFFFF;
@@ -19,8 +25,8 @@
   --bordure: rgb(110 18 48 / 0.12);
   --ombre: none; /* à plat : pas de relief */
   --marge: 1rem;
-  --rayon-int: 14px;
-  --rayon: calc(var(--rayon-int) + 12px); /* rayon concentrique : intérieur + marge */
+  --rayon-int: 18px;
+  --rayon: calc(var(--rayon-int) + 14px); /* rayon concentrique : intérieur + marge */
   --cible: 44px;
   --sortie: cubic-bezier(0.22, 1, 0.36, 1);   /* ease out : entrées */
   --deplacement: cubic-bezier(0.65, 0, 0.35, 1); /* ease in out : mouvements */
@@ -51,15 +57,21 @@ html::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
   min-block-size: 100dvh;
-  background: var(--fond);
+  /* fond à pois très léger */
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--bougie-blossom) 22%, transparent) 1.2px, transparent 1.8px) 0 0 / 22px 22px,
+    var(--fond);
   color: var(--texte);
-  font: 400 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 400 1rem/1.45 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   overflow-wrap: break-word;
 }
 
 h1, h2 { text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; }
-h2 { font-size: 1.25rem; font-weight: 650; }
+h1 { font-family: var(--manuscrit); font-weight: 600; font-size: 2.3rem; line-height: 1.1; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+/* petite étoile magenta à côté des titres manuscrits */
+.etoile { display: inline-block; margin-inline-start: 0.35rem; color: var(--miami-magenta); font-family: system-ui, sans-serif; font-size: 0.9rem; vertical-align: super; }
+@media (prefers-color-scheme: dark) { .etoile { color: var(--bougie-blossom); } }
 [tabindex="-1"]:focus { outline: none; }
 
 svg {
@@ -121,7 +133,7 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-color-scheme: dark) {
   .motif { color: var(--couleur); opacity: 0.3; mix-blend-mode: normal; }
 }
-.zone-nom { font-weight: 650; font-size: 1.05rem; color: var(--bordeaux); }
+.zone-nom { font-family: var(--manuscrit); font-weight: 600; font-size: 1.7rem; line-height: 1.05; color: var(--bordeaux); }
 @media (prefers-color-scheme: dark) { .zone-nom { color: var(--dolce-pink); } }
 
 /* Entrée des zones : décalées de 30 ms, ease out */
@@ -136,21 +148,21 @@ a { color: inherit; text-decoration: none; }
 
 .entete-sphere {
   position: relative; overflow: hidden; isolation: isolate;
-  padding: 6px;
-  border-radius: var(--rayon);
+  padding: 6px 6px 6px 6px;
+  border-radius: 999px;
   background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
   border: 1px solid var(--bordure);
 }
 @media (prefers-color-scheme: dark) {
   .entete-sphere { background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 30%, #33111C), color-mix(in oklch, var(--couleur) 18%, #22090F)); }
 }
-.entete-sphere h1 { font-size: 1.35rem; }
+.entete-sphere h1 { font-size: 2rem; padding-inline-end: 3.5rem; min-inline-size: 0; }
 .entete-sphere .motif { inset-inline-end: -0.75rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
 
 .bouton-maison {
   display: grid; place-items: center;
   min-inline-size: var(--cible); min-block-size: var(--cible);
-  border: 0; border-radius: var(--rayon-int);
+  border: 0; border-radius: 999px;
   background: transparent; color: var(--bordeaux);
   cursor: pointer;
   transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
@@ -187,7 +199,7 @@ a { color: inherit; text-decoration: none; }
   flex: 1 1 0; min-inline-size: 0; min-block-size: var(--cible);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   padding: 4px 2px;
-  border-radius: var(--rayon-int);
+  border-radius: 999px;
   color: color-mix(in oklch, var(--texte) 70%, transparent);
   font-size: 0.72rem; font-weight: 550; text-align: center;
   transition: scale 120ms var(--sortie), color 200ms var(--deplacement), background-color 200ms var(--deplacement);
