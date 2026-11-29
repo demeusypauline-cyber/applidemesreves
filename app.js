@@ -22,6 +22,11 @@ export const spheres = [
     { id: 'stats', nom: 'Stats', icone: 'stats' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
   ] },
+  { id: 'beaute', nom: 'Beauté', couleur: 'var(--corail)', onglets: [
+    { id: 'skin-care', nom: 'Skin care', icone: 'skincare' },
+    { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage' },
+    { id: 'routines', nom: 'Routines', icone: 'routines' },
+  ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--sea-mist)', onglets: [
     { id: 'exercices', nom: 'Exercices', icone: 'exercice' },
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau' },
