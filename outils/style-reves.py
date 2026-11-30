@@ -2,9 +2,9 @@
 
 Une seule table de correspondance : chaque couleur de l'ancien design donne toujours la même nouvelle couleur,
 dans la feuille de style, dans les couleurs posées par le code et dans le dégradé des niveaux.
-Toute la palette La Dolce Vita est utilisée : les différents roses de l'ancien design deviennent des couleurs
-différentes de la palette (framboise -> bordeaux, vif -> Miami Magenta, moyen -> Peach Sorbet, clair -> Sunlit,
-très pâle -> Sea Mist pâle), et les autres familles prennent leur équivalent (oranges -> Peach, jaunes -> Sunlit, verts -> Sea Mist).
+Règle : on oublie la teinte des anciennes couleurs. Le bordeaux remplace uniquement le noir ; les autres couleurs
+sont classées du plus foncé au plus clair : Miami Magenta, Bougie Blossom, Sea Mist, Sunlit, Peach Sorbet,
+Dolce Pink pâle. Blanc et gris gardés.
 
 Lit methode-des-j/style.css et methode-des-j/app.js (originaux, jamais modifiés) et écrit :
   - style-reves.css         : mode clair
@@ -30,10 +30,9 @@ P = {
 }
 # Mode sombre : fonds clairs -> noir ou presque, textes foncés -> clairs, couleurs moyennes gardées
 SOMBRE = {
-    'ffffff': '000000', 'bordeaux': 'bougie-blossom', 'bordeaux-fonce': 'dolce-pink', 'bordeaux-doux': 'c9a3b1',
-    'dolce-pink': '2a0f18', 'dolce-pink-pale': '000000', 'peach-sorbet-pale': '1f120b', 'sunlit-pale': '1d1a0c',
-    'sea-mist-pale': '0b1a1b', 'peach-sorbet-fonce': 'peach-sorbet', 'sea-mist-fonce': 'sea-mist',
-    'sunlit': '2a2410', 'peach-sorbet': '2a1a10',
+    'ffffff': '000000', 'bordeaux': 'dolce-pink',        # texte foncé -> texte clair
+    'dolce-pink-pale': '000000',                         # fonds presque blancs -> noir AMOLED
+    'peach-sorbet': '24140c', 'sunlit': '24200e',        # fonds clairs -> teintes très sombres de la même couleur
 }
 
 def hsl(h):
@@ -42,28 +41,21 @@ def hsl(h):
     return H * 360, S * 100, L * 100
 
 def classer(h):
-    """Nom de la couleur de palette équivalente, ou None pour garder (blanc, noir, gris)."""
+    """Couleur de palette qui remplace l'ancienne couleur h, ou None pour la garder.
+    Règle de Pauline : oublier la teinte des anciennes couleurs ; le bordeaux remplace uniquement le noir ;
+    les autres couleurs sont classées du plus foncé au plus clair et chaque palier reçoit une couleur de la palette.
+    Une même ancienne couleur donne donc toujours la même nouvelle couleur."""
     H, S, L = hsl(h)
-    if S < 20 or L > 99.5 or L < 3:
-        return None                                    # neutres : gardés tels quels
-    if H >= 300 or H < 15:                             # roses et rouges : chaque rose devient une couleur différente de la palette
-        rouge = 0 <= H < 15
-        if h == 'fff8fa': return 'dolce-pink-pale'     # fond de page : le même que le reste de l'appli
-        if L < 20: return 'bordeaux-fonce'             # texte
-        if L < 32: return 'bordeaux'                   # texte foncé
-        if S < 40: return 'bordeaux-doux' if L < 50 else 'bougie-blossom'   # roses grisés
-        if L < 50: return 'miami-magenta' if rouge else 'bordeaux'           # framboise (accent) -> bordeaux ; rouges d'alerte -> magenta
-        if L < 70: return 'miami-magenta'              # rose vif
-        if L < 85: return 'peach-sorbet'               # rose moyen
-        if L < 93: return 'sunlit'                     # rose clair
-        return 'sea-mist-pale'                         # rose très pâle (fonds de cartes)
-    if H < 35:                                         # oranges
-        return 'peach-sorbet-fonce' if L < 55 else 'peach-sorbet-pale' if L > 90 else 'peach-sorbet'
-    if H < 70:                                         # jaunes
-        return 'sunlit-pale' if L > 88 else 'sunlit'
-    if H < 260:                                        # verts, bleus
-        return 'sea-mist-fonce' if L < 40 else 'sea-mist-pale' if L > 85 else 'sea-mist'
-    return 'bordeaux' if L < 40 else 'sea-mist-pale' if L > 85 else 'sea-mist'   # violets, lilas
+    if h == '000000': return None                      # #000 sert de masque (fondus), pas de couleur
+    if h == 'ffffff': return None                      # le blanc reste blanc
+    if L < 32: return 'bordeaux'                       # noir et presque noir (textes) -> bordeaux
+    if S < 20: return None                             # gris : gardés
+    if L < 50: return 'miami-magenta'                  # foncée
+    if L < 70: return 'bougie-blossom'                 # moyenne
+    if L < 85: return 'sea-mist'                       # assez claire
+    if L < 91: return 'sunlit'                         # claire
+    if L < 97: return 'peach-sorbet'                   # très claire
+    return 'dolce-pink-pale'                           # presque blanche : fond de l'appli
 
 def hexa(nom): return P.get(nom, nom)
 
