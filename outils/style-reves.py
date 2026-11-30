@@ -28,10 +28,11 @@ P = {
     'sunlit': 'ffe08a', 'sunlit-pale': 'fff5d6',
     'sea-mist': 'a7d8db', 'sea-mist-fonce': '2e6e73', 'sea-mist-pale': 'eaf6f6',
     # repères provisoires pour les gris, remplacés selon l'usage (texte/trait ou remplissage) par gris_selon_usage
-    'gris-moyen': '123457', 'gris-clair': '123458',
+    'ui-fonce': '123459', 'ui-moyen': '12345a', 'ui-clair': '12345b', 'fond-pale': '12345c',
 }
 # Mode sombre : fonds clairs -> noir ou presque, textes foncés -> clairs, couleurs moyennes gardées
 SOMBRE = {
+    'peach-sorbet-pale': '1f120b',
     'ffffff': '000000', 'bordeaux': 'fadadc',            # texte foncé -> texte rose clair (fadadc = Dolce Pink, repère pour les remplissages)
     'dolce-pink-pale': '000000',                         # fonds presque blancs -> noir AMOLED
     'peach-sorbet': '24140c', 'sunlit': '24200e',        # fonds clairs -> teintes très sombres de la même couleur
@@ -64,27 +65,28 @@ def position_sur_ancienne_echelle(h):
     return min(((sum((a - b) ** 2 for a, b in zip(ancien_niveau(v / 20), c)) ** 0.5, v / 20) for v in range(101)))[::-1]
 
 def classer(h):
-    """Couleur qui remplace l'ancienne couleur h (nom de palette ou hexadécimal), ou None pour la garder.
-    Règles de Pauline : le bordeaux remplace uniquement le noir ; les roses de l'ancienne échelle des niveaux prennent
-    la nouvelle couleur du même niveau, partout où ils apparaissent ; une même ancienne couleur donne toujours la même."""
+    """Piste « Calme » (choix de Pauline) : la couleur sert seulement à l'information.
+    - Interface (roses et gris de l'ancien design : fonds, cartes, contours, lignes, boutons) : neutre ;
+      remplacée selon l'usage par usage_css / usage_js : textes et traits en bordeaux (plus ou moins léger),
+      remplissages d'accent en Bougie Blossom, fonds clairs en blanc ou Dolce Pink pâle.
+    - Données (niveaux, catégories des graphiques) : les couleurs de la palette (voir NIVEAUX et DONNEES).
+    - Autres teintes de l'ancien design (verts, jaunes, oranges, lilas) : par clarté dans la palette.
+    Une même ancienne couleur donne toujours la même nouvelle couleur pour un même usage."""
     H, S, L = hsl(h)
     if h in ('000000', 'ffffff'): return None          # #000 sert de masque ; le blanc reste blanc
-    if h == 'ad1457': return 'bordeaux'                # accent : bordeaux pour textes et traits ; remplissages -> Bougie Blossom (voir remplissage)
+    if h == 'fff8fa': return 'dolce-pink-pale'         # fond de page : celui de l'appli
     if L < 32: return 'bordeaux'                       # noir et presque noir (textes) -> bordeaux
-    if S < 20:                                         # gris : plus de gris (voir gris_selon_usage)
-        return 'gris-moyen' if L < 62 else 'gris-clair' if L < 97 else None
     rose = H >= 300 or H < 15
-    if rose and L <= 91:
-        v, d = position_sur_ancienne_echelle(h)
-        if d < 70: return hex_de(nouveau_niveau(v))    # rose de l'échelle des niveaux -> nouvelle couleur du même niveau
-    if rose: return 'dolce-pink-pale'                  # roses presque blancs (fonds) -> fond de l'appli
-    # autres teintes (verts, jaunes, oranges, violets) : par clarté
+    if S < 20 or (rose and not (0 <= H < 15 and S > 50 and L < 50)):   # gris et roses : interface
+        if L > 94: return 'fond-pale'                  # presque blanc : blanc (fonds de cartes)
+        return 'ui-fonce' if L < 50 else 'ui-moyen' if L < 85 else 'ui-clair'
+    if rose: return 'raspberry-rose'                   # rouges d'alerte
+    if L > 94: return 'fond-pale'
     if L < 50: return 'raspberry-rose'
     if L < 70: return 'bougie-blossom'
     if L < 85: return 'sea-mist'
     if L < 91: return 'sunlit'
-    if L < 97: return 'peach-sorbet'
-    return 'dolce-pink-pale'
+    return 'peach-sorbet'
 
 def hexa(nom): return P.get(nom, nom)
 
@@ -161,19 +163,30 @@ def lisible(css):
 
 # Gris -> palette selon l'usage. Textes et traits : bordeaux plus ou moins transparent (rose clair en sombre) ;
 # remplissages : gris moyen -> Sea Mist, gris clair -> Dolce Pink (teinte sombre en mode sombre).
-GRIS = {
-    False: {'trait': {'123457': '6e1230b3', '123458': '6e123040'}, 'fond': {'123457': P['sea-mist'], '123458': P['dolce-pink']}},
-    True: {'trait': {'123457': 'fadadcb3', '123458': 'fadadc40'}, 'fond': {'123457': P['sea-mist'], '123458': '2a0f18'}},
+GRIS = {   # repère -> couleur, selon le thème (False = clair, True = sombre) et l'usage
+    False: {'trait': {'123459': '6e1230', '12345a': '6e1230b3', '12345b': '6e123026', '12345c': '6e12301a'},
+            'fond': {'123459': BOUGIE, '12345a': BOUGIE, '12345b': P['dolce-pink-pale'], '12345c': 'ffffff'}},
+    True: {'trait': {'123459': 'fadadc', '12345a': 'fadadcb3', '12345b': 'fadadc2e', '12345c': 'fadadc1f'},
+           'fond': {'123459': BOUGIE, '12345a': BOUGIE, '12345b': '1c0a12', '12345c': '000000'}},
 }
-PROP_TRAIT = re.compile(r'^(color|border.*|outline.*|stroke.*|text-decoration.*|caret-color|column-rule.*|--muted|--line)$')
+PROP_TRAIT = re.compile(r'^(color|border.*|outline.*|stroke.*|text-decoration.*|caret-color|column-rule.*|--muted|--line|--bord|--bord2|--ink)$')
 def gris_css(css, sombre):
     def f(k, v):
         g = GRIS[sombre]['trait' if PROP_TRAIT.match(k) else 'fond']
-        return re.sub(r'#(123457|123458)([0-9a-fA-F]{2})?\b', lambda m: '#' + g[m.group(1)][:6] + (m.group(2) or g[m.group(1)][6:]), v)
+        return re.sub(r'#(12345[9abc])([0-9a-fA-F]{2})?\b', lambda m: '#' + g[m.group(1)][:6] + (m.group(2) or g[m.group(1)][6:]), v)
     return regles(css, f)
 
-clair_css = lisible(gris_css(remplissage(remplacer(css_source, CLAIR), P['bordeaux']), False))
-sombre_css = gris_css(remplissage(remplacer(css_source, NOIR), 'fadadc'), True)
+def texte_degrade(css, couleur):
+    """Textes en dégradé (background-clip: text) : ce sont des textes, donc bordeaux uni (rose clair en sombre)."""
+    def bloc(m):
+        corps = m.group(2)
+        if 'background-clip:text' in corps:
+            corps = re.sub(r'(background(?:-image)?:)([^;}]*)', lambda d: d.group(1) + re.sub(r'#[0-9a-fA-F]{3,8}\b', '#' + couleur, d.group(2)), corps)
+        return m.group(1) + '{' + corps + '}'
+    return re.sub(r'([^{}]+)\{([^{}]*)\}', bloc, css)
+
+clair_css = texte_degrade(lisible(gris_css(remplissage(remplacer(css_source, CLAIR), P['bordeaux']), False)), P['bordeaux'])
+sombre_css = texte_degrade(gris_css(remplissage(remplacer(css_source, NOIR), 'fadadc'), True), 'fadadc')
 (dossier / 'style-reves.css').write_text(ENTETE + a_plat(polices(clair_css)), encoding='utf-8')
 (dossier / 'style-reves-sombre.css').write_text(ENTETE + a_plat(polices(sombre_css)), encoding='utf-8')
 
@@ -185,26 +198,34 @@ assert js_source.count(ancien_scale) == 1, 'dégradé des niveaux introuvable : 
 etapes = ', '.join('[' + ', '.join(str(x) for x in rgb_de(P[n])) + ']' for n in NIVEAUX)
 nouveau_scale = f'''    var N = [{etapes}], f, p, q; /* niveaux 0 à 5 : Sea Mist, Sunlit, Peach Sorbet, Dolce Pink, Bougie Blossom, Raspberry Rose */
     v = Math.max(0, Math.min(5, v)); var k = Math.min(4, Math.floor(v)); f = v - k; p = N[k]; q = N[k + 1];'''
-code = js_source.replace(ancien_scale, nouveau_scale)
-# texte des pastilles de niveau : lisible sur les nouvelles couleurs (bordeaux sur les clairs, blanc sur le Raspberry Rose)
+ancien_donnees = "var C_LATE = '#ad1457', C_EXAM = '#f1b3c6', C_NORM = '#f8538b', C_PV = '#838383', C_PVL = '#3f3f3f', C_AV = '#f3a6c3', C_AVP = '#bdbdbd';"
+# catégories de la charge de révision : en retard, examen, normal, en prévision, trait de prévision, en avance, en avance prévue
+DONNEES = {'C_LATE': 'raspberry-rose', 'C_EXAM': 'sunlit', 'C_NORM': 'bougie-blossom', 'C_PV': 'sea-mist-pale', 'C_PVL': 'sea-mist', 'C_AV': 'peach-sorbet', 'C_AVP': 'peach-sorbet-pale'}
 ancien_texte = "b.style.color = c < 3 ? '#fff' : '#5c1530';"
-assert code.count(ancien_texte) == 1, 'couleur du texte des pastilles introuvable'
-code = code.replace(ancien_texte, "b.style.color = c >= 4.5 ? '#fff' : '#6e1230';")
-def accent(m):
-    avant = code[max(0, m.start() - 40):m.start()]
-    trait = re.search(r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$', avant)
-    return m.group(1) + '#' + (P['bordeaux'] if trait else BOUGIE)
-code = re.sub(r"(['\"])#ad1457\b", accent, code)
-code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer('#' + m.group(2), CLAIR), code)
-def gris_js(m):
-    avant = code[max(0, m.start() - 40):m.start()]
-    usage = 'trait' if re.search(r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$', avant) else 'fond'
-    return m.group(1) + '#' + GRIS[False][usage][m.group(2)]
-code = re.sub(r"(['\"])#(123457|123458)\b", gris_js, code)
-seul = lambda s: re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s)
-verif = code.replace(nouveau_scale, ancien_scale).replace("b.style.color = c >= 4.5 ? '#C' : '#C';", "b.style.color = c < 3 ? '#C' : '#C';")
-assert seul(verif.replace("b.style.color = c >= 4.5 ? '#fff' : '#6e1230';", "b.style.color = c < 3 ? '#fff' : '#5c1530';")) == seul(js_source), 'app-reves.js : autre chose que des couleurs a changé'
-(dossier / 'app-reves.js').write_text(ENTETE + code, encoding='utf-8')
+TRAIT_JS = r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$'
+
+def produire_js(T, sombre):
+    """app.js avec les couleurs de l'appli : mode clair (T = CLAIR) ou sombre (T = NOIR). Seules des couleurs changent."""
+    code = js_source.replace(ancien_scale, nouveau_scale)
+    assert code.count(ancien_donnees) == 1, 'couleurs des catégories introuvables'
+    donnees = {k: ('1c1a1a' if sombre and v.endswith('-pale') else P[v]) for k, v in DONNEES.items()}
+    nouveau_donnees = 'var ' + ', '.join(f"{k} = '#{c}'" for k, c in donnees.items()) + ';'
+    code = code.replace(ancien_donnees, nouveau_donnees)
+    # texte des pastilles de niveau : bordeaux sur les couleurs claires, blanc (noir en sombre) sur le Raspberry Rose
+    assert code.count(ancien_texte) == 1, 'couleur du texte des pastilles introuvable'
+    nouveau_texte = "b.style.color = c >= 4.5 ? '" + ('#000' if sombre else '#fff') + "' : '#6e1231';"
+    code = code.replace(ancien_texte, nouveau_texte)
+    trait_accent = 'fadadc' if sombre else P['bordeaux']
+    code = re.sub(r"(['\"])#ad1457\b", lambda m: m.group(1) + '#' + (trait_accent if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else BOUGIE), code)
+    code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer('#' + m.group(2), T), code)
+    code = re.sub(r"(['\"])#(12345[9abc])\b", lambda m: m.group(1) + '#' + GRIS[sombre]['trait' if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else 'fond'][m.group(2)], code)
+    seul = lambda s: re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s)
+    verif = code.replace(nouveau_scale, ancien_scale).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
+    assert seul(verif) == seul(js_source), 'autre chose que des couleurs a changé'
+    return code
+
+(dossier / 'app-reves.js').write_text(ENTETE + produire_js(CLAIR, False), encoding='utf-8')
+(dossier / 'app-reves-sombre.js').write_text(ENTETE + produire_js(NOIR, True), encoding='utf-8')
 
 noms = {v: k for k, v in P.items()}
 lignes = ['# Correspondance des couleurs de Méthode des J', '', 'Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la même nouvelle couleur.', '',

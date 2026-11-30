@@ -6,12 +6,14 @@
   if (window.top === window.self) return;
   var html = document.documentElement;
   html.classList.add('integre');
-  window.MDJ_INTEGRE = true; // index.html charge alors app-reves.js (mêmes fonctions, couleurs de la palette)
   var lien = document.querySelector('link[href="style.css"]');
   if (lien) lien.setAttribute('href', 'style-reves.css');
   // thème choisi dans Paramètres › Général de l'appli (automatique, clair ou sombre)
   var theme = 'auto'; try { theme = localStorage.getItem('reves-theme') || 'auto'; } catch (e) { /* ignoré */ }
   if (theme === 'clair' || theme === 'sombre') html.classList.add('theme-' + theme);
+  // index.html charge alors app-reves.js ou app-reves-sombre.js : mêmes fonctions, couleurs de l'appli selon le thème
+  var sombre = theme === 'sombre' || (theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  window.MDJ_INTEGRE = sombre ? 'app-reves-sombre.js' : 'app-reves.js';
   var mediaSombre = theme === 'sombre' ? 'all' : theme === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
   [['style-reves-sombre.css', mediaSombre], ['integre.css', '']].forEach(function (f) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f[0]; if (f[1]) l.media = f[1];
