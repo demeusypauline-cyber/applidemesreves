@@ -69,3 +69,17 @@ sombre = a_plat(polices(remplacer_couleurs(source, SOMBRE)))
     '/* Généré par outils/style-reves.py à partir de style.css — ne pas modifier à la main. Chargé seulement en mode sombre. */\n'
     + sombre, encoding='utf-8')
 print('style-reves-sombre.css écrit')
+
+# ---------- Couleurs posées par le code (app.js) ----------
+# app-reves.js = copie de app.js où seules des couleurs changent (chaînes hexadécimales et dégradé des niveaux).
+# Chargée seulement quand Méthode des J est affichée dans l'appli ; app.js reste l'original.
+code = (racine / 'methode-des-j' / 'app.js').read_text(encoding='utf-8')
+ancien_degrade = 'var A = [173, 20, 87], B = [248, 83, 139], C = [249, 211, 224], f, p, q;'
+assert code.count(ancien_degrade) == 1, 'dégradé des niveaux introuvable : vérifier app.js'
+# niveau 0 Miami Magenta -> niveau 2,5 rose soutenu -> niveau 5 Sunlit (en passant par Peach Sorbet)
+code = code.replace(ancien_degrade, 'var A = [233, 30, 99], B = [240, 90, 135], C = [255, 224, 138], f, p, q;')
+code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer_couleurs('#' + m.group(2), CLAIR), code)
+(racine / 'methode-des-j' / 'app-reves.js').write_text(
+    '/* Généré par outils/style-reves.py à partir de app.js — seules des couleurs changent. Ne pas modifier à la main. */\n' + code,
+    encoding='utf-8')
+print('app-reves.js écrit')
