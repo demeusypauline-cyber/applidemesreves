@@ -325,7 +325,7 @@
     var lx = lvl(x), ef = x.ajoute ? lx : effLvl(x), nb = el('div', 'niv', x.ajoute ? 'A' : fmt1(ef)); nb.style.background = scale(ef); nb.style.color = ef < 3 ? '#fff' : '#6e1230'; nb.title = x.ajoute ? 'Ajouté : pas encore de note' : 'Note effective (avec le retard) · ' + nivName(lx);
     var l = el('div'); l.style.flex = '1'; l.appendChild(el('b', '', x.matiere + (x.intitule ? ' · ' + x.intitule : '')));
     l.appendChild(el('div', 'muted', x.semestre + ' · fait le ' + fromNum(dnum(x.evalue))));
-    if (x.ajoute) { nb.style.background = '#cfcfd6'; nb.style.color = '#6e1230'; }
+    if (x.ajoute) { nb.style.background = '#fadadd'; nb.style.color = '#6e1230'; }
     top.appendChild(nb); top.appendChild(l);
     c.appendChild(top);
     var p = el('div'); p.style.marginTop = '6px';
@@ -619,7 +619,7 @@
   }
 
   /* ---------- vue : tableau de bord ---------- */
-  var C_LATE = '#f78ca8', C_EXAM = '#f07895', C_NORM = '#fcd6ca', C_PV = '#838383', C_PVL = '#6e1230', C_AV = '#f484a0', C_AVP = '#bdbdbd'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
+  var C_LATE = '#f78ca8', C_EXAM = '#f07895', C_NORM = '#fcd6ca', C_PV = '#a7d8db', C_PVL = '#6e1230', C_AV = '#f484a0', C_AVP = '#fadadd'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
   var C_NIV = [0, 1, 2, 3, 4, 5].map(function (v) { return scale(v); });
   var JS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
   function dcard(title, extra) { var c = el('div', 'dcard' + (extra ? ' ' + extra : '')); if (title) c.appendChild(el('h2', '', title)); return c; }
@@ -708,7 +708,7 @@
     /* charge */
     var c1 = dcard('Charge de révision à venir');
     var lg = el('div', 'legend');
-    [['En retard', C_LATE], ['Prévu', C_NORM], ['Avancé', C_AV], ['Examen (vagues)', 'hatch']].concat(true ? [['En retard (prévision)', C_PVL], ['Prévu (prévision)', C_PV], ['Avancé (prévision)', C_AVP], ['Examen (prévision)', 'hatchg']] : []).concat((data.reglages.semestres.length || (data.reglages.matieres || []).length) && !data.reglages.chargeSeul ? [['Autres matières (fantôme)', '#efe8eb']] : []).forEach(function (a) { var sp = el('span'); var i = el('i'); if (a[1] === 'hatch') i.className = 'hat'; else if (a[1] === 'hatchg') i.className = 'hat hg'; else if (a[1] === 'tick') i.className = 'tick'; else i.style.background = a[1]; sp.appendChild(i); sp.appendChild(document.createTextNode(a[0])); lg.appendChild(sp); });
+    [['En retard', C_LATE], ['Prévu', C_NORM], ['Avancé', C_AV], ['Examen (vagues)', 'hatch']].concat(true ? [['En retard (prévision)', C_PVL], ['Prévu (prévision)', C_PV], ['Avancé (prévision)', C_AVP], ['Examen (prévision)', 'hatchg']] : []).concat((data.reglages.semestres.length || (data.reglages.matieres || []).length) && !data.reglages.chargeSeul ? [['Autres matières (fantôme)', '#fadadd']] : []).forEach(function (a) { var sp = el('span'); var i = el('i'); if (a[1] === 'hatch') i.className = 'hat'; else if (a[1] === 'hatchg') i.className = 'hat hg'; else if (a[1] === 'tick') i.className = 'tick'; else i.style.background = a[1]; sp.appendChild(i); sp.appendChild(document.createTextNode(a[0])); lg.appendChild(sp); });
     c1.appendChild(lg);
     {
       /* toujours avec prévisions (bouton retiré) ; avec un filtre : les autres matières en fantôme, ou ignorées */
@@ -765,7 +765,7 @@
     /* anneau succès */
     var c2 = dcard('Succès : exos / examens');
     var cv2 = document.createElement('canvas'); c2.appendChild(cv2);
-    var lg2 = el('div', 'legend'); [0, 1, 2, 3, 4, 5].forEach(function (i) { var sp = el('span'); var ic = el('i'); ic.style.background = C_NIV[i]; sp.appendChild(ic); sp.appendChild(document.createTextNode(i === 5 ? '5+' : String(i))); lg2.appendChild(sp); }); (function () { var sp = el('span'), ic = el('i'); ic.style.background = '#cfcfd6'; sp.appendChild(ic); sp.appendChild(document.createTextNode('Ajouté')); lg2.appendChild(sp); })();
+    var lg2 = el('div', 'legend'); [0, 1, 2, 3, 4, 5].forEach(function (i) { var sp = el('span'); var ic = el('i'); ic.style.background = C_NIV[i]; sp.appendChild(ic); sp.appendChild(document.createTextNode(i === 5 ? '5+' : String(i))); lg2.appendChild(sp); }); (function () { var sp = el('span'), ic = el('i'); ic.style.background = '#fadadd'; sp.appendChild(ic); sp.appendChild(document.createTextNode('Ajouté')); lg2.appendChild(sp); })();
     lg2.hidden = true; c2.appendChild(lg2); addQ(c2, lg2); c2.classList.add('ctr'); cards.donut = c2; draws.donut = function () { drawDonut(cv2, L); };
 
 
@@ -905,7 +905,7 @@
   var J_LAB = ['En retard', 'J0', 'J1-3', 'J4-10', 'J11-25', 'J26-50', 'J50+'], C_J = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return scale(i * 5 / 6); });
   function jIdx(x) { var d = revision(x) - TODAY(); return d < 0 ? 0 : d === 0 ? 1 : d <= 3 ? 2 : d <= 10 ? 3 : d <= 25 ? 4 : d <= 50 ? 5 : 6; }
   function drawDonut(cv, L, J) {
-    var NB = J ? 8 : 7, COL = (J ? C_J : C_NIV).concat(['#cfcfd6']), all = [], inn = [], sum = 0; for (var zz = 0; zz < NB; zz++) { all.push(0); inn.push(0); }
+    var NB = J ? 8 : 7, COL = (J ? C_J : C_NIV).concat(['#fadadd']), all = [], inn = [], sum = 0; for (var zz = 0; zz < NB; zz++) { all.push(0); inn.push(0); }
     L.forEach(function (x) { var e = J || x.ajoute ? 0 : Math.min(5, effLvl(x)), n = x.ajoute ? NB - 1 : J ? jIdx(x) : Math.floor(e + 1e-9), wt = J ? mins(x) : 1; /* catégorie = partie entière de la note effective : [2 ; 3[ → 2 */ all[n] += wt; if (modeExam(x)) inn[n] += wt; sum += J ? wt : (x.ajoute ? 0 : e); });
     var w = cv.clientWidth || 320, h = Math.round(Math.min(Math.max(230, w * (w > 600 ? 0.5 : 0.8)), 400)), dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
@@ -926,7 +926,7 @@
     }
     ring(all, R1, R0, false); ring(inn, R2, R3, true);
     g.fillStyle = '#f78ca8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + Math.round(22 * K) + 'px Poppins, system-ui'; g.fillText(J ? tfmt(sum) : (L.length ? fmt1(sum / Math.max(1, L.filter(function (x) { return !x.ajoute; }).length)) : '–'), cx, cy - 6 * K);
-    g.fillStyle = '#8a6573'; g.font = Math.round(10 * K) + 'px Poppins, system-ui'; g.fillText(J ? 'à réviser' : 'moy. sur 5', cx, cy + 12 * K);
+    g.fillStyle = '#a7d8db'; g.font = Math.round(10 * K) + 'px Poppins, system-ui'; g.fillText(J ? 'à réviser' : 'moy. sur 5', cx, cy + 12 * K);
     
   }
   /* courbe de l'oubli : note obtenue à chaque révision selon le nombre de jours écoulés depuis la précédente */
@@ -1013,7 +1013,7 @@
     var g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h); g.globalAlpha = ANIM;
     var L0 = 30, R0 = w - 10, T = 14, B = h - 26;
     function X(d) { return L0 + (R0 - L0) * (d - xmin) / (xmax - xmin); } function Y(v) { return B - (B - T) * v / 5; }
-    g.font = '10px Poppins, system-ui'; g.textAlign = 'right'; g.fillStyle = '#8a6573'; g.strokeStyle = '#e25472'; g.lineWidth = 1;
+    g.font = '10px Poppins, system-ui'; g.textAlign = 'right'; g.fillStyle = '#a7d8db'; g.strokeStyle = '#e25472'; g.lineWidth = 1;
     for (var v = 0; v <= 5; v++) { g.beginPath(); g.moveTo(L0, Y(v)); g.lineTo(R0, Y(v)); g.stroke(); g.fillText(v, L0 - 5, Y(v) + 3); }
     g.textAlign = 'center'; (big ? [xmin].concat(xmin <= -40 ? [] : []).concat([0, 25, 50, 75, 100]) : [0, 10, 25, 50, 75, 100]).forEach(function (d) { g.fillText(big ? (d === 0 ? 'J0' : (d > 0 ? '+' : '') + d + ' j') : d + ' j', X(d), B + 15); });
     g.fillStyle = 'rgba(249,211,224,.55)'; g.fillRect(L0, Y(5), R0 - L0, Y(4.5) - Y(5));
@@ -1027,8 +1027,8 @@
     iv.forEach(function (d) {
       if (d > xmax) return; var q = PK.filter(function (p) { return big ? true : p.I === d; });
       if (!q.length) return; var m = q.reduce(function (a, p) { return a + p.n; }, 0) / q.length, few = q.length < 3, bx = Math.min(R0 - 16, Math.max(L0 + 16, X(d))), by = B - 12; if (bx - lastBx < 34) by -= 22; lastBx = bx;
-      g.fillStyle = few ? '#e4dde0' : scale(m); g.beginPath(); if (g.roundRect) g.roundRect(bx - 16, by - 9, 32, 18, 9); else g.rect(bx - 16, by - 9, 32, 18); g.fill();
-      g.fillStyle = few ? '#8a7a80' : (m < 3 ? '#fff' : '#6e1230'); g.font = 'bold 11px Poppins, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fmt1(Math.round(m * 10) / 10), bx, by); g.textBaseline = 'alphabetic';
+      g.fillStyle = few ? '#fadadd' : scale(m); g.beginPath(); if (g.roundRect) g.roundRect(bx - 16, by - 9, 32, 18, 9); else g.rect(bx - 16, by - 9, 32, 18); g.fill();
+      g.fillStyle = few ? '#a7d8db' : (m < 3 ? '#fff' : '#6e1230'); g.font = 'bold 11px Poppins, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fmt1(Math.round(m * 10) / 10), bx, by); g.textBaseline = 'alphabetic';
     });
     /* courbe : rose là où assez de tes points l'appuient, grise là où elle est estimée (pas assez de points) */
     var pts = [], sg = 7, MD = MODEL >= 0 ? (D.lv[MODEL] || (big ? { a: 6, a0: 5, I: 0, tau: Infinity } : { a: sel, a0: Math.min(5, sel + 1), I: interval(sel), tau: Infinity })) : null;
@@ -1124,26 +1124,26 @@
       if (j0 === 0) { g.fillStyle = '#fdeef0'; rr(bx, T - 2, bw - 2, B - T + 44, 8); g.fill(); }
       else if (wd0 === 0 || wd0 === 6) { g.fillStyle = '#fdeef0'; rr(bx, T - 2, bw - 2, B - T + 44, 8); g.fill(); }
     }
-    g.font = '10px Poppins, system-ui'; g.fillStyle = '#a58593'; g.strokeStyle = '#e25472'; g.textAlign = 'right'; g.lineWidth = 1; g.setLineDash([2, 4]);
-    var ga = null; if (ax) { ax.width = 34 * dpr; ax.height = h * dpr; ax.style.width = '34px'; ax.style.height = h + 'px'; ga = ax.getContext('2d'); ga.scale(dpr, dpr); ga.clearRect(0, 0, 34, h); ga.font = '10px Poppins, system-ui'; ga.fillStyle = '#a58593'; ga.textAlign = 'right'; }
+    g.font = '10px Poppins, system-ui'; g.fillStyle = '#a7d8db'; g.strokeStyle = '#e25472'; g.textAlign = 'right'; g.lineWidth = 1; g.setLineDash([2, 4]);
+    var ga = null; if (ax) { ax.width = 34 * dpr; ax.height = h * dpr; ax.style.width = '34px'; ax.style.height = h + 'px'; ga = ax.getContext('2d'); ga.scale(dpr, dpr); ga.clearRect(0, 0, 34, h); ga.font = '10px Poppins, system-ui'; ga.fillStyle = '#a7d8db'; ga.textAlign = 'right'; }
     for (var v = 0; v <= mx; v += step) { var y = B - (B - T) * v / mx; if (ax) { ga.fillText(v >= 60 ? (v / 60) + ' h' : v + ' min', 30, y + 3); } }
     g.setLineDash([]); g.textAlign = 'center';
     for (var j = 0; j < N; j++) {
       var x0 = L0 + j * bw + bw * 0.16, ww = bw * 0.68, yy = B, th = (B - T) * tot[j] / mx * ANIM;
       if (th > 0) {
         g.save(); rr(x0, B - th, ww, th + 6, Math.min(6, ww / 2)); g.clip();
-        [[late[j], C_LATE, 0], [lateEx[j], C_LATE, 1], [av[j], C_AV, 0], [nm[j], C_NORM, 0], [ex[j], C_NORM, 1], [pvL[j], C_PVL, 0], [pvLE[j], C_PVL, 2], [pvE[j], C_PV, 2], [pv[j], C_PV, 0], [avP[j], C_AVP, 0], [gh[j], '#efe8eb', 0]].forEach(function (s) {
+        [[late[j], C_LATE, 0], [lateEx[j], C_LATE, 1], [av[j], C_AV, 0], [nm[j], C_NORM, 0], [ex[j], C_NORM, 1], [pvL[j], C_PVL, 0], [pvLE[j], C_PVL, 2], [pvE[j], C_PV, 2], [pv[j], C_PV, 0], [avP[j], C_AVP, 0], [gh[j], '#fadadd', 0]].forEach(function (s) {
           if (!s[0]) return; var hh = (B - T) * s[0] / mx * ANIM; g.fillStyle = s[1]; g.fillRect(x0, yy - hh, ww, hh);
-          if (s[2]) { g.save(); g.beginPath(); g.rect(x0, yy - hh, ww, hh); g.clip(); waves(g, x0, yy - hh, ww, hh, s[2] === 2 ? '#e1e1e1' : '#e25472', 5, 1.6, 1.2); g.restore(); }
+          if (s[2]) { g.save(); g.beginPath(); g.rect(x0, yy - hh, ww, hh); g.clip(); waves(g, x0, yy - hh, ww, hh, s[2] === 2 ? '#fadadd' : '#e25472', 5, 1.6, 1.2); g.restore(); }
           g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x0, yy - hh, ww, 1);
           yy -= hh;
         });
         g.restore();
       }
       var dd = new Date((t + j) * DAY), cx = L0 + j * bw + bw / 2; g.textAlign = 'center';
-      g.fillStyle = j === 0 ? '#f78ca8' : '#a58593'; g.font = (j === 0 ? 'bold ' : '') + '8px Poppins, system-ui'; g.fillText((j === 0 ? 'AUJ.' : JS[dd.getUTCDay()]).toUpperCase(), cx, B + 12);
+      g.fillStyle = j === 0 ? '#f78ca8' : '#a7d8db'; g.font = (j === 0 ? 'bold ' : '') + '8px Poppins, system-ui'; g.fillText((j === 0 ? 'AUJ.' : JS[dd.getUTCDay()]).toUpperCase(), cx, B + 12);
       g.fillStyle = '#6e1230'; g.font = 'bold 10px Poppins, system-ui'; g.fillText(String(dd.getUTCDate()), cx, B + 24);
-      g.fillStyle = '#b79aa7'; g.font = '8px Poppins, system-ui'; g.fillText(cnt[j] + ' ex.', cx, B + 35);
+      g.fillStyle = '#fadadd'; g.font = '8px Poppins, system-ui'; g.fillText(cnt[j] + ' ex.', cx, B + 35);
     }
     return res;
   }
@@ -1681,13 +1681,13 @@
   /* ---------- affichage ---------- */
 
   /* ---------- onglet Planning : jour, semaine, mois, année ---------- */
-  var PLC = ['#f78ca8', '#f8b3c2', '#f78ca8', '#fdeef0', '#f78ca8', '#f78ca8', '#f78ca8', '#9a8a92'];
+  var PLC = ['#f78ca8', '#f8b3c2', '#f78ca8', '#fdeef0', '#f78ca8', '#f78ca8', '#f78ca8', '#a7d8db'];
   var PLDEF = ['Études', 'Révisions', 'Langues', 'Projets', 'Association', 'Création', 'Sport', 'Temps libre'];
   var PLP = { f: 'Obligatoire', i: 'Important', o: 'Facultatif' }, PLJ = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
   var plV = 'jour', plD = null;
   function normPlan(p) { p = p && typeof p === 'object' ? p : {}; return { cats: Array.isArray(p.cats) ? p.cats : [], items: Array.isArray(p.items) ? p.items : [], objs: Array.isArray(p.objs) ? p.objs : [], suppr: p.suppr && typeof p.suppr === 'object' ? p.suppr : {} }; }
   function pld() { var p = data.planning; if (!p.cats.length) p.cats = PLDEF.map(function (n, i) { return { id: 'c' + i, nom: n, col: PLC[i] }; }); return p; }
-  function plCat(id) { return pld().cats.filter(function (c) { return c.id === id; })[0] || { id: '', nom: 'Sans catégorie', col: '#9a8a92' }; }
+  function plCat(id) { return pld().cats.filter(function (c) { return c.id === id; })[0] || { id: '', nom: 'Sans catégorie', col: '#a7d8db' }; }
   function plD0() { return plD === null ? TODAY() : plD; }
   function wd(n) { return (n + 3) % 7; }
   function pad2(n) { return ('0' + n).slice(-2); }

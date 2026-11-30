@@ -13,17 +13,17 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #6e1230 | #6e1230 | bordeaux | #fadadc |
 | #4a3a42 | #6e1230 | bordeaux | #fadadc |
 | #1e7a45 | #6e1230 | bordeaux | #fadadc |
-| #5a1f7a | #6e1230 | bordeaux | #fadadc |
-| #1f4d7a | #6e1230 | bordeaux | #fadadc |
 | #1f7a4d | #6e1230 | bordeaux | #fadadc |
+| #1f4d7a | #6e1230 | bordeaux | #fadadc |
+| #5a1f7a | #6e1230 | bordeaux | #fadadc |
 | #ad1457 | #6e1230 | bordeaux | #fadadc |
 | #6aa38a | #f78ca8 | bougie-blossom | #f78ca8 |
 | #9c6bb5 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #7fae8f | #f78ca8 | bougie-blossom | #f78ca8 |
 | #f6c94c | #f78ca8 | bougie-blossom | #f78ca8 |
 | #7c9fc9 | #f78ca8 | bougie-blossom | #f78ca8 |
-| #8fd3a6 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #e8a37a | #f78ca8 | bougie-blossom | #f78ca8 |
+| #8fd3a6 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #9cc7a8 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #c0392b | #c1dac3 |  | #c1dac3 |
 | #a8315c | #c6dbbf |  | #c6dbbf |
@@ -47,8 +47,8 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #fff0ef | #fdeef0 | dolce-pink-pale | #000000 |
 | #f3fcf6 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fdf3f6 | #fdeef0 | dolce-pink-pale | #000000 |
-| #fff3f7 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff3f3 | #fdeef0 | dolce-pink-pale | #000000 |
+| #fff3f7 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff4f9 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fdf6f9 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff5f8 | #fdeef0 | dolce-pink-pale | #000000 |
@@ -65,8 +65,8 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #f6c9d6 | #e76280 |  | #e76280 |
 | #f1b3c6 | #f07895 |  | #f07895 |
 | #f6b3c8 | #f07895 |  | #f07895 |
-| #f0a9c0 | #f484a0 |  | #f484a0 |
 | #f3a6c3 | #f484a0 |  | #f484a0 |
+| #f0a9c0 | #f484a0 |  | #f484a0 |
 | #e0a3b8 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #f0a0a0 | #f8a0b5 |  | #f8a0b5 |
 | #f08ab0 | #f8abbd |  | #f8abbd |
@@ -78,6 +78,25 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #cc597f | #ffd4ad |  | #ffd4ad |
 | #b55a7c | #ffda9c |  | #ffda9c |
 | #e0127a | #ffde8e |  | #ffde8e |
+| #b79aa7 | #123458 | gris-clair | #123458 |
+| #bdbdbd | #123458 | gris-clair | #123458 |
+| #c9c3c7 | #123458 | gris-clair | #123458 |
+| #cfcfd6 | #123458 | gris-clair | #123458 |
+| #e4dde0 | #123458 | gris-clair | #123458 |
+| #e1e1e1 | #123458 | gris-clair | #123458 |
+| #e6dfe3 | #123458 | gris-clair | #123458 |
+| #efe8eb | #123458 | gris-clair | #123458 |
+| #f1eff1 | #123458 | gris-clair | #123458 |
+| #5c4a53 | #123457 | gris-moyen | #123457 |
+| #6d6068 | #123457 | gris-moyen | #123457 |
+| #7a5664 | #123457 | gris-moyen | #123457 |
+| #8a6573 | #123457 | gris-moyen | #123457 |
+| #8a7a80 | #123457 | gris-moyen | #123457 |
+| #838383 | #123457 | gris-moyen | #123457 |
+| #8a7f85 | #123457 | gris-moyen | #123457 |
+| #8a8087 | #123457 | gris-moyen | #123457 |
+| #9a8a92 | #123457 | gris-moyen | #123457 |
+| #a58593 | #123457 | gris-moyen | #123457 |
 | #fff6d8 | #ffd1b6 | peach-sorbet | #24140c |
 | #f1e6fb | #ffd1b6 | peach-sorbet | #24140c |
 | #f6eefc | #ffd1b6 | peach-sorbet | #24140c |

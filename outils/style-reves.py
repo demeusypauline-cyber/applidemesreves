@@ -27,6 +27,8 @@ P = {
     'peach-sorbet': 'ffd1b6', 'peach-sorbet-fonce': 'b8572a', 'peach-sorbet-pale': 'fff1e8',
     'sunlit': 'ffe08a', 'sunlit-pale': 'fff5d6',
     'sea-mist': 'a7d8db', 'sea-mist-fonce': '2e6e73', 'sea-mist-pale': 'eaf6f6',
+    # repères provisoires pour les gris, remplacés selon l'usage (texte/trait ou remplissage) par gris_selon_usage
+    'gris-moyen': '123457', 'gris-clair': '123458',
 }
 # Mode sombre : fonds clairs -> noir ou presque, textes foncés -> clairs, couleurs moyennes gardées
 SOMBRE = {
@@ -69,7 +71,8 @@ def classer(h):
     if h in ('000000', 'ffffff'): return None          # #000 sert de masque ; le blanc reste blanc
     if h == 'ad1457': return 'bordeaux'                # accent : bordeaux pour textes et traits ; remplissages -> Bougie Blossom (voir remplissage)
     if L < 32: return 'bordeaux'                       # noir et presque noir (textes) -> bordeaux
-    if S < 20: return None                             # gris : gardés
+    if S < 20:                                         # gris : plus de gris (voir gris_selon_usage)
+        return 'gris-moyen' if L < 62 else 'gris-clair' if L < 97 else None
     rose = H >= 300 or H < 15
     if rose and L <= 91:
         v, d = position_sur_ancienne_echelle(h)
@@ -156,8 +159,21 @@ def lisible(css):
         return m.group(1) + '{' + corps + '}'
     return re.sub(r'([^{}]+)\{([^{}]*)\}', bloc, css)
 
-clair_css = lisible(remplissage(remplacer(css_source, CLAIR), P['bordeaux']))
-sombre_css = remplissage(remplacer(css_source, NOIR), 'fadadc')
+# Gris -> palette selon l'usage. Textes et traits : bordeaux plus ou moins transparent (rose clair en sombre) ;
+# remplissages : gris moyen -> Sea Mist, gris clair -> Dolce Pink (teinte sombre en mode sombre).
+GRIS = {
+    False: {'trait': {'123457': '6e1230b3', '123458': '6e123040'}, 'fond': {'123457': P['sea-mist'], '123458': P['dolce-pink']}},
+    True: {'trait': {'123457': 'fadadcb3', '123458': 'fadadc40'}, 'fond': {'123457': P['sea-mist'], '123458': '2a0f18'}},
+}
+PROP_TRAIT = re.compile(r'^(color|border.*|outline.*|stroke.*|text-decoration.*|caret-color|column-rule.*|--muted|--line)$')
+def gris_css(css, sombre):
+    def f(k, v):
+        g = GRIS[sombre]['trait' if PROP_TRAIT.match(k) else 'fond']
+        return re.sub(r'#(123457|123458)([0-9a-fA-F]{2})?\b', lambda m: '#' + g[m.group(1)][:6] + (m.group(2) or g[m.group(1)][6:]), v)
+    return regles(css, f)
+
+clair_css = lisible(gris_css(remplissage(remplacer(css_source, CLAIR), P['bordeaux']), False))
+sombre_css = gris_css(remplissage(remplacer(css_source, NOIR), 'fadadc'), True)
 (dossier / 'style-reves.css').write_text(ENTETE + a_plat(polices(clair_css)), encoding='utf-8')
 (dossier / 'style-reves-sombre.css').write_text(ENTETE + a_plat(polices(sombre_css)), encoding='utf-8')
 
@@ -180,6 +196,11 @@ def accent(m):
     return m.group(1) + '#' + (P['bordeaux'] if trait else BOUGIE)
 code = re.sub(r"(['\"])#ad1457\b", accent, code)
 code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer('#' + m.group(2), CLAIR), code)
+def gris_js(m):
+    avant = code[max(0, m.start() - 40):m.start()]
+    usage = 'trait' if re.search(r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$', avant) else 'fond'
+    return m.group(1) + '#' + GRIS[False][usage][m.group(2)]
+code = re.sub(r"(['\"])#(123457|123458)\b", gris_js, code)
 seul = lambda s: re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s)
 verif = code.replace(nouveau_scale, ancien_scale).replace("b.style.color = c >= 4.5 ? '#C' : '#C';", "b.style.color = c < 3 ? '#C' : '#C';")
 assert seul(verif.replace("b.style.color = c >= 4.5 ? '#fff' : '#6e1230';", "b.style.color = c < 3 ? '#fff' : '#5c1530';")) == seul(js_source), 'app-reves.js : autre chose que des couleurs a changé'
