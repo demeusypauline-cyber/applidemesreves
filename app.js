@@ -32,7 +32,11 @@ export const spheres = [
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
     { id: 'exos', nom: 'Exos', icone: 'exercice', mdj: 'exos' },
     { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
-    { id: 'reglages', nom: 'Réglages', icone: 'reglages', mdj: 'set' },
+  ] },
+  // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
+  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--dolce-pink)', cache: true, onglets: [
+    { id: 'general', nom: 'Général', icone: 'reglages' },
+    { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
   ] },
 ];
 
@@ -48,7 +52,8 @@ function lireAdresse() {
 }
 
 function dessinerAccueil() {
-  $('#zones').innerHTML = spheres.map((s, i) => `
+  $('#bouton-parametres').innerHTML = svg('reglages');
+  $('#zones').innerHTML = spheres.filter((s) => !s.cache).map((s, i) => `
     <li style="--i:${i}">
       <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}">
         <span class="zone-nom">${s.nom}</span>
@@ -76,11 +81,42 @@ function dessinerSphere(sphere, onglet) {
   vue.classList.remove('avec-appli');
   cacherMdj();
   $('#contenu').hidden = false;
+  if (sphere.id === 'parametres' && onglet.id === 'general') { dessinerGeneral(); return; }
   $('#contenu').innerHTML = `
     <div class="panneau" data-onglet="${onglet.id}">
       <h2>${onglet.nom}</h2>
       <p class="vide">À construire.</p>
     </div>`;
+}
+
+// ---------- Paramètres › Général ----------
+const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
+function lireTheme() { try { return localStorage.getItem('reves-theme') || 'auto'; } catch { return 'auto'; } }
+function appliquerTheme(choix) {
+  const racine = document.documentElement;
+  if (choix === 'auto') delete racine.dataset.theme; else racine.dataset.theme = choix;
+  try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
+  // couleur de la barre d'état du téléphone
+  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
+  clair.content = choix === 'sombre' ? '#000000' : '#FDEDEF';
+  sombre.content = choix === 'clair' ? '#FDEDEF' : '#000000';
+  // Méthode des J suit le même thème
+  const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
+  if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
+}
+function dessinerGeneral() {
+  const actuel = lireTheme();
+  $('#contenu').innerHTML = `
+    <div class="panneau" data-onglet="general">
+      <h2>Thème</h2>
+      <div class="choix" role="radiogroup" aria-label="Thème">
+        ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
+      </div>
+    </div>`;
+  $('#contenu').querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
+    appliquerTheme(b.dataset.themeChoix);
+    $('#contenu').querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
 }
 
 // ---------- Méthode des J (version 197, copiée telle quelle dans methode-des-j/) ----------
@@ -233,6 +269,7 @@ window.addEventListener('hashchange', () => {
 });
 
 dessinerAccueil();
+if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 etat = lireAdresse();
 // Ouverture directe sur une sphère : glisser l'accueil dessous, pour que « retour » y mène.
 if (etat.sphere) {

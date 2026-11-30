@@ -40,8 +40,9 @@
 
 /* Mode sombre : comme le mode clair, mais les fonds blancs deviennent noir AMOLED.
    Les cartes pastel restent identiques ; seul le texte posé sur le noir passe en rose clair. */
+/* Thème : automatique (suit le téléphone), ou forcé par Paramètres › Général (data-theme="clair" ou "sombre"). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="clair"]) {
     --fond: #000;
     --surface: #000;
     --texte: var(--dolce-pink);
@@ -49,6 +50,15 @@
     --bordure: rgb(250 218 221 / 0.16);
   }
 }
+:root[data-theme="sombre"] {
+  --fond: #000;
+  --surface: #000;
+  --texte: var(--dolce-pink);
+  --accent: var(--bougie-blossom);
+  --bordure: rgb(250 218 221 / 0.16);
+  color-scheme: dark;
+}
+:root[data-theme="clair"] { color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -261,3 +271,24 @@ html:active-view-transition-type(fermeture)::view-transition-old(panneau) { anim
 }
 .appli-integree.pret { opacity: 1; }
 .appli-integree[hidden] { display: none; }
+
+/* ---------- Bouton Paramètres (accueil) ---------- */
+#accueil .entete { justify-content: space-between; }
+.bouton-parametres {
+  display: grid; place-items: center;
+  min-inline-size: var(--cible); min-block-size: var(--cible);
+  border-radius: 999px; color: var(--texte);
+  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
+}
+.bouton-parametres:active { scale: 0.97; background: color-mix(in oklch, var(--texte) 10%, transparent); }
+
+/* ---------- Choix à boutons (ex. thème) ---------- */
+.choix { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 0.75rem; }
+.choix button {
+  flex: 1 1 auto; min-block-size: var(--cible); padding: 0 1rem;
+  border: 1px solid var(--bordure); border-radius: 999px;
+  background: transparent; color: var(--texte); font: inherit; font-weight: 500; cursor: pointer;
+  transition: scale 120ms var(--sortie), background-color 150ms var(--deplacement), color 150ms var(--deplacement);
+}
+.choix button:active { scale: 0.97; }
+.choix button[aria-checked="true"] { background: var(--bougie-blossom); border-color: transparent; color: var(--bordeaux); }
