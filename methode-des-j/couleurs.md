@@ -13,9 +13,9 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #6e1230 | #6e1230 | bordeaux | #fadadc |
 | #4a3a42 | #6e1230 | bordeaux | #fadadc |
 | #1e7a45 | #6e1230 | bordeaux | #fadadc |
-| #1f7a4d | #6e1230 | bordeaux | #fadadc |
 | #5a1f7a | #6e1230 | bordeaux | #fadadc |
 | #1f4d7a | #6e1230 | bordeaux | #fadadc |
+| #1f7a4d | #6e1230 | bordeaux | #fadadc |
 | #ad1457 | #6e1230 | bordeaux | #fadadc |
 | #6aa38a | #f78ca8 | bougie-blossom | #f78ca8 |
 | #9c6bb5 | #f78ca8 | bougie-blossom | #f78ca8 |
@@ -47,26 +47,26 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #fff0ef | #fdeef0 | dolce-pink-pale | #000000 |
 | #f3fcf6 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fdf3f6 | #fdeef0 | dolce-pink-pale | #000000 |
-| #fff3f3 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff3f7 | #fdeef0 | dolce-pink-pale | #000000 |
-| #fdf6f9 | #fdeef0 | dolce-pink-pale | #000000 |
+| #fff3f3 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff4f9 | #fdeef0 | dolce-pink-pale | #000000 |
+| #fdf6f9 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff5f8 | #fdeef0 | dolce-pink-pale | #000000 |
 | #fff8fa | #fdeef0 | dolce-pink-pale | #000000 |
 | #fffafa | #fdeef0 | dolce-pink-pale | #000000 |
-| #e6d5dc | #e91e63 | miami-magenta | #e91e63 |
-| #f9d3e0 | #e91e63 | miami-magenta | #e91e63 |
-| #f0dde4 | #e91e63 | miami-magenta | #e91e63 |
-| #f1dde5 | #e91e63 | miami-magenta | #e91e63 |
-| #f6d9dc | #e91e63 | miami-magenta | #e91e63 |
-| #ecd3db | #ea2366 |  | #ea2366 |
-| #ffd1e0 | #ea2366 |  | #ea2366 |
-| #f0cfcc | #ec3a74 |  | #ec3a74 |
-| #f6c9d6 | #ec3a74 |  | #ec3a74 |
-| #f1b3c6 | #f26690 |  | #f26690 |
-| #f6b3c8 | #f26690 |  | #f26690 |
-| #f3a6c3 | #f57b9e |  | #f57b9e |
-| #f0a9c0 | #f57b9e |  | #f57b9e |
+| #e6d5dc | #e25472 | raspberry-rose | #e25472 |
+| #f9d3e0 | #e25472 | raspberry-rose | #e25472 |
+| #f0dde4 | #e25472 | raspberry-rose | #e25472 |
+| #f1dde5 | #e25472 | raspberry-rose | #e25472 |
+| #f6d9dc | #e25472 | raspberry-rose | #e25472 |
+| #ecd3db | #e35775 |  | #e35775 |
+| #ffd1e0 | #e35775 |  | #e35775 |
+| #f0cfcc | #e76280 |  | #e76280 |
+| #f6c9d6 | #e76280 |  | #e76280 |
+| #f1b3c6 | #f07895 |  | #f07895 |
+| #f6b3c8 | #f07895 |  | #f07895 |
+| #f0a9c0 | #f484a0 |  | #f484a0 |
+| #f3a6c3 | #f484a0 |  | #f484a0 |
 | #e0a3b8 | #f78ca8 | bougie-blossom | #f78ca8 |
 | #f0a0a0 | #f8a0b5 |  | #f8a0b5 |
 | #f08ab0 | #f8abbd |  | #f8abbd |
@@ -78,10 +78,10 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #cc597f | #ffd4ad |  | #ffd4ad |
 | #b55a7c | #ffda9c |  | #ffda9c |
 | #e0127a | #ffde8e |  | #ffde8e |
-| #2e7d5b | #e91e63 | miami-magenta | #e91e63 |
-| #d4570f | #e91e63 | miami-magenta | #e91e63 |
 | #fff6d8 | #ffd1b6 | peach-sorbet | #24140c |
 | #f1e6fb | #ffd1b6 | peach-sorbet | #24140c |
 | #f6eefc | #ffd1b6 | peach-sorbet | #24140c |
+| #2e7d5b | #e25472 | raspberry-rose | #e25472 |
+| #d4570f | #e25472 | raspberry-rose | #e25472 |
 | #cfe6d8 | #ffe08a | sunlit | #24200e |
 | #d9f3e2 | #ffe08a | sunlit | #24200e |

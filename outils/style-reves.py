@@ -3,7 +3,7 @@
 Une seule table de correspondance : chaque couleur de l'ancien design donne toujours la même nouvelle couleur,
 dans la feuille de style, dans les couleurs posées par le code et dans le dégradé des niveaux.
 Règle : on oublie la teinte des anciennes couleurs. Le bordeaux remplace uniquement le noir ; les autres couleurs
-sont classées du plus foncé au plus clair : Miami Magenta, Bougie Blossom, Sea Mist, Sunlit, Peach Sorbet,
+sont classées du plus foncé au plus clair : Raspberry Rose, Bougie Blossom, Sea Mist, Sunlit, Peach Sorbet,
 Dolce Pink pâle. Blanc et gris gardés.
 
 Lit methode-des-j/style.css et methode-des-j/app.js (originaux, jamais modifiés) et écrit :
@@ -23,7 +23,7 @@ js_source = (dossier / 'app.js').read_text(encoding='utf-8')
 # Palette La Dolce Vita + bordeaux, et leurs nuances (plus claires pour les fonds, plus foncées pour le texte lisible)
 P = {
     'bordeaux': '6e1230', 'bordeaux-fonce': '3a0a1a', 'bordeaux-doux': '8e4a62',
-    'miami-magenta': 'e91e63', 'bougie-blossom': 'f78ca8', 'dolce-pink': 'fadadd', 'dolce-pink-pale': 'fdeef0',
+    'raspberry-rose': 'e25472', 'bougie-blossom': 'f78ca8', 'dolce-pink': 'fadadd', 'dolce-pink-pale': 'fdeef0',
     'peach-sorbet': 'ffd1b6', 'peach-sorbet-fonce': 'b8572a', 'peach-sorbet-pale': 'fff1e8',
     'sunlit': 'ffe08a', 'sunlit-pale': 'fff5d6',
     'sea-mist': 'a7d8db', 'sea-mist-fonce': '2e6e73', 'sea-mist-pale': 'eaf6f6',
@@ -40,8 +40,8 @@ def hsl(h):
     H, L, S = colorsys.rgb_to_hls(r, g, b)
     return H * 360, S * 100, L * 100
 
-# Échelle des niveaux 0 à 5 (choix de Pauline) : 0 Sea Mist, 1 Sunlit, 2 Peach Sorbet, 3 Dolce Pink, 4 Bougie Blossom, 5 Miami Magenta.
-NIVEAUX = ['sea-mist', 'sunlit', 'peach-sorbet', 'dolce-pink', 'bougie-blossom', 'miami-magenta']
+# Échelle des niveaux 0 à 5 (choix de Pauline) : 0 Sea Mist, 1 Sunlit, 2 Peach Sorbet, 3 Dolce Pink, 4 Bougie Blossom, 5 Raspberry Rose.
+NIVEAUX = ['sea-mist', 'sunlit', 'peach-sorbet', 'dolce-pink', 'bougie-blossom', 'raspberry-rose']
 ANCIEN = [(173, 20, 87), (248, 83, 139), (249, 211, 224)]     # ancien dégradé des niveaux (0 -> 2,5 -> 5)
 
 def rgb_de(h): return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -76,7 +76,7 @@ def classer(h):
         if d < 70: return hex_de(nouveau_niveau(v))    # rose de l'échelle des niveaux -> nouvelle couleur du même niveau
     if rose: return 'dolce-pink-pale'                  # roses presque blancs (fonds) -> fond de l'appli
     # autres teintes (verts, jaunes, oranges, violets) : par clarté
-    if L < 50: return 'miami-magenta'
+    if L < 50: return 'raspberry-rose'
     if L < 70: return 'bougie-blossom'
     if L < 85: return 'sea-mist'
     if L < 91: return 'sunlit'
@@ -167,10 +167,10 @@ ancien_scale = '''    var A = [173, 20, 87], B = [248, 83, 139], C = [249, 211, 
     v = Math.max(0, Math.min(5, v)); if (v <= 2.5) { f = v / 2.5; p = A; q = B; } else { f = (v - 2.5) / 2.5; p = B; q = C; }'''
 assert js_source.count(ancien_scale) == 1, 'dégradé des niveaux introuvable : vérifier app.js'
 etapes = ', '.join('[' + ', '.join(str(x) for x in rgb_de(P[n])) + ']' for n in NIVEAUX)
-nouveau_scale = f'''    var N = [{etapes}], f, p, q; /* niveaux 0 à 5 : Sea Mist, Sunlit, Peach Sorbet, Dolce Pink, Bougie Blossom, Miami Magenta */
+nouveau_scale = f'''    var N = [{etapes}], f, p, q; /* niveaux 0 à 5 : Sea Mist, Sunlit, Peach Sorbet, Dolce Pink, Bougie Blossom, Raspberry Rose */
     v = Math.max(0, Math.min(5, v)); var k = Math.min(4, Math.floor(v)); f = v - k; p = N[k]; q = N[k + 1];'''
 code = js_source.replace(ancien_scale, nouveau_scale)
-# texte des pastilles de niveau : lisible sur les nouvelles couleurs (bordeaux sur les clairs, blanc sur le Miami Magenta)
+# texte des pastilles de niveau : lisible sur les nouvelles couleurs (bordeaux sur les clairs, blanc sur le Raspberry Rose)
 ancien_texte = "b.style.color = c < 3 ? '#fff' : '#5c1530';"
 assert code.count(ancien_texte) == 1, 'couleur du texte des pastilles introuvable'
 code = code.replace(ancien_texte, "b.style.color = c >= 4.5 ? '#fff' : '#6e1230';")
