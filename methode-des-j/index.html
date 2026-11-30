@@ -123,6 +123,6 @@
   </form>
 </dialog>
 
-<script>/* dans L'appli de mes rêves : même code, couleurs de la palette (voir integration.js) */ document.write('<script src="' + (window.MDJ_INTEGRE ? 'app-reves.js' : 'app.js') + '"><\/script>');</script>
+<script>/* dans L'appli de mes rêves : même code, couleurs de la palette (voir integration.js) */ document.write('<script src="' + (window.MDJ_INTEGRE || 'app.js') + '"><\/script>');</script>
 </body>
 </html>

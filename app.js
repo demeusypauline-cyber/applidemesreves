@@ -103,8 +103,8 @@ function appliquerTheme(choix) {
   // Méthode des J suit le même thème
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
-  const racineMdj = $('#mdj').contentDocument?.documentElement;
-  if (racineMdj) { racineMdj.classList.remove('theme-clair', 'theme-sombre'); if (choix !== 'auto') racineMdj.classList.add('theme-' + choix); }
+  // Méthode des J recharge ses couleurs (le code qui dessine les graphiques a une version claire et une sombre)
+  $('#mdj').contentWindow?.location.reload();
 }
 function dessinerGeneral() {
   const actuel = lireTheme();
