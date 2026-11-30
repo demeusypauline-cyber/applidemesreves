@@ -6,6 +6,7 @@
   if (window.top === window.self) return;
   var html = document.documentElement;
   html.classList.add('integre');
+  window.MDJ_INTEGRE = true; // index.html charge alors app-reves.js (mêmes fonctions, couleurs de la palette)
   var lien = document.querySelector('link[href="style.css"]');
   if (lien) lien.setAttribute('href', 'style-reves.css');
   // thème choisi dans Paramètres › Général de l'appli (automatique, clair ou sombre)
