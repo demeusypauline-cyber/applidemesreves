@@ -205,11 +205,20 @@ ancien_donnees = "var C_LATE = '#ad1457', C_EXAM = '#f1b3c6', C_NORM = '#f8538b'
 DONNEES = {'C_LATE': ('a7d8db', 'a7d8db'), 'C_EXAM': ('e25472', 'e25472'), 'C_NORM': ('f78ca8', 'f78ca8'), 'C_AV': ('f78ca8', 'f78ca8'),
            'C_PV': ('c9c9c9', '5c5c5c'), 'C_PVL': ('8f8f8f', '8f8f8f'), 'C_AVP': ('e3e3e3', '3d3d3d')}
 ancien_texte = "b.style.color = c < 3 ? '#fff' : '#5c1530';"
+# grille de régularité : même échelle que les niveaux, de peu de révision (Sea Mist) à beaucoup (Raspberry Rose)
+ancien_grille = '''    var ST = [[249, 211, 224], [248, 83, 139], [173, 20, 87], [0, 0, 0]], SV = [0, 120, 300, 1440];
+    function colFor(v) {
+      if (v <= 0) return cols[0]; v = Math.min(1440, v); var i = 0; while (i < 2 && v > SV[i + 1]) i++;'''
+nouvelle_grille = f'''    var ST = [{etapes}], SV = [1, 30, 60, 120, 300, 1440]; /* minutes : Sea Mist, Sunlit, Peach Sorbet, Dolce Pink, Bougie Blossom, Raspberry Rose */
+    function colFor(v) {{
+      if (v <= 0) return cols[0]; v = Math.max(1, Math.min(1440, v)); var i = 0; while (i < 4 && v > SV[i + 1]) i++;'''
 TRAIT_JS = r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$'
 
 def produire_js(T, sombre):
     """app.js avec les couleurs de l'appli : mode clair (T = CLAIR) ou sombre (T = NOIR). Seules des couleurs changent."""
     code = js_source.replace(ancien_scale, nouveau_scale)
+    assert code.count(ancien_grille) == 1, 'couleurs de la grille introuvables'
+    code = code.replace(ancien_grille, nouvelle_grille)
     assert code.count(ancien_donnees) == 1, 'couleurs des catégories introuvables'
     nouveau_donnees = 'var ' + ', '.join(f"{k} = '#{v[1] if sombre else v[0]}'" for k, v in DONNEES.items()) + ';'
     code = code.replace(ancien_donnees, 'COULEURS_DES_CATEGORIES;')   # posées à la fin, pour échapper à la conversion générale
@@ -223,7 +232,7 @@ def produire_js(T, sombre):
     code = re.sub(r"(['\"])#(12345[9abc])\b", lambda m: m.group(1) + '#' + GRIS[sombre]['trait' if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else 'fond'][m.group(2)], code)
     code = code.replace('COULEURS_DES_CATEGORIES;', nouveau_donnees)
     seul = lambda s: re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s)
-    verif = code.replace(nouveau_scale, ancien_scale).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
+    verif = code.replace(nouveau_scale, ancien_scale).replace(nouvelle_grille, ancien_grille).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
     assert seul(verif) == seul(js_source), 'autre chose que des couleurs a changé'
     return code
 
