@@ -87,13 +87,16 @@ function dessinerSphere(sphere, onglet) {
 // Un seul cadre pour toute l'appli : Méthode des J et Objectifs › Planning montrent la même instance,
 // donc les données sont toujours à jour. Les onglets de la sphère appuient sur les boutons de vue de Méthode des J.
 let vueMdj = null;
-function piloterMdj() {
+function piloterMdj(redessiner = false) {
   const doc = $('#mdj').contentDocument;
   const bouton = doc?.querySelector(`#tabs button[data-view="${vueMdj}"]`);
-  if (bouton && bouton.getAttribute('aria-pressed') !== 'true') bouton.click();
+  // redessiner : en revenant dans Méthode des J, réappuyer sur la vue affichée pour que les graphiques
+  // dessinés pendant qu'elle était cachée (largeur 0) soient refaits à la bonne taille.
+  if (bouton && (redessiner || bouton.getAttribute('aria-pressed') !== 'true')) bouton.click();
 }
 function ouvrirMdj(vue) {
   const cadre = $('#mdj');
+  const revient = cadre.hidden;
   vueMdj = vue;
   cadre.hidden = false;
   if (!cadre.getAttribute('src')) {
@@ -104,7 +107,7 @@ function ouvrirMdj(vue) {
     });
     cadre.src = 'methode-des-j/index.html';
   } else {
-    piloterMdj();
+    piloterMdj(revient);
   }
 }
 // Quand Méthode des J change de vue elle-même (ex. « Ouvrir À faire » depuis le Planning),
