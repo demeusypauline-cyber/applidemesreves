@@ -11,13 +11,13 @@
   /* Palette La Dolce Vita */
   --dolce-pink: #FADADD;
   --bougie-blossom: #F78CA8;
-  --miami-magenta: #E91E63;
+  --raspberry-rose: #E25472;
   --peach-sorbet: #FFD1B6;
   --sunlit: #FFE08A;
   --sea-mist: #A7D8DB;
   --bordeaux: #6E1230;
-  /* Nuance de la palette : Miami Magenta mêlé à Peach Sorbet */
-  --corail: color-mix(in oklch, var(--miami-magenta) 32%, var(--peach-sorbet));
+  /* Nuance de la palette : Raspberry Rose mêlé à Peach Sorbet */
+  --corail: color-mix(in oklch, var(--raspberry-rose) 32%, var(--peach-sorbet));
   --manuscrit: 'Dancing Script', 'Brush Script MT', cursive;
 
   --fond: color-mix(in oklch, var(--dolce-pink) 45%, white);
@@ -85,7 +85,7 @@ h1, h2 { text-wrap: balance; margin: 0; line-height: 1.15; }
 h1 { font-family: var(--manuscrit); font-weight: 600; font-size: 2.3rem; line-height: 1.1; }
 h2 { font-size: 1.15rem; font-weight: 600; }
 /* petite étoile magenta à côté des titres manuscrits */
-.etoile { display: inline-block; margin-inline-start: 0.35rem; color: var(--miami-magenta); font-family: system-ui, sans-serif; font-size: 0.9rem; vertical-align: super; }
+.etoile { display: inline-block; margin-inline-start: 0.35rem; color: var(--raspberry-rose); font-family: system-ui, sans-serif; font-size: 0.9rem; vertical-align: super; }
 [tabindex="-1"]:focus { outline: none; }
 
 svg {
