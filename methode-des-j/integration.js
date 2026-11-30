@@ -11,6 +11,7 @@
   if (lien) lien.setAttribute('href', 'style-reves.css');
   // thème choisi dans Paramètres › Général de l'appli (automatique, clair ou sombre)
   var theme = 'auto'; try { theme = localStorage.getItem('reves-theme') || 'auto'; } catch (e) { /* ignoré */ }
+  if (theme === 'clair' || theme === 'sombre') html.classList.add('theme-' + theme);
   var mediaSombre = theme === 'sombre' ? 'all' : theme === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
   [['style-reves-sombre.css', mediaSombre], ['integre.css', '']].forEach(function (f) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f[0]; if (f[1]) l.media = f[1];

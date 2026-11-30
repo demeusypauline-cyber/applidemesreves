@@ -21,3 +21,23 @@ html.integre .card, html.integre .kpi { border-radius: 22px; }
 html.integre .btn, html.integre .primary, html.integre .plain, html.integre .danger, html.integre .row,
 html.integre input, html.integre select, html.integre textarea { border-radius: 14px; }
 html.integre dialog { border-radius: 26px; }
+
+/* ---------- Boutons harmonisés (deux styles seulement) ----------
+   Règle : le bordeaux sert aux textes et aux traits ; l'accent de remplissage est Bougie Blossom. */
+html.integre { --b-trait: rgb(110 18 48 / 0.45); --b-texte: #6e1230; --b-fond: #fff; --b-plein: #f78ca8; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-trait: rgb(250 218 221 / 0.45); --b-texte: #fadadd; --b-fond: #000; } }
+html.integre.theme-sombre { --b-trait: rgb(250 218 221 / 0.45); --b-texte: #fadadd; --b-fond: #000; }
+/* secondaires : fond blanc (noir en sombre), contour bordeaux fin, texte bordeaux */
+html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn) {
+  background: var(--b-fond) !important; background-image: none !important;
+  border: 1px solid var(--b-trait) !important; color: var(--b-texte) !important;
+}
+/* principaux et sélectionnés : Bougie Blossom uni, texte bordeaux (lisible dans les deux thèmes) */
+html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg button.on, .seg .on, .on) {
+  background: var(--b-plein) !important; background-image: none !important;
+  border-color: transparent !important; color: #6e1230 !important;
+}
+html.integre .danger { background: var(--b-fond) !important; }
+html.integre #menuBtn, html.integre #filtBtn, html.integre header .icon {
+  background: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-texte) !important;
+}
