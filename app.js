@@ -104,7 +104,7 @@ function appliquerTheme(choix) {
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
   // Méthode des J recharge ses couleurs (le code qui dessine les graphiques a une version claire et une sombre)
-  $('#mdj').contentWindow?.location.reload();
+  if ($('#mdj').getAttribute('src')) $('#mdj').contentWindow?.location.reload();
 }
 function dessinerGeneral() {
   const actuel = lireTheme();

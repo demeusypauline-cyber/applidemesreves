@@ -200,7 +200,10 @@ nouveau_scale = f'''    var N = [{etapes}], f, p, q; /* niveaux 0 à 5 : Sea Mis
     v = Math.max(0, Math.min(5, v)); var k = Math.min(4, Math.floor(v)); f = v - k; p = N[k]; q = N[k + 1];'''
 ancien_donnees = "var C_LATE = '#ad1457', C_EXAM = '#f1b3c6', C_NORM = '#f8538b', C_PV = '#838383', C_PVL = '#3f3f3f', C_AV = '#f3a6c3', C_AVP = '#bdbdbd';"
 # catégories de la charge de révision : en retard, examen, normal, en prévision, trait de prévision, en avance, en avance prévue
-DONNEES = {'C_LATE': 'raspberry-rose', 'C_EXAM': 'sunlit', 'C_NORM': 'bougie-blossom', 'C_PV': 'sea-mist-pale', 'C_PVL': 'sea-mist', 'C_AV': 'peach-sorbet', 'C_AVP': 'peach-sorbet-pale'}
+# choix de Pauline : en retard = bleu (comme le niveau 0) ; prévu et en avance = Bougie Blossom ; vagues de l'examen = Raspberry Rose ;
+# prévisions = nuances de gris (version sombre entre parenthèses)
+DONNEES = {'C_LATE': ('a7d8db', 'a7d8db'), 'C_EXAM': ('e25472', 'e25472'), 'C_NORM': ('f78ca8', 'f78ca8'), 'C_AV': ('f78ca8', 'f78ca8'),
+           'C_PV': ('c9c9c9', '5c5c5c'), 'C_PVL': ('8f8f8f', '8f8f8f'), 'C_AVP': ('e3e3e3', '3d3d3d')}
 ancien_texte = "b.style.color = c < 3 ? '#fff' : '#5c1530';"
 TRAIT_JS = r'(strokeStyle|stroke=|\.color\s*=|color:|border)[^;,(]*$'
 
@@ -208,9 +211,8 @@ def produire_js(T, sombre):
     """app.js avec les couleurs de l'appli : mode clair (T = CLAIR) ou sombre (T = NOIR). Seules des couleurs changent."""
     code = js_source.replace(ancien_scale, nouveau_scale)
     assert code.count(ancien_donnees) == 1, 'couleurs des catégories introuvables'
-    donnees = {k: ('1c1a1a' if sombre and v.endswith('-pale') else P[v]) for k, v in DONNEES.items()}
-    nouveau_donnees = 'var ' + ', '.join(f"{k} = '#{c}'" for k, c in donnees.items()) + ';'
-    code = code.replace(ancien_donnees, nouveau_donnees)
+    nouveau_donnees = 'var ' + ', '.join(f"{k} = '#{v[1] if sombre else v[0]}'" for k, v in DONNEES.items()) + ';'
+    code = code.replace(ancien_donnees, 'COULEURS_DES_CATEGORIES;')   # posées à la fin, pour échapper à la conversion générale
     # texte des pastilles de niveau : bordeaux sur les couleurs claires, blanc (noir en sombre) sur le Raspberry Rose
     assert code.count(ancien_texte) == 1, 'couleur du texte des pastilles introuvable'
     nouveau_texte = "b.style.color = c >= 4.5 ? '" + ('#000' if sombre else '#fff') + "' : '#6e1231';"
@@ -219,6 +221,7 @@ def produire_js(T, sombre):
     code = re.sub(r"(['\"])#ad1457\b", lambda m: m.group(1) + '#' + (trait_accent if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else BOUGIE), code)
     code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer('#' + m.group(2), T), code)
     code = re.sub(r"(['\"])#(12345[9abc])\b", lambda m: m.group(1) + '#' + GRIS[sombre]['trait' if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else 'fond'][m.group(2)], code)
+    code = code.replace('COULEURS_DES_CATEGORIES;', nouveau_donnees)
     seul = lambda s: re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s)
     verif = code.replace(nouveau_scale, ancien_scale).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
     assert seul(verif) == seul(js_source), 'autre chose que des couleurs a changé'
