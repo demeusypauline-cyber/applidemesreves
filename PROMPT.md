@@ -20,14 +20,15 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
   - Relations : Contacts, Tags.
   - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
   - Beauté : Skin care, Maquillage, Routines.
-  - Méthode des J : Tableau de bord, À faire, Exos, Matières, Réglages.
+  - Méthode des J : Tableau de bord, À faire, Exos, Matières.
+- Paramètres : un seul endroit pour toute l'appli, ouvert par un engrenage en haut à droite de l'écran principal (pas de carte dans la grille). Il fonctionne comme une sphère, avec une zone par onglet : Général (choix du thème : Automatique, Clair, Sombre ; gardé sur l'appareil et appliqué aussi à Méthode des J) et Méthode des J (ses Réglages : Planning, Niveaux, Apparence, Données, Règles). Chaque nouvelle sphère qui a des réglages y ajoute sa zone.
 - En haut de chaque sphère, un en-tête avec le nom de la sphère et un bouton maison qui ramène à l'écran principal.
 - Chaque onglet a une adresse (`#/sphère/onglet`). Le bouton retour du téléphone fait exactement comme le bouton maison : depuis n'importe quel onglet d'une sphère, il ramène à l'écran principal (changer d'onglet n'ajoute pas d'étape dans l'historique), même si l'appli a été ouverte directement sur une sphère.
 - Contenu des onglets : vide pour l'instant (« À construire. »), sauf Méthode des J et Objectifs › Planning.
 
 ## Méthode des J (intégrée)
 - Reprendre entièrement l'appli Méthode des J, version 197 (dépôt GitHub demeusypauline-cyber/Methode-des-J-), copiée telle quelle dans `methode-des-j/` : son code (`app.js`) n'est jamais modifié ; seuls le visuel et la disposition changent.
-- Elle s'affiche dans un cadre (iframe) unique, sous l'en-tête de la sphère. Les onglets de la sphère appuient sur ses propres boutons de vue (dash, today, exos, mats, set) ; Objectifs › Planning affiche sa vue Planning (plan) dans le même cadre, donc les données sont toujours à jour. Quand elle change de vue elle-même (ex. « Ouvrir À faire »), les onglets de la sphère suivent.
+- Elle s'affiche dans un cadre (iframe) unique, sous l'en-tête de la sphère. Les onglets de la sphère appuient sur ses propres boutons de vue (dash, today, exos, mats) ; ses Réglages (set) sont dans Paramètres › Méthode des J ; Objectifs › Planning affiche sa vue Planning (plan) dans le même cadre, donc les données sont toujours à jour. Quand elle change de vue elle-même (ex. « Ouvrir À faire »), les onglets de la sphère suivent.
 - `methode-des-j/integration.js` (chargé seulement dans le cadre) : ajoute la classe `integre`, remplace `style.css` par `style-reves.css` (+ `style-reves-sombre.css` en mode sombre) et `integre.css`, et neutralise son `history.pushState` pour que le bouton retour reste « retour = maison ». En quittant Méthode des J, une fenêtre restée ouverte se ferme. En y revenant, l'appli réappuie sur la vue affichée pour redessiner les graphiques à la bonne taille (sinon, dessinés pendant qu'elle était cachée, ils sont étirés).
 - `outils/style-reves.py` produit `style-reves.css` et `style-reves-sombre.css` à partir de `style.css` : rose framboise → bordeaux, roses → palette, Chancery → Dancing Script, ombres portées supprimées ; en sombre, fonds blancs → noir AMOLED, teintes pâles → rose très sombre, texte → rose clair, accent → Bougie Blossom. Relancer l'outil si `style.css` change.
 - `integre.css` : barre d'onglets et titre de Méthode des J cachés, boutons Filtres et Menu à droite sur fond transparent, fond à pois, formes plus arrondies.
@@ -42,7 +43,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Bordures semi-transparentes ; rayons concentriques (rayon extérieur = rayon intérieur + marge).
 - Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow » (cible avec flèche), Relations « users-heart », Garde-robe « hanger-2 », Beauté « perfume », Méthode des J « progress-check » (cercle en pointillés avec coche). Bouton maison « home-heart ». Onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, droplet-heart, brush, sun-moon, pencil, layout-dashboard.
 - Sur les cartes et en-têtes de sphère, l'icône est intégrée comme un grand motif au trait, transparent, qui déborde légèrement du coin (pas de pastille façon autocollant). Bouton maison sans pastille.
-- Mode sombre automatique : identique au mode clair, sauf que les fonds blancs (fond de page, cartes blanches, barre d'onglets) deviennent noir AMOLED #000. Les cartes et en-têtes pastel ne changent pas et gardent leur texte bordeaux ; le texte posé sur le noir passe en Dolce Pink.
+- Thème Automatique (suit le téléphone), Clair ou Sombre, au choix dans Paramètres › Général. Mode sombre : identique au mode clair, sauf que les fonds blancs (fond de page, cartes blanches, barre d'onglets) deviennent noir AMOLED #000. Les cartes et en-têtes pastel ne changent pas et gardent leur texte bordeaux ; le texte posé sur le noir passe en Dolce Pink.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
 - Pas de barre de défilement visible.
 - Aucune petite explication inutile (textes en petit ou en grisé sous les titres, les boutons ou les champs).

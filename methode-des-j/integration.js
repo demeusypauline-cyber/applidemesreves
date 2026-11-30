@@ -8,7 +8,10 @@
   html.classList.add('integre');
   var lien = document.querySelector('link[href="style.css"]');
   if (lien) lien.setAttribute('href', 'style-reves.css');
-  [['style-reves-sombre.css', '(prefers-color-scheme: dark)'], ['integre.css', '']].forEach(function (f) {
+  // thème choisi dans Paramètres › Général de l'appli (automatique, clair ou sombre)
+  var theme = 'auto'; try { theme = localStorage.getItem('reves-theme') || 'auto'; } catch (e) { /* ignoré */ }
+  var mediaSombre = theme === 'sombre' ? 'all' : theme === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
+  [['style-reves-sombre.css', mediaSombre], ['integre.css', '']].forEach(function (f) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f[0]; if (f[1]) l.media = f[1];
     document.head.appendChild(l);
   });
