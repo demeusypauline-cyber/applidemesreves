@@ -1,31 +1,16 @@
-# Correspondance des couleurs de Méthode des J
+# Correspondance des couleurs de Méthode des J (DA rose doux)
 
-Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la même nouvelle couleur.
+Générée par `outils/style-reves.py`. Les repères ui-* et fond-pale dépendent de l'usage : texte/trait ou remplissage.
 
 | Ancienne | Nouvelle (clair) | Nom | Nouvelle (sombre) |
 |---|---|---|---|
-| #2b1620 | #6e1230 | bordeaux | #fadadc |
-| #5c1530 | #6e1230 | bordeaux | #fadadc |
-| #17663a | #6e1230 | bordeaux | #fadadc |
-| #3f3f3f | #6e1230 | bordeaux | #fadadc |
-| #6e1230 | #6e1230 | bordeaux | #fadadc |
-| #4a3a42 | #6e1230 | bordeaux | #fadadc |
-| #1e7a45 | #6e1230 | bordeaux | #fadadc |
-| #5a1f7a | #6e1230 | bordeaux | #fadadc |
-| #1f7a4d | #6e1230 | bordeaux | #fadadc |
-| #1f4d7a | #6e1230 | bordeaux | #fadadc |
-| #6aa38a | #f78ca8 | bougie-blossom | #f78ca8 |
-| #9c6bb5 | #f78ca8 | bougie-blossom | #f78ca8 |
-| #7fae8f | #f78ca8 | bougie-blossom | #f78ca8 |
-| #f6c94c | #f78ca8 | bougie-blossom | #f78ca8 |
-| #7c9fc9 | #f78ca8 | bougie-blossom | #f78ca8 |
-| #e8a37a | #f78ca8 | bougie-blossom | #f78ca8 |
-| #8fd3a6 | #f78ca8 | bougie-blossom | #f78ca8 |
-| #9cc7a8 | #f78ca8 | bougie-blossom | #f78ca8 |
-| #fff8fa | #fdeef0 | dolce-pink-pale | #000000 |
+| #b3261e | #f05a8c | accent | #f05a8c |
+| #c0392b | #f05a8c | accent | #f05a8c |
+| #7c9fc9 | #6a9bd8 | bleu | #6a9bd8 |
+| #fff8fa | #fdf0f3 | fond | #1b1720 |
 | #f1eff1 | #12345c | fond-pale | #12345c |
-| #fbe6f3 | #12345c | fond-pale | #12345c |
 | #f1e6fb | #12345c | fond-pale | #12345c |
+| #fbe6f3 | #12345c | fond-pale | #12345c |
 | #fde6ee | #12345c | fond-pale | #12345c |
 | #ffe8e8 | #12345c | fond-pale | #12345c |
 | #f6eefc | #12345c | fond-pale | #12345c |
@@ -35,23 +20,37 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #fff0ef | #12345c | fond-pale | #12345c |
 | #f3fcf6 | #12345c | fond-pale | #12345c |
 | #fdf3f6 | #12345c | fond-pale | #12345c |
-| #fff3f7 | #12345c | fond-pale | #12345c |
 | #fff3f3 | #12345c | fond-pale | #12345c |
-| #fdf6f9 | #12345c | fond-pale | #12345c |
+| #fff3f7 | #12345c | fond-pale | #12345c |
 | #fff4f9 | #12345c | fond-pale | #12345c |
+| #fdf6f9 | #12345c | fond-pale | #12345c |
 | #fff5f8 | #12345c | fond-pale | #12345c |
 | #fffafa | #12345c | fond-pale | #12345c |
-| #fff6d8 | #ffd1b6 | peach-sorbet | #24140c |
-| #2e7d5b | #e25472 | raspberry-rose | #e25472 |
-| #b3261e | #e25472 | raspberry-rose | #e25472 |
-| #d4570f | #e25472 | raspberry-rose | #e25472 |
-| #c0392b | #e25472 | raspberry-rose | #e25472 |
-| #cfe6d8 | #ffe08a | sunlit | #24200e |
-| #d9f3e2 | #ffe08a | sunlit | #24200e |
+| #fff6d8 | #fff4d6 | jaune-pale | #3a3220 |
+| #9c6bb5 | #9b87e8 | lavande | #9b87e8 |
+| #2e7d5b | #4fb487 | menthe | #4fb487 |
+| #6aa38a | #4fb487 | menthe | #4fb487 |
+| #7fae8f | #4fb487 | menthe | #4fb487 |
+| #8fd3a6 | #4fb487 | menthe | #4fb487 |
+| #9cc7a8 | #4fb487 | menthe | #4fb487 |
+| #cfe6d8 | #e3f5ec | menthe-pale | #20332b |
+| #d9f3e2 | #e3f5ec | menthe-pale | #20332b |
+| #d4570f | #f2906b | peche | #f2906b |
+| #f6c94c | #f2906b | peche | #f2906b |
+| #e8a37a | #f2906b | peche | #f2906b |
+| #2b1620 | #2e2a33 | texte | #f4eef3 |
+| #5c1530 | #2e2a33 | texte | #f4eef3 |
+| #17663a | #2e2a33 | texte | #f4eef3 |
+| #3f3f3f | #2e2a33 | texte | #f4eef3 |
+| #4a3a42 | #2e2a33 | texte | #f4eef3 |
+| #1e7a45 | #2e2a33 | texte | #f4eef3 |
+| #5a1f7a | #2e2a33 | texte | #f4eef3 |
+| #1f4d7a | #2e2a33 | texte | #f4eef3 |
+| #1f7a4d | #2e2a33 | texte | #f4eef3 |
 | #e6d5dc | #12345b | ui-clair | #12345b |
 | #f0cfcc | #12345b | ui-clair | #12345b |
-| #f6c9d6 | #12345b | ui-clair | #12345b |
 | #ecd3db | #12345b | ui-clair | #12345b |
+| #f6c9d6 | #12345b | ui-clair | #12345b |
 | #e4dde0 | #12345b | ui-clair | #12345b |
 | #e1e1e1 | #12345b | ui-clair | #12345b |
 | #e6dfe3 | #12345b | ui-clair | #12345b |
@@ -67,8 +66,8 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #f6e6ec | #12345b | ui-clair | #12345b |
 | #fde0ea | #12345b | ui-clair | #12345b |
 | #fbe3ec | #12345b | ui-clair | #12345b |
-| #ffe3e0 | #12345b | ui-clair | #12345b |
 | #f6e9ee | #12345b | ui-clair | #12345b |
+| #ffe3e0 | #12345b | ui-clair | #12345b |
 | #5c4a53 | #123459 | ui-fonce | #123459 |
 | #6d3b5e | #123459 | ui-fonce | #123459 |
 | #ad1457 | #123459 | ui-fonce | #123459 |
@@ -94,8 +93,8 @@ Générée par `outils/style-reves.py`. Une ancienne couleur donne toujours la m
 | #c98aa5 | #12345a | ui-moyen | #12345a |
 | #e8789e | #12345a | ui-moyen | #12345a |
 | #e58aa8 | #12345a | ui-moyen | #12345a |
-| #bdbdbd | #12345a | ui-moyen | #12345a |
 | #f08ab0 | #12345a | ui-moyen | #12345a |
+| #bdbdbd | #12345a | ui-moyen | #12345a |
 | #e0a3b8 | #12345a | ui-moyen | #12345a |
 | #c9c3c7 | #12345a | ui-moyen | #12345a |
 | #f0a0a0 | #12345a | ui-moyen | #12345a |
