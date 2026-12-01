@@ -6,35 +6,35 @@ import { icones } from './icones.js';
 
 // Les sphères et leurs onglets. Les onglets sont provisoires : ils seront remplis sphère par sphère.
 export const spheres = [
-  { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--sunlit)', onglets: [
+  { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'cible' },
     { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
   ] },
-  { id: 'relations', nom: 'Relations', couleur: 'var(--peach-sorbet)', onglets: [
+  { id: 'relations', nom: 'Relations', couleur: 'var(--peche)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag' },
   ] },
-  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--bougie-blossom)', onglets: [
+  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--rose-sphere)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue' },
     { id: 'journal', nom: 'Journal', icone: 'journal' },
     { id: 'stats', nom: 'Stats', icone: 'stats' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
   ] },
-  { id: 'beaute', nom: 'Beauté', couleur: 'var(--corail)', onglets: [
+  { id: 'beaute', nom: 'Beauté', couleur: 'var(--lavande)', onglets: [
     { id: 'skin-care', nom: 'Skin care', icone: 'skincare' },
     { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage' },
     { id: 'routines', nom: 'Routines', icone: 'routines' },
   ] },
-  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--sea-mist)', onglets: [
+  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--menthe)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
     { id: 'exos', nom: 'Exos', icone: 'exercice', mdj: 'exos' },
     { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
   ] },
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
-  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--dolce-pink)', cache: true, onglets: [
+  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--gris-sphere)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
   ] },
@@ -98,8 +98,8 @@ function appliquerTheme(choix) {
   try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
   // couleur de la barre d'état du téléphone
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
-  clair.content = choix === 'sombre' ? '#000000' : '#FDEDEF';
-  sombre.content = choix === 'clair' ? '#FDEDEF' : '#000000';
+  clair.content = choix === 'sombre' ? '#1B1720' : '#FDF0F3';
+  sombre.content = choix === 'clair' ? '#FDF0F3' : '#1B1720';
   // Méthode des J suit le même thème
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';

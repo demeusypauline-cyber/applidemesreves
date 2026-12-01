@@ -1,61 +1,59 @@
-@font-face { font-family: 'Dancing Script'; font-weight: 400 700; font-display: swap; src: url(fonts/dancing-script-600.woff2) format('woff2'); }
+/* L'appli de mes rêves — design selon la DA de Pauline (rose doux, cartes blanches, pastels).
+   Fond rose très pâle, cartes blanches très arrondies à ombre douce rosée, un rose vif pour l'action,
+   des pastels pour distinguer les sphères, police ronde (Poppins, hébergée dans l'appli). */
+
 @font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url(fonts/poppins-Regular.woff) format('woff'); }
 @font-face { font-family: 'Poppins'; font-weight: 500 600; font-display: swap; src: url(fonts/poppins-Medium.woff) format('woff'); }
 @font-face { font-family: 'Poppins'; font-weight: 700 900; font-display: swap; src: url(fonts/poppins-Bold.woff) format('woff'); }
 
-/* L'appli de mes rêves — styles du squelette.
-   Palette « La Dolce Vita », dégradés en OKLCH, bordures semi-transparentes, rayons concentriques, unités dvh. */
-
 :root {
   color-scheme: light dark;
-  /* Palette La Dolce Vita */
-  --dolce-pink: #FADADD;
-  --bougie-blossom: #F78CA8;
-  --raspberry-rose: #E25472;
-  --peach-sorbet: #FFD1B6;
-  --sunlit: #FFE08A;
-  --sea-mist: #A7D8DB;
-  --bordeaux: #6E1230;
-  /* Nuance de la palette : Raspberry Rose mêlé à Peach Sorbet */
-  --corail: color-mix(in oklch, var(--raspberry-rose) 32%, var(--peach-sorbet));
-  --manuscrit: 'Dancing Script', 'Brush Script MT', cursive;
+  /* Couleurs des sphères (icône) ; leur pastel est calculé (la couleur très diluée dans du blanc) */
+  --jaune: #F2B035;
+  --lavande: #9B87E8;
+  --peche: #F2906B;
+  --menthe: #4FB487;
+  --bleu: #6A9BD8;
+  --rose-sphere: #F05A8C;
+  --gris-sphere: #A39AA8;
 
-  --fond: color-mix(in oklch, var(--dolce-pink) 45%, white);
+  /* Thème clair */
+  --fond: #FDF0F3;            /* rose très pâle */
   --surface: #FFFFFF;
-  --texte: var(--bordeaux);
-  --accent: var(--bordeaux); /* bordeaux pour l'accentuation */
-  --bordure: rgb(110 18 48 / 0.12);
-  --ombre: none; /* à plat : pas de relief */
-  --marge: 1rem;
-  --rayon-int: 18px;
-  --rayon: calc(var(--rayon-int) + 14px); /* rayon concentrique : intérieur + marge */
+  --surface-2: #FCE6EC;       /* rose pâle : pistes, puces, bouton retour */
+  --texte: #2E2A33;           /* gris anthracite */
+  --texte-2: #9A93A0;         /* gris mauve */
+  --trait: rgb(46 42 51 / 0.07);
+  --accent: #F05A8C;          /* rose vif : action, sélection */
+  --sur-accent: #FFFFFF;
+  --ombre: 0 6px 20px rgb(240 90 140 / 0.10), 0 1px 3px rgb(46 42 51 / 0.04);
+  --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
+  --fond-pastel: #FFFFFF;
+
+  --police: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --marge: 1.1rem;
+  --rayon-int: 14px;
+  --rayon: calc(var(--rayon-int) + 8px);   /* rayon concentrique */
   --cible: 44px;
-  --sortie: cubic-bezier(0.22, 1, 0.36, 1);   /* ease out : entrées */
-  --deplacement: cubic-bezier(0.65, 0, 0.35, 1); /* ease in out : mouvements */
-  --duree: 320ms;
-  --duree-sortie: 256ms; /* sorties 20 % plus courtes */
-  --barre: 4.25rem;
+  --sortie: cubic-bezier(0.22, 1, 0.36, 1);
+  --deplacement: cubic-bezier(0.65, 0, 0.35, 1);
+  --duree: 300ms;
+  --duree-sortie: 240ms;
+  --barre: 4.5rem;
 }
 
-
-/* Mode sombre : comme le mode clair, mais les fonds blancs deviennent noir AMOLED.
-   Les cartes pastel restent identiques ; seul le texte posé sur le noir passe en rose clair. */
-/* Thème : automatique (suit le téléphone), ou forcé par Paramètres › Général (data-theme="clair" ou "sombre"). */
+/* Thème sombre : prune très foncé, mêmes accents. Automatique ou forcé dans Paramètres › Général. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --fond: #000;
-    --surface: #000;
-    --texte: var(--dolce-pink);
-    --accent: var(--bougie-blossom);
-    --bordure: rgb(250 218 221 / 0.16);
+    --fond: #1B1720; --surface: #262029; --surface-2: #3A2531;
+    --texte: #F4EEF2; --texte-2: #A99FAD; --trait: rgb(244 238 242 / 0.08);
+    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #262029;
   }
 }
 :root[data-theme="sombre"] {
-  --fond: #000;
-  --surface: #000;
-  --texte: var(--dolce-pink);
-  --accent: var(--bougie-blossom);
-  --bordure: rgb(250 218 221 / 0.16);
+  --fond: #1B1720; --surface: #262029; --surface-2: #3A2531;
+  --texte: #F4EEF2; --texte-2: #A99FAD; --trait: rgb(244 238 242 / 0.08);
+  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #262029;
   color-scheme: dark;
 }
 :root[data-theme="clair"] { color-scheme: light; }
@@ -63,7 +61,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  scrollbar-width: none; /* pas de barre de défilement visible */
+  scrollbar-width: none;
   scroll-padding-bottom: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
 }
@@ -72,30 +70,25 @@ html::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
   min-block-size: 100dvh;
-  /* fond à pois très léger */
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in oklch, var(--bougie-blossom) 22%, transparent) 1.2px, transparent 1.8px) 0 0 / 22px 22px,
-    var(--fond);
+  background: var(--fond);
   color: var(--texte);
-  font: 400 1rem/1.45 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 400 1rem/1.5 var(--police);
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2 { text-wrap: balance; margin: 0; line-height: 1.15; }
-h1 { font-family: var(--manuscrit); font-weight: 600; font-size: 2.3rem; line-height: 1.1; }
-h2 { font-size: 1.15rem; font-weight: 600; }
-/* petite étoile magenta à côté des titres manuscrits */
-.etoile { display: inline-block; margin-inline-start: 0.35rem; color: var(--raspberry-rose); font-family: system-ui, sans-serif; font-size: 0.9rem; vertical-align: super; }
+h1, h2 { text-wrap: balance; margin: 0; }
+h1 { font: 700 1.6rem/1.2 var(--police); letter-spacing: -0.01em; }
+h2 { font: 600 1.05rem/1.3 var(--police); }
 [tabindex="-1"]:focus { outline: none; }
+.rose { color: var(--accent); }
 
 svg {
   inline-size: 1.5rem; block-size: 1.5rem;
-  fill: none; stroke: currentColor; stroke-width: 1.75;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round;
 }
-
 a { color: inherit; text-decoration: none; }
-
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .vue {
@@ -105,152 +98,143 @@ a { color: inherit; text-decoration: none; }
 .vue[hidden] { display: none; }
 
 .entete { display: flex; align-items: center; gap: 0.75rem; min-block-size: 3.5rem; margin-block-end: var(--marge); }
+.etoile { color: var(--accent); margin-inline-start: 0.25rem; font-size: 0.9em; }
 
 /* ---------- Écran principal ---------- */
 
-.zones {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
-}
+#accueil .entete { justify-content: space-between; margin-block: 0.75rem 1.25rem; }
+#accueil h1 { font-size: 1.75rem; }
 
+.zones { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+/* une carte pastel par sphère : icône dans un rond blanc, nom, chevron */
 .zone {
-  position: relative;
-  display: flex; flex-direction: column; justify-content: flex-start;
-  aspect-ratio: 1;
-  padding: 14px;
-  overflow: hidden; /* l'icône-motif déborde du coin */
-  isolation: isolate;
+  display: flex; align-items: center; gap: 14px;
+  min-block-size: 4.75rem;
+  padding: 14px 16px;
   border-radius: var(--rayon);
-  background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
-  border: 1px solid var(--bordure);
+  background: color-mix(in oklch, var(--couleur) var(--pastel-melange), var(--fond-pastel));
   box-shadow: var(--ombre);
   transition: scale 120ms var(--sortie);
 }
-.zone:active { scale: 0.97; }
-
-/* Icône intégrée : grand motif au trait qui déborde du coin, fondu dans la couleur de la carte */
+.zone:active { scale: 0.98; }
 .motif {
-  position: absolute; z-index: -1;
-  inset-inline-end: -7%; inset-block-end: -7%;
-  inline-size: 66%; block-size: 66%;
-  color: var(--bordeaux);
-  opacity: 0.22;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+  flex: none; display: grid; place-items: center;
+  inline-size: 3rem; block-size: 3rem; border-radius: 999px;
+  background: var(--surface); color: var(--couleur);
+  box-shadow: 0 2px 8px color-mix(in oklch, var(--couleur) 18%, transparent);
 }
-.motif svg { inline-size: 100%; block-size: 100%; stroke-width: 2.25px; vector-effect: non-scaling-stroke; }
-.motif svg * { vector-effect: non-scaling-stroke; }
-.zone-nom { font-family: var(--manuscrit); font-weight: 600; font-size: 1.7rem; line-height: 1.05; color: var(--bordeaux); }
+.motif svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.zone-nom { order: 2; flex: 1; font: 600 1.05rem/1.25 var(--police); color: var(--texte); }
+.zone .motif { order: 1; }
+.zone::after { /* chevron › */
+  content: ''; order: 3; flex: none; inline-size: 0.55rem; block-size: 0.55rem;
+  border-block-start: 2px solid var(--couleur); border-inline-end: 2px solid var(--couleur);
+  rotate: 45deg; margin-inline-end: 4px; opacity: 0.8;
+}
 
-/* Entrée des zones : décalées de 30 ms, ease out */
 @media (prefers-reduced-motion: no-preference) {
   .zones li { animation: entree var(--duree) var(--sortie) both; animation-delay: calc(var(--i) * 30ms); }
 }
-@keyframes entree { from { opacity: 0; translate: 0 10px; scale: 0.98; } }
+@keyframes entree { from { opacity: 0; translate: 0 10px; } }
+
+.bouton-parametres {
+  display: grid; place-items: center;
+  min-inline-size: var(--cible); min-block-size: var(--cible);
+  border-radius: 999px; color: var(--accent);
+  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
+}
+.bouton-parametres:active { scale: 0.95; background: var(--surface-2); }
 
 /* ---------- Vue sphère ---------- */
 
 #sphere { padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + var(--marge)); }
 
-.entete-sphere {
-  position: relative; overflow: hidden; isolation: isolate;
-  padding: 6px 6px 6px 6px;
-  border-radius: 999px;
-  background: linear-gradient(in oklch 150deg, color-mix(in oklch, var(--couleur) 75%, white), var(--couleur));
-  border: 1px solid var(--bordure);
-}
-.entete-sphere h1 { color: var(--bordeaux); font-size: clamp(1.6rem, 8cqi, 2rem); padding-inline-end: 3rem; min-inline-size: 0; }
 .entete-sphere { container-type: inline-size; }
-.entete-sphere .motif { inset-inline-end: 0.25rem; inset-block-end: auto; inset-block-start: 50%; translate: 0 -50%; inline-size: 4.75rem; block-size: 4.75rem; }
+.entete-sphere h1 { font-size: clamp(1.35rem, 7cqi, 1.6rem); min-inline-size: 0; }
+.entete-sphere .motif { display: none; }
 
+/* bouton retour (maison) : rond rose pâle, icône rose */
 .bouton-maison {
-  display: grid; place-items: center;
-  min-inline-size: var(--cible); min-block-size: var(--cible);
+  flex: none; display: grid; place-items: center;
+  inline-size: var(--cible); block-size: var(--cible);
   border: 0; border-radius: 999px;
-  background: transparent; color: var(--bordeaux);
+  background: var(--surface-2); color: var(--accent);
   cursor: pointer;
-  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
+  transition: scale 120ms var(--sortie);
 }
-.bouton-maison:active { background: rgb(110 18 48 / 0.08); }
-.bouton-maison:active { scale: 0.97; }
+.bouton-maison svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.bouton-maison:active { scale: 0.94; }
 
 .panneau {
-  padding: var(--marge);
+  padding: 1.1rem;
   border-radius: var(--rayon);
   background: var(--surface);
-  border: 1px solid var(--bordure);
   box-shadow: var(--ombre);
   view-transition-name: panneau;
 }
-.vide { margin: 0.5rem 0 0; }
+.vide { margin: 0.35rem 0 0; color: var(--texte-2); }
 
-/* Barre d'onglets propre à la sphère */
+/* Barre d'onglets : blanche, onglet actif en rose */
 .onglets {
   position: fixed; inset-inline: 0; inset-block-end: 0;
   display: flex; justify-content: space-around;
-  padding: 6px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
-  background: color-mix(in oklch, var(--surface) 82%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-block-start: 1px solid var(--bordure);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  background: var(--surface);
+  border-start-start-radius: 24px; border-start-end-radius: 24px;
+  box-shadow: 0 -4px 20px rgb(240 90 140 / 0.08);
   view-transition-name: onglets;
 }
 .onglet {
   flex: 1 1 0; min-inline-size: 0; min-block-size: var(--cible);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 4px 2px;
-  border-radius: 999px;
-  color: color-mix(in oklch, var(--texte) 70%, transparent);
-  font-size: 0.72rem; font-weight: 550; text-align: center;
-  transition: scale 120ms var(--sortie), color 200ms var(--deplacement), background-color 200ms var(--deplacement);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 6px 2px 4px;
+  color: var(--texte-2);
+  font: 500 0.68rem/1.2 var(--police); text-align: center;
+  transition: scale 120ms var(--sortie), color 200ms var(--deplacement);
 }
 .onglet span { overflow-wrap: anywhere; }
-.onglet:active { scale: 0.97; }
-.onglet[aria-current="page"] {
-  color: var(--bordeaux);
-  background: var(--couleur);
+.onglet svg { inline-size: 1.4rem; block-size: 1.4rem; }
+.onglet:active { scale: 0.95; }
+.onglet[aria-current="page"] { color: var(--accent); }
+.onglet[aria-current="page"] svg { fill: color-mix(in oklch, var(--accent) 18%, transparent); }
+
+/* ---------- Choix segmentés (ex. thème) : piste rose pâle, choix actif en rose plein ---------- */
+.choix { display: flex; gap: 4px; margin-block-start: 0.85rem; padding: 4px; border-radius: 999px; background: var(--surface-2); }
+.choix button {
+  flex: 1 1 0; min-block-size: 40px; padding: 0 0.75rem;
+  border: 0; border-radius: 999px;
+  background: transparent; color: var(--texte-2); font: 500 0.9rem var(--police); cursor: pointer;
+  transition: scale 120ms var(--sortie), background-color 150ms var(--deplacement), color 150ms var(--deplacement);
 }
+.choix button:active { scale: 0.97; }
+.choix button[aria-checked="true"] { background: var(--accent); color: var(--sur-accent); box-shadow: 0 4px 12px rgb(240 90 140 / 0.3); }
 
 /* ---------- Transitions entre vues ---------- */
 
 ::view-transition-group(*) { animation-duration: var(--duree); animation-timing-function: var(--deplacement); }
-/* Ancien et nouvel état mêlés : fondu croisé */
 ::view-transition-old(root) { animation: sortie var(--duree-sortie) var(--deplacement) both; }
 ::view-transition-new(root) { animation: entree var(--duree) var(--sortie) both; }
 @keyframes sortie { to { opacity: 0; } }
-
-/* La sphère s'ouvre depuis sa zone et s'y referme : forme partagée */
 ::view-transition-old(sphere), ::view-transition-new(sphere) { block-size: 100%; object-fit: cover; }
 
-/* Changement d'onglet : le contenu glisse dans le sens de la barre, icônes en fondu + flou */
 html:active-view-transition-type(avant)::view-transition-old(panneau) { animation: vers-gauche var(--duree-sortie) var(--deplacement) both; }
 html:active-view-transition-type(avant)::view-transition-new(panneau) { animation: depuis-droite var(--duree) var(--sortie) both; }
 html:active-view-transition-type(arriere)::view-transition-old(panneau) { animation: vers-droite var(--duree-sortie) var(--deplacement) both; }
 html:active-view-transition-type(arriere)::view-transition-new(panneau) { animation: depuis-gauche var(--duree) var(--sortie) both; }
-html:active-view-transition-type(avant, arriere)::view-transition-old(onglets) { animation: flou-sortie var(--duree-sortie) var(--deplacement) both; }
-html:active-view-transition-type(avant, arriere)::view-transition-new(onglets) { animation: flou-entree var(--duree) var(--sortie) both; }
-
-/* Ouverture / fermeture : la barre d'onglets monte ou descend */
 html:active-view-transition-type(ouverture)::view-transition-new(onglets) { animation: monte var(--duree) var(--sortie) both; }
 html:active-view-transition-type(fermeture)::view-transition-old(onglets) { animation: descend var(--duree-sortie) var(--deplacement) both; }
-html:active-view-transition-type(ouverture)::view-transition-new(panneau) { animation: entree var(--duree) var(--sortie) 60ms both; }
-html:active-view-transition-type(fermeture)::view-transition-old(panneau) { animation: sortie var(--duree-sortie) var(--deplacement) both; }
 
-@keyframes vers-gauche { to { opacity: 0; translate: -24px 0; } }
-@keyframes depuis-droite { from { opacity: 0; translate: 24px 0; } }
-@keyframes vers-droite { to { opacity: 0; translate: 24px 0; } }
-@keyframes depuis-gauche { from { opacity: 0; translate: -24px 0; } }
-@keyframes flou-sortie { to { opacity: 0; filter: blur(4px); } }
-@keyframes flou-entree { from { opacity: 0; filter: blur(4px); } }
+@keyframes vers-gauche { to { opacity: 0; translate: -20px 0; } }
+@keyframes depuis-droite { from { opacity: 0; translate: 20px 0; } }
+@keyframes vers-droite { to { opacity: 0; translate: 20px 0; } }
+@keyframes depuis-gauche { from { opacity: 0; translate: -20px 0; } }
 @keyframes monte { from { translate: 0 100%; } }
 @keyframes descend { to { translate: 0 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) { animation: none !important; }
-  .zone, .bouton-maison, .onglet { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .zone, .bouton-maison, .onglet, .bouton-parametres { transition: none; }
 }
 
 /* ---------- Appli intégrée (Méthode des J) ---------- */
@@ -260,7 +244,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(panneau) { anim
   padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
 }
 #sphere.avec-appli[hidden] { display: none; }
-#sphere.avec-appli .entete { margin-block-end: 0.5rem; }
+#sphere.avec-appli .entete { margin-block-end: 0; }
 .appli-integree {
   flex: 1; min-block-size: 0;
   inline-size: calc(100% + 2 * var(--marge));
@@ -271,24 +255,3 @@ html:active-view-transition-type(fermeture)::view-transition-old(panneau) { anim
 }
 .appli-integree.pret { opacity: 1; }
 .appli-integree[hidden] { display: none; }
-
-/* ---------- Bouton Paramètres (accueil) ---------- */
-#accueil .entete { justify-content: space-between; }
-.bouton-parametres {
-  display: grid; place-items: center;
-  min-inline-size: var(--cible); min-block-size: var(--cible);
-  border-radius: 999px; color: var(--texte);
-  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
-}
-.bouton-parametres:active { scale: 0.97; background: color-mix(in oklch, var(--texte) 10%, transparent); }
-
-/* ---------- Choix à boutons (ex. thème) ---------- */
-.choix { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 0.75rem; }
-.choix button {
-  flex: 1 1 auto; min-block-size: var(--cible); padding: 0 1rem;
-  border: 1px solid var(--bordure); border-radius: 999px;
-  background: transparent; color: var(--texte); font: inherit; font-weight: 500; cursor: pointer;
-  transition: scale 120ms var(--sortie), background-color 150ms var(--deplacement), color 150ms var(--deplacement);
-}
-.choix button:active { scale: 0.97; }
-.choix button[aria-checked="true"] { background: var(--bougie-blossom); border-color: transparent; color: var(--bordeaux); }

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mes rêves</title>
-  <meta name="theme-color" content="#FDEDEF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FDF0F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1B1720" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,7 +19,7 @@
   <!-- Écran principal : une zone par sphère de vie -->
   <main id="accueil" class="vue" aria-labelledby="titre-accueil">
     <header class="entete">
-      <h1 id="titre-accueil" tabindex="-1">Mes sphères<span class="etoile" aria-hidden="true">✦</span></h1>
+      <h1 id="titre-accueil" tabindex="-1">Bonjour, <span class="rose">Pauline</span> !<span class="etoile" aria-hidden="true">✦</span></h1>
       <a class="bouton-parametres" id="bouton-parametres" href="#/parametres" aria-label="Paramètres"></a>
     </header>
     <ul class="zones" id="zones"></ul>
@@ -29,7 +29,7 @@
   <section id="sphere" class="vue" hidden aria-labelledby="titre-sphere">
     <header class="entete entete-sphere" id="entete-sphere">
       <button class="bouton-maison" id="bouton-maison" type="button" aria-label="Retour à l'accueil">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6" /> <path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304" /> <path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0" /> <path d="M5 12l6 6" /> <path d="M5 12l6 -6" /></svg>
       </button>
       <h1 id="titre-sphere" tabindex="-1"></h1>
       <span class="motif" id="motif-sphere"></span>
