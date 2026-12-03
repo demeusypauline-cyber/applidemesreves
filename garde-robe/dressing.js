@@ -1,6 +1,6 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 import { TYPES, STATUTS, CATEGORIES, COULEURS, SAISONS, OCCASIONS, MARQUES } from './listes.js';
-import { tousLesObjets, enregistrerObjet, supprimerObjet, lirePhoto, enregistrerPhoto, nouvelId, reduirePhoto } from './donnees.js';
+import { objetsVisibles, enregistrerObjet, supprimerObjet, lirePhoto, enregistrerPhoto, nouvelId, reduirePhoto } from './donnees.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
 const FILTRES_DEFAUT = { statut: ['Dressing'] };
@@ -36,7 +36,7 @@ function puces(nom, options, choisis = [], { type = 'checkbox', pastilles = fals
 }
 
 export async function afficherDressing(conteneur, svg) {
-  let objets = await tousLesObjets();
+  let objets = await objetsVisibles();
   let filtres = lireFiltres();
   let recherche = '';
   const urls = new Map();   // photos affichées
@@ -155,10 +155,11 @@ export async function afficherDressing(conteneur, svg) {
         couleurs: d.getAll('couleurs'), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
         marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
         offertPar: d.get('offertPar').trim(), lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
+        ...(photo ? { photoMaj: Date.now() } : {}),
       };
-      await enregistrerObjet(fiche);
       if (photo === 'retirer') { await enregistrerPhoto(o.id, null); urls.delete(o.id); }
       else if (photo) { await enregistrerPhoto(o.id, photo); urls.delete(o.id); }
+      await enregistrerObjet(fiche);
       objets = nouveau ? [...objets, fiche] : objets.map((x) => (x.id === o.id ? fiche : x));
       dlgObjet.close(); dessinerGrille();
     });
@@ -212,6 +213,12 @@ export async function afficherDressing(conteneur, svg) {
       garderFiltres(filtres); dessinerGrille();
     }
   });
+  // après une synchronisation qui a rapporté des changements de l'autre appareil
+  const rafraichir = async () => {
+    if (!conteneur.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
+    objets = await objetsVisibles(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
+  };
+  window.addEventListener('gr-synchronise', rafraichir);
   await dessinerGrille();
 }
 
