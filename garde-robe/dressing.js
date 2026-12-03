@@ -1,5 +1,6 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
-// N'affiche que ce qui est au dressing (statut « Dressing ») ; les envies sont dans Wishlist.
+// N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
+const AU_DRESSING = ['Dressing', 'À rajuster'];
 import { TYPES, CATEGORIES, COULEURS, SAISONS, OCCASIONS } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, lirePhoto } from './donnees.js';
@@ -22,7 +23,7 @@ function correspond(objet, filtres, recherche) {
 }
 
 export async function afficherDressing(conteneur, svg) {
-  const auDressing = async () => (await objetsVisibles()).filter((o) => o.statut === 'Dressing');
+  const auDressing = async () => (await objetsVisibles()).filter((o) => AU_DRESSING.includes(o.statut));
   let objets = await auDressing();
   let filtres = lireFiltres();
   let recherche = '';
@@ -65,7 +66,7 @@ export async function afficherDressing(conteneur, svg) {
         const photo = await vignette(o);
         return `<li><button type="button" class="gr-carte" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
           <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}</span>
-          <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}
+          <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}
           <span class="gr-couleurs">${(o.couleurs ?? []).map((c) => `<i class="gr-pastille" style="--c:${COULEURS[c] ?? '#ccc'}" title="${echapper(c)}"></i>`).join('')}</span></span>
         </button></li>`;
       };
@@ -86,7 +87,7 @@ export async function afficherDressing(conteneur, svg) {
 
   // ---------- fiche d'un objet ----------
   const ouvrirObjet = (objet) => ouvrirFicheObjet({ svg, objets, vignette }, objet, {
-    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => x.statut === 'Dressing'); dessinerGrille(); },
+    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => AU_DRESSING.includes(x.statut)); dessinerGrille(); },
     supprime(id) { objets = objets.filter((x) => x.id !== id); urls.delete(id); dessinerGrille(); },
   });
 
