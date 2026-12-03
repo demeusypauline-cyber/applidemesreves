@@ -26,3 +26,6 @@ export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia',
   'Freeman T. Porter', 'Gémo', 'H&M', 'Hindbag', 'Jennyfer', 'Kiabi', 'La Halle', 'Lacoste', 'Le temps des cerises', 'Mamie bourgeoise', 'Mango',
   'Maty', 'MIMS clothes', 'Molly Bracken', 'Morgan', 'Motel Rocks', 'NA-KD', 'New Yorker', 'Nike', 'Normal', 'Omarashoes', 'Pimkie', 'Pohésia',
   'Pull&Bear', 'Roxy nails', 'Shein', 'Stradivarius', 'Tally Weijl', 'Tamaris', 'Tifai', 'Tommy Hilfiger', 'Undiz', 'Whoo', 'Zara'];
+
+// Tenues (comme dans Notion : Not started, In progress, Done)
+export const STATUTS_TENUE = ['Pas commencée', 'En cours', 'Faite'];
