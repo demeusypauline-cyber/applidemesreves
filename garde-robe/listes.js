@@ -29,3 +29,6 @@ export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia',
 
 // Tenues (comme dans Notion : Not started, In progress, Done)
 export const STATUTS_TENUE = ['Pas commencée', 'En cours', 'Faite'];
+
+// Marques (comme dans Notion : Reco, In progress, 4 et 5 étoiles)
+export const STATUTS_MARQUE = ['Recommandée', 'En essai', '★★★★', '★★★★★'];

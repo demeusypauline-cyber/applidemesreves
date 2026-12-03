@@ -1,0 +1,119 @@
+// Garde-robe › Marques : mes avis sur les marques (Recommandée, En essai, 4 ou 5 étoiles) et ce que j'ai de chacune.
+import { TYPES, STATUTS_MARQUE } from './listes.js';
+import { echapper, puces, preparerFenetre } from './commun.js';
+import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, ecrireObjet, supprimerObjet } from './donnees.js';
+
+const simplifier = (nom) => nom.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const idMarque = (nom) => 'marque-' + simplifier(nom);
+const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const POSSEDES = ['Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];   // achetés (pas Shopping ni Rupture)
+const FILTRES = [['', 'Toutes'], ...STATUTS_MARQUE.map((s) => [s, s])];
+
+// Reprise de la page Marques de Notion (une seule fois, même id sur chaque appareil : pas de doublon)
+async function reprendreNotion() {
+  const ids = new Set((await tousLesObjets()).map((o) => o.id));
+  const id = idMarque('Lilysilk');
+  if (!ids.has(id)) await enregistrerObjet({ id, nature: 'marque', nom: 'Lilysilk', statut: 'Recommandée', types: ['Vêtement'], cree: 1, modifie: 1 });
+}
+
+export async function afficherMarques(conteneur, svg) {
+  await reprendreNotion();
+  let objets = await objetsVisibles();
+  let fiches = await marquesVisibles();
+  let filtre = '';
+  let recherche = '';
+  conteneur.innerHTML = `
+    <div class="gr">
+      <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher une marque" placeholder="Rechercher" enterkeyhint="search"></label>
+      <div class="gr-puces gr-filtre-marques" role="group" aria-label="Avis">${FILTRES.map(([v, nom]) => `<label class="gr-puce"><input type="radio" name="avis" value="${v}" ${v === filtre ? 'checked' : ''}><span>${nom}</span></label>`).join('')}</div>
+      <ul class="gr-liste" id="gr-liste"></ul>
+      <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter une marque">${svg('plus')}</button>
+    </div>`;
+  const ecran = conteneur.querySelector('.gr');
+
+  // une ligne par marque : celles qui ont une fiche, plus celles de mes objets
+  function lignes() {
+    const m = new Map();
+    for (const f of fiches) m.set(f.id, { nom: f.nom, fiche: f, pieces: [] });
+    for (const o of objets) {
+      if (!o.marque) continue;
+      const id = idMarque(o.marque);
+      if (!m.has(id)) m.set(id, { nom: o.marque, fiche: null, pieces: [] });
+      m.get(id).pieces.push(o);
+    }
+    return [...m.entries()].map(([id, l]) => {
+      const achetes = l.pieces.filter((o) => POSSEDES.includes(o.statut));
+      return { id, ...l, dressing: l.pieces.filter((o) => o.statut === 'Dressing').length, depense: achetes.reduce((t, o) => t + (o.prix ?? 0), 0) };
+    });
+  }
+
+  function dessiner() {
+    const rang = (l) => { const i = STATUTS_MARQUE.indexOf(l.fiche?.statut); return i < 0 ? 9 : [2, 3, 1, 0][i]; };   // 5★, 4★, recommandée, en essai, sans avis
+    const liste = lignes()
+      .filter((l) => (!filtre || l.fiche?.statut === filtre) && (!recherche || l.nom.toLowerCase().includes(recherche.toLowerCase())))
+      .sort((a, b) => rang(a) - rang(b) || b.dressing - a.dressing || a.nom.localeCompare(b.nom, 'fr'));
+    const ul = ecran.querySelector('#gr-liste');
+    ul.innerHTML = liste.length ? liste.map((l) => `<li><button type="button" class="gr-ligne gr-ligne-marque" data-id="${l.id}">
+      <span class="gr-infos"><b>${echapper(l.nom)}</b><span>${[l.dressing ? `${l.dressing} au dressing` : '', l.depense ? `${euros(l.depense)} dépensés` : ''].filter(Boolean).join(' · ') || '—'}</span>
+        ${l.fiche?.note ? `<span class="gr-note">${echapper(l.fiche.note)}</span>` : ''}</span>
+      ${l.fiche?.statut ? `<span class="gr-etiquette" data-avis="${STATUTS_MARQUE.indexOf(l.fiche.statut)}">${echapper(l.fiche.statut)}</span>` : ''}
+    </button></li>`).join('') : '<li class="gr-vide"><p>Aucune marque.</p></li>';
+  }
+
+  // ---------- fiche d'une marque ----------
+  function ouvrir(ligne) {
+    const dlg = preparerFenetre('gr-dlg-marque');
+    const f = ligne?.fiche ?? { id: ligne?.id, nature: 'marque', nom: ligne?.nom ?? '', statut: '', types: [] };
+    const nouvelle = !ligne;
+    dlg.setAttribute('aria-labelledby', 'gr-titre-marque');
+    dlg.innerHTML = `
+      <form method="dialog" class="gr-form">
+        <h1 id="gr-titre-marque">${nouvelle ? 'Nouvelle marque' : echapper(f.nom)}</h1>
+        <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(f.nom)}"></label>
+        <fieldset class="gr-groupe"><legend>Avis</legend>${puces('statut', ['Aucun', ...STATUTS_MARQUE], [f.statut || 'Aucun'], { type: 'radio' })}</fieldset>
+        <fieldset class="gr-groupe"><legend>Pour</legend>${puces('types', TYPES, f.types ?? [])}</fieldset>
+        <label class="gr-champ">Note<textarea name="note" rows="3">${echapper(f.note)}</textarea></label>
+        <label class="gr-champ">Site<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(f.lien)}"></label>
+        <div class="gr-actions">
+          ${ligne?.fiche ? '<button type="button" class="gr-pilule gr-danger" id="gr-supprimer-marque">Supprimer</button>' : ''}
+          <span></span>
+          <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-marque">Annuler</button>
+          <button type="submit" class="gr-pilule">Enregistrer</button>
+        </div>
+      </form>`;
+    dlg.querySelector('#gr-annuler-marque').addEventListener('click', () => dlg.close());
+    dlg.querySelector('#gr-supprimer-marque')?.addEventListener('click', async () => {
+      await supprimerObjet(f.id); fiches = await marquesVisibles(); dlg.close(); dessiner();
+    });
+    dlg.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = new FormData(e.target);
+      const nom = d.get('nom').trim();
+      const statut = d.get('statut') === 'Aucun' ? '' : d.get('statut');
+      const fiche = { ...f, id: idMarque(nom), nom, statut, types: d.getAll('types'), note: d.get('note').trim(), lien: d.get('lien').trim(), cree: f.cree ?? Date.now(), modifie: Date.now() };
+      // renommer : la fiche change d'id et mes objets suivent le nouveau nom
+      if (!nouvelle && f.id && f.id !== fiche.id) {
+        if (ligne.fiche) await supprimerObjet(f.id);
+        for (const o of ligne.pieces) await ecrireObjet({ ...o, marque: nom, modifie: Date.now() });
+      }
+      await enregistrerObjet(fiche);
+      [objets, fiches] = await Promise.all([objetsVisibles(), marquesVisibles()]);
+      dlg.close(); dessiner();
+    });
+    dlg.showModal();
+    if (nouvelle) dlg.querySelector('[name=nom]').focus();
+  }
+
+  ecran.addEventListener('input', (e) => { if (e.target.id === 'gr-recherche') { recherche = e.target.value.trim(); dessiner(); } });
+  ecran.addEventListener('change', (e) => { if (e.target.name === 'avis') { filtre = e.target.value; dessiner(); } });
+  ecran.addEventListener('click', (e) => {
+    const b = e.target.closest('.gr-ligne-marque'); if (b) return ouvrir(lignes().find((l) => l.id === b.dataset.id));
+  });
+  ecran.querySelector('#gr-ajouter').addEventListener('click', () => ouvrir(null));
+  const rafraichir = async () => {
+    if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
+    [objets, fiches] = await Promise.all([objetsVisibles(), marquesVisibles()]); dessiner();
+  };
+  window.addEventListener('gr-synchronise', rafraichir);
+  dessiner();
+}
