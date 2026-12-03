@@ -1,15 +1,15 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
-import { TYPES, STATUTS, CATEGORIES, COULEURS, SAISONS, OCCASIONS } from './listes.js';
+// N'affiche que ce qui est au dressing (statut « Dressing ») ; les envies sont dans Wishlist.
+import { TYPES, CATEGORIES, COULEURS, SAISONS, OCCASIONS } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, lirePhoto } from './donnees.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
-const FILTRES_DEFAUT = { statut: ['Dressing'] };
-const lireFiltres = () => lire(CLE_FILTRES, FILTRES_DEFAUT);
+const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
 const garderFiltres = (f) => garder(CLE_FILTRES, f);
 // groupes de filtres : clé dans l'objet -> titre affiché
-const GROUPES = [['statut', 'Statut'], ['type', 'Type'], ['categorie', 'Catégorie'], ['couleurs', 'Couleur'], ['saisons', 'Saison'],
+const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['couleurs', 'Couleur'], ['saisons', 'Saison'],
   ['occasions', 'Occasion'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
 
 function correspond(objet, filtres, recherche) {
@@ -22,7 +22,8 @@ function correspond(objet, filtres, recherche) {
 }
 
 export async function afficherDressing(conteneur, svg) {
-  let objets = await objetsVisibles();
+  const auDressing = async () => (await objetsVisibles()).filter((o) => o.statut === 'Dressing');
+  let objets = await auDressing();
   let filtres = lireFiltres();
   let recherche = '';
   let selection = null;   // mode « Créer une tenue » : pièces choisies
@@ -85,14 +86,14 @@ export async function afficherDressing(conteneur, svg) {
 
   // ---------- fiche d'un objet ----------
   const ouvrirObjet = (objet) => ouvrirFicheObjet({ svg, objets, vignette }, objet, {
-    apres(fiche, nouveau) { urls.delete(fiche.id); objets = nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x)); dessinerGrille(); },
+    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => x.statut === 'Dressing'); dessinerGrille(); },
     supprime(id) { objets = objets.filter((x) => x.id !== id); urls.delete(id); dessinerGrille(); },
   });
 
   // ---------- filtres ----------
   function ouvrirFiltres() {
     const valeurs = {
-      statut: STATUTS, type: TYPES, categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
+      type: TYPES, categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
       couleurs: Object.keys(COULEURS).filter((c) => objets.some((o) => o.couleurs?.includes(c))),
       saisons: SAISONS, occasions: OCCASIONS,
       marque: [...new Set(objets.map((o) => o.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
@@ -162,7 +163,7 @@ export async function afficherDressing(conteneur, svg) {
   // après une synchronisation qui a rapporté des changements de l'autre appareil
   const rafraichir = async () => {
     if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
-    objets = await objetsVisibles(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
+    objets = await auDressing(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
   };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessinerGrille();
