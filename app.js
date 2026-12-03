@@ -227,14 +227,6 @@ function appliquer(nouvel) {
   etat = nouvel;
 }
 
-// Nom de transition partagé entre la zone touchée et l'en-tête de la sphère :
-// la sphère s'ouvre depuis sa zone et s'y referme (règles 10, 11 et 18).
-function lierZone(sphereId) {
-  const zone = document.querySelector(`.zone[data-sphere="${sphereId}"]`);
-  if (zone) zone.style.viewTransitionName = 'sphere';
-  return zone;
-}
-
 function naviguer() {
   const nouvel = lireAdresse();
   const avant = etat;
@@ -258,29 +250,9 @@ function naviguer() {
     return;
   }
 
-  const entete = $('#entete-sphere');
-  let zone = null;
-  if (ouverture) zone = lierZone(nouvel.sphere.id);
-  // Avant la capture de l'ancien état, l'en-tête porte le nom partagé.
-  if (fermeture) entete.style.viewTransitionName = 'sphere';
-
-  const transition = document.startViewTransition({
-    update: () => {
-      if (zone) zone.style.viewTransitionName = '';
-      appliquer(nouvel);
-      if (ouverture) entete.style.viewTransitionName = 'sphere';
-      if (fermeture) {
-        entete.style.viewTransitionName = '';
-        zone = lierZone(avant.sphere.id);
-      }
-    },
-    types: [type],
-  });
-  transition.finished.finally(() => {
-    if (zone) zone.style.viewTransitionName = '';
-    entete.style.viewTransitionName = '';
-    focus();
-  });
+  // ouverture / fermeture : glissement doux ; changement d'onglet : le contenu glisse dans le sens de la barre
+  const transition = document.startViewTransition({ update: () => appliquer(nouvel), types: [type] });
+  transition.finished.finally(focus);
 }
 
 // Historique : toujours [accueil, sphère]. Changer d'onglet remplace l'entrée au lieu d'en ajouter une,

@@ -61,7 +61,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Entrées en ease out ; mouvements en ease in out ; sorties 20 % plus courtes ; pas de ressort.
 - Zones de l'écran principal qui entrent décalées de 30 ms.
 - Boutons, zones et onglets à 0,97 à l'appui.
-- La sphère s'ouvre depuis la zone touchée et s'y referme (View Transitions, nom partagé entre la zone et l'en-tête).
+- Ouvrir une sphère : elle arrive en glissant doucement depuis la droite (fondu + léger déplacement, 300 ms, ease out) ; la fermer : l'accueil revient depuis la gauche. Seulement transparence et déplacement, pour rester fluide sur téléphone (pas de déformation de la carte touchée, qui saccadait).
 - Changement d'onglet : le contenu glisse dans le sens de la barre .
 - Ancien et nouvel état mêlés (fondu croisé).
 - Animations coupées si le téléphone demande moins de mouvement.

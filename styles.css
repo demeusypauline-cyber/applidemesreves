@@ -222,6 +222,16 @@ html:active-view-transition-type(avant)::view-transition-old(panneau) { animatio
 html:active-view-transition-type(avant)::view-transition-new(panneau) { animation: depuis-droite var(--duree) var(--sortie) both; }
 html:active-view-transition-type(arriere)::view-transition-old(panneau) { animation: vers-droite var(--duree-sortie) var(--deplacement) both; }
 html:active-view-transition-type(arriere)::view-transition-new(panneau) { animation: depuis-gauche var(--duree) var(--sortie) both; }
+/* ouvrir une sphère : elle arrive en glissant doucement depuis la droite ; la fermer : l'accueil revient depuis la gauche.
+   Seulement transparence et déplacement (fluides sur téléphone). */
+html:active-view-transition-type(ouverture)::view-transition-old(root) { animation: vers-gauche-doux var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(ouverture)::view-transition-new(root) { animation: depuis-droite-doux var(--duree) var(--sortie) both; }
+html:active-view-transition-type(fermeture)::view-transition-old(root) { animation: vers-droite-doux var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(fermeture)::view-transition-new(root) { animation: depuis-gauche-doux var(--duree) var(--sortie) both; }
+@keyframes vers-gauche-doux { to { opacity: 0; translate: -6% 0; } }
+@keyframes depuis-droite-doux { from { opacity: 0; translate: 8% 0; } }
+@keyframes vers-droite-doux { to { opacity: 0; translate: 6% 0; } }
+@keyframes depuis-gauche-doux { from { opacity: 0; translate: -8% 0; } }
 html:active-view-transition-type(ouverture)::view-transition-new(onglets) { animation: monte var(--duree) var(--sortie) both; }
 html:active-view-transition-type(fermeture)::view-transition-old(onglets) { animation: descend var(--duree-sortie) var(--deplacement) both; }
 
