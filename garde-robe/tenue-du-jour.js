@@ -18,14 +18,13 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   dlg.setAttribute('aria-labelledby', 'gr-titre-jour');
   dlg.innerHTML = `
     <form method="dialog" class="gr-form">
-      <h1 id="gr-titre-jour">Tenue du jour</h1>
+      <div class="gr-entete"><h1 id="gr-titre-jour">Tenue du jour</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <label class="gr-champ">Date<input name="date" type="date" required value="${date}"></label>
       <label class="gr-champ">Tenue<select name="tenue"><option value=""></option>${triees.map((t) => `<option value="${t.id}">${echapper(t.intitule)}</option>`).join('')}</select></label>
       ${htmlChampPieces(svg)}
       <div class="gr-actions">
-        <button type="button" class="gr-pilule gr-danger" id="gr-effacer-jour" hidden>Supprimer</button>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-effacer-jour" aria-label="Supprimer" hidden>${svg('corbeille')}</button>
         <span></span>
-        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-jour">Annuler</button>
         <button type="submit" class="gr-pilule">Enregistrer</button>
       </div>
     </form>`;
@@ -45,7 +44,6 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     const t = tenues.find((x) => x.id === form.tenue.value);
     if (t) champ.changer(t.pieces ?? []);
   });
-  dlg.querySelector('#gr-annuler-jour').addEventListener('click', () => dlg.close());
   dlg.querySelector('#gr-effacer-jour').addEventListener('click', async () => {
     await supprimerObjet('port-' + form.date.value); dlg.close();
   });

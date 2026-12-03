@@ -73,17 +73,16 @@ export async function afficherWishlist(conteneur, svg) {
     dlg.innerHTML = `
       <form method="dialog" class="gr-form">
         <div class="gr-entete-achat"><span class="gr-photo">${u ? `<img src="${u}" alt="">` : svg('envie')}</span>
-          <div><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix != null ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div></div>
+          <div class="gr-entete-texte"><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix != null ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div>
+          <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${regles.length ? `<fieldset class="gr-groupe"><legend>Mes règles</legend><div class="gr-regles">${regles.map((r) => `<label class="gr-regle"><input type="checkbox" name="regle"><span>${r}</span></label>`).join('')}</div></fieldset>` : ''}
         <p class="gr-alerte" data-ok="${taux >= 85}">Utilisation du dressing sur un an : <b>${taux} %</b>${taux < 85 ? ' — trier ou vendre avant d’acheter' : ''}</p>
-        <div class="gr-pile">
+        <div class="gr-actions">
+          <button type="button" class="gr-icone gr-icone-discrete" id="gr-modifier" aria-label="Modifier">${svg('crayon')}</button>
+          <button type="button" class="gr-icone gr-icone-discrete" id="gr-rupture" aria-label="${o.statut === 'Rupture' ? 'Plus en rupture' : 'En rupture'}" aria-pressed="${o.statut === 'Rupture'}">${svg('rupture')}</button>
+          <span></span>
           <button type="submit" class="gr-pilule" id="gr-acheter" ${regles.length ? 'disabled' : ''}>${svg('dressing')}<span>Je l’achète</span></button>
-          <div class="gr-deux">
-            <button type="button" class="gr-pilule gr-pilule-claire" id="gr-rupture">${o.statut === 'Rupture' ? 'Plus en rupture' : 'En rupture'}</button>
-            <button type="button" class="gr-pilule gr-pilule-claire" id="gr-modifier">Modifier</button>
-          </div>
         </div>
-        <div class="gr-actions"><span></span><button type="button" class="gr-pilule gr-pilule-claire" id="gr-fermer">Fermer</button></div>
       </form>`;
     const acheter = dlg.querySelector('#gr-acheter');
     // une seule règle non remplie : je n'achète pas
@@ -94,7 +93,6 @@ export async function afficherWishlist(conteneur, svg) {
     dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); changer({ statut: 'Dressing', achete: Date.now() }); });
     dlg.querySelector('#gr-rupture').addEventListener('click', () => changer({ statut: o.statut === 'Rupture' ? 'Shopping' : 'Rupture' }));
     dlg.querySelector('#gr-modifier').addEventListener('click', () => { dlg.close(); fiche(o); });
-    dlg.querySelector('#gr-fermer').addEventListener('click', () => dlg.close());
     dlg.showModal();
   }
 

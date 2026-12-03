@@ -35,13 +35,12 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
   dlgPieces.setAttribute('aria-labelledby', 'gr-titre-pieces');
   dlgPieces.innerHTML = `
     <form method="dialog" class="gr-form">
-      <h1 id="gr-titre-pieces">Pièces</h1>
+      <div class="gr-entete"><h1 id="gr-titre-pieces">Pièces</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <label class="gr-recherche gr-recherche-fenetre">${svg('recherche')}<input type="search" id="gr-chercher-piece" aria-label="Rechercher une pièce" placeholder="Rechercher" enterkeyhint="search"></label>
       <ul class="gr-grille gr-choix" id="gr-choix"></ul>
       <div class="gr-actions">
         <b class="gr-compte" id="gr-compte"></b>
         <span></span>
-        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-pieces">Annuler</button>
         <button type="submit" class="gr-pilule">Valider</button>
       </div>
     </form>`;
@@ -62,7 +61,6 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
     compter();
   });
   dlgPieces.querySelector('#gr-chercher-piece').addEventListener('input', (e) => dessiner(e.target.value.trim()));
-  dlgPieces.querySelector('#gr-annuler-pieces').addEventListener('click', () => dlgPieces.close());
   dlgPieces.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
     // garder l'ordre déjà choisi, puis les nouvelles

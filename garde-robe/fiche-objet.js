@@ -14,11 +14,11 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
   const marques = [...new Set([...MARQUES, ...objets.map((x) => x.marque).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'fr'));
   dlgObjet.innerHTML = `
     <form method="dialog" class="gr-form">
-      <h1 id="gr-titre-objet">${nouveau ? 'Nouvel objet' : 'Modifier'}</h1>
+      <div class="gr-entete"><h1 id="gr-titre-objet">${nouveau ? 'Nouvel objet' : 'Modifier'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="gr-zone-photo">
         <span class="gr-photo grande" id="gr-apercu">${svg('garderobe')}</span>
         <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="gr-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="gr-fichier" hidden></label>
-        <button type="button" class="gr-lien" id="gr-retirer-photo" hidden>Retirer la photo</button>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
       </div>
       <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
@@ -42,9 +42,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <datalist id="gr-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <datalist id="gr-offerts">${offerts.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <div class="gr-actions">
-        ${nouveau ? '' : '<button type="button" class="gr-pilule gr-danger" id="gr-supprimer">Supprimer</button>'}
+        ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
         <span></span>
-        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler">Annuler</button>
         <button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button>
       </div>
     </form>`;
@@ -61,7 +60,6 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     photo = await reduirePhoto(f); montrerPhoto(URL.createObjectURL(photo));
   });
   dlgObjet.querySelector('#gr-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrerPhoto(''); });
-  dlgObjet.querySelector('#gr-annuler').addEventListener('click', () => dlgObjet.close());
   dlgObjet.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
     await supprimerObjet(o.id); dlgObjet.close(); supprime(o.id);
   });
