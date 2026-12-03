@@ -32,17 +32,15 @@ export async function afficherDressing(conteneur, svg) {
     <div class="gr">
       <div class="gr-barre">
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Rechercher" enterkeyhint="search"></label>
+        <button type="button" class="gr-bouton-filtres gr-bouton-plein" id="gr-tenue-du-jour" aria-label="Tenue du jour" title="Tenue du jour">${svg('jour')}</button>
+        <button type="button" class="gr-bouton-filtres" id="gr-creer-tenue" aria-label="Créer une tenue" title="Créer une tenue">${svg('tenue')}</button>
         <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
-      </div>
-      <div class="gr-boutons">
-        <button type="button" class="gr-pilule" id="gr-tenue-du-jour">${svg('tenue')}<span>Tenue du jour</span></button>
-        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-creer-tenue">${svg('plus')}<span>Créer une tenue</span></button>
       </div>
       <div class="gr-actifs" id="gr-actifs"></div>
       <ul class="gr-grille" id="gr-grille"></ul>
       <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter un objet">${svg('plus')}</button>
       <div class="gr-barre-selection" id="gr-barre-selection" hidden>
-        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-selection">Annuler</button>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-annuler-selection" aria-label="Annuler">${svg('fermer')}</button>
         <button type="button" class="gr-pilule" id="gr-valider-selection" disabled>Créer la tenue</button>
       </div>
     </div>`;
@@ -103,10 +101,10 @@ export async function afficherDressing(conteneur, svg) {
     dlgFiltres.setAttribute('aria-labelledby', 'gr-titre-filtres');
     dlgFiltres.innerHTML = `
       <form method="dialog" class="gr-form">
-        <h1 id="gr-titre-filtres">Filtres</h1>
+        <div class="gr-entete"><h1 id="gr-titre-filtres">Filtres</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${GROUPES.filter(([cle]) => valeurs[cle].length).map(([cle, titre]) => `<fieldset class="gr-groupe"><legend>${titre}</legend>${puces(cle, valeurs[cle], filtres[cle] ?? [], { pastilles: cle === 'couleurs' })}</fieldset>`).join('')}
         <div class="gr-actions">
-          <button type="button" class="gr-pilule gr-pilule-claire" id="gr-effacer">Tout effacer</button>
+          <button type="button" class="gr-lien" id="gr-effacer">Tout effacer</button>
           <span></span>
           <button type="submit" class="gr-pilule">Afficher</button>
         </div>

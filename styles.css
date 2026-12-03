@@ -528,3 +528,22 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-sil-acc > span { inline-size: 100%; max-inline-size: 2.6rem; aspect-ratio: 1; border-radius: 999px; overflow: hidden; display: grid; place-items: center; background: var(--surface); box-shadow: 0 2px 6px rgb(46 42 51 / 0.12); }
 .gr-silhouette img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
 .gr-silhouette svg { inline-size: 1.2rem; block-size: 1.2rem; color: var(--rose-sphere); opacity: 0.6; }
+
+/* Boutons-icônes : actions peu fréquentes en icône discrète, en-tête de fenêtre avec × */
+.gr-icone {
+  flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent); cursor: pointer; transition: scale 120ms var(--sortie), color 150ms var(--sortie);
+}
+.gr-icone svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.gr-icone:active { scale: 0.94; }
+.gr-icone[hidden] { display: none; }
+.gr-icone-discrete { background: transparent; color: var(--texte-2); }
+.gr-icone-discrete[aria-pressed="true"] { color: var(--accent); background: var(--surface-2); }
+.gr-entete { display: flex; align-items: center; gap: 4px; margin-block-end: -4px; }
+.gr-entete h1 { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-entete > span { flex: 1; }
+.gr-entete-achat .gr-entete-texte { flex: 1; min-inline-size: 0; }
+.gr-entete-achat > .gr-icone { align-self: flex-start; }
+.gr-bouton-plein { background: var(--accent); color: var(--sur-accent); }
+.gr-zone-photo .gr-icone { margin-block-start: -4px; }
+.gr-barre-selection .gr-icone { block-size: 48px; inline-size: 48px; }

@@ -68,18 +68,16 @@ export async function afficherTenues(conteneur, svg) {
     dlgTenue.classList.add('gr-fenetre-tenue');
     dlgTenue.innerHTML = `
       <form method="dialog" class="gr-form">
-        <h1 id="gr-titre-tenue">${nouvelle ? 'Composer une tenue' : echapper(t.intitule || 'Tenue')}</h1>
+        <div class="gr-entete"><h1 id="gr-titre-tenue">${nouvelle ? 'Composer une tenue' : echapper(t.intitule || 'Tenue')}</h1><span></span>${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-planifier" aria-label="Planifier">${svg('planning')}</button>`}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         <div class="gr-compo">${ROLES.map(([r, nom]) => `<section class="gr-compo-rangee" data-role="${r}" aria-label="${nom}"><h2>${nom}</h2><ul class="gr-carrousel"></ul></section>`).join('')}</div>
         ${htmlChampPieces(svg, 'Accessoires')}
         <label class="gr-champ">Nom<input name="intitule" autocomplete="off" value="${echapper(t.intitule)}" placeholder="Tenue ${tenues.length + (nouvelle ? 1 : 0)}"></label>
-        ${nouvelle ? '' : `<button type="button" class="gr-pilule gr-pilule-claire" id="gr-planifier">${svg('planning')}<span>Planifier</span></button>`}
         <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', STATUTS_TENUE, [t.statut], { type: 'radio' })}</fieldset>
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
         <div class="gr-actions">
-          ${nouvelle ? '' : '<button type="button" class="gr-pilule gr-danger" id="gr-supprimer">Supprimer</button>'}
+          ${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
           <span></span>
-          <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler">Annuler</button>
           <button type="submit" class="gr-pilule">Valider</button>
         </div>
       </form>`;
@@ -122,7 +120,6 @@ export async function afficherTenues(conteneur, svg) {
       const demain = new Date(Date.now() + 864e5); demain.setMinutes(demain.getMinutes() - demain.getTimezoneOffset());
       (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg, { date: demain.toISOString().slice(0, 10), tenue: t.id });
     });
-    dlgTenue.querySelector('#gr-annuler').addEventListener('click', () => dlgTenue.close());
     dlgTenue.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
       await supprimerObjet(t.id); tenues = tenues.filter((x) => x.id !== t.id);
       dlgTenue.close(); dessinerGrille();
@@ -149,10 +146,10 @@ export async function afficherTenues(conteneur, svg) {
     dlgFiltres.setAttribute('aria-labelledby', 'gr-titre-filtres');
     dlgFiltres.innerHTML = `
       <form method="dialog" class="gr-form">
-        <h1 id="gr-titre-filtres">Filtres</h1>
+        <div class="gr-entete"><h1 id="gr-titre-filtres">Filtres</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${GROUPES.map(([cle, titre]) => `<fieldset class="gr-groupe"><legend>${titre}</legend>${puces(cle, valeurs[cle], filtres[cle] ?? [])}</fieldset>`).join('')}
         <div class="gr-actions">
-          <button type="button" class="gr-pilule gr-pilule-claire" id="gr-effacer">Tout effacer</button>
+          <button type="button" class="gr-lien" id="gr-effacer">Tout effacer</button>
           <span></span>
           <button type="submit" class="gr-pilule">Afficher</button>
         </div>

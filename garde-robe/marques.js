@@ -68,20 +68,18 @@ export async function afficherMarques(conteneur, svg) {
     dlg.setAttribute('aria-labelledby', 'gr-titre-marque');
     dlg.innerHTML = `
       <form method="dialog" class="gr-form">
-        <h1 id="gr-titre-marque">${nouvelle ? 'Nouvelle marque' : echapper(f.nom)}</h1>
+        <div class="gr-entete"><h1 id="gr-titre-marque">${nouvelle ? 'Nouvelle marque' : echapper(f.nom)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(f.nom)}"></label>
         <fieldset class="gr-groupe"><legend>Avis</legend>${puces('statut', ['Aucun', ...STATUTS_MARQUE], [f.statut || 'Aucun'], { type: 'radio' })}</fieldset>
         <fieldset class="gr-groupe"><legend>Pour</legend>${puces('types', TYPES, f.types ?? [])}</fieldset>
         <label class="gr-champ">Note<textarea name="note" rows="3">${echapper(f.note)}</textarea></label>
         <label class="gr-champ">Site<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(f.lien)}"></label>
         <div class="gr-actions">
-          ${ligne?.fiche ? '<button type="button" class="gr-pilule gr-danger" id="gr-supprimer-marque">Supprimer</button>' : ''}
+          ${ligne?.fiche ? `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer-marque" aria-label="Supprimer">${svg('corbeille')}</button>` : ''}
           <span></span>
-          <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-marque">Annuler</button>
           <button type="submit" class="gr-pilule">Enregistrer</button>
         </div>
       </form>`;
-    dlg.querySelector('#gr-annuler-marque').addEventListener('click', () => dlg.close());
     dlg.querySelector('#gr-supprimer-marque')?.addEventListener('click', async () => {
       await supprimerObjet(f.id); fiches = await marquesVisibles(); dlg.close(); dessiner();
     });

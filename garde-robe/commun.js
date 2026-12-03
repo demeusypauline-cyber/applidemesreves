@@ -13,7 +13,10 @@ export function puces(nom, options, choisis = [], { type = 'checkbox', pastilles
 // Fenêtre native (dialog), créée une seule fois ; fermée par le bouton retour ou un toucher à côté.
 export function preparerFenetre(id) {
   let d = document.getElementById(id);
-  if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'any'); document.body.appendChild(d); }
+  if (!d) {
+    d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'any'); document.body.appendChild(d);
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) d.close(); });   // bouton × de l'en-tête
+  }
   return d;
 }
 
