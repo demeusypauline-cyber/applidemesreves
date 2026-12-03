@@ -69,6 +69,7 @@ export async function afficherTenues(conteneur, svg) {
         <h1 id="gr-titre-tenue">${nouvelle ? 'Nouvelle tenue' : 'Modifier la tenue'}</h1>
         <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(t.intitule)}"></label>
         ${htmlChampPieces(svg)}
+        ${nouvelle ? '' : `<button type="button" class="gr-pilule gr-pilule-claire" id="gr-planifier">${svg('planning')}<span>Planifier</span></button>`}
         <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', STATUTS_TENUE, [t.statut], { type: 'radio' })}</fieldset>
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
@@ -81,6 +82,10 @@ export async function afficherTenues(conteneur, svg) {
       </form>`;
 
     const champ = champPieces(ctx(), dlgTenue, parId, choix);
+    dlgTenue.querySelector('#gr-planifier')?.addEventListener('click', async () => {
+      const demain = new Date(Date.now() + 864e5); demain.setMinutes(demain.getMinutes() - demain.getTimezoneOffset());
+      (await import('./stats.js')).ouvrirTenueDuJour(svg, { date: demain.toISOString().slice(0, 10), tenue: t.id });
+    });
     dlgTenue.querySelector('#gr-annuler').addEventListener('click', () => dlgTenue.close());
     dlgTenue.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
       await supprimerObjet(t.id); tenues = tenues.filter((x) => x.id !== t.id);
