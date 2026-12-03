@@ -459,6 +459,9 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-alerte[data-ok="false"] { background: color-mix(in oklch, var(--peche) 20%, var(--surface)); }
 .gr-pilule:disabled { opacity: 0.45; cursor: not-allowed; scale: 1; }
 
+/* Dressing : pièce à rajuster */
+.gr-a-rajuster { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
+
 /* Marques (carte en bas de Stats) */
 .gr-marques { display: flex; flex-direction: column; gap: 10px; }
 .gr-marques-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
