@@ -26,6 +26,13 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Chaque onglet a une adresse (`#/sphère/onglet`). Le bouton retour du téléphone fait exactement comme le bouton maison : depuis n'importe quel onglet d'une sphère, il ramène à l'écran principal (changer d'onglet n'ajoute pas d'étape dans l'historique), même si l'appli a été ouverte directement sur une sphère.
 - Contenu des onglets : vide pour l'instant (« À construire. »), sauf Méthode des J et Objectifs › Planning.
 
+## Garde-robe
+- Dressing (onglet 1) : inventaire, une fiche par objet, gardé sur l'appareil (IndexedDB « reves-garde-robe » : objets + photos). Fichiers `garde-robe/listes.js` (listes reprises de la garde-robe Notion : types, statuts, catégories, couleurs avec pastilles, saisons, occasions, marques), `garde-robe/donnees.js` (base, photo réduite à 900 px en JPEG, sauvegarde), `garde-robe/dressing.js` (écran).
+- Écran : champ de recherche (intitulé, marque, offert par, catégorie, couleurs) et bouton Filtres avec le nombre de filtres actifs ; filtres actifs en puces qu'un toucher retire ; grille de cartes blanches (photo carrée ou icône cintre sur fond rose pâle, intitulé, marque, pastilles de couleur) ; bouton + rose rond au-dessus de la barre d'onglets ; dressing vide ou aucun résultat : message et bouton.
+- Fiche d'un objet (fenêtre native, fermée par le bouton retour) : photo (ajouter, changer, retirer), intitulé, type (Vêtement, Bijou, Papeterie), catégorie, statut (Shopping, Rupture, Dressing, À rajuster, À vendre, Vinted, Vendu), couleurs, saisons et occasions en puces à cocher, marque (suggestions), taille, prix, prix suggéré, offert par (suggestions), lien ; Supprimer, Annuler, Enregistrer.
+- Filtres (fenêtre) : statut, type, catégorie, couleur, saison, occasion, marque, offert par (seulement les valeurs présentes) ; par défaut, statut « Dressing » ; filtres gardés sur l'appareil.
+- Paramètres › Garde-robe : sauvegarde — exporter (fichier .json avec objets et photos) et importer.
+
 ## Méthode des J (intégrée)
 - Reprendre entièrement l'appli Méthode des J, version 197 (dépôt GitHub demeusypauline-cyber/Methode-des-J-), copiée telle quelle dans `methode-des-j/` : son code (`app.js`) n'est jamais modifié ; seuls le visuel et la disposition changent.
 - Elle s'affiche dans un cadre (iframe) unique, sous l'en-tête de la sphère. Les onglets de la sphère appuient sur ses propres boutons de vue (dash, today, exos, mats) ; ses Réglages (set) sont dans Paramètres › Méthode des J ; Objectifs › Planning affiche sa vue Planning (plan) dans le même cadre, donc les données sont toujours à jour. Quand elle change de vue elle-même (ex. « Ouvrir À faire »), les onglets de la sphère suivent.

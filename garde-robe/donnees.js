@@ -1,0 +1,68 @@
+// Garde-robe — données gardées sur l'appareil (IndexedDB) : les objets et leurs photos.
+
+const BASE = 'reves-garde-robe';
+let ouverture = null;
+
+function base() {
+  ouverture ??= new Promise((ok, ko) => {
+    const r = indexedDB.open(BASE, 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('objets', { keyPath: 'id' });
+      r.result.createObjectStore('photos');
+    };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+  return ouverture;
+}
+
+async function operation(magasin, mode, action) {
+  const db = await base();
+  return new Promise((ok, ko) => {
+    const tx = db.transaction(magasin, mode);
+    const resultat = action(tx.objectStore(magasin));
+    tx.oncomplete = () => ok(resultat?.result);
+    tx.onerror = () => ko(tx.error);
+  });
+}
+
+export const tousLesObjets = () => operation('objets', 'readonly', (s) => s.getAll());
+export const enregistrerObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));
+export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
+export const enregistrerPhoto = (id, blob) => operation('photos', 'readwrite', (s) => s.put(blob, id));
+export async function supprimerObjet(id) {
+  await operation('objets', 'readwrite', (s) => s.delete(id));
+  await operation('photos', 'readwrite', (s) => s.delete(id));
+}
+
+export const nouvelId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+
+// Réduit une photo (max 900 px, JPEG) pour qu'elle prenne peu de place sur le téléphone.
+export async function reduirePhoto(fichier, cote = 900) {
+  const image = await createImageBitmap(fichier);
+  const echelle = Math.min(1, cote / Math.max(image.width, image.height));
+  const toile = document.createElement('canvas');
+  toile.width = Math.round(image.width * echelle);
+  toile.height = Math.round(image.height * echelle);
+  toile.getContext('2d').drawImage(image, 0, 0, toile.width, toile.height);
+  return new Promise((ok) => toile.toBlob(ok, 'image/jpeg', 0.82));
+}
+
+// Sauvegarde : un fichier .json avec les objets et leurs photos.
+const enTexte = (blob) => new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(blob); });
+export async function exporter() {
+  const objets = await tousLesObjets();
+  const photos = {};
+  for (const o of objets) { const p = await lirePhoto(o.id); if (p) photos[o.id] = await enTexte(p); }
+  return new Blob([JSON.stringify({ format: 'garde-robe-1', objets, photos })], { type: 'application/json' });
+}
+export async function importer(fichier) {
+  const donnees = JSON.parse(await fichier.text());
+  if (donnees.format !== 'garde-robe-1' || !Array.isArray(donnees.objets)) throw new Error('Ce fichier n’est pas une sauvegarde de la garde-robe.');
+  for (const o of donnees.objets) {
+    await enregistrerObjet(o);
+    const p = donnees.photos?.[o.id];
+    if (p) await enregistrerPhoto(o.id, await (await fetch(p)).blob());
+  }
+  return donnees.objets.length;
+}
