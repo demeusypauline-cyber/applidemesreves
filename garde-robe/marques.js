@@ -1,4 +1,4 @@
-// Garde-robe › Marques : mes avis sur les marques (Recommandée, En essai, 4 ou 5 étoiles) et ce que j'ai de chacune.
+// Garde-robe › Stats › Marques (carte en bas de Stats, pas d'onglet) : mes avis sur les marques (Recommandée, En essai, 4 ou 5 étoiles) et ce que j'ai de chacune.
 import { TYPES, STATUTS_MARQUE } from './listes.js';
 import { echapper, puces, preparerFenetre } from './commun.js';
 import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, ecrireObjet, supprimerObjet } from './donnees.js';
@@ -23,13 +23,11 @@ export async function afficherMarques(conteneur, svg) {
   let filtre = '';
   let recherche = '';
   conteneur.innerHTML = `
-    <div class="gr">
-      <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher une marque" placeholder="Rechercher" enterkeyhint="search"></label>
-      <div class="gr-puces gr-filtre-marques" role="group" aria-label="Avis">${FILTRES.map(([v, nom]) => `<label class="gr-puce"><input type="radio" name="avis" value="${v}" ${v === filtre ? 'checked' : ''}><span>${nom}</span></label>`).join('')}</div>
-      <ul class="gr-liste" id="gr-liste"></ul>
-      <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter une marque">${svg('plus')}</button>
-    </div>`;
-  const ecran = conteneur.querySelector('.gr');
+    <div class="gr-marques-tete"><h2>Marques</h2><button type="button" class="gr-icone gr-icone-discrete" id="gr-ajouter-marque" aria-label="Ajouter une marque">${svg('plus')}</button></div>
+    <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche-marque" aria-label="Rechercher une marque" placeholder="Rechercher" enterkeyhint="search"></label>
+    <div class="gr-puces gr-filtre-marques" role="group" aria-label="Avis">${FILTRES.map(([v, nom]) => `<label class="gr-puce"><input type="radio" name="avis" value="${v}" ${v === filtre ? 'checked' : ''}><span>${nom}</span></label>`).join('')}</div>
+    <ul class="gr-liste" id="gr-liste-marques"></ul>`;
+  const ecran = conteneur;
 
   // une ligne par marque : celles qui ont une fiche, plus celles de mes objets
   function lignes() {
@@ -52,7 +50,7 @@ export async function afficherMarques(conteneur, svg) {
     const liste = lignes()
       .filter((l) => (!filtre || l.fiche?.statut === filtre) && (!recherche || l.nom.toLowerCase().includes(recherche.toLowerCase())))
       .sort((a, b) => rang(a) - rang(b) || b.dressing - a.dressing || a.nom.localeCompare(b.nom, 'fr'));
-    const ul = ecran.querySelector('#gr-liste');
+    const ul = ecran.querySelector('#gr-liste-marques');
     ul.innerHTML = liste.length ? liste.map((l) => `<li><button type="button" class="gr-ligne gr-ligne-marque" data-id="${l.id}">
       <span class="gr-infos"><b>${echapper(l.nom)}</b><span>${[l.dressing ? `${l.dressing} au dressing` : '', l.depense ? `${euros(l.depense)} dépensés` : ''].filter(Boolean).join(' · ') || '—'}</span>
         ${l.fiche?.note ? `<span class="gr-note">${echapper(l.fiche.note)}</span>` : ''}</span>
@@ -102,12 +100,12 @@ export async function afficherMarques(conteneur, svg) {
     if (nouvelle) dlg.querySelector('[name=nom]').focus();
   }
 
-  ecran.addEventListener('input', (e) => { if (e.target.id === 'gr-recherche') { recherche = e.target.value.trim(); dessiner(); } });
+  ecran.addEventListener('input', (e) => { if (e.target.id === 'gr-recherche-marque') { recherche = e.target.value.trim(); dessiner(); } });
   ecran.addEventListener('change', (e) => { if (e.target.name === 'avis') { filtre = e.target.value; dessiner(); } });
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('.gr-ligne-marque'); if (b) return ouvrir(lignes().find((l) => l.id === b.dataset.id));
   });
-  ecran.querySelector('#gr-ajouter').addEventListener('click', () => ouvrir(null));
+  ecran.querySelector('#gr-ajouter-marque').addEventListener('click', () => ouvrir(null));
   const rafraichir = async () => {
     if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
     [objets, fiches] = await Promise.all([objetsVisibles(), marquesVisibles()]); dessiner();

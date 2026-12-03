@@ -20,8 +20,10 @@ function barres(lignes, max) {
 }
 
 export async function afficherStats(conteneur, svg) {
-  conteneur.innerHTML = `<div class="gr gr-stats" id="gr-stats"></div>`;
+  conteneur.innerHTML = `<div class="gr gr-stats"><div class="gr" id="gr-stats"></div><section class="gr-stat gr-marques" id="gr-marques"></section></div>`;
   const ecran = conteneur.querySelector('#gr-stats');
+  // les marques sont une carte de Stats (plus d'onglet Marques)
+  import('./marques.js').then((m) => m.afficherMarques(conteneur.querySelector('#gr-marques'), svg));
   async function dessiner() {
     const { COULEURS } = await import('./listes.js');
     const [objets, journal] = await Promise.all([objetsVisibles(), journalVisible()]);
