@@ -104,6 +104,14 @@ function afficherVue(nom) {
 // ---------- Paramètres › Garde-robe : sauvegarde ----------
 function dessinerParametresGardeRobe() {
   $('#contenu').innerHTML = `
+    <div class="panneau" data-onglet="garde-robe-synchro">
+      <h2>Synchronisation Drive</h2>
+      <form class="gr-pile" id="gr-form-synchro">
+        <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
+        <p class="gr-message" id="gr-etat-synchro" role="status"></p>
+      </form>
+    </div>
     <div class="panneau" data-onglet="garde-robe">
       <h2>Sauvegarde</h2>
       <div class="gr-pile">
@@ -112,6 +120,22 @@ function dessinerParametresGardeRobe() {
         <p class="gr-message" id="gr-message" role="status"></p>
       </div>
     </div>`;
+  // synchronisation Drive
+  import('./garde-robe/synchro.js').then((s) => {
+    const etat = $('#gr-etat-synchro');
+    const dire = () => { const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; };
+    $('#gr-adresse').value = s.adresse(); dire();
+    window.addEventListener('gr-synchro-faite', dire);
+    $('#gr-form-synchro').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = $('#gr-adresse').value.trim();
+      if (url !== s.adresse()) { s.changerAdresse(url); s.demarrerSynchroAuto(); }
+      if (!url) { etat.textContent = ''; return; }
+      etat.textContent = 'Synchronisation…';
+      try { const r = await s.synchroniser(); if (r.etat === 'hors-ligne') etat.textContent = 'Pas de connexion Internet.'; else dire(); }
+      catch { etat.textContent = 'La synchronisation a échoué. Vérifie l’adresse.'; }
+    });
+  });
   $('#gr-exporter').addEventListener('click', async () => {
     const { exporter } = await import('./garde-robe/donnees.js');
     const lien = document.createElement('a');
@@ -244,7 +268,7 @@ function naviguer() {
 
   const focus = () => (nouvel.sphere ? (changeOnglet ? null : $('#titre-sphere')) : $('#titre-accueil'))?.focus({ preventScroll: true });
 
-  if (!document.startViewTransition || !avant.sphere && !nouvel.sphere) {
+  if (!document.startViewTransition || document.visibilityState !== 'visible' || !avant.sphere && !nouvel.sphere) {
     appliquer(nouvel);
     focus();
     return;
@@ -252,6 +276,7 @@ function naviguer() {
 
   // ouverture / fermeture : glissement doux ; changement d'onglet : le contenu glisse dans le sens de la barre
   const transition = document.startViewTransition({ update: () => appliquer(nouvel), types: [type] });
+  transition.ready.catch(() => {});   // animation interrompue (page cachée, autre navigation) : sans conséquence
   transition.finished.finally(focus);
 }
 
@@ -283,6 +308,8 @@ window.addEventListener('hashchange', () => {
 
 dessinerAccueil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
+// synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
+try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
 etat = lireAdresse();
 // Ouverture directe sur une sphère : glisser l'accueil dessous, pour que « retour » y mène.
 if (etat.sphere) {

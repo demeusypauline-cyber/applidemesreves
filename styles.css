@@ -171,8 +171,9 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--rayon);
   background: var(--surface);
   box-shadow: var(--ombre);
-  view-transition-name: panneau;
 }
+/* un seul élément peut porter ce nom d'animation : la première carte du contenu */
+#contenu > .panneau:first-child { view-transition-name: panneau; }
 .vide { margin: 0.35rem 0 0; color: var(--texte-2); }
 
 /* Barre d'onglets : blanche, onglet actif en rose */

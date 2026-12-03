@@ -1,7 +1,7 @@
 // Hors ligne : les fichiers de l'appli sont gardés sur l'appareil.
 // Changer VERSION à chaque mise à jour pour renouveler le cache.
-const VERSION = 'v31';
-const FICHIERS = ['./', 'index.html', 'styles.css', 'app.js', 'icones.js', 'garde-robe/dressing.js', 'garde-robe/donnees.js', 'garde-robe/listes.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/poppins-Regular.woff', 'fonts/poppins-Medium.woff', 'fonts/poppins-Bold.woff'];
+const VERSION = 'v32';
+const FICHIERS = ['./', 'index.html', 'styles.css', 'app.js', 'icones.js', 'garde-robe/dressing.js', 'garde-robe/donnees.js', 'garde-robe/listes.js', 'garde-robe/synchro.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/poppins-Regular.woff', 'fonts/poppins-Medium.woff', 'fonts/poppins-Bold.woff'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
