@@ -372,3 +372,32 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-actions > span { flex: 1; }
 .gr-grille > li { display: flex; }
 .gr-grille > li > .gr-carte { flex: 1; }
+
+/* Tenues : mosaïque des pièces, statut, choix des pièces */
+.gr-mosaique { display: grid; gap: 2px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; }
+.gr-mosaique > span { display: grid; place-items: center; min-block-size: 0; overflow: hidden; background: color-mix(in oklch, var(--rose-sphere) 10%, var(--fond-pastel)); }
+.gr-mosaique[data-n="1"] > span { grid-area: 1 / 1 / 3 / 3; }
+.gr-mosaique[data-n="2"] > span { grid-row: 1 / 3; }
+.gr-mosaique[data-n="3"] > span:first-child { grid-row: 1 / 3; }
+.gr-mosaique svg { inline-size: 1.6rem; block-size: 1.6rem; }
+.gr-etiquette { align-self: flex-start; margin-block-start: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--accent); font: 500 0.75rem var(--police); }
+.gr-etiquette[data-statut="1"] { background: color-mix(in oklch, var(--jaune) 22%, var(--surface)); color: color-mix(in oklch, var(--jaune) 55%, var(--texte)); }
+.gr-etiquette[data-statut="2"] { background: color-mix(in oklch, var(--menthe) 20%, var(--surface)); color: color-mix(in oklch, var(--menthe) 60%, var(--texte)); }
+.gr-pieces { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gr-pieces:empty { display: none; }
+.gr-pieces li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 16px; background: var(--surface-2); }
+.gr-pieces .gr-photo { inline-size: 44px; flex: none; border-radius: 12px; overflow: hidden; }
+.gr-pieces .gr-photo svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.gr-pieces li > span:nth-child(2) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+.gr-retirer { flex: none; inline-size: 44px; block-size: 44px; border: 0; border-radius: 999px; background: none; color: var(--texte-2); font-size: 1.4rem; cursor: pointer; }
+.gr-recherche-fenetre { box-shadow: inset 0 0 0 1px rgb(240 90 140 / 0.28); }
+.gr-choix { padding-block-end: 4px; grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr)); }
+.gr-carte-choix { position: relative; box-shadow: inset 0 0 0 1px var(--trait); }
+.gr-carte-choix input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.gr-carte-choix:has(input:checked) { box-shadow: inset 0 0 0 3px var(--accent); }
+.gr-carte-choix:has(input:checked)::after {
+  content: "✓"; position: absolute; inset-block-start: 6px; inset-inline-end: 6px; display: grid; place-items: center; inline-size: 26px; block-size: 26px;
+  border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.85rem var(--police);
+}
+.gr-carte-choix:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-compte { font: 500 0.9rem var(--police); color: var(--texte-2); }

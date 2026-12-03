@@ -31,8 +31,11 @@ const prevenir = () => window.dispatchEvent(new Event('gr-modifie'));
 
 // Tous les objets, y compris les traces de suppression (pour la synchronisation).
 export const tousLesObjets = () => operation('objets', 'readonly', (s) => s.getAll());
-// Les objets à montrer.
-export const objetsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime);
+// Les tenues sont rangées avec les objets (nature « tenue ») : la synchronisation Drive les transporte sans rien changer.
+const vivants = async () => (await tousLesObjets()).filter((o) => !o.supprime);
+// Les objets à montrer (sans les tenues).
+export const objetsVisibles = async () => (await vivants()).filter((o) => o.nature !== 'tenue');
+export const tenuesVisibles = async () => (await vivants()).filter((o) => o.nature === 'tenue');
 export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
 export async function enregistrerObjet(objet) { await ecrireObjet(objet); prevenir(); }
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
@@ -62,7 +65,7 @@ export async function reduirePhoto(fichier, cote = 900) {
 // Sauvegarde : un fichier .json avec les objets et leurs photos.
 const enTexte = (blob) => new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(blob); });
 export async function exporter() {
-  const objets = await objetsVisibles();
+  const objets = await vivants();
   const photos = {};
   for (const o of objets) { const p = await lirePhoto(o.id); if (p) photos[o.id] = await enTexte(p); }
   return new Blob([JSON.stringify({ format: 'garde-robe-1', objets, photos })], { type: 'application/json' });

@@ -1,38 +1,23 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 import { TYPES, STATUTS, CATEGORIES, COULEURS, SAISONS, OCCASIONS, MARQUES } from './listes.js';
+import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, enregistrerObjet, supprimerObjet, lirePhoto, enregistrerPhoto, nouvelId, reduirePhoto } from './donnees.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
 const FILTRES_DEFAUT = { statut: ['Dressing'] };
+const lireFiltres = () => lire(CLE_FILTRES, FILTRES_DEFAUT);
+const garderFiltres = (f) => garder(CLE_FILTRES, f);
 // groupes de filtres : clé dans l'objet -> titre affiché
 const GROUPES = [['statut', 'Statut'], ['type', 'Type'], ['categorie', 'Catégorie'], ['couleurs', 'Couleur'], ['saisons', 'Saison'],
   ['occasions', 'Occasion'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
 
-const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-function lireFiltres() {
-  try { return JSON.parse(localStorage.getItem(CLE_FILTRES)) ?? structuredClone(FILTRES_DEFAUT); } catch { return structuredClone(FILTRES_DEFAUT); }
-}
-function garderFiltres(f) { try { localStorage.setItem(CLE_FILTRES, JSON.stringify(f)); } catch { /* préférence non gardée */ } }
-
 function correspond(objet, filtres, recherche) {
-  for (const [cle, valeurs] of Object.entries(filtres)) {
-    if (!valeurs?.length) continue;
-    const v = objet[cle];
-    if (Array.isArray(v) ? !v.some((x) => valeurs.includes(x)) : !valeurs.includes(v)) return false;
-  }
+  if (!passeFiltres(objet, filtres)) return false;
   if (recherche) {
     const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, ...(objet.couleurs ?? [])].join(' ').toLowerCase();
     if (!texte.includes(recherche.toLowerCase())) return false;
   }
   return true;
-}
-
-// Puces cochables (cases à cocher ou boutons radio stylés en pilule)
-function puces(nom, options, choisis = [], { type = 'checkbox', pastilles = false } = {}) {
-  return `<div class="gr-puces" role="group">${options.map((o) => `
-    <label class="gr-puce"><input type="${type}" name="${nom}" value="${echapper(o)}" ${choisis.includes(o) ? 'checked' : ''}>
-      ${pastilles ? `<i class="gr-pastille" style="--c:${COULEURS[o]}"></i>` : ''}<span>${echapper(o)}</span></label>`).join('')}</div>`;
 }
 
 export async function afficherDressing(conteneur, svg) {
@@ -201,7 +186,8 @@ export async function afficherDressing(conteneur, svg) {
   conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
   conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
   conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirObjet(null));
-  conteneur.addEventListener('click', (e) => {
+  const ecran = conteneur.querySelector('.gr');   // écouteurs sur l'écran, pas sur le conteneur partagé par les onglets
+  ecran.addEventListener('click', (e) => {
     const carte = e.target.closest('.gr-carte'); if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));
     if (e.target.closest('[data-ajouter]')) return ouvrirObjet(null);
     if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(filtres); return dessinerGrille(); }
@@ -215,15 +201,10 @@ export async function afficherDressing(conteneur, svg) {
   });
   // après une synchronisation qui a rapporté des changements de l'autre appareil
   const rafraichir = async () => {
-    if (!conteneur.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
+    if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
     objets = await objetsVisibles(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
   };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessinerGrille();
 }
 
-function preparerFenetre(id) {
-  let d = document.getElementById(id);
-  if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'any'); document.body.appendChild(d); }
-  return d;
-}
