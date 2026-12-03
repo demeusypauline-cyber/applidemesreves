@@ -1,4 +1,5 @@
 // Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons, ses occasions et un statut.
+// L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
 import { SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
@@ -14,18 +15,10 @@ export async function afficherTenues(conteneur, svg) {
   let filtres = lireFiltres(CLE_FILTRES, {});
   let recherche = '';
 
-  conteneur.innerHTML = `
-    <div class="gr">
-      <div class="gr-barre">
-        <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher une tenue" placeholder="Rechercher" enterkeyhint="search"></label>
-        <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
-      </div>
-      <div class="gr-actifs" id="gr-actifs"></div>
-      <ul class="gr-grille" id="gr-grille"></ul>
-      <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Nouvelle tenue">${svg('plus')}</button>
-    </div>`;
-
-  const dlgTenue = preparerFenetre('gr-dlg-tenue');
+  conteneur.innerHTML = `<div class="gr gr-ecran-tenue"><div id="gr-compositeur"></div></div>`;
+  const ecran = conteneur.querySelector('.gr');
+  const zone = ecran.querySelector('#gr-compositeur');
+  const dlgListe = preparerFenetre('gr-dlg-tenues');
   const dlgFiltres = preparerFenetre('gr-dlg-filtres');
 
   const { photo, vider } = cachePhotos();
@@ -33,12 +26,44 @@ export async function afficherTenues(conteneur, svg) {
   // pièces encore présentes dans le dressing
   const piecesDe = (t) => (t.pieces ?? []).map((id) => parId.get(id)).filter(Boolean);
 
+  // ---------- Mes tenues (fenêtre) : recherche, filtres, grille ; toucher une tenue la charge dans le compositeur ----------
+  function ouvrirListe() {
+    dlgListe.setAttribute('aria-labelledby', 'gr-titre-tenues');
+    dlgListe.innerHTML = `
+      <div class="gr-form">
+        <div class="gr-entete"><h1 id="gr-titre-tenues">Mes tenues</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+        <div class="gr-barre">
+          <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche-tenue" aria-label="Rechercher une tenue" placeholder="Rechercher" enterkeyhint="search" value="${echapper(recherche)}"></label>
+          <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
+        </div>
+        <div class="gr-actifs" id="gr-actifs"></div>
+        <ul class="gr-grille" id="gr-grille"></ul>
+      </div>`;
+    dlgListe.querySelector('#gr-recherche-tenue').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
+    dlgListe.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
+    dlgListe.querySelector('.gr-form').addEventListener('click', (e) => {
+      const carte = e.target.closest('.gr-carte');
+      if (carte) { dlgListe.close(); return composer(tenues.find((t) => t.id === carte.dataset.id)); }
+      if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(CLE_FILTRES, filtres); return dessinerGrille(); }
+      const actif = e.target.closest('.gr-actif');
+      if (actif) {
+        const { cle, valeur } = actif.dataset;
+        filtres[cle] = (filtres[cle] ?? []).filter((v) => v !== valeur);
+        if (!filtres[cle].length) delete filtres[cle];
+        garderFiltres(CLE_FILTRES, filtres); dessinerGrille();
+      }
+    });
+    dlgListe.showModal();
+    dessinerGrille();
+  }
+
   async function dessinerGrille() {
+    const grille = dlgListe.querySelector('#gr-grille');
+    if (!dlgListe.open || !grille) return;
     const liste = tenues.filter((t) => passeFiltres(t, filtres) && (!recherche || (t.intitule ?? '').toLowerCase().includes(recherche.toLowerCase())))
       .sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0));
-    const grille = conteneur.querySelector('#gr-grille');
     if (!tenues.length) {
-      grille.innerHTML = `<li class="gr-vide"><p>Aucune tenue pour l’instant.</p><button type="button" class="gr-pilule" data-ajouter>Créer une tenue</button></li>`;
+      grille.innerHTML = `<li class="gr-vide"><p>Aucune tenue pour l’instant.</p></li>`;
     } else if (!liste.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Aucune tenue avec ces filtres.</p><button type="button" class="gr-pilule gr-pilule-claire" data-tout>Tout afficher</button></li>`;
     } else {
@@ -53,39 +78,37 @@ export async function afficherTenues(conteneur, svg) {
       grille.innerHTML = cartes.join('');
     }
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
-    conteneur.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
-    conteneur.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
+    dlgListe.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
+    dlgListe.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
       `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}" aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
   }
 
-  // ---------- composer une tenue : trois lignes qui défilent (haut, bas, chaussures), puis les accessoires ----------
-  // depart : ids de pièces (ex. choisies dans le Dressing) pour une nouvelle tenue
-  function ouvrirTenue(tenue, depart = null) {
+  // ---------- compositeur, directement sur l'écran : trois lignes qui défilent (haut, bas, chaussures), puis les accessoires ----------
+  // tenue : tenue enregistrée à modifier (sinon nouvelle) ; depart : ids de pièces (ex. choisies dans le Dressing)
+  function composer(tenue = null, depart = null) {
     const t = tenue ?? { id: nouvelId(), nature: 'tenue', statut: STATUTS_TENUE[0], pieces: depart ?? [], saisons: [], occasions: [] };
     const nouvelle = !tenue;
     const { principaux, accessoires } = ranger((t.pieces ?? []).map((id) => parId.get(id)).filter(Boolean));
-    dlgTenue.setAttribute('aria-labelledby', 'gr-titre-tenue');
-    dlgTenue.classList.add('gr-fenetre-tenue');
-    dlgTenue.innerHTML = `
-      <form method="dialog" class="gr-form">
-        <div class="gr-entete"><h1 id="gr-titre-tenue">${nouvelle ? 'Composer une tenue' : echapper(t.intitule || 'Tenue')}</h1><span></span>${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-planifier" aria-label="Planifier">${svg('planning')}</button>`}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    zone.innerHTML = `
+      <form class="gr-form gr-compositeur">
+        <div class="gr-entete"><h1 id="gr-titre-tenue">${nouvelle ? 'Nouvelle tenue' : echapper(t.intitule || 'Tenue')}</h1><span></span>
+          ${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-planifier" aria-label="Planifier">${svg('planning')}</button>
+          <button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>
+          <button type="button" class="gr-icone gr-icone-discrete" id="gr-nouvelle" aria-label="Nouvelle tenue">${svg('plus')}</button>`}
+          <button type="button" class="gr-bouton-filtres" id="gr-mes-tenues" aria-label="Mes tenues" title="Mes tenues">${svg('tableau')}<b>${tenues.length || ''}</b></button></div>
         <div class="gr-compo">${ROLES.map(([r, nom]) => `<section class="gr-compo-rangee" data-role="${r}" aria-label="${nom}"><h2>${nom}</h2><ul class="gr-carrousel"></ul></section>`).join('')}</div>
         ${htmlChampPieces(svg, 'Accessoires')}
         <label class="gr-champ">Nom<input name="intitule" autocomplete="off" value="${echapper(t.intitule)}" placeholder="Tenue ${tenues.length + (nouvelle ? 1 : 0)}"></label>
         <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', STATUTS_TENUE, [t.statut], { type: 'radio' })}</fieldset>
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
-        <div class="gr-actions">
-          ${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
-          <span></span>
-          <button type="submit" class="gr-pilule">Valider</button>
-        </div>
+        <div class="gr-actions"><span></span><button type="submit" class="gr-pilule">Valider</button></div>
       </form>`;
-
+    const form = zone.querySelector('form');
     // une ligne par habit principal : pièces au Dressing (plus celle déjà choisie) ; Bas et Chaussures commencent par « Aucun »
     const choisis = {};
     for (const [r] of ROLES) {
-      const ul = dlgTenue.querySelector(`[data-role="${r}"] .gr-carrousel`);
+      const ul = form.querySelector(`[data-role="${r}"] .gr-carrousel`);
       const possibles = objets.filter((o) => role(o.categorie) === r && (o.statut === 'Dressing' || o.id === principaux[r]?.id))
         .sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
       const cases = [...(r === 'haut' ? [] : [null]), ...possibles];
@@ -115,16 +138,18 @@ export async function afficherTenues(conteneur, svg) {
       proche?.setAttribute('aria-current', 'true');
     }
 
-    const champ = champPieces(ctx(), dlgTenue, parId, accessoires.map((p) => p.id));
-    dlgTenue.querySelector('#gr-planifier')?.addEventListener('click', async () => {
+    const champ = champPieces(ctx(), form, parId, accessoires.map((p) => p.id));
+    form.querySelector('#gr-planifier')?.addEventListener('click', async () => {
       const demain = new Date(Date.now() + 864e5); demain.setMinutes(demain.getMinutes() - demain.getTimezoneOffset());
       (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg, { date: demain.toISOString().slice(0, 10), tenue: t.id });
     });
-    dlgTenue.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
+    form.querySelector('#gr-mes-tenues').addEventListener('click', ouvrirListe);
+    form.querySelector('#gr-nouvelle')?.addEventListener('click', () => composer());
+    form.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
       await supprimerObjet(t.id); tenues = tenues.filter((x) => x.id !== t.id);
-      dlgTenue.close(); dessinerGrille();
+      composer();
     });
-    dlgTenue.querySelector('form').addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = new FormData(e.target);
       const principauxChoisis = ROLES.map(([r]) => choisis[r]()).filter(Boolean);
@@ -135,9 +160,9 @@ export async function afficherTenues(conteneur, svg) {
       };
       await enregistrerObjet(fiche);
       tenues = nouvelle ? [...tenues, fiche] : tenues.map((x) => (x.id === t.id ? fiche : x));
-      dlgTenue.close(); dessinerGrille();
+      composer();   // enregistrée : le compositeur repart sur une nouvelle tenue, le compteur de « Mes tenues » augmente
+      const bouton = zone.querySelector('#gr-mes-tenues'); bouton.classList.add('gr-pulse'); setTimeout(() => bouton.classList.remove('gr-pulse'), 600);
     });
-    dlgTenue.showModal();
   }
 
   // ---------- filtres ----------
@@ -164,32 +189,15 @@ export async function afficherTenues(conteneur, svg) {
     dlgFiltres.showModal();
   }
 
-  // ---------- événements ----------
-  conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
-  conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
-  conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirTenue(null));
-  const ecran = conteneur.querySelector('.gr');   // écouteurs sur l'écran, pas sur le conteneur partagé par les onglets
-  ecran.addEventListener('click', (e) => {
-    const carte = e.target.closest('.gr-carte'); if (carte) return ouvrirTenue(tenues.find((t) => t.id === carte.dataset.id));
-    if (e.target.closest('[data-ajouter]')) return ouvrirTenue(null);
-    if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(CLE_FILTRES, filtres); return dessinerGrille(); }
-    const actif = e.target.closest('.gr-actif');
-    if (actif) {
-      const { cle, valeur } = actif.dataset;
-      filtres[cle] = (filtres[cle] ?? []).filter((v) => v !== valeur);
-      if (!filtres[cle].length) delete filtres[cle];
-      garderFiltres(CLE_FILTRES, filtres); dessinerGrille();
-    }
-  });
   const rafraichir = async () => {
     if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
     tenues = await tenuesVisibles(); objets = await objetsVisibles(); parId = new Map(objets.map((o) => [o.id, o]));
     vider(); dessinerGrille();
+    const b = zone.querySelector('#gr-mes-tenues b'); if (b) b.textContent = tenues.length || '';
   };
   window.addEventListener('gr-synchronise', rafraichir);
-  await dessinerGrille();
-  // pièces choisies dans le Dressing (« Créer une tenue ») : ouvrir le compositeur déjà rempli
+  // pièces choisies dans le Dressing (« Créer une tenue ») : le compositeur démarre déjà rempli
   let brouillon = null;
   try { brouillon = JSON.parse(sessionStorage.getItem('reves-tenue-brouillon')); sessionStorage.removeItem('reves-tenue-brouillon'); } catch { /* ignoré */ }
-  if (Array.isArray(brouillon) && brouillon.length) ouvrirTenue(null, brouillon);
+  composer(null, Array.isArray(brouillon) && brouillon.length ? brouillon : null);
 }
