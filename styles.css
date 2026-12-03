@@ -401,3 +401,4 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 }
 .gr-carte-choix:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gr-compte { font: 500 0.9rem var(--police); color: var(--texte-2); }
+.gr-tenue-du-jour { align-self: flex-start; }

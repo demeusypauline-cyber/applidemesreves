@@ -33,9 +33,11 @@ const prevenir = () => window.dispatchEvent(new Event('gr-modifie'));
 export const tousLesObjets = () => operation('objets', 'readonly', (s) => s.getAll());
 // Les tenues sont rangées avec les objets (nature « tenue ») : la synchronisation Drive les transporte sans rien changer.
 const vivants = async () => (await tousLesObjets()).filter((o) => !o.supprime);
-// Les objets à montrer (sans les tenues).
-export const objetsVisibles = async () => (await vivants()).filter((o) => o.nature !== 'tenue');
+// Le journal aussi (nature « port » : la tenue du jour, une fiche par date, id « port-AAAA-MM-JJ »).
+// Les objets à montrer (sans les tenues ni le journal).
+export const objetsVisibles = async () => (await vivants()).filter((o) => !o.nature);
 export const tenuesVisibles = async () => (await vivants()).filter((o) => o.nature === 'tenue');
+export const journalVisible = async () => (await vivants()).filter((o) => o.nature === 'port');
 export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
 export async function enregistrerObjet(objet) { await ecrireObjet(objet); prevenir(); }
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
