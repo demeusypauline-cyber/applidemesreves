@@ -161,8 +161,14 @@ nouveau_texte = "b.style.color = (c >= 1.6 && c < 2.8) ? '#2e2a34' : '#ffffff';"
 ancien_grille = '''    var ST = [[249, 211, 224], [248, 83, 139], [173, 20, 87], [0, 0, 0]], SV = [0, 120, 300, 1440];
     function colFor(v) {
       if (v <= 0) return cols[0]; v = Math.min(1440, v); var i = 0; while (i < 2 && v > SV[i + 1]) i++;'''
+# donut des succès : parts plus claires que les pastilles (choix de Pauline) ; chiffres des parts en anthracite pour rester lisibles
+ancien_donut = "COL = (J ? C_J : C_NIV).concat(['#cfcfd6'])"
+nouveau_donut = {False: "COL = (J ? C_J : C_NIV).map(function (c) { var m = c.match(/\\d+/g); return 'rgb(' + m.map(function (x) { return Math.round(+x + (255 - x) * .4); }).join(',') + ')'; }).concat(['#ebe4ea'])",
+                 True: "COL = (J ? C_J : C_NIV).map(function (c) { var m = c.match(/\\d+/g); return 'rgb(' + m.map(function (x) { return Math.round(+x + (255 - x) * .25); }).join(',') + ')'; }).concat(['#8d8392'])"}
+ancien_chiffres = "g.fillStyle = i >= (J ? 5 : 4) ? '#5c1530' : '#fff';"
+nouveau_chiffres = "g.fillStyle = '#2e2a34';"
 TRAIT_JS = r'(strokeStyle|stroke=|\.color\s*=|color:|border|outline)[^;,(]*$'
-for bout in (ancien_scale, ancien_donnees, ancien_texte, ancien_grille):
+for bout in (ancien_scale, ancien_donnees, ancien_texte, ancien_grille, ancien_donut, ancien_chiffres):
     assert js_source.count(bout) == 1, 'passage introuvable dans app.js : ' + bout[:60]
 
 def produire_js(T, sombre):
@@ -172,6 +178,7 @@ def produire_js(T, sombre):
     nouveau_donnees = 'var ' + ', '.join(f"{k} = '#{v[1] if sombre else v[0]}'" for k, v in DONNEES.items()) + ';'
     code = js_source.replace(ancien_scale, nouveau_scale).replace(ancien_grille, nouvelle_grille)
     code = code.replace(ancien_donnees, 'COULEURS_DES_CATEGORIES;').replace(ancien_texte, 'COULEUR_TEXTE_PASTILLE;')
+    code = code.replace(ancien_donut, 'COULEURS_DU_DONUT').replace(ancien_chiffres, 'COULEUR_CHIFFRES_DONUT;')
     code = re.sub(r"(['\"])#ad1457\b", lambda m: m.group(1) + '#' + (TEXTE[sombre] if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else ACCENT[sombre]), code)
     code = re.sub(r"(['\"])#([0-9a-fA-F]{3,8})\b", lambda m: m.group(1) + remplacer('#' + m.group(2), T), code)
     code = re.sub(r"(['\"])#(12345[9abc])\b", lambda m: m.group(1) + '#' + UI[sombre]['trait' if re.search(TRAIT_JS, code[max(0, m.start() - 40):m.start()]) else 'fond'][m.group(2)], code)
@@ -187,8 +194,9 @@ def produire_js(T, sombre):
         return 'rgba(' + ','.join(str(int(n[i:i + 2], 16)) for i in (0, 2, 4)) + m.group(4)
     code = re.sub(r'rgba\((\d+),\s*(\d+),\s*(\d+)(,[^)]*\))', rgba, code)
     code = code.replace('COULEURS_DES_CATEGORIES;', nouveau_donnees).replace('COULEUR_TEXTE_PASTILLE;', nouveau_texte)
+    code = code.replace('COULEURS_DU_DONUT', nouveau_donut[sombre]).replace('COULEUR_CHIFFRES_DONUT;', nouveau_chiffres)
     seul = lambda s: re.sub(r'rgba\(\d+,\s*\d+,\s*\d+', 'rgba(C', re.sub(r'#[0-9a-fA-F]{3,8}\b', '#C', s))
-    verif = code.replace(nouveau_scale, ancien_scale).replace(nouvelle_grille, ancien_grille).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
+    verif = code.replace(nouveau_donut[sombre], ancien_donut).replace(nouveau_chiffres, ancien_chiffres).replace(nouveau_scale, ancien_scale).replace(nouvelle_grille, ancien_grille).replace(nouveau_donnees, ancien_donnees).replace(nouveau_texte, ancien_texte)
     assert seul(verif) == seul(js_source), 'autre chose que des couleurs a changé'
     return code
 
