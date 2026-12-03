@@ -38,6 +38,8 @@ const vivants = async () => (await tousLesObjets()).filter((o) => !o.supprime);
 export const objetsVisibles = async () => (await vivants()).filter((o) => !o.nature);
 export const tenuesVisibles = async () => (await vivants()).filter((o) => o.nature === 'tenue');
 export const journalVisible = async () => (await vivants()).filter((o) => o.nature === 'port');
+// Les marques (nature « marque », id « marque-<nom simplifié> » : la même marque a le même id sur chaque appareil).
+export const marquesVisibles = async () => (await vivants()).filter((o) => o.nature === 'marque');
 export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
 export async function enregistrerObjet(objet) { await ecrireObjet(objet); prevenir(); }
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
