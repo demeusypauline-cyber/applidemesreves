@@ -25,6 +25,7 @@ export async function afficherDressing(conteneur, svg) {
   let objets = await objetsVisibles();
   let filtres = lireFiltres();
   let recherche = '';
+  let selection = null;   // mode « Créer une tenue » : pièces choisies
   const urls = new Map();   // photos affichées
 
   conteneur.innerHTML = `
@@ -33,10 +34,17 @@ export async function afficherDressing(conteneur, svg) {
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Rechercher" enterkeyhint="search"></label>
         <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
       </div>
-      <button type="button" class="gr-pilule gr-tenue-du-jour" id="gr-tenue-du-jour">${svg('tenue')}<span>Tenue du jour</span></button>
+      <div class="gr-boutons">
+        <button type="button" class="gr-pilule" id="gr-tenue-du-jour">${svg('tenue')}<span>Tenue du jour</span></button>
+        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-creer-tenue">${svg('plus')}<span>Créer une tenue</span></button>
+      </div>
       <div class="gr-actifs" id="gr-actifs"></div>
       <ul class="gr-grille" id="gr-grille"></ul>
       <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter un objet">${svg('plus')}</button>
+      <div class="gr-barre-selection" id="gr-barre-selection" hidden>
+        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-annuler-selection">Annuler</button>
+        <button type="button" class="gr-pilule" id="gr-valider-selection" disabled>Créer la tenue</button>
+      </div>
     </div>`;
 
   const dlgFiltres = preparerFenetre('gr-dlg-filtres');
@@ -56,7 +64,7 @@ export async function afficherDressing(conteneur, svg) {
     } else {
       const carte = async (o) => {
         const photo = await vignette(o);
-        return `<li><button type="button" class="gr-carte" data-id="${o.id}">
+        return `<li><button type="button" class="gr-carte" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
           <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}</span>
           <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}
           <span class="gr-couleurs">${(o.couleurs ?? []).map((c) => `<i class="gr-pastille" style="--c:${COULEURS[c] ?? '#ccc'}" title="${echapper(c)}"></i>`).join('')}</span></span>
@@ -117,10 +125,32 @@ export async function afficherDressing(conteneur, svg) {
   conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
   conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
   conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirObjet(null));
+  // « Créer une tenue » : toucher les pièces, puis valider ; l'onglet Tenues s'ouvre sur le compositeur déjà rempli
+  function majSelection() {
+    const n = selection?.size ?? 0;
+    conteneur.querySelector('.gr').classList.toggle('gr-en-selection', !!selection);
+    conteneur.querySelector('#gr-barre-selection').hidden = !selection;
+    conteneur.querySelector('#gr-ajouter').hidden = !!selection;
+    const valider = conteneur.querySelector('#gr-valider-selection');
+    valider.disabled = !n; valider.textContent = n ? `Créer la tenue (${n})` : 'Créer la tenue';
+  }
+  conteneur.querySelector('#gr-creer-tenue').addEventListener('click', () => { selection = new Set(); majSelection(); dessinerGrille(); });
+  conteneur.querySelector('#gr-annuler-selection').addEventListener('click', () => { selection = null; majSelection(); dessinerGrille(); });
+  conteneur.querySelector('#gr-valider-selection').addEventListener('click', () => {
+    try { sessionStorage.setItem('reves-tenue-brouillon', JSON.stringify([...selection])); } catch { /* ignoré */ }
+    document.querySelector('#onglets a[href="#/garde-robe/tenues"]')?.click();
+  });
   conteneur.querySelector('#gr-tenue-du-jour').addEventListener('click', async () => (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg));
   const ecran = conteneur.querySelector('.gr');   // écouteurs sur l'écran, pas sur le conteneur partagé par les onglets
   ecran.addEventListener('click', (e) => {
-    const carte = e.target.closest('.gr-carte'); if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));
+    const carte = e.target.closest('.gr-carte');
+    if (carte && selection) {
+      const id = carte.dataset.id;
+      if (selection.has(id)) selection.delete(id); else selection.add(id);
+      carte.setAttribute('aria-pressed', String(selection.has(id)));
+      return majSelection();
+    }
+    if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));
     if (e.target.closest('[data-ajouter]')) return ouvrirObjet(null);
     if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(filtres); return dessinerGrille(); }
     const actif = e.target.closest('.gr-actif');

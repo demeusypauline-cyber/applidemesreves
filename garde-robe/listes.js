@@ -32,3 +32,10 @@ export const STATUTS_TENUE = ['Pas commencée', 'En cours', 'Faite'];
 
 // Marques (comme dans Notion : Reco, In progress, 4 et 5 étoiles)
 export const STATUTS_MARQUE = ['Recommandée', 'En essai', '★★★★', '★★★★★'];
+
+// Place d'une pièce dans une tenue : les 3 habits principaux (haut, bas, chaussures), le reste en accessoires.
+// Une robe compte comme le haut (la ligne Bas reste alors sur « Aucun »).
+const HAUTS = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe'];
+const BAS = ['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport'];
+export const ROLES = [['haut', 'Haut'], ['bas', 'Bas'], ['chaussures', 'Chaussures']];
+export const role = (categorie) => (HAUTS.includes(categorie) ? 'haut' : BAS.includes(categorie) ? 'bas' : categorie === 'Chaussures' ? 'chaussures' : 'accessoire');
