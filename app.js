@@ -18,7 +18,6 @@ export const spheres = [
   { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--rose-sphere)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
-    { id: 'journal', nom: 'Journal', icone: 'journal' },
     { id: 'stats', nom: 'Stats', icone: 'stats' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
   ] },
