@@ -471,6 +471,16 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
   background: var(--surface); color: var(--texte); font: inherit; font-weight: 400; font-size: max(1rem, 1em); inline-size: 100%;
 }
 .gr-champ textarea:focus { outline: 3px solid rgb(240 90 140 / 0.15); border-color: var(--accent); }
-.gr-grille > li.gr-titre-groupe { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin-block-start: 6px; }
+/* Dressing : une ligne qui défile par catégorie */
+#gr-grille:has(> .gr-rangee) { display: flex; flex-direction: column; gap: 14px; }
+.gr-grille > li.gr-rangee { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.gr-titre-groupe { display: flex; align-items: baseline; gap: 8px; }
+.gr-defile {
+  list-style: none; display: flex; gap: 12px; margin: 0 calc(-1 * var(--marge)); padding: 2px var(--marge) 10px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--marge); scrollbar-width: none;
+}
+.gr-defile::-webkit-scrollbar { display: none; }
+.gr-defile > li { flex: none; inline-size: min(9.5rem, 42%); display: flex; scroll-snap-align: start; }
+.gr-defile > li > .gr-carte { flex: 1; }
 .gr-titre-groupe h2 { margin: 0; font: 700 1.05rem var(--police); }
 .gr-titre-groupe span { color: var(--texte-2); font-size: 0.85rem; }

@@ -64,12 +64,11 @@ export async function afficherDressing(conteneur, svg) {
       };
       // regroupé par catégorie, dans l'ordre de la liste (hauts, bas, robes, vestes, accessoires…), puis « Autres »
       const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length);
-      const cartes = [];
-      for (const [cat, l] of groupes) {
-        cartes.push(`<li class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></li>`);
-        cartes.push(...await Promise.all(l.map(carte)));
-      }
-      grille.innerHTML = cartes.join('');
+      // une ligne qui défile par catégorie
+      const rangees = await Promise.all(groupes.map(async ([cat, l]) => `<li class="gr-rangee">
+        <div class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></div>
+        <ul class="gr-defile">${(await Promise.all(l.map(carte))).join('')}</ul></li>`));
+      grille.innerHTML = rangees.join('');
     }
     // filtres actifs en puces (un toucher les retire)
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
