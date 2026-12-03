@@ -905,7 +905,7 @@
   var J_LAB = ['En retard', 'J0', 'J1-3', 'J4-10', 'J11-25', 'J26-50', 'J50+'], C_J = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return scale(i * 5 / 6); });
   function jIdx(x) { var d = revision(x) - TODAY(); return d < 0 ? 0 : d === 0 ? 1 : d <= 3 ? 2 : d <= 10 ? 3 : d <= 25 ? 4 : d <= 50 ? 5 : 6; }
   function drawDonut(cv, L, J) {
-    var NB = J ? 8 : 7, COL = (J ? C_J : C_NIV).concat(['#f05a8c']), all = [], inn = [], sum = 0; for (var zz = 0; zz < NB; zz++) { all.push(0); inn.push(0); }
+    var NB = J ? 8 : 7, COL = (J ? C_J : C_NIV).map(function (c) { var m = c.match(/\d+/g); return 'rgb(' + m.map(function (x) { return Math.round(+x + (255 - x) * .25); }).join(',') + ')'; }).concat(['#8d8392']), all = [], inn = [], sum = 0; for (var zz = 0; zz < NB; zz++) { all.push(0); inn.push(0); }
     L.forEach(function (x) { var e = J || x.ajoute ? 0 : Math.min(5, effLvl(x)), n = x.ajoute ? NB - 1 : J ? jIdx(x) : Math.floor(e + 1e-9), wt = J ? mins(x) : 1; /* catégorie = partie entière de la note effective : [2 ; 3[ → 2 */ all[n] += wt; if (modeExam(x)) inn[n] += wt; sum += J ? wt : (x.ajoute ? 0 : e); });
     var w = cv.clientWidth || 320, h = Math.round(Math.min(Math.max(230, w * (w > 600 ? 0.5 : 0.8)), 400)), dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
@@ -920,7 +920,7 @@
         g.fillStyle = COL[i]; g.fill();
         if (hatch) { g.save(); g.clip(); waves(g, cx - ra, cy - ra, ra * 2, ra * 2, 'rgba(58,37,49,.9)', 7 * K / 1.2, 1.8 * K / 1.2, 1.2); g.restore(); }
         g.lineWidth = 2; g.strokeStyle = '#262029'; g.beginPath(); g.arc(cx, cy, ra, a0, a1); g.arc(cx, cy, rb, a1, a0, true); g.closePath(); g.stroke();
-        if (v / tot > (J && rb < R0 * .9 ? .09 : .05)) { var am = (a0 + a1) / 2, rr = (ra + rb) / 2; g.fillStyle = i >= (J ? 5 : 4) ? '#f4eef3' : '#262029'; g.font = 'bold ' + Math.round((J && rb < R0 * .9 ? 9 : 12) * K) + 'px Poppins, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J ? tfmt(v).replace(' ', '') : v, cx + Math.cos(am) * rr, cy + Math.sin(am) * rr); }
+        if (v / tot > (J && rb < R0 * .9 ? .09 : .05)) { var am = (a0 + a1) / 2, rr = (ra + rb) / 2; g.fillStyle = '#2e2a34'; g.font = 'bold ' + Math.round((J && rb < R0 * .9 ? 9 : 12) * K) + 'px Poppins, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J ? tfmt(v).replace(' ', '') : v, cx + Math.cos(am) * rr, cy + Math.sin(am) * rr); }
         a0 = a1;
       });
     }

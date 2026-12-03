@@ -1,6 +1,6 @@
 // Hors ligne : les fichiers de l'appli sont gardés sur l'appareil.
 // Changer VERSION à chaque mise à jour pour renouveler le cache.
-const VERSION = 'v25';
+const VERSION = 'v26';
 const FICHIERS = ['./', 'index.html', 'styles.css', 'app.js', 'icones.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/poppins-Regular.woff', 'fonts/poppins-Medium.woff', 'fonts/poppins-Bold.woff'];
 
 self.addEventListener('install', (e) => {

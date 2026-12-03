@@ -9,8 +9,8 @@ Générée par `outils/style-reves.py`. Les repères ui-* et fond-pale dépenden
 | #7c9fc9 | #6a9bd8 | bleu | #6a9bd8 |
 | #fff8fa | #fdf0f3 | fond | #1b1720 |
 | #f1eff1 | #12345c | fond-pale | #12345c |
-| #f1e6fb | #12345c | fond-pale | #12345c |
 | #fbe6f3 | #12345c | fond-pale | #12345c |
+| #f1e6fb | #12345c | fond-pale | #12345c |
 | #fde6ee | #12345c | fond-pale | #12345c |
 | #ffe8e8 | #12345c | fond-pale | #12345c |
 | #f6eefc | #12345c | fond-pale | #12345c |
@@ -20,8 +20,8 @@ Générée par `outils/style-reves.py`. Les repères ui-* et fond-pale dépenden
 | #fff0ef | #12345c | fond-pale | #12345c |
 | #f3fcf6 | #12345c | fond-pale | #12345c |
 | #fdf3f6 | #12345c | fond-pale | #12345c |
-| #fff3f3 | #12345c | fond-pale | #12345c |
 | #fff3f7 | #12345c | fond-pale | #12345c |
+| #fff3f3 | #12345c | fond-pale | #12345c |
 | #fff4f9 | #12345c | fond-pale | #12345c |
 | #fdf6f9 | #12345c | fond-pale | #12345c |
 | #fff5f8 | #12345c | fond-pale | #12345c |
