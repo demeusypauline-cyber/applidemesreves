@@ -18,7 +18,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - En ouvrant une sphère, une barre d'onglets propre à la sphère apparaît en bas de l'écran.
   - Objectifs : Objectifs, Planning, Suivi. Le Planning de Méthode des J (vues jour, semaine, mois, année) va dans cet onglet.
   - Relations : Contacts, Tags.
-  - Garde-robe : Dressing, Tenues, Journal, Stats, Wishlist.
+  - Garde-robe : Dressing, Tenues, Stats, Wishlist (pas d'onglet Journal : la tenue portée chaque jour se note dans Stats).
   - Beauté : Skin care, Maquillage, Routines.
   - Méthode des J : Tableau de bord, À faire, Exos, Matières.
 - Paramètres : un seul endroit pour toute l'appli, ouvert par un engrenage en haut à droite de l'écran principal (pas de carte dans la grille). Il fonctionne comme une sphère, avec une zone par onglet : Général (choix du thème : Automatique, Clair, Sombre ; gardé sur l'appareil et appliqué aussi à Méthode des J) et Méthode des J (ses Réglages : Planning, Niveaux, Apparence, Données, Règles). Chaque nouvelle sphère qui a des réglages y ajoute sa zone.
@@ -56,7 +56,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Police : Poppins (hébergée dans l'appli), titres en gras.
 - Barre d'onglets blanche aux coins supérieurs arrondis, ombre rosée ; onglet actif en rose (icône légèrement remplie).
 - Choix segmentés (ex. thème) : piste rose pâle, choix actif rose vif plein.
-- Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow », Relations « users-heart », Garde-robe « hanger-2 », Beauté « perfume », Méthode des J « progress-check » ; bouton retour « arrow-left » ; onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, calendar-heart, chart-bar, heart, droplet-heart, brush, sun-moon, pencil, layout-dashboard, list-check, books, settings.
+- Icônes de la bibliothèque Tabler Icons (contour, licence MIT), hébergées dans l'appli (`icones.js`). Sphères : Objectifs « target-arrow », Relations « users-heart », Garde-robe « hanger-2 », Beauté « perfume », Méthode des J « progress-check » ; bouton retour « arrow-left » ; onglets : target, calendar-week, trending-up, users, tag, hanger, shirt, chart-bar, heart, droplet-heart, brush, sun-moon, pencil, layout-dashboard, list-check, books, settings.
 - Thème Automatique (suit le téléphone), Clair ou Sombre, au choix dans Paramètres › Général. Sombre : fond prune très foncé #1B1720, cartes #262029, mêmes roses et pastels.
 - Hauteurs en `dvh` ; marges de sécurité (encoche, barre du bas).
 - Pas de barre de défilement visible.
