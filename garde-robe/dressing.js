@@ -33,6 +33,7 @@ export async function afficherDressing(conteneur, svg) {
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Rechercher" enterkeyhint="search"></label>
         <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
       </div>
+      <button type="button" class="gr-pilule gr-tenue-du-jour" id="gr-tenue-du-jour">${svg('tenue')}<span>Tenue du jour</span></button>
       <div class="gr-actifs" id="gr-actifs"></div>
       <ul class="gr-grille" id="gr-grille"></ul>
       <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter un objet">${svg('plus')}</button>
@@ -53,14 +54,21 @@ export async function afficherDressing(conteneur, svg) {
     } else if (!liste.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Aucun objet avec ces filtres.</p><button type="button" class="gr-pilule gr-pilule-claire" data-tout>Tout afficher</button></li>`;
     } else {
-      const cartes = await Promise.all(liste.map(async (o) => {
+      const carte = async (o) => {
         const photo = await vignette(o);
         return `<li><button type="button" class="gr-carte" data-id="${o.id}">
           <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}</span>
           <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}
           <span class="gr-couleurs">${(o.couleurs ?? []).map((c) => `<i class="gr-pastille" style="--c:${COULEURS[c] ?? '#ccc'}" title="${echapper(c)}"></i>`).join('')}</span></span>
         </button></li>`;
-      }));
+      };
+      // regroupé par catégorie, dans l'ordre de la liste (hauts, bas, robes, vestes, accessoires…), puis « Autres »
+      const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length);
+      const cartes = [];
+      for (const [cat, l] of groupes) {
+        cartes.push(`<li class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></li>`);
+        cartes.push(...await Promise.all(l.map(carte)));
+      }
       grille.innerHTML = cartes.join('');
     }
     // filtres actifs en puces (un toucher les retire)
@@ -110,6 +118,7 @@ export async function afficherDressing(conteneur, svg) {
   conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
   conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
   conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirObjet(null));
+  conteneur.querySelector('#gr-tenue-du-jour').addEventListener('click', async () => (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg));
   const ecran = conteneur.querySelector('.gr');   // écouteurs sur l'écran, pas sur le conteneur partagé par les onglets
   ecran.addEventListener('click', (e) => {
     const carte = e.target.closest('.gr-carte'); if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));

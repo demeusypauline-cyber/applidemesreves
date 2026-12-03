@@ -84,7 +84,7 @@ export async function afficherTenues(conteneur, svg) {
     const champ = champPieces(ctx(), dlgTenue, parId, choix);
     dlgTenue.querySelector('#gr-planifier')?.addEventListener('click', async () => {
       const demain = new Date(Date.now() + 864e5); demain.setMinutes(demain.getMinutes() - demain.getTimezoneOffset());
-      (await import('./stats.js')).ouvrirTenueDuJour(svg, { date: demain.toISOString().slice(0, 10), tenue: t.id });
+      (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg, { date: demain.toISOString().slice(0, 10), tenue: t.id });
     });
     dlgTenue.querySelector('#gr-annuler').addEventListener('click', () => dlgTenue.close());
     dlgTenue.querySelector('#gr-supprimer')?.addEventListener('click', async () => {

@@ -471,3 +471,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
   background: var(--surface); color: var(--texte); font: inherit; font-weight: 400; font-size: max(1rem, 1em); inline-size: 100%;
 }
 .gr-champ textarea:focus { outline: 3px solid rgb(240 90 140 / 0.15); border-color: var(--accent); }
+.gr-grille > li.gr-titre-groupe { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin-block-start: 6px; }
+.gr-titre-groupe h2 { margin: 0; font: 700 1.05rem var(--police); }
+.gr-titre-groupe span { color: var(--texte-2); font-size: 0.85rem; }
