@@ -1,5 +1,6 @@
 // Garde-robe — pièces du dressing partagées par Tenues et Journal : photos, mosaïque, choix des pièces.
 import { echapper, preparerFenetre } from './commun.js';
+import { role } from './listes.js';
 import { lirePhoto } from './donnees.js';
 
 // Photos affichées (adresses gardées le temps de l'écran)
@@ -73,7 +74,7 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
 }
 
 // Champ « Pièces » d'un formulaire : liste (photo, intitulé, × pour retirer) et bouton pour choisir.
-export const htmlChampPieces = (svg) => `<fieldset class="gr-groupe"><legend>Pièces</legend>
+export const htmlChampPieces = (svg, titre = 'Pièces') => `<fieldset class="gr-groupe"><legend>${titre}</legend>
   <ul class="gr-pieces" id="gr-pieces"></ul>
   <button type="button" class="gr-pilule gr-pilule-claire" id="gr-choisir">${svg('dressing')}<span>Choisir les pièces</span></button>
 </fieldset>`;
@@ -96,4 +97,22 @@ export function champPieces(ctx, racine, parId, depart) {
   racine.querySelector('#gr-choisir').addEventListener('click', () => choisirPieces(ctx, choix, (n) => { choix = n; dessiner(); }));
   dessiner();
   return { ids: () => [...choix], changer(ids) { choix = ids.filter((id) => parId.has(id)); dessiner(); } };
+}
+
+// Les pièces d'une tenue rangées : les 3 habits principaux (le premier de chaque) et les accessoires.
+export function ranger(pieces) {
+  const principaux = {}; const accessoires = [];
+  for (const p of pieces) { const r = role(p.categorie); if (r !== 'accessoire' && !principaux[r]) principaux[r] = p; else accessoires.push(p); }
+  return { principaux, accessoires };
+}
+
+// Silhouette d'une tenue : haut, bas et chaussures empilés en long, accessoires en petits ronds de chaque côté.
+export async function silhouette({ photo, svg }, pieces) {
+  const { principaux, accessoires } = ranger(pieces);
+  const image = async (p) => { const u = await photo(p.id); return u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe'); };
+  const corps = await Promise.all(['haut', 'bas', 'chaussures'].filter((r) => principaux[r]).map(async (r) => `<span class="gr-sil-${r}">${await image(principaux[r])}</span>`));
+  const ronds = await Promise.all(accessoires.slice(0, 6).map(async (p) => `<span>${await image(p)}</span>`));
+  const gauche = ronds.filter((_, i) => i % 2 === 0), droite = ronds.filter((_, i) => i % 2 === 1);
+  if (!corps.length && !ronds.length) return `<span class="gr-photo">${svg('tenue')}</span>`;
+  return `<span class="gr-silhouette"><span class="gr-sil-acc">${gauche.join('')}</span><span class="gr-sil-corps">${corps.join('')}</span><span class="gr-sil-acc">${droite.join('')}</span></span>`;
 }
