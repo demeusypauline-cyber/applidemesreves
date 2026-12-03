@@ -68,3 +68,8 @@ html.integre .pseg { background: var(--b-piste) !important; border: 0 !important
 html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
 html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(240 90 140 / 0.3) !important; }
 html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !important; }
+
+/* En-tête du tableau de bord (cœurs + date) : de l'air, plus de chevauchement avec les boutons */
+html.integre .dhead { margin: 6px 4px 18px !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important; }
+html.integre .dhead .hh { margin: 0 !important; transform: scale(0.8); transform-origin: left center; }
+html.integre .dhead .dhd { font: 700 1.45rem/1.25 'Poppins', system-ui, sans-serif !important; letter-spacing: -0.01em !important; text-align: left !important; padding: 0 !important; white-space: normal !important; }
