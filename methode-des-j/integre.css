@@ -45,3 +45,26 @@ html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg butt
   border-color: transparent !important; color: var(--b-sur-plein) !important;
 }
 html.integre .danger { background: var(--b-fond) !important; }
+
+/* ---------- Fenêtres, champs, choix segmentés : même DA ---------- */
+html.integre { --b-piste: #fce6ec; --b-texte-2: #9a93a0; --b-encre: #2e2a33; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #3a2531; --b-texte-2: #a99fad; --b-encre: #f4eef2; } }
+html.integre.theme-sombre { --b-piste: #3a2531; --b-texte-2: #a99fad; --b-encre: #f4eef2; }
+
+/* fenêtres : fond blanc (cartes), coins très arrondis, ombre douce */
+html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow: 0 12px 40px rgb(46 42 51 / 0.18) !important; }
+html.integre dialog::backdrop { background: rgb(46 42 51 / 0.35); }
+/* lignes de menu : cartes arrondies, titre rose, petite précision en gris mauve */
+html.integre .row { border-radius: 16px !important; padding: 12px 14px !important; }
+html.integre .row small { color: var(--b-texte-2) !important; opacity: 1 !important; }
+/* choix du niveau (exercice refait) : cartes blanches arrondies au contour rose léger */
+html.integre #doneBtns > * { background: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; border-radius: 18px !important; color: var(--b-encre) !important; box-shadow: none !important; }
+html.integre #doneBtns > :active { background: var(--b-piste) !important; }
+/* champs : contour rose léger, rose vif quand on écrit */
+html.integre :is(input, select, textarea) { background-color: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-encre) !important; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid rgb(240 90 140 / 0.15) !important; }
+/* choix segmentés (Jour / Semaine / Mois / Année…) : piste rose pâle, choix actif rose vif plein */
+html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; padding: 4px !important; }
+html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(240 90 140 / 0.3) !important; }
+html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !important; }
