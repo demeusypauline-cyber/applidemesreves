@@ -1,0 +1,28 @@
+// Garde-robe — listes reprises de la garde-robe Notion de Pauline (fiche « Appli garde-robe »).
+
+export const TYPES = ['Vêtement', 'Bijou', 'Papeterie'];
+
+export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];
+
+export const CATEGORIES = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull',
+  'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe', 'Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short',
+  'Legging', 'Maillot de bain', 'Short sport', 'Manteaux', 'Gilet', 'Cardigan', 'Vestes', 'Pyjama', 'Colliers', 'Ceintures', 'Chaussures', 'Sac',
+  'Ongles', "Boucles d'oreilles", 'Accessoires de cheveux'];
+
+// nom -> couleur de la pastille
+export const COULEURS = {
+  'Noir': '#1f1d22', 'Gris': '#9e9aa3', 'Blanc': '#ffffff', 'Écru': '#f1e8d6', 'Brun': '#7b5232', 'Beige': '#d9c2a0', 'Rose': '#f4a6be',
+  'Framboise': '#c8285f', 'Fuchsia': '#e0218a', 'Rose clair': '#f9d3df', 'Saumon': '#f6a38e', 'Bordeaux': '#6e1230', 'Rouge': '#d62828',
+  'Camel': '#c19a6b', 'Orange': '#f39237', 'Corail': '#f88379', 'Jaune': '#f6d743', 'Vert clair': '#a8d8a0', 'Vert foncé': '#2f6b3b',
+  'Vert kaki': '#7a7a46', 'Turquoise': '#3fc1c9', 'Bleu': '#2f6fd1', 'Bleu marine': '#1f2a55', 'Bleu clair': '#a7c7ef', 'Violet': '#8e5cc5',
+  'Doré': '#d4af37', 'Argenté': '#c0c0c0',
+};
+
+export const SAISONS = ['Printemps', 'Été', 'Automne', 'Hiver'];
+
+export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
+
+export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia', 'Caval', 'Collection U', 'Décathlon', 'Ersa Nails', 'Eula by Sieulag',
+  'Freeman T. Porter', 'Gémo', 'H&M', 'Hindbag', 'Jennyfer', 'Kiabi', 'La Halle', 'Lacoste', 'Le temps des cerises', 'Mamie bourgeoise', 'Mango',
+  'Maty', 'MIMS clothes', 'Molly Bracken', 'Morgan', 'Motel Rocks', 'NA-KD', 'New Yorker', 'Nike', 'Normal', 'Omarashoes', 'Pimkie', 'Pohésia',
+  'Pull&Bear', 'Roxy nails', 'Shein', 'Stradivarius', 'Tally Weijl', 'Tamaris', 'Tifai', 'Tommy Hilfiger', 'Undiz', 'Whoo', 'Zara'];

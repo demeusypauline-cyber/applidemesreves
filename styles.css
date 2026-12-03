@@ -255,3 +255,109 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 }
 .appli-integree.pret { opacity: 1; }
 .appli-integree[hidden] { display: none; }
+
+/* ================= Garde-robe (DA rose doux) ================= */
+.gr { display: flex; flex-direction: column; gap: 12px; }
+.gr-barre { display: flex; gap: 10px; }
+.gr-recherche {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 14px;
+  background: var(--surface); border-radius: 999px; box-shadow: var(--ombre); color: var(--texte-2);
+}
+.gr-recherche svg { inline-size: 1.2rem; block-size: 1.2rem; flex: none; }
+.gr-recherche input { flex: 1; min-inline-size: 0; inline-size: 100%; border: 0; background: transparent; color: var(--texte); font: inherit; font-size: max(1rem, 1em); outline: none; }
+.gr-bouton-filtres {
+  position: relative; flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px;
+  border: 0; border-radius: 999px; background: var(--surface); color: var(--accent); box-shadow: var(--ombre); cursor: pointer;
+}
+.gr-bouton-filtres svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.gr-bouton-filtres b:not(:empty) {
+  position: absolute; inset-block-start: -2px; inset-inline-end: -2px; min-inline-size: 20px; block-size: 20px; padding-inline: 5px;
+  border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.72rem/20px var(--police); text-align: center;
+}
+.gr-actifs { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-actifs:empty { display: none; }
+.gr-actif {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent); font: 500 0.85rem var(--police); cursor: pointer;
+}
+.gr-actif span { font-size: 1.1em; line-height: 1; }
+
+.gr-grille { list-style: none; margin: 0; padding: 0 0 80px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); }
+.gr-carte {
+  inline-size: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: start;
+  border: 0; border-radius: var(--rayon); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); cursor: pointer; font: inherit;
+  transition: scale 120ms var(--sortie);
+}
+.gr-carte:active { scale: 0.98; }
+.gr-photo {
+  display: grid; place-items: center; aspect-ratio: 1; inline-size: 100%;
+  background: color-mix(in oklch, var(--rose-sphere) 10%, var(--fond-pastel)); color: var(--rose-sphere);
+}
+.gr-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.gr-photo svg { inline-size: 2.2rem; block-size: 2.2rem; opacity: 0.6; }
+.gr-infos { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; min-inline-size: 0; }
+.gr-infos b { font-weight: 600; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-infos > span:not(.gr-couleurs) { color: var(--texte-2); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-couleurs { display: flex; gap: 4px; margin-block-start: 4px; min-block-size: 12px; }
+.gr-pastille { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 999px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(46 42 51 / 0.15); flex: none; }
+
+.gr-vide { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); text-align: center; }
+.gr-vide p { margin: 0; color: var(--texte-2); }
+
+/* bouton + rose (au-dessus de la barre d'onglets) */
+.gr-plus {
+  position: fixed; inset-inline-end: max(var(--marge), env(safe-area-inset-right, 0px)); inset-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + 14px);
+  display: grid; place-items: center; inline-size: 56px; block-size: 56px; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--sur-accent); box-shadow: 0 8px 20px rgb(240 90 140 / 0.35); cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-plus svg { inline-size: 1.6rem; block-size: 1.6rem; stroke-width: 2.2; }
+.gr-plus:active { scale: 0.94; }
+
+/* boutons pilule (DA) */
+.gr-pilule {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 48px; padding: 0 20px;
+  border: 0; border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.95rem var(--police); cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-pilule svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.gr-pilule:active { scale: 0.97; }
+.gr-pilule-claire { background: var(--surface); color: var(--accent); box-shadow: inset 0 0 0 1px rgb(240 90 140 / 0.3); }
+.gr-danger { background: var(--surface); color: #D64545; box-shadow: inset 0 0 0 1px rgb(214 69 69 / 0.3); }
+.gr-lien { border: 0; background: none; color: var(--texte-2); font: 500 0.85rem var(--police); text-decoration: underline; cursor: pointer; min-block-size: 44px; }
+.gr-pile { display: flex; flex-direction: column; gap: 10px; margin-block-start: 0.85rem; }
+.gr-message { margin: 0; color: var(--texte-2); font-size: 0.9rem; }
+.gr-message:empty { display: none; }
+
+/* fenêtres (fiche objet, filtres) */
+.gr-fenetre {
+  inline-size: min(100% - 24px, 34rem); max-block-size: min(90dvh, 52rem); padding: 0;
+  border: 0; border-radius: 26px; background: var(--surface); color: var(--texte); box-shadow: 0 12px 40px rgb(46 42 51 / 0.18);
+}
+.gr-fenetre:modal { overscroll-behavior: contain; }
+.gr-fenetre::backdrop { background: rgb(46 42 51 / 0.35); overflow: hidden; overscroll-behavior: contain; }
+.gr-form { display: flex; flex-direction: column; gap: 14px; padding: 20px 18px 0; }
+.gr-form h1 { font-size: 1.3rem; }
+.gr-zone-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gr-photo.grande { inline-size: 9rem; border-radius: var(--rayon); overflow: hidden; }
+.gr-champ { display: flex; flex-direction: column; gap: 6px; font: 500 0.85rem var(--police); color: var(--texte); min-inline-size: 0; }
+.gr-champ :is(input, select) {
+  min-block-size: 48px; padding: 0 14px; border: 1px solid rgb(240 90 140 / 0.28); border-radius: 14px;
+  background: var(--surface); color: var(--texte); font: inherit; font-weight: 400; font-size: max(1rem, 1em); inline-size: 100%;
+}
+.gr-champ :is(input, select):focus { outline: 3px solid rgb(240 90 140 / 0.15); border-color: var(--accent); }
+.gr-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gr-groupe { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.gr-groupe legend { padding: 0; margin-block-end: 8px; font: 500 0.85rem var(--police); }
+.gr-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); color: var(--texte); font: 500 0.85rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie), color 150ms var(--sortie); }
+.gr-puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.gr-puce:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
+.gr-puce:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-actions {
+  position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-inline: -18px; padding: 12px 18px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--surface); border-block-start: 1px solid var(--trait);
+}
+.gr-actions > span { flex: 1; }
+.gr-grille > li { display: flex; }
+.gr-grille > li > .gr-carte { flex: 1; }

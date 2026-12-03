@@ -16,7 +16,7 @@ export const spheres = [
     { id: 'tags', nom: 'Tags', icone: 'tag' },
   ] },
   { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--rose-sphere)', onglets: [
-    { id: 'dressing', nom: 'Dressing', icone: 'dressing' },
+    { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue' },
     { id: 'journal', nom: 'Journal', icone: 'journal' },
     { id: 'stats', nom: 'Stats', icone: 'stats' },
@@ -36,6 +36,7 @@ export const spheres = [
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--gris-sphere)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
+    { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
   ] },
 ];
@@ -82,6 +83,7 @@ function dessinerSphere(sphere, onglet) {
   cacherMdj();
   $('#contenu').hidden = false;
   if (sphere.id === 'parametres' && onglet.id === 'general') { dessinerGeneral(); return; }
+  if (onglet.vue) { afficherVue(onglet.vue); return; }
   $('#contenu').innerHTML = `
     <div class="panneau" data-onglet="${onglet.id}">
       <h2>${onglet.nom}</h2>
@@ -89,6 +91,43 @@ function dessinerSphere(sphere, onglet) {
     </div>`;
 }
 
+// ---------- Vues construites (chargées à la demande) ----------
+const VUES = {
+  'dressing': () => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg)),
+  'parametres-garde-robe': () => dessinerParametresGardeRobe(),
+};
+function afficherVue(nom) {
+  $('#contenu').innerHTML = '';
+  Promise.resolve().then(() => VUES[nom]?.()).catch(() => { $('#contenu').innerHTML = '<div class="panneau"><p class="vide">Impossible d’ouvrir cette partie.</p></div>'; });
+}
+
+// ---------- Paramètres › Garde-robe : sauvegarde ----------
+function dessinerParametresGardeRobe() {
+  $('#contenu').innerHTML = `
+    <div class="panneau" data-onglet="garde-robe">
+      <h2>Sauvegarde</h2>
+      <div class="gr-pile">
+        <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter ma garde-robe</span></button>
+        <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
+        <p class="gr-message" id="gr-message" role="status"></p>
+      </div>
+    </div>`;
+  $('#gr-exporter').addEventListener('click', async () => {
+    const { exporter } = await import('./garde-robe/donnees.js');
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(await exporter());
+    lien.download = `garde-robe-${new Date().toISOString().slice(0, 10)}.json`;
+    lien.click();
+    $('#gr-message').textContent = 'Sauvegarde téléchargée.';
+  });
+  $('#gr-importer').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const { importer } = await import('./garde-robe/donnees.js');
+    try { const n = await importer(f); $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.`; }
+    catch (err) { $('#gr-message').textContent = err.message; }
+    e.target.value = '';
+  });
+}
 // ---------- Paramètres › Général ----------
 const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
 function lireTheme() { try { return localStorage.getItem('reves-theme') || 'auto'; } catch { return 'auto'; } }
