@@ -19,7 +19,7 @@ export const spheres = [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
     { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'stats' },
-    { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
+    { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'wishlist' },
   ] },
   { id: 'beaute', nom: 'Beauté', couleur: 'var(--lavande)', onglets: [
     { id: 'skin-care', nom: 'Skin care', icone: 'skincare' },
@@ -95,6 +95,7 @@ const VUES = {
   'dressing': () => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg)),
   'tenues': () => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg)),
   'stats': () => import('./garde-robe/stats.js').then((m) => m.afficherStats($('#contenu'), svg)),
+  'wishlist': () => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist($('#contenu'), svg)),
   'parametres-garde-robe': () => dessinerParametresGardeRobe(),
 };
 function afficherVue(nom) {

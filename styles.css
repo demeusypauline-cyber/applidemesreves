@@ -422,3 +422,39 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-barre-piste { display: block; block-size: 8px; }
 .gr-barre-piste i { display: block; block-size: 100%; border-radius: 0 4px 4px 0; background: var(--accent); }
 .gr-barres b { font-weight: 600; font-variant-numeric: tabular-nums; min-inline-size: 2ch; text-align: end; }
+
+/* Wishlist : choix Envies / Rupture, total, lignes, règles avant d'acheter */
+.gr-segments { margin: 0; }
+.choix button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); box-shadow: 0 4px 12px rgb(240 90 140 / 0.3); }
+.gr-liste { list-style: none; margin: 0; padding: 0 0 80px; display: flex; flex-direction: column; gap: 10px; }
+.gr-liste > li { position: relative; display: flex; }
+.gr-ligne {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; text-align: start;
+  border: 0; border-radius: var(--rayon); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); font: inherit; cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-liste > li:has(.gr-lien-boutique) .gr-ligne { padding-inline-end: 56px; }
+.gr-ligne:active { scale: 0.98; }
+.gr-ligne .gr-photo { inline-size: 64px; flex: none; border-radius: 16px; overflow: hidden; }
+.gr-ligne .gr-photo svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.gr-ligne .gr-infos { flex: 1; padding: 0; }
+.gr-prix { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gr-lien-boutique {
+  position: absolute; inset-inline-end: 6px; inset-block-start: 50%; translate: 0 -50%; display: grid; place-items: center;
+  inline-size: 44px; block-size: 44px; border-radius: 999px; color: var(--accent);
+}
+.gr-lien-boutique svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.gr-depasse { background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
+.gr-entete-achat { display: flex; align-items: center; gap: 14px; }
+.gr-entete-achat .gr-photo { inline-size: 72px; flex: none; border-radius: 18px; overflow: hidden; }
+.gr-entete-achat h1 { margin: 0; }
+.gr-entete-achat span { color: var(--texte-2); font-size: 0.9rem; }
+.gr-regles { display: flex; flex-direction: column; gap: 8px; }
+.gr-regle { position: relative; display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0 14px; border-radius: 16px; background: var(--surface-2); font-size: 0.92rem; cursor: pointer; }
+.gr-regle input { appearance: none; flex: none; inline-size: 22px; block-size: 22px; margin: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 0 0 1.5px rgb(240 90 140 / 0.45); display: grid; place-items: center; cursor: pointer; }
+.gr-regle input:checked { background: var(--accent); box-shadow: none; }
+.gr-regle input:checked::after { content: "✓"; color: var(--sur-accent); font: 600 0.8rem var(--police); }
+.gr-regle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-alerte { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 0.9rem; background: color-mix(in oklch, var(--menthe) 16%, var(--surface)); }
+.gr-alerte[data-ok="false"] { background: color-mix(in oklch, var(--peche) 20%, var(--surface)); }
+.gr-pilule:disabled { opacity: 0.45; cursor: not-allowed; scale: 1; }
