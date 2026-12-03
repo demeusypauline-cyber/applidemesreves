@@ -198,6 +198,8 @@ function piloterMdj(redessiner = false) {
 }
 function ouvrirMdj(vue) {
   const cadre = $('#mdj');
+  // le Planning montre les tenues de la Garde-robe : lui demander de les relire
+  if (vue === 'plan') try { cadre.contentWindow?.postMessage('reves-tenues', location.origin); } catch { /* ignoré */ }
   const revient = cadre.hidden;
   vueMdj = vue;
   cadre.hidden = false;

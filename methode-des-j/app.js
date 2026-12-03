@@ -1803,6 +1803,9 @@
     var meta = [it.h ? it.h + ' – ' + endT(it.h, it.m) : '', it.m ? fm(it.m) : '', c.nom, PLP[it.p || 'i']].filter(Boolean).join(' · '); bd.appendChild(el('div', 'pmeta', meta));
     b.appendChild(ck); b.appendChild(bd); b.addEventListener('click', function () { plEdit(it, iso); }); return b;
   }
+  // Affichage seulement : tenue prévue ou portée ce jour-là (fournie par L'appli de mes rêves, sinon rien).
+  function plTenue(iso) { var t = window.MDJ_TENUES && window.MDJ_TENUES[iso]; return t ? 'Tenue : ' + t : ''; }
+  function plTenueBlk(iso) { var t = plTenue(iso); if (!t) return null; var b = el('div', 'pblk pf pte'); var bd = el('div', 'pbd'); bd.appendChild(el('div', 'ptt', t)); b.appendChild(bd); return b; }
   function plExamBlk(m) { var b = el('div', 'pblk pf pex'); b.style.setProperty('--pc', '#ad1457'); var bd = el('div', 'pbd'); bd.appendChild(el('div', 'ptt', 'Examen : ' + m.nom)); bd.appendChild(el('div', 'pmeta', m.semestre)); b.appendChild(bd); return b; }
   function plObjs(box, per, a, b, titre) {
     var p = pld(), os = p.objs.filter(function (o) { return o.per === per; }), c = el('div', 'card'); c.appendChild(el('h2', '', titre));
@@ -1827,6 +1830,7 @@
     if (list.length) h.appendChild(el('div', 'muted', 'Prévu : ' + fm(tot) + ' · fait : ' + fm(fait) + ' · reste : ' + fm(tot - fait)));
     box.appendChild(h);
     plExams(iso).forEach(function (m) { box.appendChild(plExamBlk(m)); });
+    var tb = plTenueBlk(iso); if (tb) box.appendChild(tb);
     if (n === T) {
       var P = plan(), inP = P.list.filter(function (o) { return o.in; }), tm = 0; inP.forEach(function (o) { tm += mins(o.x); });
       var rv = el('div', 'card prev'); rv.appendChild(el('h2', '', 'Révisions (méthode des J)'));
@@ -1848,6 +1852,7 @@
       hd.appendChild(el('b', '', dlab(dn, { weekday: 'long', day: 'numeric' }))); hd.appendChild(el('span', 'muted', list.length ? d + '/' + list.length : '—'));
       hd.addEventListener('click', function () { plD = dn; plV = 'jour'; render(); window.scrollTo(0, 0); }); card.appendChild(hd);
       plExams(iso).forEach(function (m) { card.appendChild(el('div', 'pchip pex', 'Examen : ' + m.nom)); });
+      if (plTenue(iso)) card.appendChild(el('div', 'pchip pte', plTenue(iso)));
       list.forEach(function (it) { var c = plCat(it.c), r = el('div', 'pchip' + (plIsDone(it, iso) ? ' done' : '')); r.style.setProperty('--pc', c.col); r.textContent = (it.h ? it.h + ' ' : '') + it.t; r.addEventListener('click', function () { plEdit(it, iso); }); card.appendChild(r); });
       box.appendChild(card);
     })(mon + i);
@@ -1861,13 +1866,13 @@
     for (var dn = first; dn <= last; dn++) (function (dn) {
       var iso = isoOf(dn), b = el('button', 'pcell' + (dn === n ? ' sel' : '') + (dn === T ? ' today' : '')); b.type = 'button'; b.appendChild(el('span', '', String(dn - first + 1)));
       var dots = el('i', 'pdots'), seen = {}; plOcc(dn).forEach(function (it) { if (!seen[it.c] && Object.keys(seen).length < 4) { seen[it.c] = 1; var s = el('s'); s.style.background = plCat(it.c).col; dots.appendChild(s); } });
-      if (plExams(iso).length) { var f = el('s', 'ex'); dots.appendChild(f); } b.appendChild(dots);
+      if (plExams(iso).length) { var f = el('s', 'ex'); dots.appendChild(f); } if (plTenue(iso)) dots.appendChild(el('s', 'te')); b.appendChild(dots);
       b.addEventListener('click', function () { plD = dn; render(); }); g.appendChild(b);
     })(dn);
     var gc = el('div', 'card'); gc.appendChild(g); box.appendChild(gc);
     var iso = isoOf(n), list = plOcc(n), dc = el('div', 'card'); dc.appendChild(el('h2', '', dlab(n, { weekday: 'long', day: 'numeric', month: 'long' })));
-    plExams(iso).forEach(function (e) { dc.appendChild(plExamBlk(e)); }); list.forEach(function (it) { dc.appendChild(plBlock(it, iso, true)); });
-    if (!list.length && !plExams(iso).length) dc.appendChild(el('div', 'muted', 'Rien de prévu ce jour-là.'));
+    plExams(iso).forEach(function (e) { dc.appendChild(plExamBlk(e)); }); var tbm = plTenueBlk(iso); if (tbm) dc.appendChild(tbm); list.forEach(function (it) { dc.appendChild(plBlock(it, iso, true)); });
+    if (!list.length && !plExams(iso).length && !tbm) dc.appendChild(el('div', 'muted', 'Rien de prévu ce jour-là.'));
     var op = el('button', 'plain', 'Ouvrir la journée'); op.type = 'button'; op.addEventListener('click', function () { plV = 'jour'; render(); window.scrollTo(0, 0); }); dc.appendChild(op); box.appendChild(dc);
     plObjs(box, 'm', first, last, 'Objectifs du mois');
   }

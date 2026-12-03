@@ -13,7 +13,8 @@ export async function afficherStats(conteneur, svg) {
   conteneur.querySelector('#gr-tenue-du-jour').addEventListener('click', () => ouvrirTenueDuJour(svg));
 }
 
-export async function ouvrirTenueDuJour(svg) {
+// Aussi pour planifier : une date à venir, c'est une tenue prévue (montrée dans le Planning).
+export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null } = {}) {
   const [objets, tenues, journal] = await Promise.all([objetsVisibles(), tenuesVisibles(), journalVisible()]);
   const parId = new Map(objets.map((o) => [o.id, o]));
   const parDate = new Map(journal.map((j) => [j.date, j]));
@@ -26,7 +27,7 @@ export async function ouvrirTenueDuJour(svg) {
   dlg.innerHTML = `
     <form method="dialog" class="gr-form">
       <h1 id="gr-titre-jour">Tenue du jour</h1>
-      <label class="gr-champ">Date<input name="date" type="date" required value="${aujourdhui()}" max="${aujourdhui()}"></label>
+      <label class="gr-champ">Date<input name="date" type="date" required value="${date}"></label>
       <label class="gr-champ">Tenue<select name="tenue"><option value=""></option>${triees.map((t) => `<option value="${t.id}">${echapper(t.intitule)}</option>`).join('')}</select></label>
       ${htmlChampPieces(svg)}
       <div class="gr-actions">
@@ -45,6 +46,7 @@ export async function ouvrirTenueDuJour(svg) {
     form.tenue.value = j?.tenue && tenues.some((t) => t.id === j.tenue) ? j.tenue : '';
     champ.changer(j?.pieces ?? []);
     dlg.querySelector('#gr-effacer-jour').hidden = !j;
+    dlg.querySelector('#gr-titre-jour').textContent = date > aujourdhui() ? 'Tenue prévue' : 'Tenue du jour';
   }
   form.date.addEventListener('change', () => charger(form.date.value));
   form.tenue.addEventListener('change', () => {
@@ -65,6 +67,7 @@ export async function ouvrirTenueDuJour(svg) {
     });
     dlg.close();
   });
-  charger(aujourdhui());
+  charger(date);
+  if (tenue && !parDate.has(date)) { form.tenue.value = tenue; form.tenue.dispatchEvent(new Event('change')); }
   dlg.showModal();
 }

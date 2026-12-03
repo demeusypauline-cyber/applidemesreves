@@ -5,7 +5,7 @@ action et barres en rose vif, puces et pistes en rose pâle.
 Données : pastels vifs (niveaux rose -> menthe, catégories de la charge de révision, dégradé rose pour la grille).
 Une même ancienne couleur donne toujours la même nouvelle couleur pour un même usage (texte/trait ou remplissage).
 
-Lit methode-des-j/style.css et methode-des-j/app.js (originaux, jamais modifiés) et écrit :
+Lit methode-des-j/style.css et methode-des-j/app.js (originaux : leurs calculs ne changent jamais sans accord de Pauline) et écrit :
   - style-reves.css / style-reves-sombre.css : feuilles de style claire et sombre
   - app-reves.js / app-reves-sombre.js       : app.js où seules des couleurs changent (vérifié ici)
   - couleurs.md                              : la table de correspondance
