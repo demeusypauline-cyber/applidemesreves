@@ -18,7 +18,7 @@ export const spheres = [
   { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--rose-sphere)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
-    { id: 'stats', nom: 'Stats', icone: 'stats' },
+    { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'stats' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie' },
   ] },
   { id: 'beaute', nom: 'Beauté', couleur: 'var(--lavande)', onglets: [
@@ -94,6 +94,7 @@ function dessinerSphere(sphere, onglet) {
 const VUES = {
   'dressing': () => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg)),
   'tenues': () => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg)),
+  'stats': () => import('./garde-robe/stats.js').then((m) => m.afficherStats($('#contenu'), svg)),
   'parametres-garde-robe': () => dessinerParametresGardeRobe(),
 };
 function afficherVue(nom) {
