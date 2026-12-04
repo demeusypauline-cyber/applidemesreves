@@ -173,7 +173,8 @@ a { color: inherit; text-decoration: none; }
   box-shadow: var(--ombre);
 }
 /* un seul élément peut porter ce nom d'animation : la première carte du contenu */
-#contenu > .panneau:first-child { view-transition-name: panneau; }
+#contenu > .panneau:first-child, .cadre-vue > .panneau:first-child { view-transition-name: panneau; }
+.cadre-vue { display: contents; }
 .vide { margin: 0.35rem 0 0; color: var(--texte-2); }
 
 /* Barre d'onglets : blanche, onglet actif en rose */

@@ -93,23 +93,26 @@ function dessinerSphere(sphere, onglet) {
 
 // ---------- Vues construites (chargées à la demande) ----------
 // les écrans de la garde-robe chargent d'abord mes couleurs ajoutées
-const avecCouleurs = (f) => () => Promise.all([import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()), import('./garde-robe/reglages.js').then((m) => m.chargerReglages())]).then(f);
+const avecCouleurs = (f) => (c) => Promise.all([import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()), import('./garde-robe/reglages.js').then((m) => m.chargerReglages())]).then(() => f(c));
 const VUES = {
-  'dressing': avecCouleurs(() => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg))),
-  'tenues': avecCouleurs(() => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg))),
-  'stats': avecCouleurs(() => import('./garde-robe/stats.js').then((m) => m.afficherStats($('#contenu'), svg))),
-  'wishlist': avecCouleurs(() => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist($('#contenu'), svg))),
-  'vente': avecCouleurs(() => import('./garde-robe/vente.js').then((m) => m.afficherVente($('#contenu'), svg))),
-  'parametres-garde-robe': () => dessinerParametresGardeRobe(),
+  'dressing': avecCouleurs((c) => import('./garde-robe/dressing.js').then((m) => m.afficherDressing(c, svg))),
+  'tenues': avecCouleurs((c) => import('./garde-robe/tenues.js').then((m) => m.afficherTenues(c, svg))),
+  'stats': avecCouleurs((c) => import('./garde-robe/stats.js').then((m) => m.afficherStats(c, svg))),
+  'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
+  'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
+  'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
 };
+// Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
+// dessine dans un cadre déjà retiré de la page et ne remplace pas l'onglet affiché.
 function afficherVue(nom) {
-  $('#contenu').innerHTML = '';
-  Promise.resolve().then(() => VUES[nom]?.()).catch(() => { $('#contenu').innerHTML = '<div class="panneau"><p class="vide">Impossible d’ouvrir cette partie.</p></div>'; });
+  const cadre = document.createElement('div'); cadre.className = 'cadre-vue';
+  $('#contenu').replaceChildren(cadre);
+  Promise.resolve().then(() => VUES[nom]?.(cadre)).catch(() => { cadre.innerHTML = '<div class="panneau"><p class="vide">Impossible d’ouvrir cette partie.</p></div>'; });
 }
 
 // ---------- Paramètres › Garde-robe : sauvegarde ----------
-function dessinerParametresGardeRobe() {
-  $('#contenu').innerHTML = `
+function dessinerParametresGardeRobe(c) {
+  c.innerHTML = `
     <div class="panneau" data-onglet="garde-robe-synchro">
       <h2>Synchronisation Drive</h2>
       <form class="gr-pile" id="gr-form-synchro">
@@ -127,11 +130,13 @@ function dessinerParametresGardeRobe() {
       </div>
     </div>
     <div id="gr-mes-listes"></div>`;
-  import('./garde-robe/mes-listes.js').then((m) => m.afficherMesListes($('#gr-mes-listes'), svg));
+  const cibleListes = c.querySelector('#gr-mes-listes');
+  import('./garde-robe/mes-listes.js').then((m) => { if (cibleListes.isConnected) m.afficherMesListes(cibleListes, svg); });
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
+    if (!c.isConnected) return;
     const etat = $('#gr-etat-synchro');
-    const dire = () => { const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; };
+    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; };
     $('#gr-adresse').value = s.adresse(); dire();
     window.addEventListener('gr-synchro-faite', dire);
     $('#gr-form-synchro').addEventListener('submit', async (e) => {
@@ -152,12 +157,31 @@ function dessinerParametresGardeRobe() {
     lien.click();
     $('#gr-message').textContent = 'Sauvegarde téléchargée.';
   });
+  // Importer : choisir entre ajouter (fusion, le plus récent l'emporte) et remplacer tout (restauration exacte, après confirmation)
   $('#gr-importer').addEventListener('change', async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    const { importer } = await import('./garde-robe/donnees.js');
-    try { const n = await importer(f); $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.`; }
-    catch (err) { $('#gr-message').textContent = err.message; }
-    e.target.value = '';
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const [{ importer, restaurer }, { preparerFenetre }] = await Promise.all([import('./garde-robe/donnees.js'), import('./garde-robe/commun.js')]);
+    const dlg = preparerFenetre('gr-dlg-import');
+    dlg.setAttribute('aria-labelledby', 'gr-titre-import');
+    const entete = `<div class="gr-entete"><h1 id="gr-titre-import">Importer</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
+    dlg.innerHTML = `<div class="gr-form">${entete}<div class="gr-pile">
+        <button type="button" class="gr-pilule" data-choix="ajouter">${svg('importer')}<span>Ajouter à ma garde-robe</span></button>
+        <button type="button" class="gr-pilule gr-pilule-claire" data-choix="remplacer">${svg('synchro')}<span>Remplacer tout</span></button></div></div>`;
+    const lancer = async (choix) => {
+      dlg.close();
+      try {
+        const n = await (choix === 'ajouter' ? importer(f) : restaurer(f));
+        $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} ${choix === 'ajouter' ? 'importé' : 'restauré'}${n > 1 ? 's' : ''}.`;
+      } catch (err) { $('#gr-message').textContent = err.message; }
+    };
+    dlg.onclick = (ev) => {
+      const b = ev.target.closest('[data-choix]'); if (!b) return;
+      if (b.dataset.choix === 'remplacer') {   // confirmation dans la même fenêtre : c'est la seule action qui supprime
+        dlg.innerHTML = `<div class="gr-form">${entete}<p class="gr-alerte" data-ok="false">Ce qui n’est pas dans la sauvegarde sera supprimé, ici et sur les autres appareils.</p>
+          <div class="gr-pile"><button type="button" class="gr-pilule" data-choix="confirmer">${svg('synchro')}<span>Remplacer tout</span></button></div></div>`;
+      } else lancer(b.dataset.choix === 'confirmer' ? 'remplacer' : 'ajouter');
+    };
+    dlg.showModal();
   });
 }
 // ---------- Paramètres › Général ----------

@@ -67,7 +67,11 @@ async function faire() {
 // Synchronisation automatique : au démarrage, au retour d'Internet ou dans l'appli, et 3 s après un changement.
 let minuteur = null;
 const plusTard = () => { clearTimeout(minuteur); minuteur = setTimeout(() => synchroniser().catch(() => {}), 3000); };
+// Les écouteurs ne sont posés qu'une fois, même si l'adresse change plusieurs fois.
+let demarree = false;
 export function demarrerSynchroAuto() {
+  if (demarree) return plusTard();
+  demarree = true;
   window.addEventListener('gr-modifie', plusTard);
   window.addEventListener('online', plusTard);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') plusTard(); });
