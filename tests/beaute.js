@@ -109,6 +109,15 @@ const tous = (p) => p.evaluate(async () => {
   ok(!(await tous(p)).find((o) => o.id === 'cycle-' + auj && !o.supprime), 'Calendrier : jour vidé = fiche supprimée');
   await p.click('[data-mode="humhum"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(await p.$(`.cy-jour[data-date="${auj}"][data-h] .cy-coeur`) !== null && (await tous(p)).some((o) => o.id === 'cycle-' + auj && o.humhum && !o.supprime), 'Calendrier : jour humhum (petit cœur)');
+  await p.click('[data-mode="pleure"]'); await p.click(`.cy-jour[data-date="${auj}"]`);
+  await p.click('[data-mode="bonne"]'); await p.click(`.cy-jour[data-date="${auj}"]`);
+  await p.click('[data-mode="mauvaise"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(400);
+  let fj = (await tous(p)).find((o) => o.id === 'cycle-' + auj);
+  ok(fj.pleure && fj.humeur === 'mauvaise' && await p.$(`.cy-jour[data-date="${auj}"] .cy-larme`) !== null
+    && (await p.$eval(`.cy-jour[data-date="${auj}"] .cy-h`, (e) => e.textContent)) === ':(', 'Calendrier : pleuré et humeur (une seule, :( remplace :))');
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  fj = (await tous(p)).find((o) => o.id === 'cycle-' + auj);
+  ok(!fj.humeur && fj.pleure, 'Calendrier : toucher à nouveau retire l’humeur');
   await p.click('[data-mois="1"]'); await p.click('[data-mois="-1"]');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Calendrier : pas de débordement');
 

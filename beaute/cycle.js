@@ -1,5 +1,6 @@
 // Beauté › Cycle : calendrier des règles et de l'ovulation (inspiré des applis de suivi des règles).
-// Je note les jours de règles, si je le sais le jour d'ovulation, et les jours « humhum » (petit cœur) ; l'appli calcule mon cycle moyen et prévoit
+// Je note les jours de règles, si je le sais le jour d'ovulation, les jours « humhum » (petit cœur), si j'ai pleuré (larme)
+// et ma journée, bonne :) ou mauvaise :( ; l'appli calcule mon cycle moyen et prévoit
 // les prochaines règles, l'ovulation (14 jours avant les règles suivantes) et la période fertile (5 jours avant, 1 après).
 // Une fiche par jour noté (id « cycle-AAAA-MM-JJ », nature « cycle »), rangée avec les objets de la garde-robe :
 // synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs.
@@ -68,10 +69,13 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-icone gr-icone-discrete" data-mois="1" aria-label="Mois suivant">${svg('monter')}</button>
         </div>
         <div class="cy-grille" role="grid" aria-labelledby="cy-mois"><div class="cy-entete" role="row">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="cy-jours" class="cy-jours"></div></div>
-        <div class="choix gr-segments cy-mode" role="group" aria-label="Noter">
-          <button type="button" data-mode="regles" aria-pressed="true"><i class="cy-pastille" data-t="regles"></i>Règles</button>
-          <button type="button" data-mode="ovulation" aria-pressed="false"><i class="cy-pastille" data-t="ovulation"></i>Ovulation</button>
-          <button type="button" data-mode="humhum" aria-pressed="false"><i class="cy-coeur" aria-hidden="true">♥</i>Humhum</button>
+        <div class="cy-mode" role="group" aria-label="Noter">
+          <button type="button" class="gr-puce" data-mode="regles" aria-pressed="true"><i class="cy-pastille" data-t="regles"></i>Règles</button>
+          <button type="button" class="gr-puce" data-mode="ovulation" aria-pressed="false"><i class="cy-pastille" data-t="ovulation"></i>Ovulation</button>
+          <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false"><i class="cy-coeur" aria-hidden="true">♥</i>Humhum</button>
+          <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false"><span class="cy-larme">${svg('larme')}</span>Pleuré</button>
+          <button type="button" class="gr-puce cy-humeur" data-mode="bonne" aria-pressed="false" aria-label="Bonne journée">:)</button>
+          <button type="button" class="gr-puce cy-humeur" data-mode="mauvaise" aria-pressed="false" aria-label="Mauvaise journée">:(</button>
         </div>
         <div class="cy-legende"><span><i class="cy-pastille" data-t="prevues"></i>Prévues</span><span><i class="cy-pastille" data-t="fertile"></i>Fertile</span><span><i class="cy-pastille" data-t="ovulation-prevue"></i>Ovulation prévue</span></div>
       </section>
@@ -81,7 +85,7 @@ export async function afficherCycle(conteneur, svg) {
   function dessiner() {
     const c = calculer(jours);
     const auj = aujourdhui();
-    const humhum = new Set(jours.filter((x) => x.humhum).map((x) => x.date));
+    const parDate = new Map(jours.map((x) => [x.date, x]));
     const tuile = (nom, valeur, sous, teinte, icone) => `<div class="gr-tuile gr-tuile-teinte" style="--t:${teinte}"><span class="gr-tuile-icone">${svg(icone)}</span><h2>${nom}</h2><b>${valeur}</b>${sous ? `<span>${sous}</span>` : ''}</div>`;
     const dans = (d) => { const n = ecart(auj, d); return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} j`; };
     ecran.querySelector('#cy-resume').innerHTML = c.periodes.length ? [
@@ -100,8 +104,10 @@ export async function afficherCycle(conteneur, svg) {
       const d = plus(premier, j - 1);
       const t = c.etat.get(d) ?? '';
       const nom = { regles: 'règles', prevues: 'règles prévues', ovulation: 'ovulation', 'ovulation-prevue': 'ovulation prévue', fertile: 'période fertile' }[t];
-      const h = humhum.has(d);
-      cases.push(`<button type="button" class="cy-jour" data-date="${d}" data-t="${t}" ${h ? 'data-h' : ''} ${d === auj ? 'aria-current="date"' : ''} aria-label="${dateCourte(d)}${nom ? ', ' + nom : ''}${h ? ', humhum' : ''}">${j}${h ? '<i class="cy-coeur" aria-hidden="true">♥</i>' : ''}</button>`);
+      const x = parDate.get(d) ?? {};
+      const marques = [x.humhum && '<i class="cy-coeur">♥</i>', x.pleure && `<i class="cy-larme">${svg('larme')}</i>`, x.humeur && `<i class="cy-h" data-humeur="${x.humeur}">${x.humeur === 'bonne' ? ':)' : ':('}</i>`].filter(Boolean);
+      const dits = [nom, x.humhum && 'humhum', x.pleure && 'pleuré', x.humeur && (x.humeur === 'bonne' ? 'bonne journée' : 'mauvaise journée')].filter(Boolean);
+      cases.push(`<button type="button" class="cy-jour" data-date="${d}" data-t="${t}" ${x.humhum ? 'data-h' : ''} ${d === auj ? 'aria-current="date"' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}">${j}${marques.length ? `<span class="cy-marques" aria-hidden="true">${marques.join('')}</span>` : ''}</button>`);
     }
     ecran.querySelector('#cy-jours').innerHTML = cases.join('');
     ecran.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
@@ -109,8 +115,9 @@ export async function afficherCycle(conteneur, svg) {
 
   async function basculer(date) {
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
-    const n = { ...j, [mode]: !j[mode], modifie: Date.now() };
-    if (n.regles || n.ovulation || n.humhum) { await enregistrerObjet(n); jours = [...jours.filter((x) => x.id !== n.id), n]; }
+    // :) et :( : une seule humeur par jour ; toucher à nouveau la retire
+    const n = mode === 'bonne' || mode === 'mauvaise' ? { ...j, humeur: j.humeur === mode ? null : mode, modifie: Date.now() } : { ...j, [mode]: !j[mode], modifie: Date.now() };
+    if (n.regles || n.ovulation || n.humhum || n.pleure || n.humeur) { await enregistrerObjet(n); jours = [...jours.filter((x) => x.id !== n.id), n]; }
     else { await supprimerObjet(n.id); jours = jours.filter((x) => x.id !== n.id); }
     dessiner();
   }
