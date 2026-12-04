@@ -459,6 +459,21 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-alerte[data-ok="false"] { background: color-mix(in oklch, var(--peche) 20%, var(--surface)); }
 .gr-pilule:disabled { opacity: 0.45; cursor: not-allowed; scale: 1; }
 
+/* Tenue du jour : vêtements à cocher, épingles, barre d'action collée en bas */
+.gr-jour-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gr-jour-champs .gr-champ { min-inline-size: 0; }
+.gr-jour-titre { margin: 4px 0 8px; font: 500 0.85rem var(--police); color: var(--texte-2); }
+#gr-jour-vetements .gr-choix { padding-block-end: 8px; }
+.gr-choix > li { position: relative; }
+.gr-epingle {
+  position: absolute; inset-block-start: 6px; inset-inline-start: 6px; display: grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0;
+  border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.85); color: var(--texte-2); cursor: pointer;
+}
+.gr-epingle svg { inline-size: 1.05rem; block-size: 1.05rem; }
+.gr-epingle[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+#gr-dlg-jour .gr-entete { position: sticky; inset-block-start: 0; z-index: 2; margin: -20px -18px 0; padding: 16px 18px 10px; background: var(--surface); }
+.gr-actions-collees { position: sticky; inset-block-end: 0; z-index: 1; margin-inline: -18px; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -6px 16px rgb(240 90 140 / 0.08); }
+
 /* Dressing : pièce à rajuster */
 .gr-a-rajuster { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
 
