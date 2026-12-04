@@ -31,15 +31,6 @@ function barres(lignes, max) {
     <span class="gr-barre-piste"><i style="inline-size:${max ? Math.max(2, (l.valeur / max) * 100) : 0}%${l.teinte ? `;background:${l.teinte}` : ''}"></i></span><b>${echapper(l.texte ?? l.valeur)}</b></li>`).join('')}</ul>`;
 }
 
-// Deux barres par ligne (ex. part des pièces possédées / part des ports pour chaque occasion), en %
-function barresDoubles(lignes, legende) {
-  const max = Math.max(1, ...lignes.flatMap((l) => [l.a, l.b]));
-  const piste = (v, cls) => `<span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span>`;
-  return `<p class="gr-legende-double"><span><i class="gr-pastille gr-c-a"></i>${legende[0]}</span><span><i class="gr-pastille gr-c-b"></i>${legende[1]}</span></p>
-    <ul class="gr-barres gr-barres-doubles">${lignes.map((l) => `<li><span class="gr-barre-nom">${echapper(l.nom)}</span>
-      <span class="gr-pistes">${piste(l.a, 'gr-c-a')}${piste(l.b, 'gr-c-b')}</span><b>${l.a} %<br>${l.b} %</b></li>`).join('')}</ul>`;
-}
-
 // ---- Composants visuels ----
 // Anneau à deux niveaux (Par couleur : familles puis couleurs précises ; Par catégorie : types puis catégories) ; toucher une part ou une puce montre le détail.
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
@@ -75,15 +66,28 @@ const TEINTES_OCCASION = ['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(
 function anneauOccasions(occasions, nbPieces) {
   const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
   const puce = (x) => `<button type="button" class="gr-puce-anneau" data-zoom="${echapper(x.nom)}" aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
-  const barre = (nom, v, max, cls) => `<li><span class="gr-barre-nom">${nom}</span><span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span><b>${v} %</b></li>`;
   const detail = (o) => `<div class="gr-anneau-vue gr-vue-barres" data-vue="${echapper(o.nom)}" hidden>
     <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button><span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille" style="--c:${o.hex}"></i>${echapper(o.nom)}</span></div>
-    <ul class="gr-barres">${barre('Possédé', o.a, Math.max(1, o.a, o.b), 'gr-c-a')}${barre('Porté', o.b, Math.max(1, o.a, o.b), 'gr-c-b')}</ul></div>`;
+    ${barresPossedePorte(o)}</div>`;
   return `<div class="gr-anneau-zoom">
     <div class="gr-anneau-vue" data-vue="">${anneauSimple(parts, nbPieces, 'pièces', 'Occasions du dressing')}
       <div class="gr-puces-anneau">${parts.map(puce).join('')}</div></div>
     ${parts.map(detail).join('')}</div>`;
 }
+
+// Possédé vs porté en barres, une ligne à la fois : une puce par ligne (ex. saison), seules les barres de la puce choisie s'affichent
+const barresPossedePorte = (o) => {
+  const max = Math.max(1, o.a, o.b);
+  const barre = (nom, v, cls) => `<li><span class="gr-barre-nom">${nom}</span><span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span><b>${v} %</b></li>`;
+  return `<ul class="gr-barres">${barre('Possédé', o.a, 'gr-c-a')}${barre('Porté', o.b, 'gr-c-b')}</ul>`;
+};
+function choixBarres(lignes, defaut) {
+  const choisi = lignes.some((l) => l.nom === defaut) ? defaut : lignes[0].nom;
+  return `<div class="gr-choix-barres gr-vue-barres">
+    <div class="gr-puces-anneau">${lignes.map((l) => `<button type="button" class="gr-puce-anneau" data-choix="${echapper(l.nom)}" aria-pressed="${l.nom === choisi}">${echapper(l.nom)}</button>`).join('')}</div>
+    ${lignes.map((l) => `<div data-ligne="${echapper(l.nom)}" ${l.nom === choisi ? '' : 'hidden'}>${barresPossedePorte(l)}</div>`).join('')}</div>`;
+}
+const saisonDuJour = () => ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
 
 // Anneau d'utilisation : arc rose = % porté, repère à l'objectif (85 % au départ, modifiable), % au centre
 function anneauUtilisation(taux, objectif = REGLAGES.objectif) {
@@ -286,7 +290,7 @@ export async function afficherStats(conteneur, svg) {
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--menthe)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
         ${cats.length ? carte('Par catégorie', anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing', precis: 'Catégories' })) : ''}
         ${familles.length ? carte('Par couleur', anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing', precis: 'Couleurs précises' })) : ''}
-        ${saisons.length ? carte('Par saison', barresDoubles(saisons, ['Possédé', 'Porté'])) : ''}`)}
+        ${saisons.length ? carte('Par saison', choixBarres(saisons, saisonDuJour())) : ''}`)}
       ${bloc('argent', 'Argent', `
         ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--bleu)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--peche)' }))}
         ${valeurs.length ? carte('Valeur', barreEmpilee(valeurs.map((x) => ({ ...x, teinte: teinteValeur[x.nom] })))) : ''}
@@ -297,6 +301,13 @@ export async function afficherStats(conteneur, svg) {
     const v = e.target.closest('[data-ouvrir]'); if (!v) return;
     const o = objetsCourants.find((x) => x.id === v.dataset.ouvrir);
     if (o) ouvrirFicheObjet({ svg, objets: objetsCourants, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
+  });
+  // Par saison : une puce choisit la saison dont on voit les barres
+  ecran.addEventListener('click', (e) => {
+    const b = e.target.closest('.gr-choix-barres [data-choix]'); if (!b) return;
+    const zone = b.closest('.gr-choix-barres');
+    zone.querySelectorAll('[data-choix]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    zone.querySelectorAll('[data-ligne]').forEach((x) => { x.hidden = x.dataset.ligne !== b.dataset.choix; });
   });
   // Par couleur et Par catégorie : toucher une famille ou un type (part ou puce) ouvre ses couleurs précises ou ses catégories ; ‹ revient ; une puce de couleur précise la met en avant
   ecran.addEventListener('click', (e) => {
