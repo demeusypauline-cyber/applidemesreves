@@ -60,6 +60,29 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForSelector('.gr-carte');
   ok((await p.$eval('.gr-carte', (e) => e.innerText)).includes('En réserve'), 'Parfums : ajout et étiquette « En réserve »');
 
+  // Routines : routine de départ (Notion), étapes du jour à cocher, remarque, journal, modifier
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.waitForSelector('.bt-moment');
+  const moments = await p.$$eval('.bt-moment', (l) => l.map((e) => [e.dataset.moment, e.querySelectorAll('.bt-etape').length]));
+  ok(moments.map((m) => m[0]).join() === 'Matin,Soir,Corps' && moments[0][1] === 4, `Routine : matin, soir, corps du jour (${JSON.stringify(moments)})`);
+  ok(await p.$('.bt-moment[data-moment=Matin] .gr-infos span') !== null, 'Routine : étapes reliées à mes produits');
+  await p.click('.bt-moment[data-moment=Matin] .bt-etape'); await p.waitForTimeout(400);
+  ok((await p.$eval('.bt-moment[data-moment=Matin] .gr-titre-groupe span', (e) => e.textContent)) === '1/4', 'Routine : cocher une étape compte 1/4');
+  await p.fill('#bt-remarque', 'Peau qui tire un peu'); await p.waitForTimeout(1000);
+  ok((await p.$eval('#bt-journal', (e) => e.innerText)).includes('Peau qui tire un peu'), 'Journal : la remarque du jour est notée');
+  objets = await tous(p);
+  const j = objets.find((o) => o.nature === 'beaute-jour');
+  ok(j && j.faits.length === 1 && j.remarque === 'Peau qui tire un peu', 'Journal : une fiche par date (étapes faites + remarque)');
+  await p.click('[data-decaler="-1"]'); await p.waitForTimeout(300);
+  ok((await p.$eval('#bt-remarque', (e) => e.value)) === '' && !(await p.$('.bt-etape input:checked')), 'Jour précédent : rien de coché');
+  await p.click('#bt-journal [data-date]'); await p.waitForTimeout(300);
+  ok((await p.$eval('#bt-remarque', (e) => e.value)) === 'Peau qui tire un peu', 'Journal : un toucher rouvre le jour');
+  await p.click('#bt-modifier-routine'); await p.waitForSelector('#bt-dlg-routine[open]');
+  await p.click('#bt-dlg-routine [data-ajouter="Matin"]');
+  await p.fill('#bt-dlg-routine .bt-edit-moment:first-of-type .bt-edit-etape:last-of-type .bt-edit-nom', 'Sérum vitamine C');
+  await p.click('#bt-dlg-routine [value=enregistrer]'); await p.waitForTimeout(400);
+  ok((await p.$$('.bt-moment[data-moment=Matin] .bt-etape')).length === 5, 'Modifier ma routine : étape ajoutée');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Routine : pas de débordement');
+
   // La garde-robe ne montre pas les produits de beauté
   await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
   ok((await p.$$('.gr-carte')).length === 1, 'Garde-robe : les produits de beauté n’y apparaissent pas');
