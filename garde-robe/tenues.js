@@ -3,6 +3,7 @@
 import { SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role, TYPE_DE } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
+import { lireVie, dateCourte, PRESENTE } from './vie.js';
 import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces } from './pieces.js';
 
 const CLE_FILTRES = 'reves-tenues-filtres';
@@ -67,11 +68,16 @@ export async function afficherTenues(conteneur, svg) {
     } else if (!liste.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Aucune tenue avec ces filtres.</p><button type="button" class="gr-pilule gr-pilule-claire" data-tout>Tout afficher</button></li>`;
     } else {
+      const vie = await lireVie();
       const cartes = await Promise.all(liste.map(async (t) => {
         const pieces = piecesDe(t);
+        // incomplète : une pièce supprimée, ou plus au dressing (vendue, à vendre…) ; la tenue garde sa trace
+        const parties = (t.pieces ?? []).length - pieces.filter((p) => PRESENTE.includes(p.statut)).length;
+        const v = vie.tenues.get(t.id);
         return `<li><button type="button" class="gr-carte" data-id="${t.id}">
           ${await silhouette(ctx(), pieces)}
-          <span class="gr-infos"><b>${echapper(t.intitule)}</b><span>${pieces.length} pièce${pieces.length > 1 ? 's' : ''}</span>
+          <span class="gr-infos"><b>${echapper(t.intitule)}</b><span>${[`${pieces.length} pièce${pieces.length > 1 ? 's' : ''}`, v ? `${v.n}× · ${dateCourte(v.derniere)}` : ''].filter(Boolean).join(' · ')}</span>
+          ${parties ? `<span class="gr-incomplete" aria-label="${parties} pièce${parties > 1 ? 's' : ''} plus au dressing">${svg('rupture')}${parties}</span>` : ''}
           ${t.statut ? `<span class="gr-etiquette" data-statut="${STATUTS_TENUE.indexOf(t.statut)}">${echapper(t.statut)}</span>` : ''}</span>
         </button></li>`;
       }));
