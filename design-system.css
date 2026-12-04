@@ -207,3 +207,29 @@ h1,h2,h3 { text-wrap:balance; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
+
+
+/* Framboise : accent signature visible dès l'accueil, sans transformer les cartes en aplats criards. */
+#accueil h1 .rose { color:var(--framboise); }
+#accueil .zone[data-sphere="loisir"] {
+  border-color:color-mix(in srgb,var(--framboise) 34%,var(--trait));
+}
+#accueil .zone[data-sphere="loisir"]::before {
+  width:5px;
+  background:var(--framboise);
+  opacity:1;
+}
+#accueil .zone[data-sphere="loisir"] .zone-nom,
+#accueil .zone[data-sphere="loisir"]::after {
+  color:var(--framboise);
+}
+#accueil .zone[data-sphere="loisir"] .motif {
+  color:var(--framboise);
+  background:color-mix(in srgb,var(--framboise) 17%,var(--surface));
+}
+#accueil .zone[data-sphere="loisir"]:hover {
+  border-color:var(--framboise);
+  box-shadow:0 18px 38px color-mix(in srgb,var(--framboise) 15%,transparent);
+}
+/* Le framboise reste aussi la couleur des actions et de l'onglet actif. */
+:root { --accent:var(--framboise); }
