@@ -24,7 +24,7 @@
     --ombre:0 16px 42px rgb(0 0 0 / .2);
   }
 }
-:root[data-theme="sombre] {
+:root[data-theme="sombre"] {
   --fond:#201820; --surface:#2B222B; --surface-2:#432936;
   --texte:#F8EDF2; --texte-2:#BBA5B0; --trait:#493743;
   --ombre:0 16px 42px rgb(0 0 0 / .2);
