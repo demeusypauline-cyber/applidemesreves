@@ -65,6 +65,41 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok(descend.actuel === 4 && descend.statut === 'En cours', 'Objectif qui descend : 4 h noté, pas encore atteint');
   ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Atteints 1'), 'Tuiles : En cours, En retard, Atteints');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
+
+  // Grille de la vie : date de naissance saisie dans l'appli (date fictive de test)
+  await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#vie-depart');
+  ok(true, 'Grille : demande la date de naissance');
+  await p.fill('#vie-depart [name=naissance]', '2000-01-01'); await p.click('#vie-depart button[type=submit]');
+  await p.waitForSelector('.vie-grille i');
+  ok(await p.$$eval('.vie-grille i', (c) => c.length) === 80 * 52, 'Grille : 80 lignes de 52 semaines');
+  const vecues = await p.$$eval('.vie-grille i[data-e="vecue"]', (c) => c.length);
+  ok(vecues > 26 * 52 && vecues < 28 * 52 && await p.$('.vie-grille i[data-e="maintenant"]'), `Grille : semaines vécues (${vecues}) et semaine en cours`);
+  // colorier : type École, première puis dernière semaine
+  await p.click('[data-type="t0"]');
+  await p.click('.vie-grille i[data-d="2006-09-03"]'); await p.waitForSelector('.vie-grille i[data-premier]');
+  await p.click('.vie-grille i[data-d="2011-06-25"]'); await p.waitForTimeout(300);
+  let g = (await tous(p)).find((x) => x.id === 'vie-grille');
+  ok(g && g.periodes.length === 1 && g.periodes[0].type === 't0' && g.periodes[0].debut === '2006-09-03', 'Grille : période École enregistrée');
+  ok(await p.$eval('.vie-grille i[data-d="2008-01-01"]', (e) => e.style.getPropertyValue('--c') !== ''), 'Grille : les semaines de la période sont coloriées');
+  ok((await p.$eval('[data-type="t0"]', (e) => e.textContent)).includes('ans'), 'Grille : temps passé affiché sur la puce');
+  // effacer une année au milieu : la période est coupée en deux
+  await p.click('[data-type="effacer"]');
+  await p.click('.vie-grille i[data-d="2008-01-01"]'); await p.click('.vie-grille i[data-d="2008-12-23"]'); await p.waitForTimeout(300);
+  g = (await tous(p)).find((x) => x.id === 'vie-grille');
+  ok(g.periodes.length === 2 && await p.$eval('.vie-grille i[data-d="2008-06-03"]', (e) => !e.style.getPropertyValue('--c')), 'Grille : effacer coupe la période');
+  // évènement important
+  await p.click('[data-type="evenement"]'); await p.click('.vie-grille i[data-d="2018-01-01"]'); await p.waitForSelector('#vie-dlg-evenement[open]');
+  await p.fill('#vie-dlg-evenement [name=nom]', 'Permis'); await p.fill('#vie-dlg-evenement [name=date]', '2018-01-04');
+  await p.click('#vie-dlg-evenement button[type=submit]'); await p.waitForTimeout(300);
+  g = (await tous(p)).find((x) => x.id === 'vie-grille');
+  ok(g.evenements.length === 1 && g.evenements[0].nom === 'Permis' && await p.$('.vie-grille i[data-d="2018-01-01"][data-ev]'), 'Évènement : enregistré et épinglé sur sa semaine');
+  ok((await p.$eval('.vie-evenements', (e) => e.innerText)).includes('18 ans'), 'Évènement : listé avec l’âge');
+  // réglages : renommer un type et passer à 90 ans
+  await p.click('#vie-reglages'); await p.waitForSelector('#vie-dlg-reglages[open]');
+  await p.fill('#vie-dlg-reglages [name=annees]', '90'); await p.fill('#vie-dlg-reglages .vie-edit-type[data-id="t0"] .bt-edit-nom', 'Collège');
+  await p.click('#vie-dlg-reglages button[type=submit]'); await p.waitForTimeout(300);
+  ok(await p.$$eval('.vie-grille i', (c) => c.length) === 90 * 52 && (await p.$eval('[data-type="t0"]', (e) => e.textContent)).includes('Collège'), 'Réglages : 90 ans et type renommé');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Grille : pas de débordement');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
