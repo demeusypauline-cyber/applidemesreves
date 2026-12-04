@@ -611,7 +611,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-legende-double { display: flex; gap: 14px; margin: 0 0 10px; font-size: 0.8rem; color: var(--texte-2); }
 .gr-legende-double span { display: inline-flex; align-items: center; gap: 6px; }
 .gr-pistes { display: flex; flex-direction: column; gap: 3px; }
-.gr-barres-doubles .gr-barre-piste i { background: var(--c); }
+.gr-barres-doubles .gr-barre-piste i, .gr-vue-barres .gr-barre-piste i { background: var(--c); }
 .gr-barres-doubles b { font-size: 0.75rem; line-height: 1.15; font-weight: 500; color: var(--texte-2); }
 
 /* Stats : carte « À faire » (en tête) */
@@ -713,7 +713,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-puce-anneau[aria-pressed="true"] .gr-pastille { box-shadow: 0 0 0 2px var(--sur-accent); }
 .gr-puce-anneau[data-zoom=""] { font-size: 1.1rem; color: var(--texte-2); }
 
-/* Stats › Par occasion : détail d'une occasion en deux arcs (possédé rose dehors, porté bleu dedans) */
-.gr-anneau-vue .gr-piste-fine { stroke-width: 10; cursor: default; }
-.gr-arc-fin { fill: none; stroke: var(--c); stroke-width: 10; stroke-linecap: round; }
+/* Stats › Par occasion : détail d'une occasion en barres (possédé rose, porté bleu) */
+.gr-vue-barres { justify-items: stretch; }
+.gr-vue-barres .gr-puces-anneau { justify-content: flex-start; }
 .gr-puce-info { cursor: default; background: transparent; }
