@@ -75,6 +75,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Pas de barre de défilement visible.
 - Aucune petite explication inutile (textes en petit ou en grisé sous les titres, les boutons ou les champs).
 - Icônes plutôt que textes, et actions peu fréquentes discrètes : icône seule, grise sans fond (Supprimer = corbeille, Modifier = crayon, Planifier = calendrier, En rupture = cercle barré, Retirer la photo = corbeille), avec un nom pour les lecteurs d'écran. Seule l'action principale garde un bouton pilule avec du texte (Enregistrer, Valider, Je l'achète, Afficher). Chaque fenêtre a un en-tête : titre, icônes secondaires, puis × pour fermer (pas de bouton Annuler).
+- Icône de l'appli : fleur de cerisier à cinq pétales en cœur (logo choisi par Pauline, redessiné en vecteur), rose vif #F05A8C sur fond rose très pâle #FDF0F3, la fleur sur environ 60 % de la largeur, au centre. `icons/icon.svg` (coins arrondis), `icons/icon-192.png` et `icons/icon-512.png` (carré plein, aussi en masquable).
 - Cibles tactiles d'au moins 44 px ; rien ne déborde à 320 px de large.
 
 ## Animations (règles d'animation)
