@@ -3,7 +3,7 @@
   'use strict';
   var KEY = 'mes-exercices-v1';
   var DAY = 86400000;
-  var THEMES = [['Bordeaux', 0, '#D5306D'], ['Bleu', -125, '#38252E'], ['Vert', 175, '#38252E'], ['Violet', -70, '#38252E']];
+  var THEMES = [['Framboise', 0, '#D5306D'], ['Rose doux', -12, '#EF92C1'], ['Jaune beurre', 24, '#F5E8AA'], ['Blush', -6, '#F8D8E6']];
   function themeDeg() { var n = ''; try { n = localStorage.getItem('mes-exercices-theme') || ''; } catch (e) { /* ignoré */ } var t = THEMES.filter(function (a) { return a[0] === n; })[0] || THEMES[0]; return t; }
   function applyTheme() {
     var t = themeDeg(); document.documentElement.style.filter = t[1] ? 'hue-rotate(' + t[1] + 'deg)' : '';
