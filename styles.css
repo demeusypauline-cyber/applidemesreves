@@ -855,3 +855,84 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .ob-partie[data-ok] legend i { background: var(--jaune); }
 .ob-trois { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .ob-lettres span { transition: none; scale: 1 !important; } }
+
+/* ================= DA éditoriale framboise — décembre 2026 ================= */
+:root {
+  --framboise: #D5306D;
+  --rose-doux: #EF92C1;
+  --blush: #F8D8E6;
+  --framboise-profond: #AA1945;
+  --jaune-beurre: #F5E8AA;
+  --creme: #FFF8F4;
+
+  --fond: var(--creme);
+  --surface: #FFFFFF;
+  --surface-2: var(--blush);
+  --texte: #38252E;
+  --texte-2: #927783;
+  --trait: rgb(90 43 62 / 0.10);
+  --accent: var(--framboise);
+  --sur-accent: #FFFFFF;
+  --ombre: 0 8px 26px rgb(170 25 69 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
+  --rose-sphere: var(--framboise);
+  --police-titre: Georgia, 'Times New Roman', serif;
+  --police: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --fond: #201820;
+    --surface: #2B222B;
+    --surface-2: #432936;
+    --texte: #F8EDF2;
+    --texte-2: #BBA5B0;
+    --trait: rgb(248 237 242 / 0.10);
+    --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
+  }
+}
+:root[data-theme="sombre"] {
+  --fond: #201820;
+  --surface: #2B222B;
+  --surface-2: #432936;
+  --texte: #F8EDF2;
+  --texte-2: #BBA5B0;
+  --trait: rgb(248 237 242 / 0.10);
+  --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
+}
+h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025em; }
+#accueil h1 { font-size: clamp(1.9rem, 5vw, 2.35rem); }
+.entete-sphere h1 { font-family: var(--police-titre); }
+.zone-nom { font-weight: 500; }
+.zone { background: color-mix(in oklch, var(--couleur) 9%, var(--fond-pastel)); }
+.zone .motif { color: var(--framboise); }
+.etoile { color: var(--framboise); }
+.bouton-parametres, .onglet[aria-current="page"] { color: var(--framboise); }
+.onglets { box-shadow: 0 -4px 22px rgb(170 25 69 / 0.07); }
+.choix button[aria-checked="true"],
+.gr-puce-anneau[aria-pressed="true"],
+.cy-mode .gr-puce[aria-pressed="true"] { background: var(--framboise); }
+.gr-plus { background: var(--framboise); box-shadow: 0 8px 22px rgb(170 25 69 / 0.24); }
+.gr-pilule { background: var(--framboise); }
+.gr-pilule-claire { color: var(--framboise); box-shadow: inset 0 0 0 1px rgb(213 48 109 / 0.28); }
+.gr-recherche, .gr-carte, .gr-vide, .gr-ligne-linge { box-shadow: var(--ombre); }
+.gr-photo { background: color-mix(in oklch, var(--rose-doux) 18%, var(--creme)); color: var(--framboise); }
+.gr-fenetre { box-shadow: 0 16px 48px rgb(56 37 46 / 0.20); }
+.gr-champ :is(input, select), .gr-saisie, .bt-edit-nom, .bt-edit-produit, .ob-statut {
+  border-color: rgb(213 48 109 / 0.24);
+}
+.gr-champ :is(input, select):focus, .gr-saisie:focus {
+  outline-color: rgb(213 48 109 / 0.16);
+  border-color: var(--framboise);
+}
+.gr-pastille { box-shadow: inset 0 0 0 1px rgb(56 37 46 / 0.12); }
+@media (min-width: 640px) {
+  .vue { padding-inline: clamp(1.5rem, 4vw, 3.5rem); }
+  #accueil .zones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  #sphere:not(.avec-appli) { max-inline-size: 1120px; margin-inline: auto; }
+}
+@media (min-width: 960px) {
+  #accueil .zones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  :root { --marge: 0.85rem; }
+  .gr-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+}
