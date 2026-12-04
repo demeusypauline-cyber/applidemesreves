@@ -52,7 +52,16 @@ function quand(iso) {
 // Liste en barres (une seule teinte, longueur = valeur ; valeur écrite à droite)
 function barres(lignes, max) {
   return `<ul class="gr-barres">${lignes.map((l) => `<li><span class="gr-barre-nom">${l.pastille ? `<i class="gr-pastille" style="--c:${l.pastille}"></i>` : ''}${echapper(l.nom)}</span>
-    <span class="gr-barre-piste"><i style="inline-size:${max ? Math.max(2, (l.valeur / max) * 100) : 0}%"></i></span><b>${echapper(l.texte ?? l.valeur)}</b></li>`).join('')}</ul>`;
+    <span class="gr-barre-piste"><i style="inline-size:${max ? Math.max(2, (l.valeur / max) * 100) : 0}%${l.teinte ? `;background:${l.teinte}` : ''}"></i></span><b>${echapper(l.texte ?? l.valeur)}</b></li>`).join('')}</ul>`;
+}
+
+// Deux barres par ligne (ex. part des pièces possédées / part des ports pour chaque occasion), en %
+function barresDoubles(lignes, legende) {
+  const max = Math.max(1, ...lignes.flatMap((l) => [l.a, l.b]));
+  const piste = (v, cls) => `<span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span>`;
+  return `<p class="gr-legende-double"><span><i class="gr-pastille gr-c-a"></i>${legende[0]}</span><span><i class="gr-pastille gr-c-b"></i>${legende[1]}</span></p>
+    <ul class="gr-barres gr-barres-doubles">${lignes.map((l) => `<li><span class="gr-barre-nom">${echapper(l.nom)}</span>
+      <span class="gr-pistes">${piste(l.a, 'gr-c-a')}${piste(l.b, 'gr-c-b')}</span><b>${l.a} %<br>${l.b} %</b></li>`).join('')}</ul>`;
 }
 
 export async function afficherStats(conteneur, svg) {
@@ -89,7 +98,7 @@ export async function afficherStats(conteneur, svg) {
 
   async function dessiner() {
     vider();
-    const { COULEURS, FAMILLES, familleDe } = await import('./listes.js');
+    const { COULEURS, FAMILLES, familleDe, SAISONS, OCCASIONS, TEINTES_SAISON } = await import('./listes.js');
     const [objets, journal, listeTenues] = await Promise.all([objetsVisibles(), journalVisible(), tenuesVisibles()]);
     const journalCarte = await journalHtml(journal, new Map(objets.map((o) => [o.id, o])), new Map(listeTenues.map((t) => [t.id, t])));
     const dressing = objets.filter((o) => o.statut === 'Dressing');
@@ -113,6 +122,21 @@ export async function afficherStats(conteneur, svg) {
       return { nom, hex, n: nuances.reduce((t, x) => t + x.n, 0), nuances };
     }).filter((f) => f.n).sort((a, b) => b.n - a.n);
     const maxN = Math.max(1, ...parPorts.map((x) => x.n));
+    // repris des statistiques Notion : saisons, occasions (possédé / porté), dressing gardé / sorti, aspect financier
+    const saisons = SAISONS.map((s) => ({ nom: s, valeur: dressing.filter((o) => o.saisons?.includes(s)).length, teinte: TEINTES_SAISON[s] })).filter((x) => x.valeur);
+    const totalOcc = dressing.reduce((t, o) => t + (o.occasions?.length ?? 0), 0);
+    const portsOcc = new Map(); let totalPortsOcc = 0;
+    for (const o of dressing) for (const oc of o.occasions ?? []) { const n = ports.get(o.id) ?? 0; portsOcc.set(oc, (portsOcc.get(oc) ?? 0) + n); totalPortsOcc += n; }
+    const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+    const occasions = OCCASIONS.map((oc) => ({ nom: oc, a: pct(dressing.filter((o) => o.occasions?.includes(oc)).length, totalOcc), b: pct(portsOcc.get(oc) ?? 0, totalPortsOcc) })).filter((x) => x.a || x.b);
+    const portesCat = new Map(); for (const o of dressing) if (ports.get(o.id)) portesCat.set(o.categorie, (portesCat.get(o.categorie) ?? 0) + 1);
+    const vetements = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement');
+    const gardes = vetements.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut)).length;
+    const sortis = vetements.filter((o) => ['À vendre', 'Vinted', 'Vendu'].includes(o.statut)).length;
+    const somme = (statuts) => objets.filter((o) => statuts.includes(o.statut) && o.prix != null).reduce((t, o) => t + o.prix, 0);
+    const valeurs = [{ nom: 'Dressing', valeur: somme(['Dressing', 'À rajuster']) }, { nom: 'À vendre', valeur: somme(['À vendre', 'Vinted']) }, { nom: 'Vendu', valeur: somme(['Vendu']) }]
+      .filter((x) => x.valeur).map((x) => ({ ...x, texte: euros(x.valeur) }));
+    const cheres = [...avecPrix].sort((a, b) => b.prix - a.prix).slice(0, 5);
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
     ecran.innerHTML = `${journalCarte}
@@ -122,11 +146,17 @@ export async function afficherStats(conteneur, svg) {
           <span>${utilisees} sur ${dressing.length} · objectif 85 %</span></section>
         <section class="gr-tuile"><h2>Valeur du dressing</h2><b>${euros(valeur)}</b></section>
         <section class="gr-tuile"><h2>Coût par utilisation</h2><b>${portsPayes ? euros(valeur / portsPayes) : '—'}</b></section>
+        <section class="gr-tuile"><h2>Prix moyen</h2><b>${avecPrix.length ? euros(valeur / avecPrix.length) : '—'}</b></section>
+        <section class="gr-tuile"><h2>Gardés</h2><b>${pct(gardes, gardes + sortis)} %</b><span>${sortis} sorti${sortis > 1 ? 's' : ''}</span></section>
       </div>
       ${plus.length ? carte('Les plus portées', barres(plus.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
       ${moins.length ? carte('Les moins portées', barres(moins.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
       ${cout.length ? carte('Coût par utilisation le plus haut', barres(cout.map((x) => ({ nom: x.o.intitule, valeur: x.c, texte: euros(x.c) })), cout[0].c)) : ''}
-      ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n })), cats[0][1])) : ''}
+      ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}
+      ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n, texte: `${portesCat.get(nom) ?? 0} / ${n}` })), cats[0][1])) : ''}
+      ${saisons.length ? carte('Par saison', barres(saisons, Math.max(...saisons.map((x) => x.valeur)))) : ''}
+      ${valeurs.length ? carte('Valeur', barres(valeurs, Math.max(...valeurs.map((x) => x.valeur)))) : ''}
+      ${cheres.length ? carte('Les plus chères', barres(cheres.map((o) => ({ nom: o.intitule, valeur: o.prix, texte: euros(o.prix) })), cheres[0].prix)) : ''}
       ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}`;
   }
   // toucher une famille de la légende la met en avant dans l'anneau (toucher à nouveau : tout revient)
