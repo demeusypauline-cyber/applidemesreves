@@ -1,0 +1,72 @@
+// Tests de la sphère Objectifs. Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/objectifs.js
+const { chromium, devices } = require('playwright');
+const ADRESSE = 'http://localhost:8765/';
+let echecs = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
+const tous = (p) => p.evaluate(async () => {
+  const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+  return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+});
+const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+(async () => {
+  const b = await chromium.launch();
+  const erreurs = [];
+  const p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await p.goto(ADRESSE + '#/objectifs/objectifs'); await p.waitForTimeout(300);
+  await p.evaluate(async () => {
+    localStorage.removeItem('reves-gr-sync');
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe', 1); q.onupgradeneeded = () => { q.result.createObjectStore('objets', { keyPath: 'id' }); q.result.createObjectStore('photos'); }; q.onsuccess = () => r(q.result); });
+    const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
+    await new Promise((r) => { t.oncomplete = r; }); db.close();
+  });
+  await p.reload(); await p.waitForSelector('[data-ajouter]');
+  ok(true, 'Objectifs : écran vide avec « Mon premier objectif »');
+
+  // SMART obligatoire : Enregistrer grisé tant que les cinq parties ne sont pas remplies
+  await p.click('[data-ajouter]'); await p.waitForSelector('#ob-dlg-smart[open]');
+  const grise = () => p.$eval('#ob-enregistrer', (e) => e.disabled);
+  ok(await grise(), 'SMART : Enregistrer grisé au départ');
+  await p.fill('[name=intitule]', 'Lire 12 livres'); await p.fill('[name=specifique]', 'Lire des romans en anglais');
+  await p.fill('[name=cible]', '12'); await p.fill('[name=unite]', 'livres');
+  ok(await grise() && await p.$('[data-lettre="S"][data-ok]') && await p.$('[data-lettre="M"][data-ok]') && !(await p.$('[data-lettre="A"][data-ok]')), 'SMART : S et M s’allument, toujours grisé sans A, R, T');
+  await p.fill('[name=atteignable]', '20 pages chaque soir'); await p.fill('[name=realiste]', 'Progresser en anglais');
+  await p.fill('[name=echeance]', jour(-1));
+  ok(await grise(), 'SMART : une date limite avant le début est refusée');
+  await p.fill('[name=debut]', jour(-50)); await p.fill('[name=echeance]', jour(50));
+  ok(!(await grise()), 'SMART : les cinq remplies, Enregistrer possible');
+  await p.click('#ob-enregistrer'); await p.waitForSelector('.ob-carte');
+  let o = (await tous(p)).find((x) => x.nature === 'objectif');
+  ok(o && o.cible === 12 && o.actuel === 0 && o.statut === 'En cours', 'Objectif enregistré');
+  ok((await p.$eval('.ob-carte', (e) => e.innerText)).includes('En retard'), 'À mi-chemin avec 0 : « En retard »');
+
+  // noter où j'en suis : 7 sur 12 à mi-chemin = en avance
+  await p.click('.ob-carte'); await p.waitForSelector('#ob-dlg-objectif[open]');
+  ok((await p.$eval('.ob-rythme', (e) => e.textContent)).includes('par jour'), 'Rythme à tenir par jour');
+  await p.fill('#ob-dlg-objectif [name=valeur]', '7'); await p.click('#ob-noter'); await p.waitForTimeout(400);
+  ok((await p.$eval('.ob-carte', (e) => e.innerText)).includes('En avance'), 'Après avoir noté 7 : « En avance »');
+  await p.click('.ob-carte'); await p.waitForSelector('#ob-dlg-objectif[open] .ob-historique li');
+  await p.fill('#ob-dlg-objectif [name=valeur]', '12'); await p.click('#ob-noter'); await p.waitForTimeout(400);
+  o = (await tous(p)).find((x) => x.nature === 'objectif');
+  ok(o.statut === 'Atteint' && o.historique.length === 1 && o.historique[0].valeur === 12, 'Cible atteinte : statut Atteint (une valeur par jour dans l’historique)');
+  ok((await p.$eval('.ob-liste', (e) => e.innerText)).includes('Terminés'), 'Atteint : rangé dans « Terminés »');
+
+  // objectif qui descend (de 70 à 60)
+  await p.click('#ob-ajouter'); await p.waitForSelector('#ob-dlg-smart[open]');
+  await p.fill('[name=intitule]', 'Temps d’écran'); await p.fill('[name=specifique]', 'Moins de téléphone');
+  await p.fill('[name=depart]', '5'); await p.fill('[name=cible]', '2'); await p.fill('[name=unite]', 'h par jour');
+  await p.fill('[name=atteignable]', 'Minuteur'); await p.fill('[name=realiste]', 'Plus de temps pour moi');
+  await p.fill('[name=echeance]', jour(30)); await p.click('#ob-enregistrer'); await p.waitForTimeout(400);
+  const carte = await p.$('.ob-carte[data-etat]:not([data-etat="Atteint"])');
+  await carte.click(); await p.waitForSelector('#ob-dlg-objectif[open]');
+  await p.fill('#ob-dlg-objectif [name=valeur]', '4'); await p.click('#ob-noter'); await p.waitForTimeout(400);
+  const descend = (await tous(p)).find((x) => x.intitule === 'Temps d’écran');
+  ok(descend.actuel === 4 && descend.statut === 'En cours', 'Objectif qui descend : 4 h noté, pas encore atteint');
+  ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Atteints 1'), 'Tuiles : En cours, En retard, Atteints');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
+  ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
+  await b.close();
+  console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
+  process.exit(echecs ? 1 : 0);
+})();

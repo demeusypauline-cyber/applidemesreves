@@ -816,3 +816,42 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .cy-mode .gr-puce[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
 .cy-mode .gr-puce[aria-pressed="true"] :is(.cy-coeur, .cy-larme svg) { color: inherit; }
 .cy-humeur { min-inline-size: 48px; justify-content: center; font-weight: 700; }
+
+/* Objectifs : cartes avec barre d'avancement (repère foncé = attendu aujourd'hui), formulaire SMART */
+.ob-liste { display: grid; gap: 12px; min-inline-size: 0; }
+.ob .gr-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ob-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 640px) { .ob-cartes { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.ob-carte { inline-size: 100%; display: grid; gap: 10px; text-align: start; border: 0; font: inherit; color: var(--texte); cursor: pointer; transition: scale 120ms var(--sortie); }
+.ob-carte:active { scale: 0.98; }
+.ob-carte-fixe { cursor: default; }
+.ob-carte-fixe:active { scale: 1; }
+.ob-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ob-tete b { font: 600 1rem var(--police); text-wrap: balance; min-inline-size: 0; overflow-wrap: anywhere; }
+.ob-etat { flex: none; margin: 0; }
+.ob-etat[data-etat="En avance"], .ob-etat[data-etat="Atteint"] { background: color-mix(in oklch, var(--menthe) 20%, var(--surface)); color: color-mix(in oklch, var(--menthe) 60%, var(--texte)); }
+.ob-etat[data-etat="En retard"], .ob-etat[data-etat="Dépassé"] { background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
+.ob-etat[data-etat="Abandonné"] { background: var(--surface-2); color: var(--texte-2); }
+.ob-barre { position: relative; display: block; block-size: 10px; border-radius: 999px; background: color-mix(in oklch, var(--jaune) 18%, var(--surface)); }
+.ob-barre i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--jaune); }
+.ob-carte[data-etat="Atteint"] .ob-barre i { background: var(--menthe); }
+.ob-barre em { position: absolute; inset-block: -3px; inline-size: 2px; margin-inline-start: -1px; border-radius: 2px; background: var(--texte); }
+.ob-chiffres { display: flex; justify-content: space-between; gap: 8px; font: 500 0.85rem var(--police); color: var(--texte-2); }
+.ob-rythme { font: 600 0.9rem var(--police); }
+.ob-noter { display: flex; align-items: flex-end; gap: 10px; }
+.ob-noter .gr-champ { flex: 1; }
+.ob-historique { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ob-historique li { display: flex; justify-content: space-between; padding: 6px 0; border-block-end: 1px solid var(--trait); font-size: 0.9rem; }
+.ob-rappel { margin: 0; display: grid; gap: 8px; }
+.ob-rappel div { display: flex; gap: 10px; align-items: baseline; }
+.ob-rappel dt, .ob-partie legend i, .ob-lettres span { flex: none; display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 999px; background: color-mix(in oklch, var(--jaune) 22%, var(--surface)); color: var(--texte); font: 700 0.85rem var(--police); font-style: normal; }
+.ob-rappel dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ob-statut { min-block-size: 44px; padding: 0 12px; border: 1px solid rgb(240 90 140 / 0.28); border-radius: 12px; background: var(--surface); color: var(--texte); font: inherit; }
+.ob-lettres { display: flex; justify-content: center; gap: 10px; }
+.ob-lettres span { inline-size: 40px; block-size: 40px; font-size: 1.05rem; transition: background-color 200ms var(--sortie), scale 200ms var(--sortie); }
+.ob-lettres span[data-ok] { background: var(--jaune); scale: 1.08; }
+.ob-partie { display: grid; gap: 8px; }
+.ob-partie legend { display: flex; align-items: center; gap: 8px; margin-block-end: 6px; font: 700 1rem var(--police); }
+.ob-partie[data-ok] legend i { background: var(--jaune); }
+.ob-trois { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .ob-lettres span { transition: none; scale: 1 !important; } }
