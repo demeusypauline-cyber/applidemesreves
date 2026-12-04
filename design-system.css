@@ -2,13 +2,21 @@
    Les règles fonctionnelles historiques restent dans styles.css ; ce fichier
    définit une composition cohérente pour l'accueil et les sphères. */
 :root {
-  --fond: #FFF8F4;
+  /* Palette officielle Mes Rêves — proportions indicatives */
+  --creme: #FFF8F4;          /* 54 % */
+  --blush: #F8D8E6;          /* 20 % */
+  --wine: #72263D;           /* 10 % */
+  --framboise-profond: var(--wine);
+  --framboise: #D5306D;      /* 8 % */
+  --rose-doux: #EF92C1;      /* 4 % */
+  --jaune-beurre: #F5E8AA;   /* 4 % */
+  --fond: var(--creme);
   --surface: #FFFEFC;
-  --surface-2: #FCEAF1;
+  --surface-2: var(--blush);
   --texte: #34232C;
   --texte-2: #806B75;
   --trait: #EEDDE3;
-  --accent: #D5306D;
+  --accent: var(--framboise);
   --sur-accent: #FFFFFF;
   --ombre: 0 16px 42px rgb(75 31 49 / .065);
   --marge: clamp(18px, 3.2vw, 52px);
