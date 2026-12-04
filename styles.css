@@ -656,3 +656,51 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-bloc[open] > summary::after { rotate: 225deg; translate: 0 2px; }
 .gr-bloc-corps { display: flex; flex-direction: column; gap: 12px; padding-block-start: 4px; }
 .gr-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Stats plus visuelles : anneau d'utilisation, tuiles teintées, vignettes, saisons, barre empilée */
+.gr-utilisation { display: flex; align-items: center; gap: 16px; }
+.gr-anneau-utilisation { inline-size: 120px; block-size: 120px; flex: none; }
+.gr-piste-anneau { fill: none; stroke: var(--surface-2); stroke-width: 12; }
+.gr-arc-anneau { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; }
+.gr-repere-anneau { stroke: var(--texte); stroke-width: 2.5; stroke-linecap: round; }
+.gr-anneau-utilisation .gr-anneau-nombre { font: 700 22px var(--police); fill: var(--texte); }
+.gr-utilisation > div { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.gr-utilisation h2 { margin: 0 0 4px; }
+.gr-utilisation b { font: 700 1.25rem var(--police); font-variant-numeric: tabular-nums; }
+.gr-utilisation span { color: var(--texte-2); font-size: 0.8rem; }
+.gr-objectif { display: inline-flex; align-items: center; gap: 6px; }
+.gr-objectif::before { content: ""; inline-size: 2.5px; block-size: 12px; border-radius: 2px; background: var(--texte); }
+
+.gr-tuile-teinte { position: relative; background: color-mix(in oklch, var(--t) 14%, var(--surface)); }
+.gr-tuile-icone { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: color-mix(in oklch, var(--t) 28%, var(--surface)); color: color-mix(in oklch, var(--t) 70%, var(--texte)); }
+.gr-tuile-icone svg { inline-size: 18px; block-size: 18px; }
+
+.gr-rangee { list-style: none; margin: 0 -16px; padding: 2px 16px 4px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gr-rangee::-webkit-scrollbar { display: none; }
+.gr-rangee li { flex: none; scroll-snap-align: start; }
+.gr-vignette { position: relative; display: flex; flex-direction: column; gap: 6px; inline-size: 100px; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.gr-vignette:active { scale: 0.97; }
+.gr-vignette-photo { display: grid; place-items: center; inline-size: 100px; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: color-mix(in oklch, var(--t) 22%, var(--surface)); }
+.gr-vignette-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.gr-vignette-photo > span { padding: 8px; font: 600 0.8rem/1.2 var(--police); text-align: center; color: color-mix(in oklch, var(--t) 55%, var(--texte)); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-vignette-badge { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface); box-shadow: var(--ombre); font: 700 0.75rem var(--police); font-variant-numeric: tabular-nums; }
+.gr-vignette-nom { font-size: 0.78rem; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.gr-saisons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gr-saisons li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gr-saisons b { display: grid; place-items: center; inline-size: 100%; max-inline-size: 64px; aspect-ratio: 1; border-radius: 999px; background: color-mix(in oklch, var(--t) 26%, var(--surface)); box-shadow: inset 0 0 0 2px var(--t); font: 700 1.2rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
+.gr-saisons span { font-size: 0.8rem; color: var(--texte-2); }
+
+.gr-empilee { display: flex; gap: 2px; block-size: 18px; }
+.gr-empilee i { display: block; min-inline-size: 4px; background: var(--t); }
+.gr-empilee i:first-child { border-start-start-radius: 9px; border-end-start-radius: 9px; }
+.gr-empilee i:last-child { border-start-end-radius: 9px; border-end-end-radius: 9px; }
+.gr-empilee-legende { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.gr-empilee-legende li { display: flex; align-items: center; gap: 8px; }
+.gr-empilee-legende span { flex: 1; }
+.gr-empilee-legende b { font-variant-numeric: tabular-nums; }
+
+/* barres plus épaisses */
+.gr-barre-piste { block-size: 12px; }
+.gr-barre-piste i { border-radius: 0 6px 6px 0; }
+.gr-pistes .gr-barre-piste { block-size: 9px; }
