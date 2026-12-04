@@ -2,7 +2,7 @@
 // Les vêtements du dressing sont directement dans la fenêtre : un toucher les coche. Les vêtements épinglés
 // (ceux que je mets presque tous les jours : chaussures, manteau…) sont en tête et déjà cochés pour un nouveau jour.
 // Le + de l'en-tête ajoute un vêtement au dressing, coché aussitôt.
-import { CATEGORIES } from './listes.js';
+import { CATEGORIES, LINGE, lingeDe } from './listes.js';
 import { echapper, preparerFenetre } from './commun.js';
 import { objetsVisibles, tenuesVisibles, journalVisible, enregistrerObjet, supprimerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
@@ -55,7 +55,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
       const u = await photo(o.id);
       return `<li><label class="gr-carte gr-carte-choix"><input type="checkbox" value="${o.id}" ${choix.has(o.id) ? 'checked' : ''}>
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>
-        <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.categorie ? `<span>${echapper(o.categorie)}</span>` : ''}</span></label>
+        <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.categorie ? `<span>${echapper(o.categorie)}</span>` : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}</span></label>
         <button type="button" class="gr-epingle" data-epingle="${o.id}" aria-pressed="${!!o.epingle}" aria-label="${o.epingle ? 'Désépingler' : 'Épingler'} ${echapper(o.intitule)}">${svg('epingle')}</button></li>`;
     };
     const haut = possibles.filter((o) => o.epingle), reste = possibles.filter((o) => !o.epingle);
@@ -111,6 +111,12 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
       id: 'port-' + date, nature: 'port', date, tenue: form.tenue.value || null, pieces: ordre,
       cree: ancien?.cree ?? Date.now(), modifie: Date.now(),
     });
+    // porté aujourd'hui ou avant : les vêtements propres passent à « Déjà porté » (pas ceux déjà au lavage)
+    if (date <= aujourdhui()) {
+      for (const o of objets.filter((x) => choix.has(x.id) && x.type === 'Vêtement' && lingeDe(x) === 'Propre')) {
+        await enregistrerObjet({ ...o, linge: 'Déjà porté', modifie: Date.now() });
+      }
+    }
     dlg.close();
   });
   dlg.showModal();

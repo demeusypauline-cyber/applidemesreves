@@ -728,3 +728,13 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-champs-vente[hidden] { display: none; }
 /* Tenue avec une pièce plus au dressing : petit signal pêche, la tenue garde sa trace */
 .gr-incomplete { display: inline-flex; align-items: center; gap: 3px; inline-size: fit-content; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: var(--texte); font: 600 0.75rem var(--police); }
+
+/* Linge : Déjà porté (lavande), Au lavage (bleu) */
+.gr-linge { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; }
+.gr-linge[data-linge="1"] { background: color-mix(in oklch, var(--lavande) 22%, var(--surface)); color: color-mix(in oklch, var(--lavande) 60%, var(--texte)); }
+.gr-linge[data-linge="2"] { background: color-mix(in oklch, var(--bleu) 22%, var(--surface)); color: color-mix(in oklch, var(--bleu) 60%, var(--texte)); }
+.gr-ligne-linge { display: flex; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); }
+.gr-ligne-linge .gr-photo { flex: none; inline-size: 56px; block-size: 56px; border-radius: 16px; overflow: hidden; }
+.gr-ligne-linge .gr-photo svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.gr-ligne-linge .gr-puces { margin-block-start: 6px; }
+.gr-ligne-linge .gr-puce { min-block-size: 32px; padding: 0 10px; font-size: 0.78rem; }

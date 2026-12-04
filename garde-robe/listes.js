@@ -2,6 +2,9 @@
 
 export const TYPES = ['Vêtement', 'Bijou', 'Papeterie'];
 
+// Linge (vêtements seulement) : état choisi par moi, sans délai fixe ; sans état = Propre
+export const LINGE = ['Propre', 'Déjà porté', 'Au lavage'];
+export const lingeDe = (o) => (LINGE.includes(o.linge) ? o.linge : 'Propre');
 export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];
 
 export const CATEGORIES = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull',
