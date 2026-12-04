@@ -90,8 +90,8 @@ export async function afficherCycle(conteneur, svg) {
     const dans = (d) => { const n = ecart(auj, d); return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} j`; };
     ecran.querySelector('#cy-resume').innerHTML = c.periodes.length ? [
       tuile(c.enCours ? 'Règles' : 'Prochaines règles', c.enCours ? `Jour ${c.jourDuCycle}` : c.prochainesRegles ? dans(c.prochainesRegles) : '—', c.enCours ? '' : c.prochainesRegles ? dateCourte(c.prochainesRegles) : '', 'var(--rose-sphere)', 'jour'),
-      tuile('Ovulation', c.prochaineOvulation ? dans(c.prochaineOvulation) : '—', c.prochaineOvulation ? dateCourte(c.prochaineOvulation) : '', 'var(--lavande)', 'cible'),
-      tuile('Cycle', `${c.cycle} j`, `règles ${c.duree} j`, 'var(--peche)', 'routines'),
+      tuile('Ovulation', c.prochaineOvulation ? dans(c.prochaineOvulation) : '—', c.prochaineOvulation ? dateCourte(c.prochaineOvulation) : '', 'var(--rose-doux)', 'cible'),
+      tuile('Cycle', `${c.cycle} j`, `règles ${c.duree} j`, 'var(--rose-doux)', 'routines'),
     ].join('') : '';
     const [a, m] = mois.split('-').map(Number);
     ecran.querySelector('#cy-mois').textContent = new Date(a, m - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
