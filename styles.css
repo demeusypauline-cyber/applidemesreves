@@ -1,36 +1,29 @@
-/* L'appli de mes rêves — design selon la DA de Pauline (rose doux, cartes blanches, pastels).
-   Fond rose très pâle, cartes blanches très arrondies à ombre douce rosée, un rose vif pour l'action,
-   des pastels pour distinguer les sphères, police ronde (Poppins, hébergée dans l'appli). */
-
-@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url(fonts/poppins-Regular.woff) format('woff'); }
-@font-face { font-family: 'Poppins'; font-weight: 500 600; font-display: swap; src: url(fonts/poppins-Medium.woff) format('woff'); }
-@font-face { font-family: 'Poppins'; font-weight: 700 900; font-display: swap; src: url(fonts/poppins-Bold.woff) format('woff'); }
-
+/* L'appli de mes rêves — identité visuelle : framboise, rose doux, blush, jaune beurre et crème. */
 :root {
   color-scheme: light dark;
   /* Couleurs des sphères (icône) ; leur pastel est calculé (la couleur très diluée dans du blanc) */
-  --jaune: #F2B035;
-  --lavande: #9B87E8;
-  --peche: #F2906B;
-  --menthe: #4FB487;
-  --bleu: #6A9BD8;
-  --rose-sphere: #F05A8C;
-  --gris-sphere: #A39AA8;
+  --jaune: #F5E8AA;
+  --lavande: #EF92C1;
+  --peche: #EF92C1;
+  --menthe: #AA1945;
+  --bleu: #D5306D;
+  --rose-sphere: #D5306D;
+  --gris-sphere: #927783;
 
   /* Thème clair */
-  --fond: #FDF0F3;            /* rose très pâle */
+  --fond: #FFF8F4;            /* rose très pâle */
   --surface: #FFFFFF;
-  --surface-2: #FCE6EC;       /* rose pâle : pistes, puces, bouton retour */
-  --texte: #2E2A33;           /* gris anthracite */
-  --texte-2: #9A93A0;         /* gris mauve */
+  --surface-2: #F8D8E6;       /* rose pâle : pistes, puces, bouton retour */
+  --texte: #38252E;           /* gris anthracite */
+  --texte-2: #927783;         /* gris mauve */
   --trait: rgb(46 42 51 / 0.07);
-  --accent: #F05A8C;          /* rose vif : action, sélection */
+  --accent: #D5306D;          /* rose vif : action, sélection */
   --sur-accent: #FFFFFF;
   --ombre: 0 6px 20px rgb(240 90 140 / 0.10), 0 1px 3px rgb(46 42 51 / 0.04);
   --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
   --fond-pastel: #FFFFFF;
 
-  --police: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --marge: 1.1rem;
   --rayon-int: 14px;
   --rayon: calc(var(--rayon-int) + 8px);   /* rayon concentrique */
@@ -45,15 +38,15 @@
 /* Thème sombre : prune très foncé, mêmes accents. Automatique ou forcé dans Paramètres › Général. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --fond: #1B1720; --surface: #262029; --surface-2: #3A2531;
-    --texte: #F4EEF2; --texte-2: #A99FAD; --trait: rgb(244 238 242 / 0.08);
-    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #262029;
+    --fond: #201820; --surface: #2B222B; --surface-2: #432936;
+    --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(244 238 242 / 0.08);
+    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
   }
 }
 :root[data-theme="sombre"] {
-  --fond: #1B1720; --surface: #262029; --surface-2: #3A2531;
-  --texte: #F4EEF2; --texte-2: #A99FAD; --trait: rgb(244 238 242 / 0.08);
-  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #262029;
+  --fond: #201820; --surface: #2B222B; --surface-2: #432936;
+  --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(244 238 242 / 0.08);
+  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
   color-scheme: dark;
 }
 :root[data-theme="clair"] { color-scheme: light; }
@@ -366,7 +359,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .gr-puce:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
 .gr-puce[data-teinte] { background: color-mix(in oklch, var(--teinte) 22%, var(--surface)); }
-.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: #2E2A33; }
+.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: #38252E; }
 .gr-puce:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gr-actions {
   position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -876,7 +869,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
   --ombre: 0 8px 26px rgb(170 25 69 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
   --rose-sphere: var(--framboise);
   --police-titre: Georgia, 'Times New Roman', serif;
-  --police: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
