@@ -629,32 +629,19 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-barres-doubles b { font-size: 0.75rem; line-height: 1.15; font-weight: 500; color: var(--texte-2); }
 
 /* Stats : carte « À faire » (en tête) */
-.gr-afaire ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.gr-afaire-ligne {
-  inline-size: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 4px; min-block-size: 48px;
-  border: 0; border-radius: 14px; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer;
-}
-.gr-afaire-ligne:active { background: var(--fond); }
-.gr-afaire-icone { display: grid; place-items: center; inline-size: 36px; block-size: 36px; flex: none; border-radius: 999px; background: var(--fond); color: var(--accent); }
-.gr-afaire-icone svg { inline-size: 20px; block-size: 20px; }
-.gr-afaire-ligne .gr-infos { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; }
-.gr-afaire-ligne .gr-infos span { color: var(--texte-2); font-size: 0.8rem; }
-.gr-afaire-ligne .gr-compte { font-variant-numeric: tabular-nums; }
 #gr-dlg-afaire .gr-liste { padding-block-end: 8px; }
 
-/* Stats : blocs repliables (Utilisation, Répartition, Argent) */
-.gr-bloc > summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 48px; padding: 4px 4px;
-  list-style: none; cursor: pointer; color: var(--texte);
+/* Stats : groupes (Utilisation, Répartition, Argent) ; sur tablette, cartes côte à côte */
+.gr-groupe-stats, .gr-groupe-corps { display: flex; flex-direction: column; gap: 12px; }
+.gr-titre-groupe { margin: 8px 4px 0; font: 600 1.05rem var(--police); color: var(--texte); }
+@media (min-width: 640px) {
+  .gr-groupe-corps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .gr-groupe-corps > * { min-inline-size: 0; }
+  .gr-groupe-corps .gr-anneau { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
+  .gr-groupe-corps > .gr-tuiles, .gr-groupe-corps > .gr-utilisation:only-child { grid-column: 1 / -1; }
+  .gr-groupe-corps > .gr-tuiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .gr-groupe-corps > .gr-tuiles > :last-child:nth-child(odd) { grid-column: auto; }
 }
-.gr-bloc > summary::-webkit-details-marker { display: none; }
-.gr-bloc > summary h2 { margin: 0; font: 600 1.05rem var(--police); }
-.gr-bloc > summary::after {
-  content: ""; inline-size: 9px; block-size: 9px; margin-inline-end: 8px; border: solid var(--texte-2); border-width: 0 2px 2px 0;
-  rotate: 45deg; translate: 0 -2px; transition: rotate 200ms var(--sortie);
-}
-.gr-bloc[open] > summary::after { rotate: 225deg; translate: 0 2px; }
-.gr-bloc-corps { display: flex; flex-direction: column; gap: 12px; padding-block-start: 4px; }
 .gr-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Stats plus visuelles : anneau d'utilisation, tuiles teintées, vignettes, saisons, barre empilée */
@@ -686,10 +673,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-vignette-badge { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface); box-shadow: var(--ombre); font: 700 0.75rem var(--police); font-variant-numeric: tabular-nums; }
 .gr-vignette-nom { font-size: 0.78rem; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.gr-saisons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.gr-saisons li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.gr-saisons b { display: grid; place-items: center; inline-size: 100%; max-inline-size: 64px; aspect-ratio: 1; border-radius: 999px; background: color-mix(in oklch, var(--t) 26%, var(--surface)); box-shadow: inset 0 0 0 2px var(--t); font: 700 1.2rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
-.gr-saisons span { font-size: 0.8rem; color: var(--texte-2); }
 
 .gr-empilee { display: flex; gap: 2px; block-size: 18px; }
 .gr-empilee i { display: block; min-inline-size: 4px; background: var(--t); }
@@ -704,3 +687,31 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-barre-piste { block-size: 12px; }
 .gr-barre-piste i { border-radius: 0 6px 6px 0; }
 .gr-pistes .gr-barre-piste { block-size: 9px; }
+
+/* Paramètres › Garde-robe › Mes listes */
+.gr-mes-listes h3 { margin: 12px 0 6px; font: 600 0.95rem var(--police); color: var(--texte-2); }
+.gr-liste-modifiable { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gr-ligne-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gr-ligne-liste > input { flex: 1 1 10rem; }
+.gr-ligne-liste > select { flex: 0 1 8.5rem; }
+.gr-actions-liste { display: flex; margin-inline-start: auto; }
+.gr-actions-liste .gr-icone:disabled { opacity: 0.3; cursor: default; }
+.gr-saisie {
+  min-inline-size: 0; min-block-size: 44px; padding: 0 12px; border: 1px solid rgb(240 90 140 / 0.28); border-radius: 12px;
+  background: var(--surface); color: var(--texte); font: 400 max(1rem, 1em) var(--police);
+}
+.gr-saisie:focus { outline: 3px solid rgb(240 90 140 / 0.15); border-color: var(--accent); }
+.gr-ajout-liste { display: flex; gap: 6px; }
+.gr-ajout-liste input { flex: 1; }
+.gr-message-listes { position: sticky; inset-block-end: 12px; margin-inline: auto; padding: 10px 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--ombre); color: var(--texte); inline-size: fit-content; }
+@media (min-width: 720px) { .gr-ligne-liste { flex-wrap: nowrap; } }
+
+/* Stats : tuiles d'action (Tenue du jour, À trier, À vendre, Sans photo) qui mènent à une liste ou une page */
+.gr-tuile-lien { position: relative; border: 0; font: inherit; color: var(--texte); text-align: start; cursor: pointer; transition: scale 120ms var(--sortie); }
+.gr-tuile-lien:active { scale: 0.97; }
+.gr-tuile-lien::after {
+  content: ""; position: absolute; inset-block-start: 22px; inset-inline-end: 18px; inline-size: 8px; block-size: 8px;
+  border: solid var(--texte-2); border-width: 2px 2px 0 0; rotate: 45deg;
+}
+.gr-tuile-lien h2 { margin: 0; }
+@media (min-width: 640px) { .gr-tuiles-liens { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .gr-tuiles-liens > :last-child:nth-child(odd) { grid-column: auto; } }

@@ -1,6 +1,6 @@
 // Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons, ses occasions et un statut.
 // L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
-import { SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role } from './listes.js';
+import { SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role, TYPE_DE } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
 import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces } from './pieces.js';
@@ -119,7 +119,7 @@ export async function afficherTenues(conteneur, svg) {
       })).then((html) => {
         ul.innerHTML = html.join('') || '<li class="gr-compo-vide">Rien au dressing</li>';
         // placer la ligne sur la pièce choisie (sinon : la première pièce ; une robe en haut laisse le bas sur « Aucun »)
-        const robe = principaux.haut?.categorie === 'Robe';
+        const robe = TYPE_DE[principaux.haut?.categorie] === 'robe';
         const id = principaux[r]?.id ?? (r === 'bas' && robe ? '' : (cases.find(Boolean)?.id ?? ''));
         const li = ul.querySelector(`li[data-id="${id}"]`) ?? ul.firstElementChild;
         if (li) { ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2; marquer(ul); }
