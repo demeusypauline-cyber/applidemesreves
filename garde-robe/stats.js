@@ -68,6 +68,12 @@ function barresDoubles(lignes, legende) {
 }
 
 const SIX_MOIS = 182;
+
+// Blocs repliables (Utilisation, Répartition, Argent) ; l'appareil se souvient de ceux qui sont ouverts (Utilisation ouvert au départ)
+const CLE_BLOCS = 'reves-stats-blocs';
+const blocsOuverts = () => { try { return JSON.parse(localStorage.getItem(CLE_BLOCS)) ?? ['utilisation']; } catch { return ['utilisation']; } };
+const bloc = (cle, titre, contenu) => `<details class="gr-bloc" data-bloc="${cle}" ${blocsOuverts().includes(cle) ? 'open' : ''}>
+  <summary><h2>${titre}</h2></summary><div class="gr-bloc-corps">${contenu}</div></details>`;
 const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice(0, 10);
 
 // Carte « À faire » : ce qui demande une action, du quotidien au tri. Une ligne n'apparaît que s'il y a quelque chose à faire.
@@ -198,26 +204,31 @@ export async function afficherStats(conteneur, svg) {
     const cheres = [...avecPrix].sort((a, b) => b.prix - a.prix).slice(0, 5);
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
+    const tuiles = (...t) => `<div class="gr-tuiles">${t.join('')}</div>`;
+    const tuile = (titre, valeur, sous = '') => `<section class="gr-tuile"><h2>${titre}</h2><b>${valeur}</b>${sous ? `<span>${sous}</span>` : ''}</section>`;
     ecran.innerHTML = `${afaire.html}${journalCarte}
-      <div class="gr-tuiles">
+      ${bloc('utilisation', 'Utilisation', `
         <section class="gr-tuile gr-tuile-large"><h2>Utilisation sur un an</h2><b>${taux} %</b>
           <span class="gr-jauge" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an"><i style="inline-size:${taux}%"></i><s style="inset-inline-start:85%"></s></span>
           <span>${utilisees} sur ${horsMaison.length} · hors Maison · objectif 85 %</span></section>
-        <section class="gr-tuile"><h2>Valeur du dressing</h2><b>${euros(valeur)}</b></section>
-        <section class="gr-tuile"><h2>Coût par utilisation</h2><b>${portsPayes ? euros(valeur / portsPayes) : '—'}</b></section>
-        <section class="gr-tuile"><h2>Prix moyen</h2><b>${avecPrix.length ? euros(valeur / avecPrix.length) : '—'}</b></section>
-        <section class="gr-tuile"><h2>Gardés</h2><b>${pct(gardes, gardes + sortis)} %</b><span>${sortis} sorti${sortis > 1 ? 's' : ''}</span></section>
-      </div>
-      ${plus.length ? carte('Les plus portées', barres(plus.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
-      ${moins.length ? carte('Les moins portées', barres(moins.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
-      ${cout.length ? carte('Coût par utilisation le plus haut', barres(cout.map((x) => ({ nom: x.o.intitule, valeur: x.c, texte: euros(x.c) })), cout[0].c)) : ''}
-      ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}
-      ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n, texte: `${portesCat.get(nom) ?? 0} / ${n}` })), cats[0][1])) : ''}
-      ${saisons.length ? carte('Par saison', barres(saisons, Math.max(...saisons.map((x) => x.valeur)))) : ''}
-      ${valeurs.length ? carte('Valeur', barres(valeurs, Math.max(...valeurs.map((x) => x.valeur)))) : ''}
-      ${cheres.length ? carte('Les plus chères', barres(cheres.map((o) => ({ nom: o.intitule, valeur: o.prix, texte: euros(o.prix) })), cheres[0].prix)) : ''}
-      ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}`;
+        ${plus.length ? carte('Les plus portées', barres(plus.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
+        ${moins.length ? carte('Les moins portées', barres(moins.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
+        ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}`)}
+      ${bloc('repartition', 'Répartition', `
+        ${tuiles(tuile('Gardés', `${pct(gardes, gardes + sortis)} %`, `${sortis} sorti${sortis > 1 ? 's' : ''}`), tuile('Au dressing', dressing.length))}
+        ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n, texte: `${portesCat.get(nom) ?? 0} / ${n}` })), cats[0][1])) : ''}
+        ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}
+        ${saisons.length ? carte('Par saison', barres(saisons, Math.max(...saisons.map((x) => x.valeur)))) : ''}`)}
+      ${bloc('argent', 'Argent', `
+        ${tuiles(tuile('Valeur du dressing', euros(valeur)), tuile('Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—'), tuile('Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—'))}
+        ${valeurs.length ? carte('Valeur', barres(valeurs, Math.max(...valeurs.map((x) => x.valeur)))) : ''}
+        ${cout.length ? carte('Coût par utilisation le plus haut', barres(cout.map((x) => ({ nom: x.o.intitule, valeur: x.c, texte: euros(x.c) })), cout[0].c)) : ''}
+        ${cheres.length ? carte('Les plus chères', barres(cheres.map((o) => ({ nom: o.intitule, valeur: o.prix, texte: euros(o.prix) })), cheres[0].prix)) : ''}`)}`;
   }
+  ecran.addEventListener('toggle', () => {
+    const ouverts = [...ecran.querySelectorAll('.gr-bloc[open]')].map((d) => d.dataset.bloc);
+    try { localStorage.setItem(CLE_BLOCS, JSON.stringify(ouverts)); } catch { /* préférence non gardée */ }
+  }, true);
   // toucher une famille de la légende la met en avant dans l'anneau (toucher à nouveau : tout revient)
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('.gr-legende-famille'); if (!b) return;
