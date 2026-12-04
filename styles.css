@@ -641,3 +641,18 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-afaire-ligne .gr-infos span { color: var(--texte-2); font-size: 0.8rem; }
 .gr-afaire-ligne .gr-compte { font-variant-numeric: tabular-nums; }
 #gr-dlg-afaire .gr-liste { padding-block-end: 8px; }
+
+/* Stats : blocs repliables (Utilisation, Répartition, Argent) */
+.gr-bloc > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 48px; padding: 4px 4px;
+  list-style: none; cursor: pointer; color: var(--texte);
+}
+.gr-bloc > summary::-webkit-details-marker { display: none; }
+.gr-bloc > summary h2 { margin: 0; font: 600 1.05rem var(--police); }
+.gr-bloc > summary::after {
+  content: ""; inline-size: 9px; block-size: 9px; margin-inline-end: 8px; border: solid var(--texte-2); border-width: 0 2px 2px 0;
+  rotate: 45deg; translate: 0 -2px; transition: rotate 200ms var(--sortie);
+}
+.gr-bloc[open] > summary::after { rotate: 225deg; translate: 0 2px; }
+.gr-bloc-corps { display: flex; flex-direction: column; gap: 12px; padding-block-start: 4px; }
+.gr-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
