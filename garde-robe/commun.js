@@ -1,13 +1,13 @@
 // Garde-robe — petits outils partagés par les écrans (Dressing, Tenues…).
-import { COULEURS } from './listes.js';
+import { COULEURS, FAMILLES, TEINTES_SAISON } from './listes.js';
 
 export const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Puces cochables (cases à cocher ou boutons radio stylés en pilule)
 export function puces(nom, options, choisis = [], { type = 'checkbox', pastilles = false } = {}) {
   return `<div class="gr-puces" role="group">${options.map((o) => `
-    <label class="gr-puce"><input type="${type}" name="${nom}" value="${echapper(o)}" ${choisis.includes(o) ? 'checked' : ''}>
-      ${pastilles ? `<i class="gr-pastille" style="--c:${COULEURS[o]}"></i>` : ''}<span>${echapper(o)}</span></label>`).join('')}</div>`;
+    <label class="gr-puce"${nom === 'saisons' && TEINTES_SAISON[o] ? ` data-teinte style="--teinte:${TEINTES_SAISON[o]}"` : ''}><input type="${type}" name="${nom}" value="${echapper(o)}" ${choisis.includes(o) ? 'checked' : ''}>
+      ${pastilles ? `<i class="gr-pastille" style="--c:${COULEURS[o] ?? FAMILLES[o]}"></i>` : ''}<span>${echapper(o)}</span></label>`).join('')}</div>`;
 }
 
 // Fenêtre native (dialog), créée une seule fois ; fermée par le bouton retour ou un toucher à côté.

@@ -1,7 +1,7 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 // N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
 const AU_DRESSING = ['Dressing', 'À rajuster'];
-import { TYPES, CATEGORIES, COULEURS, SAISONS, OCCASIONS } from './listes.js';
+import { TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, lirePhoto } from './donnees.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
@@ -10,11 +10,12 @@ const CLE_FILTRES = 'reves-dressing-filtres';
 const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
 const garderFiltres = (f) => garder(CLE_FILTRES, f);
 // groupes de filtres : clé dans l'objet -> titre affiché
-const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['couleurs', 'Couleur'], ['saisons', 'Saison'],
+const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['familles', 'Couleur'], ['couleurs', 'Nuance'], ['saisons', 'Saison'],
   ['occasions', 'Occasion'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
 
 function correspond(objet, filtres, recherche) {
-  if (!passeFiltres(objet, filtres)) return false;
+  // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
+  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe) }, filtres)) return false;
   if (recherche) {
     const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, ...(objet.couleurs ?? [])].join(' ').toLowerCase();
     if (!texte.includes(recherche.toLowerCase())) return false;
@@ -95,7 +96,8 @@ export async function afficherDressing(conteneur, svg) {
   function ouvrirFiltres() {
     const valeurs = {
       type: TYPES, categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
-      couleurs: Object.keys(COULEURS).filter((c) => objets.some((o) => o.couleurs?.includes(c))),
+      familles: Object.keys(FAMILLES).filter((f) => objets.some((o) => o.couleurs?.some((c) => familleDe(c) === f))),
+      couleurs: nuancesRangees().filter((c) => objets.some((o) => o.couleurs?.includes(c))),
       saisons: SAISONS, occasions: OCCASIONS,
       marque: [...new Set(objets.map((o) => o.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
       offertPar: [...new Set(objets.map((o) => o.offertPar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
@@ -104,7 +106,7 @@ export async function afficherDressing(conteneur, svg) {
     dlgFiltres.innerHTML = `
       <form method="dialog" class="gr-form">
         <div class="gr-entete"><h1 id="gr-titre-filtres">Filtres</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-        ${GROUPES.filter(([cle]) => valeurs[cle].length).map(([cle, titre]) => `<fieldset class="gr-groupe"><legend>${titre}</legend>${puces(cle, valeurs[cle], filtres[cle] ?? [], { pastilles: cle === 'couleurs' })}</fieldset>`).join('')}
+        ${GROUPES.filter(([cle]) => valeurs[cle].length).map(([cle, titre]) => `<fieldset class="gr-groupe"><legend>${titre}</legend>${puces(cle, valeurs[cle], filtres[cle] ?? [], { pastilles: cle === 'couleurs' || cle === 'familles' })}</fieldset>`).join('')}
         <div class="gr-actions">
           <button type="button" class="gr-lien" id="gr-effacer">Tout effacer</button>
           <span></span>

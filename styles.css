@@ -364,6 +364,8 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); color: var(--texte); font: 500 0.85rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie), color 150ms var(--sortie); }
 .gr-puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .gr-puce:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
+.gr-puce[data-teinte] { background: color-mix(in oklch, var(--teinte) 22%, var(--surface)); }
+.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: #2E2A33; }
 .gr-puce:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gr-actions {
   position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -473,6 +475,36 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-epingle[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
 #gr-dlg-jour .gr-entete { position: sticky; inset-block-start: 0; z-index: 2; margin: -20px -18px 0; padding: 16px 18px 10px; background: var(--surface); }
 .gr-actions-collees { position: sticky; inset-block-end: 0; z-index: 1; margin-inline: -18px; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -6px 16px rgb(240 90 140 / 0.08); }
+
+/* Stats : anneau des couleurs (familles dedans, nuances autour) et sa légende */
+.gr-anneau { display: grid; gap: 14px; }
+.gr-anneau svg { inline-size: min(100%, 15rem); aspect-ratio: 1; block-size: auto; justify-self: center; overflow: visible; }
+.gr-anneau path { stroke: rgb(46 42 51 / 0.14); stroke-width: 0.4; transition: opacity 150ms var(--sortie); }
+.gr-anneau path.gr-pale { opacity: 0.18; }
+.gr-anneau-nombre { font: 600 15px var(--police); fill: var(--texte); }
+.gr-anneau-unite { font: 500 7px var(--police); fill: var(--texte-2); }
+.gr-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gr-legende li { display: flex; flex-direction: column; gap: 2px; }
+.gr-legende-famille { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-inline: -8px; border: 0; border-radius: 12px; background: none; color: var(--texte); font: 500 0.9rem var(--police); text-align: start; cursor: pointer; }
+.gr-legende-famille b { flex: 1; font-weight: 500; }
+.gr-legende-famille span { font-variant-numeric: tabular-nums; color: var(--texte-2); }
+.gr-legende-famille[aria-pressed="true"] { background: var(--surface-2); }
+.gr-legende-nuances { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-inline-start: 20px; font-size: 0.78rem; color: var(--texte-2); }
+.gr-legende-nuances span { display: inline-flex; align-items: center; gap: 5px; }
+.gr-legende-nuances .gr-pastille { inline-size: 9px; block-size: 9px; }
+@media (min-width: 560px) { .gr-anneau { grid-template-columns: 15rem 1fr; align-items: center; } }
+
+/* Fiche d'un objet : ajouter une couleur */
+.gr-ajout-couleur { padding: 0; inline-size: 36px; justify-content: center; border: 0; color: var(--texte-2); }
+.gr-ajout-couleur svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.gr-ajout-couleur[aria-expanded="true"] { background: var(--accent); color: var(--sur-accent); }
+.gr-nouvelle-couleur { display: flex; gap: 8px; align-items: center; margin-block-end: 10px; }
+.gr-nouvelle-couleur[hidden] { display: none; }
+.gr-nouvelle-couleur input[type="color"] { flex: none; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.gr-nouvelle-couleur input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.gr-nouvelle-couleur input[type="color"]::-webkit-color-swatch { border: 1px solid rgb(46 42 51 / 0.15); border-radius: 999px; }
+.gr-nouvelle-couleur input:not([type]) { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0 14px; border: 1px solid rgb(240 90 140 / 0.28); border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; }
+.gr-nouvelle-couleur .gr-pilule { flex: none; }
 
 /* Dressing : pièce à rajuster */
 .gr-a-rajuster { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
