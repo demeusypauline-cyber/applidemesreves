@@ -2,6 +2,7 @@
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
+import { pieceMaison } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
@@ -76,7 +77,7 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
   const notes = journal.filter((j) => j.date <= fin).map((j) => j.date).sort();
   const recents = new Set(journal.filter((j) => j.date <= fin && j.date >= debut).flatMap((j) => j.pieces ?? []));
   const connue = (o) => (o.dateAchat ?? new Date(o.cree ?? Date.now()).toISOString().slice(0, 10));
-  const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !recents.has(o.id) && connue(o) <= debut) : [];
+  const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !pieceMaison(o) && !recents.has(o.id) && connue(o) <= debut) : [];
   const sansPhoto = dressing.filter((o) => !photos.has(o.id));
   const aPoster = objets.filter((o) => o.statut === 'À vendre');
   const lignes = [
@@ -162,14 +163,15 @@ export async function afficherStats(conteneur, svg) {
     const ports = compterPorts(journal);
     const ilYaUnAn = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
     const portsAn = compterPorts(journal, ilYaUnAn);
-    const utilisees = dressing.filter((o) => portsAn.get(o.id)).length;
-    const taux = dressing.length ? Math.round((utilisees / dressing.length) * 100) : 0;
+    const horsMaison = dressing.filter((o) => !pieceMaison(o));
+    const utilisees = horsMaison.filter((o) => portsAn.get(o.id)).length;
+    const taux = horsMaison.length ? Math.round((utilisees / horsMaison.length) * 100) : 0;
     const avecPrix = dressing.filter((o) => o.prix != null);
     const valeur = avecPrix.reduce((t, o) => t + o.prix, 0);
     const portsPayes = avecPrix.reduce((t, o) => t + (ports.get(o.id) ?? 0), 0);
     const parPorts = dressing.map((o) => ({ o, n: ports.get(o.id) ?? 0 }));
     const plus = parPorts.filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
-    const moins = [...parPorts].sort((a, b) => a.n - b.n || (a.o.intitule ?? '').localeCompare(b.o.intitule ?? '', 'fr')).slice(0, 5);
+    const moins = parPorts.filter((x) => !pieceMaison(x.o)).sort((a, b) => a.n - b.n || (a.o.intitule ?? '').localeCompare(b.o.intitule ?? '', 'fr')).slice(0, 5);
     const cout = avecPrix.filter((o) => ports.get(o.id)).map((o) => ({ o, c: o.prix / ports.get(o.id) })).sort((a, b) => b.c - a.c).slice(0, 5);
     const compte = (cle) => { const m = new Map(); for (const o of dressing) for (const v of [].concat(o[cle] ?? [])) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
     const cats = compte('categorie'), coul = compte('couleurs');
@@ -200,7 +202,7 @@ export async function afficherStats(conteneur, svg) {
       <div class="gr-tuiles">
         <section class="gr-tuile gr-tuile-large"><h2>Utilisation sur un an</h2><b>${taux} %</b>
           <span class="gr-jauge" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an"><i style="inline-size:${taux}%"></i><s style="inset-inline-start:85%"></s></span>
-          <span>${utilisees} sur ${dressing.length} · objectif 85 %</span></section>
+          <span>${utilisees} sur ${horsMaison.length} · hors Maison · objectif 85 %</span></section>
         <section class="gr-tuile"><h2>Valeur du dressing</h2><b>${euros(valeur)}</b></section>
         <section class="gr-tuile"><h2>Coût par utilisation</h2><b>${portsPayes ? euros(valeur / portsPayes) : '—'}</b></section>
         <section class="gr-tuile"><h2>Prix moyen</h2><b>${avecPrix.length ? euros(valeur / avecPrix.length) : '—'}</b></section>
