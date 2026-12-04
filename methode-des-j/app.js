@@ -354,7 +354,7 @@
     art.innerHTML = '<svg viewBox="0 0 220 120" width="100%" height="120">'
       + '<g stroke="#EF92C1" stroke-width="2" fill="none" stroke-linecap="round"><path d="M110 112C108 90 96 70 76 52"/><path d="M110 112C110 86 112 64 110 40"/><path d="M110 112C114 90 126 72 146 56"/></g>'
       + '<g fill="#EF92C1"><path d="M93 84c-10-2-16 4-18 10 9 1 15-3 18-10Z"/><path d="M124 86c10-3 17 2 19 8-9 2-16-1-19-8Z"/></g>'
-      + fl(76, 50, 10, 1.5, '#EF92C1') + fl(110, 36, -8, 1.8, '#D5306D') + fl(146, 54, 20, 1.4, '#f6b3c8')
+      + fl(76, 50, 10, 1.5, '#EF92C1') + fl(110, 36, -8, 1.8, '#D5306D') + fl(146, 54, 20, 1.4, '#F8D8E6')
       + '<g fill="#F5E8AA"><path d="M40 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/><path d="M182 24l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5Z"/><path d="M190 80l1.2 3.6 3.6 1.2-3.6 1.2-1.2 3.6-1.2-3.6-3.6-1.2 3.6-1.2Z"/></g>'
       + '<g fill="#EF92C1" opacity=".7"><circle cx="30" cy="78" r="2.5"/><circle cx="58" cy="18" r="2"/><circle cx="168" cy="100" r="2"/></g></svg>';
     c.appendChild(art);
@@ -1680,7 +1680,7 @@
   /* ---------- affichage ---------- */
 
   /* ---------- onglet Planning : jour, semaine, mois, année ---------- */
-  var PLC = ['#D5306D', '#EF92C1', '#9c6bb5', '#AA1945', '#EF92C1', '#EF92C1', '#D5306D', '#927783'];
+  var PLC = ['#D5306D', '#EF92C1', '#EF92C1', '#AA1945', '#EF92C1', '#EF92C1', '#D5306D', '#927783'];
   var PLDEF = ['Études', 'Révisions', 'Langues', 'Projets', 'Association', 'Création', 'Sport', 'Temps libre'];
   var PLP = { f: 'Obligatoire', i: 'Important', o: 'Facultatif' }, PLJ = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
   var plV = 'jour', plD = null;
