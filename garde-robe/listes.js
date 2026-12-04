@@ -63,7 +63,6 @@ export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie n
 // ou pièce rattachée seulement à des occasions cochées « hors stats » (Maison). Modifiable dans Paramètres › Garde-robe › Mes listes.
 export const HORS_STATS = { categories: new Set(['Pyjama']), occasions: new Set(['Maison']) };
 export const pieceMaison = (o) => HORS_STATS.categories.has(o.categorie) || (o.occasions?.length > 0 && o.occasions.every((x) => HORS_STATS.occasions.has(x)));
-export const libelleHorsStats = () => `hors ${[...HORS_STATS.occasions, ...HORS_STATS.categories].join(', ')}`;
 
 // Règles de shopping (« M - Règles de shopping ») : celles des hauts, celles des bas ; une robe a les deux
 export const REGLES = {

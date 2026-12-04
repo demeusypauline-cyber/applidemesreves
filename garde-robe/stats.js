@@ -2,7 +2,7 @@
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
-import { pieceMaison, role, REGLAGES, libelleHorsStats } from './listes.js';
+import { pieceMaison, role, REGLAGES } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
@@ -68,6 +68,34 @@ function barresDoubles(lignes, legende) {
 }
 
 // ---- Composants visuels ----
+// Par couleur : anneau des couleurs globales (familles) ; toucher une famille (part ou puce) montre l'anneau de ses couleurs précises.
+// Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
+function anneauSimple(parts, centre, unite, label) {
+  const total = parts.reduce((t, x) => t + x.n, 0) || 1;
+  const C = 60, ecart = parts.length > 1 ? 0.012 : 0;
+  const point = (r, t) => [C + r * Math.sin(t * 2 * Math.PI), C - r * Math.cos(t * 2 * Math.PI)].map((v) => v.toFixed(2)).join(' ');
+  let t = 0;
+  const chemins = parts.map((x) => {
+    const t0 = t; t += x.n / total;
+    const a = t0 + ecart / 2, b = Math.max(a + 0.001, t - ecart / 2), grand = b - a > 0.5 ? 1 : 0, r1 = 32, r2 = 56;
+    const d = b - a >= 0.999
+      ? `M${point(r2, 0)} A${r2} ${r2} 0 1 1 ${point(r2, 0.4999)} A${r2} ${r2} 0 1 1 ${point(r2, 0)} M${point(r1, 0)} A${r1} ${r1} 0 1 0 ${point(r1, 0.4999)} A${r1} ${r1} 0 1 0 ${point(r1, 0)}Z`
+      : `M${point(r2, a)} A${r2} ${r2} 0 ${grand} 1 ${point(r2, b)} L${point(r1, b)} A${r1} ${r1} 0 ${grand} 0 ${point(r1, a)}Z`;
+    return `<path d="${d}" style="fill:${x.hex}" fill-rule="evenodd" data-part="${echapper(x.nom)}"><title>${echapper(x.nom)} : ${x.n}</title></path>`;
+  });
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${echapper(label)}">${chemins.join('')}
+    <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${centre}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">${echapper(unite)}</text></svg>`;
+}
+function anneauCouleurs(familles, nbPieces) {
+  const puce = (x, attr) => `<button type="button" class="gr-puce-anneau" ${attr} aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
+  return `<div class="gr-anneau-couleurs">
+    <div class="gr-anneau-vue" data-vue="">${anneauSimple(familles, nbPieces, 'pièces', 'Couleurs du dressing')}
+      <div class="gr-puces-anneau">${familles.map((f) => puce(f, `data-zoom="${echapper(f.nom)}"`)).join('')}</div></div>
+    ${familles.map((f) => `<div class="gr-anneau-vue" data-vue="${echapper(f.nom)}" hidden>${anneauSimple(f.nuances, f.n, f.nom, `Couleurs précises : ${f.nom}`)}
+      <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Toutes les couleurs">‹</button>${f.nuances.map((n) => puce(n, `data-nuance="${echapper(n.nom)}"`)).join('')}</div></div>`).join('')}
+  </div>`;
+}
+
 // Anneau d'utilisation : arc rose = % porté, repère à l'objectif (85 % au départ, modifiable), % au centre
 function anneauUtilisation(taux, objectif = REGLAGES.objectif) {
   const r = 46, c = 2 * Math.PI * r, a = (objectif / 100) * 2 * Math.PI;
@@ -125,13 +153,13 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
   const aPoster = objets.filter((o) => o.statut === 'À vendre');
   const lignes = [
     !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Tenue du jour', n: 'À noter', teinte: 'var(--menthe)' },
-    aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', detail: `pas portées depuis ${REGLAGES.moisTrier} mois`, n: aTrier.length, teinte: 'var(--lavande)' },
+    aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', n: aTrier.length, teinte: 'var(--lavande)' },
     aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À vendre', n: aPoster.length, teinte: 'var(--jaune)' },
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length, teinte: 'var(--bleu)' },
   ].filter(Boolean);
   const listes = { trier: aTrier, photos: sansPhoto };
   const html = lignes.length ? `<div class="gr-tuiles gr-tuiles-liens">${lignes.map((l) => `<button type="button" class="gr-tuile gr-tuile-teinte gr-tuile-lien" data-afaire="${l.cle}" style="--t:${l.teinte}">
-    <span class="gr-tuile-icone">${svg(l.icone)}</span><h2>${l.nom}</h2><b>${l.n}</b>${l.detail ? `<span>${l.detail}</span>` : ''}</button>`).join('')}</div>` : '';
+    <span class="gr-tuile-icone">${svg(l.icone)}</span><h2>${l.nom}</h2><b>${l.n}</b></button>`).join('')}</div>` : '';
   return { html, listes };
 }
 
@@ -261,14 +289,14 @@ export async function afficherStats(conteneur, svg) {
     ecran.innerHTML = `${afaire.html}${journalCarte}
       ${bloc('utilisation', 'Utilisation', `
         <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
-          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${echapper(libelleHorsStats())}</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
+          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
         ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
         ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}
         ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}`)}
       ${bloc('repartition', 'Répartition', `
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--menthe)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
         ${cats.length ? carte('Par catégorie', anneau(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Répartition des catégories du dressing' })) : ''}
-        ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}
+        ${familles.length ? carte('Par couleur', anneauCouleurs(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}
         ${saisons.length ? carte('Par saison', barresDoubles(saisons, ['Possédé', 'Porté'])) : ''}`)}
       ${bloc('argent', 'Argent', `
         ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--bleu)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--peche)' }))}
@@ -280,6 +308,25 @@ export async function afficherStats(conteneur, svg) {
     const v = e.target.closest('[data-ouvrir]'); if (!v) return;
     const o = objetsCourants.find((x) => x.id === v.dataset.ouvrir);
     if (o) ouvrirFicheObjet({ svg, objets: objetsCourants, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
+  });
+  // Par couleur : toucher une famille (part ou puce) ouvre ses couleurs précises ; ‹ revient ; une puce de couleur précise la met en avant
+  ecran.addEventListener('click', (e) => {
+    const zone = e.target.closest('.gr-anneau-couleurs'); if (!zone) return;
+    const part = e.target.closest('[data-vue=""] path[data-part]');
+    const z = e.target.closest('[data-zoom]');
+    if (z || part) {
+      const nom = z ? z.dataset.zoom : part.dataset.part;
+      zone.querySelectorAll('.gr-anneau-vue').forEach((v) => { v.hidden = v.dataset.vue !== nom; });
+      zone.querySelectorAll('.gr-pale').forEach((p) => p.classList.remove('gr-pale'));
+      zone.querySelectorAll('[data-nuance]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      return;
+    }
+    const n = e.target.closest('[data-nuance]') ?? e.target.closest('.gr-anneau-vue:not([data-vue=""]) path[data-part]');
+    if (!n) return;
+    const vue = n.closest('.gr-anneau-vue'); const nom = n.dataset.nuance ?? n.dataset.part;
+    const actif = vue.querySelector(`[data-nuance="${CSS.escape(nom)}"]`).getAttribute('aria-pressed') !== 'true';
+    vue.querySelectorAll('[data-nuance]').forEach((b) => b.setAttribute('aria-pressed', String(actif && b.dataset.nuance === nom)));
+    vue.querySelectorAll('path').forEach((p) => p.classList.toggle('gr-pale', actif && p.dataset.part !== nom));
   });
   // toucher une famille de la légende la met en avant dans l'anneau (toucher à nouveau : tout revient)
   ecran.addEventListener('click', (e) => {

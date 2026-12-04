@@ -658,7 +658,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-objectif { display: inline-flex; align-items: center; gap: 6px; }
 .gr-objectif::before { content: ""; inline-size: 2.5px; block-size: 12px; border-radius: 2px; background: var(--texte); }
 
-.gr-tuile-teinte { position: relative; background: color-mix(in oklch, var(--t) 14%, var(--surface)); }
+.gr-tuile-teinte { position: relative; background: var(--surface); }   /* DA : cartes blanches, la couleur seulement dans le rond de l'icône */
 .gr-tuile-icone { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: color-mix(in oklch, var(--t) 28%, var(--surface)); color: color-mix(in oklch, var(--t) 70%, var(--texte)); }
 .gr-tuile-icone svg { inline-size: 18px; block-size: 18px; }
 
@@ -715,3 +715,15 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 }
 .gr-tuile-lien h2 { margin: 0; }
 @media (min-width: 640px) { .gr-tuiles-liens { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .gr-tuiles-liens > :last-child:nth-child(odd) { grid-column: auto; } }
+
+/* Stats › Par couleur : anneau global, puis couleurs précises d'une famille ; puces cliquables seulement */
+.gr-anneau-vue { display: grid; gap: 14px; justify-items: center; }
+.gr-anneau-vue[hidden] { display: none; }
+.gr-anneau-vue svg { inline-size: min(100%, 14rem); aspect-ratio: 1; block-size: auto; overflow: visible; }
+.gr-anneau-vue path { stroke: rgb(46 42 51 / 0.14); stroke-width: 0.4; cursor: pointer; transition: opacity 150ms var(--sortie); }
+.gr-anneau-vue path.gr-pale { opacity: 0.18; }
+.gr-puces-anneau { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.gr-puce-anneau { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--texte); font: 500 0.85rem var(--police); cursor: pointer; }
+.gr-puce-anneau[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+.gr-puce-anneau[aria-pressed="true"] .gr-pastille { box-shadow: 0 0 0 2px var(--sur-accent); }
+.gr-puce-anneau[data-zoom=""] { font-size: 1.1rem; color: var(--texte-2); }
