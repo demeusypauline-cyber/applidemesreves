@@ -27,7 +27,7 @@ html.integre dialog { border-radius: 26px; }
 html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow: 0 6px 16px rgb(240 90 140 / 0.35) !important; }
 
 /* ---------- Boutons : deux styles, en pilule ----------
-   secondaires : blancs, contour rose léger, texte rose ; principaux et sélectionnés : rose vif, texte blanc. */
+   secondaires : blancs, contour rose léger, texte framboise ; principaux et sélectionnés : framboise, texte blanc. */
 html.integre { --b-trait: rgb(240 90 140 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
 @media (prefers-color-scheme: dark) {
   html.integre:not(.theme-clair) { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #EF92C1; --b-fond: #262029; }
@@ -60,10 +60,10 @@ html.integre .row small { color: var(--b-texte-2) !important; opacity: 1 !import
 /* choix du niveau (exercice refait) : cartes blanches arrondies au contour rose léger */
 html.integre #doneBtns > * { background: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; border-radius: 18px !important; color: var(--b-encre) !important; box-shadow: none !important; }
 html.integre #doneBtns > :active { background: var(--b-piste) !important; }
-/* champs : contour rose léger, rose vif quand on écrit */
+/* champs : contour blush, framboise au focus */
 html.integre :is(input, select, textarea) { background-color: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-encre) !important; }
 html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid rgb(240 90 140 / 0.15) !important; }
-/* choix segmentés (Jour / Semaine / Mois / Année…) : piste rose pâle, choix actif rose vif plein */
+/* choix segmentés (Jour / Semaine / Mois / Année…) : piste blush, choix actif framboise plein */
 html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; padding: 4px !important; }
 html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
 html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(240 90 140 / 0.3) !important; }
