@@ -712,3 +712,8 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-puce-anneau[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
 .gr-puce-anneau[aria-pressed="true"] .gr-pastille { box-shadow: 0 0 0 2px var(--sur-accent); }
 .gr-puce-anneau[data-zoom=""] { font-size: 1.1rem; color: var(--texte-2); }
+
+/* Stats › Par occasion : détail d'une occasion en deux arcs (possédé rose dehors, porté bleu dedans) */
+.gr-anneau-vue .gr-piste-fine { stroke-width: 10; cursor: default; }
+.gr-arc-fin { fill: none; stroke: var(--c); stroke-width: 10; stroke-linecap: round; }
+.gr-puce-info { cursor: default; background: transparent; }

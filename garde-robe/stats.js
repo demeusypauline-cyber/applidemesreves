@@ -69,6 +69,24 @@ function anneauZoom(familles, nbPieces, { label, precis }) {
   </div>`;
 }
 
+// Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre deux arcs : sa part des pièces possédées (rose) et sa part des ports (bleu).
+const TEINTES_OCCASION = ['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)']
+  .concat(['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)'].map((t) => `color-mix(in oklch, ${t} 50%, var(--surface))`));
+function anneauOccasions(occasions, nbPieces) {
+  const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
+  const puce = (x) => `<button type="button" class="gr-puce-anneau" data-zoom="${echapper(x.nom)}" aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
+  const arc = (r, v, cls) => { const c = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" class="gr-piste-anneau gr-piste-fine"/><circle cx="60" cy="60" r="${r}" class="gr-arc-fin ${cls}" stroke-dasharray="${((v / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>`; };
+  const detail = (o) => `<div class="gr-anneau-vue" data-vue="${echapper(o.nom)}" hidden>
+    <svg viewBox="0 0 120 120" role="img" aria-label="${echapper(o.nom)} : possédé ${o.a} %, porté ${o.b} %">${arc(52, o.a, 'gr-c-a')}${arc(38, o.b, 'gr-c-b')}
+      <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${o.n}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">pièces</text></svg>
+    <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button>
+      <span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille gr-c-a"></i>Possédé ${o.a} %</span><span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille gr-c-b"></i>Porté ${o.b} %</span></div></div>`;
+  return `<div class="gr-anneau-zoom">
+    <div class="gr-anneau-vue" data-vue="">${anneauSimple(parts, nbPieces, 'pièces', 'Occasions du dressing')}
+      <div class="gr-puces-anneau">${parts.map(puce).join('')}</div></div>
+    ${parts.map(detail).join('')}</div>`;
+}
+
 // Anneau d'utilisation : arc rose = % porté, repère à l'objectif (85 % au départ, modifiable), % au centre
 function anneauUtilisation(taux, objectif = REGLAGES.objectif) {
   const r = 46, c = 2 * Math.PI * r, a = (objectif / 100) * 2 * Math.PI;
@@ -233,7 +251,7 @@ export async function afficherStats(conteneur, svg) {
     const portsSai = new Map(); let totalPortsSai = 0;
     for (const o of dressing) for (const sa of o.saisons ?? []) { const n = ports.get(o.id) ?? 0; portsSai.set(sa, (portsSai.get(sa) ?? 0) + n); totalPortsSai += n; }
     const saisons = SAISONS.map((sa) => ({ nom: sa, a: pct(dressing.filter((o) => o.saisons?.includes(sa)).length, totalSai), b: pct(portsSai.get(sa) ?? 0, totalPortsSai) })).filter((x) => x.a || x.b);
-    const occasions = OCCASIONS.map((oc) => ({ nom: oc, a: pct(dressing.filter((o) => o.occasions?.includes(oc)).length, totalOcc), b: pct(portsOcc.get(oc) ?? 0, totalPortsOcc) })).filter((x) => x.a || x.b);
+    const occasions = OCCASIONS.map((oc) => ({ nom: oc, n: dressing.filter((o) => o.occasions?.includes(oc)).length, a: pct(dressing.filter((o) => o.occasions?.includes(oc)).length, totalOcc), b: pct(portsOcc.get(oc) ?? 0, totalPortsOcc) })).filter((x) => x.n || x.b);
     const vetements = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement');
     const gardes = vetements.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut)).length;
     const sortis = vetements.filter((o) => ['À vendre', 'Vinted', 'Vendu'].includes(o.statut)).length;
@@ -265,7 +283,7 @@ export async function afficherStats(conteneur, svg) {
           <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
         ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
         ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}
-        ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}`)}
+        ${occasions.length ? carte('Par occasion', anneauOccasions(occasions, dressing.filter((o) => o.occasions?.length).length)) : ''}`)}
       ${bloc('repartition', 'Répartition', `
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--menthe)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
         ${cats.length ? carte('Par catégorie', anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing', precis: 'Catégories' })) : ''}
