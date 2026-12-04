@@ -7,7 +7,7 @@ import { icones } from './icones.js';
 // Les sphères et leurs onglets. Les onglets sont provisoires : ils seront remplis sphère par sphère.
 export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune)', onglets: [
-    { id: 'objectifs', nom: 'Objectifs', icone: 'cible' },
+    { id: 'objectifs', nom: 'Objectifs', icone: 'cible', vue: 'objectifs' },
     { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
   ] },
@@ -103,6 +103,8 @@ const VUES = {
   'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
   'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
+  // Objectifs : mes objectifs SMART
+  'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
