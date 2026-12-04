@@ -69,18 +69,16 @@ function anneauZoom(familles, nbPieces, { label, precis }) {
   </div>`;
 }
 
-// Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre deux arcs : sa part des pièces possédées (rose) et sa part des ports (bleu).
+// Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre en barres sa part des pièces possédées (rose) et sa part des ports (bleu).
 const TEINTES_OCCASION = ['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)']
   .concat(['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)'].map((t) => `color-mix(in oklch, ${t} 50%, var(--surface))`));
 function anneauOccasions(occasions, nbPieces) {
   const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
   const puce = (x) => `<button type="button" class="gr-puce-anneau" data-zoom="${echapper(x.nom)}" aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
-  const arc = (r, v, cls) => { const c = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" class="gr-piste-anneau gr-piste-fine"/><circle cx="60" cy="60" r="${r}" class="gr-arc-fin ${cls}" stroke-dasharray="${((v / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>`; };
-  const detail = (o) => `<div class="gr-anneau-vue" data-vue="${echapper(o.nom)}" hidden>
-    <svg viewBox="0 0 120 120" role="img" aria-label="${echapper(o.nom)} : possédé ${o.a} %, porté ${o.b} %">${arc(52, o.a, 'gr-c-a')}${arc(38, o.b, 'gr-c-b')}
-      <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${o.n}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">pièces</text></svg>
-    <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button>
-      <span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille gr-c-a"></i>Possédé ${o.a} %</span><span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille gr-c-b"></i>Porté ${o.b} %</span></div></div>`;
+  const barre = (nom, v, max, cls) => `<li><span class="gr-barre-nom">${nom}</span><span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span><b>${v} %</b></li>`;
+  const detail = (o) => `<div class="gr-anneau-vue gr-vue-barres" data-vue="${echapper(o.nom)}" hidden>
+    <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button><span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille" style="--c:${o.hex}"></i>${echapper(o.nom)}</span></div>
+    <ul class="gr-barres">${barre('Possédé', o.a, Math.max(1, o.a, o.b), 'gr-c-a')}${barre('Porté', o.b, Math.max(1, o.a, o.b), 'gr-c-b')}</ul></div>`;
   return `<div class="gr-anneau-zoom">
     <div class="gr-anneau-vue" data-vue="">${anneauSimple(parts, nbPieces, 'pièces', 'Occasions du dressing')}
       <div class="gr-puces-anneau">${parts.map(puce).join('')}</div></div>
