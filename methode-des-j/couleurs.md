@@ -1,105 +1,18 @@
-# Correspondance des couleurs de Méthode des J (DA rose doux)
+# Palette officielle — Méthode des J
 
-Générée par `outils/style-reves.py`. Les repères ui-* et fond-pale dépendent de l'usage : texte/trait ou remplissage.
+La feuille active et les variantes de thème utilisent désormais la même identité que l'application principale.
 
-| Ancienne | Nouvelle (clair) | Nom | Nouvelle (sombre) |
-|---|---|---|---|
-| #b3261e | #f05a8c | accent | #f05a8c |
-| #c0392b | #f05a8c | accent | #f05a8c |
-| #7c9fc9 | #6a9bd8 | bleu | #6a9bd8 |
-| #fff8fa | #fdf0f3 | fond | #1b1720 |
-| #f1eff1 | #12345c | fond-pale | #12345c |
-| #fbe6f3 | #12345c | fond-pale | #12345c |
-| #f1e6fb | #12345c | fond-pale | #12345c |
-| #fde6ee | #12345c | fond-pale | #12345c |
-| #ffe8e8 | #12345c | fond-pale | #12345c |
-| #f6eefc | #12345c | fond-pale | #12345c |
-| #fdeef2 | #12345c | fond-pale | #12345c |
-| #faf3f6 | #12345c | fond-pale | #12345c |
-| #fdf0f8 | #12345c | fond-pale | #12345c |
-| #fff0ef | #12345c | fond-pale | #12345c |
-| #f3fcf6 | #12345c | fond-pale | #12345c |
-| #fdf3f6 | #12345c | fond-pale | #12345c |
-| #fff3f3 | #12345c | fond-pale | #12345c |
-| #fff3f7 | #12345c | fond-pale | #12345c |
-| #fdf6f9 | #12345c | fond-pale | #12345c |
-| #fff4f9 | #12345c | fond-pale | #12345c |
-| #fff5f8 | #12345c | fond-pale | #12345c |
-| #fffafa | #12345c | fond-pale | #12345c |
-| #fff6d8 | #fff4d6 | jaune-pale | #3a3220 |
-| #9c6bb5 | #9b87e8 | lavande | #9b87e8 |
-| #2e7d5b | #4fb487 | menthe | #4fb487 |
-| #6aa38a | #4fb487 | menthe | #4fb487 |
-| #7fae8f | #4fb487 | menthe | #4fb487 |
-| #8fd3a6 | #4fb487 | menthe | #4fb487 |
-| #9cc7a8 | #4fb487 | menthe | #4fb487 |
-| #cfe6d8 | #e3f5ec | menthe-pale | #20332b |
-| #d9f3e2 | #e3f5ec | menthe-pale | #20332b |
-| #d4570f | #f2906b | peche | #f2906b |
-| #f6c94c | #f2906b | peche | #f2906b |
-| #e8a37a | #f2906b | peche | #f2906b |
-| #2b1620 | #2e2a33 | texte | #f4eef3 |
-| #5c1530 | #2e2a33 | texte | #f4eef3 |
-| #17663a | #2e2a33 | texte | #f4eef3 |
-| #3f3f3f | #2e2a33 | texte | #f4eef3 |
-| #4a3a42 | #2e2a33 | texte | #f4eef3 |
-| #1e7a45 | #2e2a33 | texte | #f4eef3 |
-| #1f7a4d | #2e2a33 | texte | #f4eef3 |
-| #1f4d7a | #2e2a33 | texte | #f4eef3 |
-| #5a1f7a | #2e2a33 | texte | #f4eef3 |
-| #e6d5dc | #12345b | ui-clair | #12345b |
-| #f0cfcc | #12345b | ui-clair | #12345b |
-| #f6c9d6 | #12345b | ui-clair | #12345b |
-| #ecd3db | #12345b | ui-clair | #12345b |
-| #e4dde0 | #12345b | ui-clair | #12345b |
-| #e1e1e1 | #12345b | ui-clair | #12345b |
-| #e6dfe3 | #12345b | ui-clair | #12345b |
-| #f9d3e0 | #12345b | ui-clair | #12345b |
-| #f0dde4 | #12345b | ui-clair | #12345b |
-| #f1dde5 | #12345b | ui-clair | #12345b |
-| #f6d9dc | #12345b | ui-clair | #12345b |
-| #ffd1e0 | #12345b | ui-clair | #12345b |
-| #f3e1e8 | #12345b | ui-clair | #12345b |
-| #fcdada | #12345b | ui-clair | #12345b |
-| #efe8eb | #12345b | ui-clair | #12345b |
-| #f6e3ea | #12345b | ui-clair | #12345b |
-| #f6e6ec | #12345b | ui-clair | #12345b |
-| #fde0ea | #12345b | ui-clair | #12345b |
-| #fbe3ec | #12345b | ui-clair | #12345b |
-| #f6e9ee | #12345b | ui-clair | #12345b |
-| #ffe3e0 | #12345b | ui-clair | #12345b |
-| #5c4a53 | #123459 | ui-fonce | #123459 |
-| #6d3b5e | #123459 | ui-fonce | #123459 |
-| #ad1457 | #123459 | ui-fonce | #123459 |
-| #9b2c52 | #123459 | ui-fonce | #123459 |
-| #6d6068 | #123459 | ui-fonce | #123459 |
-| #7a5664 | #123459 | ui-fonce | #123459 |
-| #a8315c | #123459 | ui-fonce | #123459 |
-| #c2185b | #123459 | ui-fonce | #123459 |
-| #a33c5e | #123459 | ui-fonce | #123459 |
-| #8a6573 | #123459 | ui-fonce | #123459 |
-| #e0127a | #123459 | ui-fonce | #123459 |
-| #8a7a80 | #12345a | ui-moyen | #12345a |
-| #838383 | #12345a | ui-moyen | #12345a |
-| #8a7f85 | #12345a | ui-moyen | #12345a |
-| #8a8087 | #12345a | ui-moyen | #12345a |
-| #b55a7c | #12345a | ui-moyen | #12345a |
-| #9a8a92 | #12345a | ui-moyen | #12345a |
-| #cc597f | #12345a | ui-moyen | #12345a |
-| #a58593 | #12345a | ui-moyen | #12345a |
-| #e0527f | #12345a | ui-moyen | #12345a |
-| #f8538b | #12345a | ui-moyen | #12345a |
-| #b79aa7 | #12345a | ui-moyen | #12345a |
-| #c98aa5 | #12345a | ui-moyen | #12345a |
-| #e8789e | #12345a | ui-moyen | #12345a |
-| #e58aa8 | #12345a | ui-moyen | #12345a |
-| #f08ab0 | #12345a | ui-moyen | #12345a |
-| #bdbdbd | #12345a | ui-moyen | #12345a |
-| #e0a3b8 | #12345a | ui-moyen | #12345a |
-| #c9c3c7 | #12345a | ui-moyen | #12345a |
-| #f0a0a0 | #12345a | ui-moyen | #12345a |
-| #f3a6c3 | #12345a | ui-moyen | #12345a |
-| #f0a9c0 | #12345a | ui-moyen | #12345a |
-| #f1b3c6 | #12345a | ui-moyen | #12345a |
-| #cfcfd6 | #12345a | ui-moyen | #12345a |
-| #f6b3c8 | #12345a | ui-moyen | #12345a |
+| Couleur | Hex | Usage |
+|---|---|---|
+| Framboise | `#D5306D` | Actions principales, progression et sélection |
+| Framboise profond | `#AA1945` | Titres, textes accentués et contrastes |
+| Rose doux | `#EF92C1` | Accents secondaires, graphiques et états intermédiaires |
+| Blush | `#F8D8E6` | Surfaces secondaires, pistes et fonds de graphiques |
+| Jaune beurre | `#F5E8AA` | Repères, échéances et indicateurs positifs |
+| Crème | `#FFF8F4` | Fond général |
+| Encre | `#38252E` | Texte principal |
+| Texte secondaire | `#927783` | Métadonnées et libellés |
+
+Le thème sombre conserve les mêmes accents, avec un fond prune profond et des surfaces plus claires.
+
+Les anciens fichiers générés restent disponibles pour référence, mais ne sont pas chargés par l'application. Le générateur historique a été désactivé afin qu'il ne puisse pas réintroduire l'ancienne palette.
