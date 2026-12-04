@@ -506,6 +506,16 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-nouvelle-couleur input:not([type]) { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0 14px; border: 1px solid rgb(240 90 140 / 0.28); border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; }
 .gr-nouvelle-couleur .gr-pilule { flex: none; }
 
+/* Stats : tenues du jour (journal) */
+.gr-journal { display: flex; flex-direction: column; gap: 10px; }
+.gr-journal .gr-liste { padding: 0; }
+.gr-journal .gr-ligne { box-shadow: none; background: var(--fond); padding: 10px 12px; }
+.gr-ronds { display: flex; flex: none; }
+.gr-rond { display: grid; place-items: center; inline-size: 34px; block-size: 34px; margin-inline-start: -8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 2px var(--fond); color: var(--texte-2); font: 600 0.7rem var(--police); }
+.gr-rond:first-child { margin-inline-start: 0; }
+.gr-rond img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.gr-rond svg { inline-size: 1rem; block-size: 1rem; }
+
 /* Dressing : pièce à rajuster */
 .gr-a-rajuster { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: color-mix(in oklch, var(--peche) 55%, var(--texte)); }
 

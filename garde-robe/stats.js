@@ -1,7 +1,8 @@
 // Garde-robe › Stats, calculées à partir du journal des tenues (bouton « Tenue du jour » du Dressing).
 import { echapper } from './commun.js';
-import { objetsVisibles, journalVisible } from './donnees.js';
-import { aujourdhui } from './tenue-du-jour.js';
+import { objetsVisibles, journalVisible, tenuesVisibles } from './donnees.js';
+import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
+import { cachePhotos } from './pieces.js';
 
 
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 100 ? 2 : 0 });
@@ -41,6 +42,13 @@ function anneau(familles, nbPieces) {
   </div>`;
 }
 
+// Date lisible : Aujourd'hui, Hier, Demain, sinon « jeu. 3 déc. »
+function quand(iso) {
+  const j = aujourdhui(), d = new Date(iso + 'T12:00'), ecart = Math.round((d - new Date(j + 'T12:00')) / 864e5);
+  if (ecart === 0) return 'Aujourd’hui'; if (ecart === -1) return 'Hier'; if (ecart === 1) return 'Demain';
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+}
+
 // Liste en barres (une seule teinte, longueur = valeur ; valeur écrite à droite)
 function barres(lignes, max) {
   return `<ul class="gr-barres">${lignes.map((l) => `<li><span class="gr-barre-nom">${l.pastille ? `<i class="gr-pastille" style="--c:${l.pastille}"></i>` : ''}${echapper(l.nom)}</span>
@@ -52,9 +60,38 @@ export async function afficherStats(conteneur, svg) {
   const ecran = conteneur.querySelector('#gr-stats');
   // les marques sont une carte de Stats (plus d'onglet Marques)
   import('./marques.js').then((m) => m.afficherMarques(conteneur.querySelector('#gr-marques'), svg));
+  const { photo, vider } = cachePhotos();
+  // Journal : les tenues du jour notées (et prévues), de la plus récente à la plus ancienne ; un toucher rouvre la fenêtre
+  async function journalHtml(journal, parId, tenues) {
+    const fin = aujourdhui();
+    const prevues = journal.filter((j) => j.date > fin).sort((a, b) => a.date.localeCompare(b.date));
+    const passees = journal.filter((j) => j.date <= fin).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+    const ligne = async (j) => {
+      const pieces = (j.pieces ?? []).map((id) => parId.get(id)).filter(Boolean);
+      const ronds = await Promise.all(pieces.slice(0, 5).map(async (p) => { const u = await photo(p.id); return `<span class="gr-rond">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>`; }));
+      const nom = tenues.get(j.tenue)?.intitule;
+      return `<li><button type="button" class="gr-ligne gr-ligne-jour" data-date="${j.date}">
+        <span class="gr-infos"><b>${quand(j.date)}</b><span>${[nom, `${pieces.length} pièce${pieces.length > 1 ? 's' : ''}`].filter(Boolean).map(echapper).join(' · ')}</span></span>
+        <span class="gr-ronds">${ronds.join('')}${pieces.length > 5 ? `<span class="gr-rond gr-rond-plus">+${pieces.length - 5}</span>` : ''}</span></button></li>`;
+    };
+    const aujourdhuiNote = journal.some((j) => j.date === fin);
+    return `<section class="gr-stat gr-journal"><div class="gr-marques-tete"><h2>Tenues du jour</h2>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-noter-jour" aria-label="Tenue du jour">${svg('jour')}</button></div>
+      ${prevues.length ? `<h3 class="gr-jour-titre">Prévues</h3><ul class="gr-liste">${(await Promise.all(prevues.map(ligne))).join('')}</ul>` : ''}
+      ${!aujourdhuiNote ? `<button type="button" class="gr-pilule gr-pilule-claire" data-date="${fin}">${svg('jour')}<span>Noter la tenue d’aujourd’hui</span></button>` : ''}
+      ${passees.length ? `<ul class="gr-liste">${(await Promise.all(passees.map(ligne))).join('')}</ul>` : ''}
+    </section>`;
+  }
+  ecran.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-date], #gr-noter-jour'); if (!b) return;
+    ouvrirTenueDuJour(svg, b.dataset.date ? { date: b.dataset.date } : {});
+  });
+
   async function dessiner() {
+    vider();
     const { COULEURS, FAMILLES, familleDe } = await import('./listes.js');
-    const [objets, journal] = await Promise.all([objetsVisibles(), journalVisible()]);
+    const [objets, journal, listeTenues] = await Promise.all([objetsVisibles(), journalVisible(), tenuesVisibles()]);
+    const journalCarte = await journalHtml(journal, new Map(objets.map((o) => [o.id, o])), new Map(listeTenues.map((t) => [t.id, t])));
     const dressing = objets.filter((o) => o.statut === 'Dressing');
     const ports = compterPorts(journal);
     const ilYaUnAn = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
@@ -78,7 +115,7 @@ export async function afficherStats(conteneur, svg) {
     const maxN = Math.max(1, ...parPorts.map((x) => x.n));
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
-    ecran.innerHTML = `
+    ecran.innerHTML = `${journalCarte}
       <div class="gr-tuiles">
         <section class="gr-tuile gr-tuile-large"><h2>Utilisation sur un an</h2><b>${taux} %</b>
           <span class="gr-jauge" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an"><i style="inline-size:${taux}%"></i><s style="inset-inline-start:85%"></s></span>
