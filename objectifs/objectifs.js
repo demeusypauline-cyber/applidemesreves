@@ -53,9 +53,9 @@ export async function afficherObjectifs(conteneur, svg) {
     const etats = enCours.map((o) => avancement(o).etat);
     const tuile = (nom, n, teinte, icone) => `<div class="gr-tuile gr-tuile-teinte" style="--t:${teinte}"><span class="gr-tuile-icone">${svg(icone)}</span><h2>${nom}</h2><b>${n}</b></div>`;
     ecran.querySelector('#ob-resume').innerHTML = objectifs.length ? [
-      tuile('En cours', enCours.length, 'var(--jaune)', 'cible'),
-      tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--peche)', 'suivi'),
-      tuile('Atteints', objectifs.filter((o) => o.statut === 'Atteint').length, 'var(--menthe)', 'afaire'),
+      tuile('En cours', enCours.length, 'var(--jaune-beurre)', 'cible'),
+      tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--rose-doux)', 'suivi'),
+      tuile('Atteints', objectifs.filter((o) => o.statut === 'Atteint').length, 'var(--framboise-profond)', 'afaire'),
     ].join('') : '';
     ecran.querySelector('#ob-liste').innerHTML = !objectifs.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Mon premier objectif</span></button></div>`
