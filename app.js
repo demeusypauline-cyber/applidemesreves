@@ -26,7 +26,7 @@ export const spheres = [
     { id: 'skin-care', nom: 'Skin care', icone: 'skincare', vue: 'skin-care' },
     { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage', vue: 'maquillage' },
     { id: 'parfums', nom: 'Parfums', icone: 'beaute', vue: 'parfums' },
-    { id: 'routines', nom: 'Routines', icone: 'routines' },
+    { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--menthe)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
@@ -105,6 +105,7 @@ const VUES = {
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
+  'routines': (c) => import('./beaute/routine.js').then((m) => m.afficherRoutine(c, svg)),
   'parfums': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Parfum')),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
