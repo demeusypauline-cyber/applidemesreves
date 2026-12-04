@@ -3,7 +3,10 @@
 const AU_DRESSING = ['Dressing', 'À rajuster'];
 import { TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
-import { objetsVisibles, lirePhoto } from './donnees.js';
+import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
+import { proposer } from './propositions.js';
+import { lireVie } from './vie.js';
+import { silhouette } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
@@ -39,6 +42,7 @@ export async function afficherDressing(conteneur, svg) {
         <button type="button" class="gr-bouton-filtres" id="gr-creer-tenue" aria-label="Créer une tenue" title="Créer une tenue">${svg('tenue')}</button>
         <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
       </div>
+      <section class="gr-propositions" id="gr-propositions" hidden></section>
       <div class="gr-actifs" id="gr-actifs"></div>
       <ul class="gr-grille" id="gr-grille"></ul>
       <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter un objet">${svg('plus')}</button>
@@ -55,7 +59,28 @@ export async function afficherDressing(conteneur, svg) {
     return urls.get(o.id);
   }
 
+  // tenues proposées à l'ouverture : tant que la tenue du jour n'est pas notée, sans recherche, filtre ni sélection
+  let decalage = 0, propositions = [];
+  async function dessinerPropositions() {
+    const zone = conteneur.querySelector('#gr-propositions'); if (!zone) return;
+    const { aujourdhui } = await import('./tenue-du-jour.js');
+    const [tenues, journal, vie] = await Promise.all([tenuesVisibles(), journalVisible(), lireVie()]);
+    const note = journal.some((j) => j.date === aujourdhui() && j.pieces?.length);
+    propositions = note || recherche || selection || Object.keys(filtres).length ? [] : proposer({ objets, tenues, vie, decalage });
+    zone.hidden = !propositions.length;
+    if (!propositions.length) { zone.innerHTML = ''; return; }
+    const parId = new Map(objets.map((o) => [o.id, o]));
+    const ctx = { svg, photo: (id) => vignette({ id }) };
+    const cartes = await Promise.all(propositions.map(async (p, i) => `<li><button type="button" class="gr-carte gr-proposition" data-proposition="${i}">
+      ${await silhouette(ctx, p.pieces.map((id) => parId.get(id)).filter(Boolean))}
+      ${p.nom ? `<span class="gr-infos"><b>${echapper(p.nom)}</b></span>` : ''}</button></li>`));
+    zone.innerHTML = `<div class="gr-titre-groupe"><h2>Pour aujourd’hui</h2>
+      <button type="button" class="gr-icone gr-icone-discrete" id="gr-autres-propositions" aria-label="Autres propositions">${svg('synchro')}</button></div>
+      <ul class="gr-defile">${cartes.join('')}</ul>`;
+  }
+
   async function dessinerGrille() {
+    dessinerPropositions();
     const liste = objets.filter((o) => correspond(o, filtres, recherche)).sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0));
     const grille = conteneur.querySelector('#gr-grille');
     if (!objets.length) {
@@ -152,6 +177,12 @@ export async function afficherDressing(conteneur, svg) {
       carte.setAttribute('aria-pressed', String(selection.has(id)));
       return majSelection();
     }
+    if (e.target.closest('#gr-autres-propositions')) { decalage++; return dessinerPropositions(); }
+    const prop = e.target.closest('[data-proposition]');
+    if (prop) {
+      const p = propositions[prop.dataset.proposition];
+      return import('./tenue-du-jour.js').then((m) => m.ouvrirTenueDuJour(svg, p.tenue ? { tenue: p.tenue } : { pieces: p.pieces }));
+    }
     if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));
     if (e.target.closest('[data-ajouter]')) return ouvrirObjet(null);
     if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(filtres); return dessinerGrille(); }
@@ -169,6 +200,9 @@ export async function afficherDressing(conteneur, svg) {
     objets = await auDressing(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
   };
   window.addEventListener('gr-synchronise', rafraichir);
+  // tenue du jour notée, linge changé… : les propositions suivent
+  const suivre = () => { if (!ecran.isConnected) return window.removeEventListener('gr-modifie', suivre); auDressing().then((l) => { objets = l; dessinerPropositions(); }); };
+  window.addEventListener('gr-modifie', suivre);
   await dessinerGrille();
 }
 

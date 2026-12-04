@@ -738,3 +738,9 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-ligne-linge .gr-photo svg { inline-size: 1.5rem; block-size: 1.5rem; }
 .gr-ligne-linge .gr-puces { margin-block-start: 6px; }
 .gr-ligne-linge .gr-puce { min-block-size: 32px; padding: 0 10px; font-size: 0.78rem; }
+
+/* Tenues proposées à l'ouverture (haut du Dressing) */
+.gr-propositions { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.gr-propositions .gr-titre-groupe { align-items: center; justify-content: space-between; }
+.gr-propositions .gr-titre-groupe .gr-icone { min-block-size: 36px; min-inline-size: 36px; }
+.gr-propositions .gr-carte .gr-silhouette { flex: 1; padding-block-end: 10px; }
