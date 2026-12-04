@@ -132,7 +132,7 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
   const lignes = [
     !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Noter la tenue du jour' },
     aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', detail: 'pas portées depuis 6 mois', n: aTrier.length },
-    aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À poster sur Vinted', n: aPoster.length },
+    aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À vendre', n: aPoster.length },
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length },
   ].filter(Boolean);
   const listes = { trier: aTrier, photos: sansPhoto };
