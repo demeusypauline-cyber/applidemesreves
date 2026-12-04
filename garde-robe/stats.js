@@ -6,6 +6,7 @@ import { pieceMaison, role, REGLAGES } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
+import { auLinge, ouvrirLinge } from './linge.js';
 
 
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 100 ? 2 : 0 });
@@ -144,8 +145,10 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
   const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !pieceMaison(o) && !recents.has(o.id) && connue(o) <= debut) : [];
   const sansPhoto = dressing.filter((o) => !photos.has(o.id));
   const aPoster = objets.filter((o) => o.statut === 'À vendre');
+  const linge = auLinge(dressing);
   const lignes = [
     !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Tenue du jour', n: 'À noter', teinte: 'var(--menthe)' },
+    linge.length && { cle: 'linge', icone: 'linge', nom: 'Linge', n: linge.length, teinte: 'var(--peche)' },
     aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', n: aTrier.length, teinte: 'var(--lavande)' },
     aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À vendre', n: aPoster.length, teinte: 'var(--jaune)' },
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length, teinte: 'var(--bleu)' },
@@ -206,6 +209,7 @@ export async function afficherStats(conteneur, svg) {
     const cle = a.dataset.afaire;
     if (cle === 'jour') ouvrirTenueDuJour(svg);
     else if (cle === 'vinted') location.hash = '#/garde-robe/vente';
+    else if (cle === 'linge') ouvrirLinge({ svg, photo });
     else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
   });
   ecran.addEventListener('click', (e) => {

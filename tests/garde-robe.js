@@ -168,6 +168,31 @@ const DRESSING = [
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
   ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('2 jours notés'), 'Utilisation : nombre de jours notés');
 
+  // ---- Linge : Propre, Déjà porté, Au lavage ----
+  const V = (i, x) => piece(i, { type: 'Vêtement', ...x });
+  await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing');
+  await p.waitForSelector('.gr-carte[data-id="x-31"]'); await p.waitForTimeout(500);
+  ok(await p.$eval('.gr-carte[data-id="x-31"]', (e) => e.innerText.includes('Au lavage')) && !(await p.$eval('.gr-carte[data-id="x-30"]', (e) => e.innerText.includes('Propre'))), 'Linge : étiquette sur la carte (rien pour une pièce propre)');
+  await p.click('.gr-carte[data-id="x-32"]'); await p.waitForSelector('#gr-dlg-objet[open]');
+  ok(await p.$eval('#gr-linge', (e) => e.hidden), 'Linge : pas pour un bijou');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.click('.gr-carte[data-id="x-30"]'); await p.waitForSelector('#gr-dlg-objet[open]');
+  await p.click('#gr-linge .gr-puce:has(input[value="Au lavage"])'); await p.click('#gr-dlg-objet [value=enregistrer]'); await p.waitForTimeout(400);
+  ok((await lire(p, 'x-30')).linge === 'Au lavage', 'Linge : changé depuis la fiche');
+  await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-jour-vetements input');
+  for (const id of ['x-31', 'x-33']) { const c = await p.$(`#gr-dlg-jour input[value="${id}"]`); if (!(await c.isChecked())) await c.evaluate((e) => e.closest('label').click()); }
+  await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
+  ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
+  await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');
+  ok((await p.$eval('[data-afaire="linge"]', (e) => e.innerText)).includes('3'), 'Linge : tuile dans Stats');
+  await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-tout-propre');
+  await p.click('#gr-tout-propre'); await p.waitForTimeout(400);
+  ok((await lire(p, 'x-30')).linge === 'Propre' && (await lire(p, 'x-31')).linge === 'Propre' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout est propre » vide le lavage');
+  await p.click('#gr-dlg-linge input[data-id="x-33"][value="Au lavage"]', { force: true }); await p.waitForTimeout(300);
+  ok((await lire(p, 'x-33')).linge === 'Au lavage', 'Linge : un toucher change l’état dans la fenêtre');
+  ok(await debord(p) <= 0, 'Linge : pas de débordement');
+  await p.keyboard.press('Escape');
+
   // ---- Synchronisation automatique : écouteurs posés une seule fois ----
   const poses = await p.evaluate(async () => {
     const s = await import('/garde-robe/synchro.js'); let n = 0; const orig = window.addEventListener;
