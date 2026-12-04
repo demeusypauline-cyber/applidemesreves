@@ -7,7 +7,9 @@
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
-const TEINTES = ['var(--rose-sphere)', 'var(--framboise)', 'var(--framboise-profond)', 'var(--rose-doux)', 'var(--rose-doux)', 'var(--jaune-beurre)'];
+import { teinte } from './projets.js';
+const TEINTES = ['var(--framboise)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--framboise-profond)', 'var(--texte-2)'];
+const NOMS_TEINTES = ['Framboise', 'Rose doux', 'Jaune beurre', 'Framboise profond', 'Prune'];
 const TYPES_DEPART = ['École', 'Études', 'Travail', 'Vacances', 'Projets perso'];
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -27,6 +29,7 @@ export function caseDe(naissance, date) {
 
 async function lireGrille() {
   const g = (await tousLesObjets()).find((o) => o.id === 'vie-grille' && !o.supprime);
+  if (g) g.types = g.types.map((t) => ({ ...t, teinte: teinte(t.teinte) }));
   return { evenements: [], ...(g ?? { id: 'vie-grille', nature: 'vie', naissance: '', annees: 80, types: TYPES_DEPART.map((nom, i) => ({ id: 't' + i, nom, teinte: TEINTES[i] })), periodes: [] }) };
 }
 
@@ -133,7 +136,7 @@ function ouvrirReglages(svg, g, apres) {
       <div class="gr-deux"><label class="gr-champ">Naissance<input type="date" name="naissance" required value="${g.naissance}"></label>
         <label class="gr-champ">Années<input type="number" name="annees" min="50" max="110" required value="${g.annees}"></label></div>
       <fieldset class="gr-groupe vie-edit-types"><legend>Types de temps</legend>
-        ${types.map((t) => `<div class="vie-edit-type" data-id="${t.id}"><select aria-label="Teinte" class="vie-teinte" style="background:${t.teinte}">${TEINTES.map((c, i) => `<option value="${c}" ${c === t.teinte ? 'selected' : ''}>${['Rose', 'Bleu', 'Menthe', 'Pêche', 'Lavande', 'Jaune'][i]}</option>`).join('')}</select>
+        ${types.map((t) => `<div class="vie-edit-type" data-id="${t.id}"><select aria-label="Teinte" class="vie-teinte" style="background:${t.teinte}">${TEINTES.map((c, i) => `<option value="${c}" ${c === t.teinte ? 'selected' : ''}>${NOMS_TEINTES[i]}</option>`).join('')}</select>
           <input class="bt-edit-nom" value="${echapper(t.nom)}" aria-label="Nom" autocomplete="off"><button type="button" class="gr-icone gr-icone-discrete" data-retirer-type aria-label="Retirer">${svg('corbeille')}</button></div>`).join('')}
         <button type="button" class="gr-puce bt-ajout-etape" id="vie-ajout-type">${svg('plus')}<span>Type</span></button></fieldset>
       <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
