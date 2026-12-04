@@ -105,7 +105,7 @@ const VUES = {
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
-  'suivi': (c) => import('./objectifs/vie.js').then((m) => m.afficherVie(c, svg)),
+  'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),

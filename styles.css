@@ -1119,6 +1119,7 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
   .gr-bouton-filtres { inline-size: 42px; block-size: 44px; }
   .gr-defile { gap: 9px; }
   .gr-infos { padding: 9px 10px 11px; }
+}
 
 }
 
@@ -1591,3 +1592,25 @@ p { text-wrap: pretty; }
   background: var(--rose-doux);
 }
 ::selection { background: var(--rose-doux); color: var(--framboise-profond); }
+
+/* Objectifs › Suivi : choix de la vue, puis temps par projet (chrono) */
+.su { display: flex; flex-direction: column; gap: 14px; }
+.su-vues .gr-puce svg { inline-size: 18px; block-size: 18px; }
+.pj-cartes, .pj-archives { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pj-archives { display: flex; flex-wrap: wrap; gap: 6px; }
+.pj-carte { display: flex; align-items: center; gap: 12px; }
+.pj-ouvrir { flex: 1; min-inline-size: 0; display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.pj-ouvrir b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-temps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.85rem; }
+.pj-live { font: 700 1.1rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
+.pj-barre { display: block; block-size: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.pj-barre i { display: block; block-size: 100%; border-radius: 999px; background: var(--c); }
+.pj-chrono { flex: none; display: grid; place-items: center; inline-size: 52px; block-size: 52px; border: 0; border-radius: 999px; background: color-mix(in oklch, var(--c) 30%, var(--surface)); color: var(--texte); cursor: pointer; transition: scale 120ms ease; }
+.pj-chrono svg { inline-size: 22px; block-size: 22px; }
+.pj-chrono[aria-pressed="true"] { background: var(--c); color: #fff; }
+.pj-chrono:active { scale: 0.94; }
+.pj-carte[data-actif] { outline: 2px solid var(--c); outline-offset: -2px; }
+.pj-ajout { display: flex; gap: 8px; align-items: center; }
+.pj-ajout input { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface); color: var(--texte); font: inherit; font-size: max(1rem, 1em); }
+.pj-ajout input[type=number] { flex: 0 0 90px; }
+@media (prefers-reduced-motion: reduce) { .pj-chrono { transition: none; } }

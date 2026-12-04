@@ -66,12 +66,62 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Atteints 1'), 'Tuiles : En cours, En retard, Atteints');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
-  // Grille de la vie : date de naissance saisie dans l'appli (date fictive de test)
-  await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#vie-depart');
+  // Suivi › Projets : temps passé par projet, un chrono à la fois
+  p.on('dialog', (d) => d.accept());
+  await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');
+  ok(await p.$eval('[data-vue="projets"]', (e) => e.getAttribute('aria-pressed')) === 'true', 'Suivi : vue Projets par défaut');
+  const nouveauProjet = async (nom, teinte) => {
+    await p.click('#pj-ajouter'); await p.waitForSelector('#pj-dlg-projet[open]');
+    await p.fill('#pj-dlg-projet [name=nom]', nom); await p.click(`#pj-dlg-projet .gr-puce:has-text("${teinte}")`);
+    await p.click('#pj-dlg-projet button[type=submit]'); await p.waitForTimeout(300);
+  };
+  await nouveauProjet('Thèse', 'Rose doux'); await nouveauProjet('Appli', 'Jaune beurre');
+  let pj = (await tous(p)).filter((x) => x.nature === 'projet');
+  ok(pj.length === 2 && pj.find((x) => x.nom === 'Thèse').teinte === 'var(--rose-doux)' && await p.$$eval('.pj-carte', (c) => c.length) === 2, 'Projets : deux projets créés avec leur teinte');
+  const idDe = (nom) => pj.find((x) => x.nom === nom).id;
+  await p.click(`[data-chrono="${idDe('Thèse')}"]`); await p.waitForSelector(`.pj-carte[data-id="${idDe('Thèse')}"][data-actif]`);
+  const t1 = await p.$eval('.pj-live', (e) => e.textContent); await p.waitForTimeout(1300);
+  ok(t1 !== await p.$eval('.pj-live', (e) => e.textContent), 'Chrono : il avance chaque seconde');
+  // le chrono a tourné 10 minutes, puis je lance Appli : Thèse s'arrête et garde ses 10 minutes
+  await p.evaluate(async (id) => {
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    const t = db.transaction('objets', 'readwrite'); const s = t.objectStore('objets');
+    const g = await new Promise((r) => { const q = s.get(id); q.onsuccess = () => r(q.result); });
+    s.put({ ...g, enCours: Date.now() - 10 * 6e4 }); await new Promise((r) => { t.oncomplete = r; }); db.close();
+  }, idDe('Thèse'));
+  await p.reload(); await p.waitForSelector('.pj-carte');
+  await p.click(`[data-chrono="${idDe('Appli')}"]`); await p.waitForTimeout(400);
+  pj = (await tous(p)).filter((x) => x.nature === 'projet');
+  const these = pj.find((x) => x.nom === 'Thèse');
+  ok(!these.enCours && these.sessions.length === 1 && Math.round((these.sessions[0].fin - these.sessions[0].debut) / 6e4) === 10 && pj.find((x) => x.nom === 'Appli').enCours, 'Chrono : lancer Appli arrête Thèse, qui garde 10 min');
+  ok((await p.$eval('#pj-resume', (e) => e.innerText)).includes('10 min'), 'Tuiles : 10 min aujourd’hui');
+  // ajouter du temps à la main, puis le retirer
+  await p.click(`[data-ouvrir="${idDe('Thèse')}"]`); await p.waitForSelector('#pj-dlg-projet[open]');
+  await p.fill('#pj-dlg-projet [name=minutes]', '45'); await p.click('#pj-ajout-temps'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.id === idDe('Thèse')).sessions.length === 2 && await p.$$eval('.pj-sessions li', (l) => l.length) === 2, 'Ajouter du temps : 45 min notées');
+  await p.click('#pj-dlg-projet [data-retirer-session]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.id === idDe('Thèse')).sessions.length === 1, 'Retirer une session');
+  await p.click('#pj-dlg-projet [data-fermer]');
+  // archiver Appli : son chrono s'arrête, elle passe dans « Archivés »
+  await p.click(`[data-ouvrir="${idDe('Appli')}"]`); await p.waitForSelector('#pj-dlg-projet[open]'); await p.click('#pj-archiver'); await p.waitForTimeout(300);
+  const appli = (await tous(p)).find((x) => x.id === idDe('Appli'));
+  ok(appli.archive && !appli.enCours && await p.$('.pj-archives') && await p.$$eval('.pj-carte', (c) => c.length) === 1, 'Archiver : chrono arrêté, rangé dans Archivés');
+  // calcul : une session à cheval sur minuit compte pour chaque jour
+  ok(await p.evaluate(async () => {
+    const m = await import('./objectifs/projets.js');
+    const d = new Date('2026-03-02T23:30:00').getTime();
+    const pr = { sessions: [{ debut: d, fin: d + 60 * 6e4 }] };
+    return m.tempsDuJour(pr, '2026-03-02') === 30 * 6e4 && m.tempsDuJour(pr, '2026-03-03') === 30 * 6e4 && m.lundi('2026-03-08') === '2026-03-02' && m.duree(65 * 6e4) === '1 h 05';
+  }), 'Calcul : minuit partagé, semaine du lundi, « 1 h 05 »');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Projets : pas de débordement');
+
+  // Grille de la vie : date de naissance saisie dans l'appli (date fictive de test) ; la vue choisie est gardée
+  await p.click('[data-vue="vie"]'); await p.reload(); await p.waitForSelector('#vie-depart');
   ok(true, 'Grille : demande la date de naissance');
   await p.fill('#vie-depart [name=naissance]', '2000-01-01'); await p.click('#vie-depart button[type=submit]');
   await p.waitForSelector('.vie-grille i');
   ok(await p.$$eval('.vie-grille i', (c) => c.length) === 80 * 52, 'Grille : 80 lignes de 52 semaines');
+  ok(await p.$eval('.vie-grille i', (e) => e.getBoundingClientRect().width >= 4 && getComputedStyle(e.parentNode).display === 'grid'), 'Grille : mise en forme appliquée (cases visibles)');
   const vecues = await p.$$eval('.vie-grille i[data-e="vecue"]', (c) => c.length);
   ok(vecues > 26 * 52 && vecues < 28 * 52 && await p.$('.vie-grille i[data-e="maintenant"]'), `Grille : semaines vécues (${vecues}) et semaine en cours`);
   // colorier : type École, première puis dernière semaine
