@@ -7,7 +7,7 @@
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
-const TEINTES = ['var(--rose-sphere)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)'];
+const TEINTES = ['var(--rose-sphere)', 'var(--framboise)', 'var(--framboise-profond)', 'var(--rose-doux)', 'var(--rose-doux)', 'var(--jaune-beurre)'];
 const TYPES_DEPART = ['École', 'Études', 'Travail', 'Vacances', 'Projets perso'];
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -68,8 +68,8 @@ export async function afficherVie(conteneur, svg) {
     const duree = (n) => (n >= 104 ? `${Math.round(n / 52 * 10) / 10} ans` : `${n} sem.`);
     ecran.innerHTML = `
       <section class="gr-tuiles vie-tuiles">
-        <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune)"><span class="gr-tuile-icone">${svg('suivi')}</span><h2>Vécues</h2><b>${vecues.toLocaleString('fr-FR')}</b><span>${Math.round(vecues / total * 100)} %</span></div>
-        <div class="gr-tuile gr-tuile-teinte" style="--t:var(--menthe)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Restantes</h2><b>${(total - vecues).toLocaleString('fr-FR')}</b><span>jusqu’à ${g.annees} ans</span></div>
+        <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('suivi')}</span><h2>Vécues</h2><b>${vecues.toLocaleString('fr-FR')}</b><span>${Math.round(vecues / total * 100)} %</span></div>
+        <div class="gr-tuile gr-tuile-teinte" style="--t:var(--framboise-profond)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Restantes</h2><b>${(total - vecues).toLocaleString('fr-FR')}</b><span>jusqu’à ${g.annees} ans</span></div>
       </section>
       <section class="gr-stat vie-carte">
         <div class="vie-tete"><h2>Ma vie en semaines</h2><button type="button" class="gr-icone gr-icone-discrete" id="vie-reglages" aria-label="Réglages de la grille">${svg('crayon')}</button></div>
