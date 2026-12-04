@@ -779,3 +779,32 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .bt-puce-jour { min-block-size: 36px; min-inline-size: 36px; padding: 0; justify-content: center; }
 .bt-ajout-etape { justify-self: start; border: 0; }
 .bt-ajout-etape svg { inline-size: 1rem; block-size: 1rem; }
+
+/* Beauté › Cycle : calendrier du mois (règles rose, ovulation lavande, prévisions pâles) */
+.bt-cycle .gr-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 10px; }
+.cy-grille { display: grid; gap: 4px; margin-block: 8px 12px; }
+.cy-entete, .cy-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cy-entete span { text-align: center; font: 500 0.75rem var(--police); color: var(--texte-2); }
+.cy-jour { aspect-ratio: 1; min-block-size: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--texte); font: 500 0.9rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie); }
+.cy-jour[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--texte); }
+.cy-jour[data-t="regles"] { background: var(--rose-sphere); color: #fff; }
+.cy-jour[data-t="prevues"] { background: color-mix(in oklch, var(--rose-sphere) 22%, var(--surface)); outline: 1.5px dashed var(--rose-sphere); outline-offset: -2px; }
+.cy-jour[data-t="ovulation"] { background: var(--lavande); color: #fff; }
+.cy-jour[data-t="ovulation-prevue"] { background: color-mix(in oklch, var(--lavande) 45%, var(--surface)); }
+.cy-jour[data-t="fertile"] { background: color-mix(in oklch, var(--lavande) 18%, var(--surface)); }
+.cy-jour:active { scale: 0.94; }
+.cy-mode { display: flex; }
+.cy-mode button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cy-pastille { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 999px; flex: none; }
+.cy-pastille[data-t="regles"] { background: var(--rose-sphere); }
+.cy-pastille[data-t="prevues"] { background: color-mix(in oklch, var(--rose-sphere) 22%, var(--surface)); }
+.cy-pastille[data-t="ovulation"] { background: var(--lavande); }
+.cy-pastille[data-t="ovulation-prevue"] { background: color-mix(in oklch, var(--lavande) 45%, var(--surface)); }
+.cy-pastille[data-t="fertile"] { background: color-mix(in oklch, var(--lavande) 18%, var(--surface)); }
+.cy-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-block-start: 10px; font: 500 0.78rem var(--police); color: var(--texte-2); }
+.cy-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.cy-jour { position: relative; }
+.cy-jour .cy-coeur { position: absolute; inset-block-end: 1px; inset-inline: 0; font-size: 0.6rem; line-height: 1; color: var(--rose-sphere); }
+.cy-jour[data-t="regles"] .cy-coeur, .cy-jour[data-t="ovulation"] .cy-coeur { color: #fff; }
+.cy-mode .cy-coeur { font-style: normal; color: var(--rose-sphere); }
+.cy-mode button[aria-pressed="true"] .cy-coeur { color: inherit; }
