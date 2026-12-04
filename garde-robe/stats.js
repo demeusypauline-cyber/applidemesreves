@@ -17,33 +17,6 @@ function compterPorts(journal, depuis = '') {
   return n;
 }
 
-// Anneau des couleurs : familles à l'intérieur (Rose, Vert…), leurs nuances à l'extérieur, dans le même ordre.
-// Chaque part est une couronne pleine avec un fin contour (le blanc reste visible) et un petit espace entre les parts.
-function anneau(familles, nbPieces, { label = 'Répartition des couleurs du dressing', unite = 'pièces' } = {}) {
-  const total = familles.reduce((t, f) => t + f.n, 0);
-  const C = 60, ecart = familles.length > 1 ? 0.012 : 0;   // espace entre parts (en tours)
-  const point = (r, t) => [C + r * Math.sin(t * 2 * Math.PI), C - r * Math.cos(t * 2 * Math.PI)].map((v) => v.toFixed(2)).join(' ');
-  const part = (r1, r2, t0, t1, hex, titre, famille) => {
-    const a = t0 + ecart / 2, b = Math.max(a + 0.001, t1 - ecart / 2), grand = b - a > 0.5 ? 1 : 0;
-    const d = b - a >= 0.999
-      ? `M${point(r2, 0)} A${r2} ${r2} 0 1 1 ${point(r2, 0.4999)} A${r2} ${r2} 0 1 1 ${point(r2, 0)} M${point(r1, 0)} A${r1} ${r1} 0 1 0 ${point(r1, 0.4999)} A${r1} ${r1} 0 1 0 ${point(r1, 0)}Z`
-      : `M${point(r2, a)} A${r2} ${r2} 0 ${grand} 1 ${point(r2, b)} L${point(r1, b)} A${r1} ${r1} 0 ${grand} 0 ${point(r1, a)}Z`;
-    return `<path d="${d}" style="fill:${hex}" fill-rule="evenodd" data-famille="${echapper(famille)}"><title>${echapper(titre)}</title></path>`;
-  };
-  let t = 0; const parts = [];
-  for (const f of familles) {
-    const t0 = t; parts.push(part(26, 40, t0, t0 + f.n / total, f.hex, `${f.nom} : ${f.n}`, f.nom));
-    for (const n of f.nuances) { parts.push(part(43, 56, t, t + n.n / total, n.hex, `${n.nom} : ${n.n}`, f.nom)); t += n.n / total; }
-  }
-  const pc = (n) => `${Math.round((n / total) * 100)} %`;
-  return `<div class="gr-anneau">
-    <svg viewBox="0 0 120 120" role="img" aria-label="${label}">${parts.join('')}
-      <text x="60" y="59" text-anchor="middle" class="gr-anneau-nombre">${nbPieces}</text><text x="60" y="71" text-anchor="middle" class="gr-anneau-unite">${unite}</text></svg>
-    <ul class="gr-legende">${familles.map((f) => `<li><button type="button" class="gr-legende-famille" data-famille="${echapper(f.nom)}" aria-pressed="false">
-      <i class="gr-pastille" style="--c:${f.hex}"></i><b>${echapper(f.nom)}</b><span>${pc(f.n)}</span></button>
-      <span class="gr-legende-nuances">${f.nuances.map((n) => `<span><i class="gr-pastille" style="--c:${n.hex}"></i>${echapper(n.nom)} ${n.n}</span>`).join('')}</span></li>`).join('')}</ul>
-  </div>`;
-}
 
 // Date lisible : Aujourd'hui, Hier, Demain, sinon « jeu. 3 déc. »
 function quand(iso) {
@@ -68,7 +41,7 @@ function barresDoubles(lignes, legende) {
 }
 
 // ---- Composants visuels ----
-// Par couleur : anneau des couleurs globales (familles) ; toucher une famille (part ou puce) montre l'anneau de ses couleurs précises.
+// Anneau à deux niveaux (Par couleur : familles puis couleurs précises ; Par catégorie : types puis catégories) ; toucher une part ou une puce montre le détail.
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
 function anneauSimple(parts, centre, unite, label) {
   const total = parts.reduce((t, x) => t + x.n, 0) || 1;
@@ -86,13 +59,13 @@ function anneauSimple(parts, centre, unite, label) {
   return `<svg viewBox="0 0 120 120" role="img" aria-label="${echapper(label)}">${chemins.join('')}
     <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${centre}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">${echapper(unite)}</text></svg>`;
 }
-function anneauCouleurs(familles, nbPieces) {
+function anneauZoom(familles, nbPieces, { label, precis }) {
   const puce = (x, attr) => `<button type="button" class="gr-puce-anneau" ${attr} aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
-  return `<div class="gr-anneau-couleurs">
-    <div class="gr-anneau-vue" data-vue="">${anneauSimple(familles, nbPieces, 'pièces', 'Couleurs du dressing')}
+  return `<div class="gr-anneau-zoom">
+    <div class="gr-anneau-vue" data-vue="">${anneauSimple(familles, nbPieces, 'pièces', label)}
       <div class="gr-puces-anneau">${familles.map((f) => puce(f, `data-zoom="${echapper(f.nom)}"`)).join('')}</div></div>
-    ${familles.map((f) => `<div class="gr-anneau-vue" data-vue="${echapper(f.nom)}" hidden>${anneauSimple(f.nuances, f.n, f.nom, `Couleurs précises : ${f.nom}`)}
-      <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Toutes les couleurs">‹</button>${f.nuances.map((n) => puce(n, `data-nuance="${echapper(n.nom)}"`)).join('')}</div></div>`).join('')}
+    ${familles.map((f) => `<div class="gr-anneau-vue" data-vue="${echapper(f.nom)}" hidden>${anneauSimple(f.nuances, f.n, f.nom, `${precis} : ${f.nom}`)}
+      <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button>${f.nuances.map((n) => puce(n, `data-nuance="${echapper(n.nom)}"`)).join('')}</div></div>`).join('')}
   </div>`;
 }
 
@@ -295,8 +268,8 @@ export async function afficherStats(conteneur, svg) {
         ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}`)}
       ${bloc('repartition', 'Répartition', `
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--menthe)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
-        ${cats.length ? carte('Par catégorie', anneau(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Répartition des catégories du dressing' })) : ''}
-        ${familles.length ? carte('Par couleur', anneauCouleurs(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}
+        ${cats.length ? carte('Par catégorie', anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing', precis: 'Catégories' })) : ''}
+        ${familles.length ? carte('Par couleur', anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing', precis: 'Couleurs précises' })) : ''}
         ${saisons.length ? carte('Par saison', barresDoubles(saisons, ['Possédé', 'Porté'])) : ''}`)}
       ${bloc('argent', 'Argent', `
         ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--bleu)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--peche)' }))}
@@ -309,9 +282,9 @@ export async function afficherStats(conteneur, svg) {
     const o = objetsCourants.find((x) => x.id === v.dataset.ouvrir);
     if (o) ouvrirFicheObjet({ svg, objets: objetsCourants, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
   });
-  // Par couleur : toucher une famille (part ou puce) ouvre ses couleurs précises ; ‹ revient ; une puce de couleur précise la met en avant
+  // Par couleur et Par catégorie : toucher une famille ou un type (part ou puce) ouvre ses couleurs précises ou ses catégories ; ‹ revient ; une puce de couleur précise la met en avant
   ecran.addEventListener('click', (e) => {
-    const zone = e.target.closest('.gr-anneau-couleurs'); if (!zone) return;
+    const zone = e.target.closest('.gr-anneau-zoom'); if (!zone) return;
     const part = e.target.closest('[data-vue=""] path[data-part]');
     const z = e.target.closest('[data-zoom]');
     if (z || part) {
@@ -327,14 +300,6 @@ export async function afficherStats(conteneur, svg) {
     const actif = vue.querySelector(`[data-nuance="${CSS.escape(nom)}"]`).getAttribute('aria-pressed') !== 'true';
     vue.querySelectorAll('[data-nuance]').forEach((b) => b.setAttribute('aria-pressed', String(actif && b.dataset.nuance === nom)));
     vue.querySelectorAll('path').forEach((p) => p.classList.toggle('gr-pale', actif && p.dataset.part !== nom));
-  });
-  // toucher une famille de la légende la met en avant dans l'anneau (toucher à nouveau : tout revient)
-  ecran.addEventListener('click', (e) => {
-    const b = e.target.closest('.gr-legende-famille'); if (!b) return;
-    const actif = b.getAttribute('aria-pressed') !== 'true';
-    const zone = b.closest('.gr-anneau');
-    zone.querySelectorAll('.gr-legende-famille').forEach((x) => x.setAttribute('aria-pressed', String(actif && x === b)));
-    zone.querySelectorAll('path').forEach((p) => p.classList.toggle('gr-pale', actif && p.dataset.famille !== b.dataset.famille));
   });
   // se redessine après une Tenue du jour ou une synchronisation
   let attente = null;
