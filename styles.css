@@ -1126,4 +1126,38 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
   .gr-bouton-filtres { inline-size: 42px; block-size: 44px; }
   .gr-defile { gap: 9px; }
   .gr-infos { padding: 9px 10px 11px; }
+
+/* Objectifs › Suivi : la grille de la vie (une case par semaine, une ligne par année) */
+.vie-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vie-depart { display: grid; gap: 14px; }
+.vie-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vie-tete h2 { margin: 0; }
+.vie-types { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px 4px; }
+.vie-types .gr-puce { gap: 6px; }
+.vie-types small { opacity: 0.7; font-size: 0.75rem; }
+.vie-etat { min-block-size: 1.4em; margin: 4px 0 8px; font-size: 0.85rem; }
+.vie-grille { display: grid; gap: 1px; inline-size: 100%; }
+.vie-ligne { position: relative; display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 1px; }
+.vie-ligne[data-age]:not([data-age="0"]) { margin-block-start: 3px; }
+.vie-ligne[data-age]::before { content: attr(data-age); position: absolute; inset-inline-end: calc(100% + 2px); font-size: 0.55rem; line-height: 1; opacity: 0.6; }
+.vie-grille i { aspect-ratio: 1; border-radius: 1.5px; background: var(--surface-2); cursor: pointer; }
+.vie-grille i[data-e="vecue"] { background: color-mix(in oklch, var(--texte) 30%, var(--surface)); }
+.vie-grille i[style*="--c"] { background: var(--c); }
+.vie-grille i[style*="--c"]:not([data-e]) { background: color-mix(in oklch, var(--c) 40%, var(--surface)); }
+.vie-grille i[data-e="maintenant"] { background: var(--accent); }
+.vie-grille i[data-ev] { box-shadow: inset 0 0 0 1.5px var(--texte); }
+.vie-grille i[data-premier] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vie-periodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vie-periodes li { display: flex; align-items: center; gap: 10px; }
+.vie-periodes li > span:not(.vie-epingle) { flex: 1; min-inline-size: 0; }
+.vie-epingle { display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 999px; background: color-mix(in oklch, var(--jaune) 35%, var(--surface)); flex: none; }
+.vie-epingle svg { inline-size: 16px; block-size: 16px; }
+.vie-edit-types { display: grid; gap: 8px; }
+.vie-edit-type { display: flex; align-items: center; gap: 8px; }
+.vie-teinte { inline-size: 32px; block-size: 32px; border-radius: 999px; border: 0; color: transparent; appearance: none; cursor: pointer; flex: none; }
+.vie-teinte option { color: var(--texte); background: var(--surface); }
+.sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .vie-grille i[data-e="maintenant"] { animation: vie-battement 1.6s ease-in-out infinite; }
+  @keyframes vie-battement { 50% { opacity: 0.45; } }
 }

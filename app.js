@@ -9,7 +9,7 @@ export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'cible', vue: 'objectifs' },
     { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
-    { id: 'suivi', nom: 'Suivi', icone: 'suivi' },
+    { id: 'suivi', nom: 'Suivi', icone: 'suivi', vue: 'suivi' },
   ] },
   { id: 'relations', nom: 'Relations', couleur: 'var(--peche)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts' },
@@ -105,6 +105,7 @@ const VUES = {
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
+  'suivi': (c) => import('./objectifs/vie.js').then((m) => m.afficherVie(c, svg)),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
