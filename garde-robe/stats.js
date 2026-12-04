@@ -2,7 +2,7 @@
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
-import { pieceMaison } from './listes.js';
+import { pieceMaison, role } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
@@ -66,6 +66,49 @@ function barresDoubles(lignes, legende) {
     <ul class="gr-barres gr-barres-doubles">${lignes.map((l) => `<li><span class="gr-barre-nom">${echapper(l.nom)}</span>
       <span class="gr-pistes">${piste(l.a, 'gr-c-a')}${piste(l.b, 'gr-c-b')}</span><b>${l.a} %<br>${l.b} %</b></li>`).join('')}</ul>`;
 }
+
+// ---- Composants visuels ----
+// Anneau d'utilisation : arc rose = % porté, repère à l'objectif (85 %), % au centre
+function anneauUtilisation(taux, objectif = 85) {
+  const r = 46, c = 2 * Math.PI * r, a = (objectif / 100) * 2 * Math.PI;
+  const x1 = 60 + 38 * Math.sin(a), y1 = 60 - 38 * Math.cos(a), x2 = 60 + 56 * Math.sin(a), y2 = 60 - 56 * Math.cos(a);
+  return `<svg class="gr-anneau-utilisation" viewBox="0 0 120 120" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an">
+    <circle cx="60" cy="60" r="${r}" class="gr-piste-anneau"/>
+    <circle cx="60" cy="60" r="${r}" class="gr-arc-anneau" stroke-dasharray="${((taux / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>
+    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="gr-repere-anneau"/>
+    <text x="60" y="66" text-anchor="middle" class="gr-anneau-nombre">${taux} %</text></svg>`;
+}
+
+// Tuile avec icône et fond pastel
+const tuile = (svg, titre, valeur, { icone, teinte = 'var(--accent)', sous = '' } = {}) => `<section class="gr-tuile gr-tuile-teinte" style="--t:${teinte}">
+  <span class="gr-tuile-icone">${svg(icone)}</span><h2>${titre}</h2><b>${valeur}</b>${sous ? `<span>${sous}</span>` : ''}</section>`;
+const tuiles = (...t) => `<div class="gr-tuiles">${t.join('')}</div>`;
+
+// Rangée de vignettes qui défile de côté : photo (ou nom sur fond pastel), pastille avec le chiffre ; un toucher ouvre la fiche
+const PASTELS = ['var(--accent)', 'var(--bleu)', 'var(--menthe)', 'var(--peche)', 'var(--lavande)', 'var(--jaune)'];
+const pastel = (texte) => PASTELS[[...String(texte ?? '')].reduce((t, ch) => t + ch.charCodeAt(0), 0) % PASTELS.length];
+async function rangee(items, photo) {
+  const v = await Promise.all(items.map(async ({ o, badge }) => {
+    const u = await photo(o.id);
+    return `<li><button type="button" class="gr-vignette" data-ouvrir="${o.id}" aria-label="${echapper(o.intitule)} : ${echapper(badge)}">
+      <span class="gr-vignette-photo" style="--t:${pastel(o.categorie)}">${u ? `<img src="${u}" alt="" loading="lazy">` : `<span>${echapper(o.intitule)}</span>`}</span>
+      <b class="gr-vignette-badge">${echapper(badge)}</b><span class="gr-vignette-nom">${echapper(o.intitule)}</span></button></li>`;
+  }));
+  return `<ul class="gr-rangee">${v.join('')}</ul>`;
+}
+
+// Saisons : quatre pastilles à la couleur de la saison, nombre de pièces dedans
+const pastillesSaisons = (saisons) => `<ul class="gr-saisons">${saisons.map((x) => `<li style="--t:${x.teinte}"><b>${x.valeur}</b><span>${x.nom}</span></li>`).join('')}</ul>`;
+
+// Une barre coupée en parts (valeur : dressing, à vendre, vendu), montants dessous
+function barreEmpilee(parts) {
+  const total = parts.reduce((t, x) => t + x.valeur, 0) || 1;
+  return `<div class="gr-empilee" role="img" aria-label="${parts.map((x) => `${x.nom} ${x.texte}`).join(', ')}">${parts.map((x) => `<i style="flex-grow:${x.valeur / total};--t:${x.teinte}"></i>`).join('')}</div>
+    <ul class="gr-empilee-legende">${parts.map((x) => `<li><i class="gr-pastille" style="--c:${x.teinte}"></i><span>${x.nom}</span><b>${x.texte}</b></li>`).join('')}</ul>`;
+}
+
+// Catégories colorées par rôle (hauts, bas, chaussures, autres)
+const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--bleu)'], chaussures: ['Chaussures', 'var(--peche)'], accessoire: ['Autres', 'var(--lavande)'] };
 
 const SIX_MOIS = 182;
 
@@ -186,7 +229,6 @@ export async function afficherStats(conteneur, svg) {
       const nuances = coul.filter(([c]) => familleDe(c) === nom).map(([c, n]) => ({ nom: c, hex: COULEURS[c] ?? hex, n }));
       return { nom, hex, n: nuances.reduce((t, x) => t + x.n, 0), nuances };
     }).filter((f) => f.n).sort((a, b) => b.n - a.n);
-    const maxN = Math.max(1, ...parPorts.map((x) => x.n));
     // repris des statistiques Notion : saisons, occasions (possédé / porté), dressing gardé / sorti, aspect financier
     const saisons = SAISONS.map((s) => ({ nom: s, valeur: dressing.filter((o) => o.saisons?.includes(s)).length, teinte: TEINTES_SAISON[s] })).filter((x) => x.valeur);
     const totalOcc = dressing.reduce((t, o) => t + (o.occasions?.length ?? 0), 0);
@@ -204,27 +246,40 @@ export async function afficherStats(conteneur, svg) {
     const cheres = [...avecPrix].sort((a, b) => b.prix - a.prix).slice(0, 5);
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
-    const tuiles = (...t) => `<div class="gr-tuiles">${t.join('')}</div>`;
-    const tuile = (titre, valeur, sous = '') => `<section class="gr-tuile"><h2>${titre}</h2><b>${valeur}</b>${sous ? `<span>${sous}</span>` : ''}</section>`;
+    const nb = (n) => `${n}×`;
+    const rangees = {
+      plus: plus.length ? await rangee(plus.map((x) => ({ o: x.o, badge: nb(x.n) })), photo) : '',
+      moins: moins.length ? await rangee(moins.map((x) => ({ o: x.o, badge: nb(x.n) })), photo) : '',
+      cout: cout.length ? await rangee(cout.map((x) => ({ o: x.o, badge: euros(x.c) })), photo) : '',
+      cheres: cheres.length ? await rangee(cheres.map((o) => ({ o, badge: euros(o.prix) })), photo) : '',
+    };
+    const rolesVus = [...new Set(cats.map(([nom]) => role(nom)))];
+    const legendeRoles = `<p class="gr-legende-double">${Object.entries(ROLES_COULEUR).filter(([k]) => rolesVus.includes(k)).map(([, [n, c]]) => `<span><i class="gr-pastille" style="--c:${c}"></i>${n}</span>`).join('')}</p>`;
+    const teinteValeur = { 'Dressing': 'var(--accent)', 'À vendre': 'var(--jaune)', 'Vendu': 'var(--menthe)' };
+    const saisonsToutes = SAISONS.map((nom) => ({ nom, valeur: saisons.find((x) => x.nom === nom)?.valeur ?? 0, teinte: TEINTES_SAISON[nom] }));
     ecran.innerHTML = `${afaire.html}${journalCarte}
       ${bloc('utilisation', 'Utilisation', `
-        <section class="gr-tuile gr-tuile-large"><h2>Utilisation sur un an</h2><b>${taux} %</b>
-          <span class="gr-jauge" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an"><i style="inline-size:${taux}%"></i><s style="inset-inline-start:85%"></s></span>
-          <span>${utilisees} sur ${horsMaison.length} · hors Maison · objectif 85 %</span></section>
-        ${plus.length ? carte('Les plus portées', barres(plus.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
-        ${moins.length ? carte('Les moins portées', barres(moins.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
+        <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
+          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · hors Maison</span><span class="gr-objectif">objectif 85 %</span></div></section>
+        ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
+        ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}
         ${occasions.length ? carte('Par occasion', barresDoubles(occasions, ['Possédé', 'Porté'])) : ''}`)}
       ${bloc('repartition', 'Répartition', `
-        ${tuiles(tuile('Gardés', `${pct(gardes, gardes + sortis)} %`, `${sortis} sorti${sortis > 1 ? 's' : ''}`), tuile('Au dressing', dressing.length))}
-        ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n, texte: `${portesCat.get(nom) ?? 0} / ${n}` })), cats[0][1])) : ''}
+        ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--menthe)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
+        ${cats.length ? carte('Par catégorie', legendeRoles + barres(cats.map(([nom, n]) => ({ nom, valeur: n, teinte: ROLES_COULEUR[role(nom)][1], texte: `${portesCat.get(nom) ?? 0} / ${n}` })), cats[0][1])) : ''}
         ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}
-        ${saisons.length ? carte('Par saison', barres(saisons, Math.max(...saisons.map((x) => x.valeur)))) : ''}`)}
+        ${saisons.length ? carte('Par saison', pastillesSaisons(saisonsToutes)) : ''}`)}
       ${bloc('argent', 'Argent', `
-        ${tuiles(tuile('Valeur du dressing', euros(valeur)), tuile('Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—'), tuile('Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—'))}
-        ${valeurs.length ? carte('Valeur', barres(valeurs, Math.max(...valeurs.map((x) => x.valeur)))) : ''}
-        ${cout.length ? carte('Coût par utilisation le plus haut', barres(cout.map((x) => ({ nom: x.o.intitule, valeur: x.c, texte: euros(x.c) })), cout[0].c)) : ''}
-        ${cheres.length ? carte('Les plus chères', barres(cheres.map((o) => ({ nom: o.intitule, valeur: o.prix, texte: euros(o.prix) })), cheres[0].prix)) : ''}`)}`;
+        ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune)' }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--bleu)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--peche)' }))}
+        ${valeurs.length ? carte('Valeur', barreEmpilee(valeurs.map((x) => ({ ...x, teinte: teinteValeur[x.nom] })))) : ''}
+        ${rangees.cout ? carte('Coût par utilisation le plus haut', rangees.cout) : ''}
+        ${rangees.cheres ? carte('Les plus chères', rangees.cheres) : ''}`)}`;
   }
+  ecran.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-ouvrir]'); if (!v) return;
+    const o = objetsCourants.find((x) => x.id === v.dataset.ouvrir);
+    if (o) ouvrirFicheObjet({ svg, objets: objetsCourants, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
+  });
   ecran.addEventListener('toggle', () => {
     const ouverts = [...ecran.querySelectorAll('.gr-bloc[open]')].map((d) => d.dataset.bloc);
     try { localStorage.setItem(CLE_BLOCS, JSON.stringify(ouverts)); } catch { /* préférence non gardée */ }
