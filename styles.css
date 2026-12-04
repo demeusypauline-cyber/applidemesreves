@@ -1491,3 +1491,110 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   .zone, .gr-carte, .gr-ligne, .gr-pilule, .gr-plus { transition: none !important; }
 }
+
+
+/* Palette complète : framboise + rose doux + blush + jaune beurre + crème.
+   Le jaune beurre sert aux repères et aux moments positifs, pas aux gros aplats.
+   Le rose doux et le blush structurent les surfaces secondaires.
+*/
+:root {
+  --jaune: var(--jaune-beurre);
+  --rose-sphere: var(--rose-doux);
+  --fond-pastel: var(--creme);
+  --pastel-melange: 18%;
+  --trait: rgb(170 25 69 / .13);
+}
+:root[data-theme="sombre"] {
+  --jaune: #8C7540;
+  --rose-sphere: #C96F9A;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --jaune: #8C7540;
+    --rose-sphere: #C96F9A;
+  }
+}
+
+/* Une présence lisible des cinq teintes dès l'accueil */
+.zone {
+  border-color: rgb(170 25 69 / .10);
+  background: linear-gradient(145deg, color-mix(in oklch, var(--rose-doux) 18%, var(--surface)), var(--surface));
+}
+.zone:nth-child(3n + 2) {
+  background: linear-gradient(145deg, color-mix(in oklch, var(--jaune-beurre) 48%, var(--surface)), var(--surface));
+}
+.zone:nth-child(3n) {
+  background: linear-gradient(145deg, color-mix(in oklch, var(--blush) 75%, var(--surface)), var(--surface));
+}
+.zone .motif {
+  background: color-mix(in oklch, var(--rose-doux) 28%, var(--surface));
+}
+.zone:nth-child(3n + 2) .motif {
+  background: color-mix(in oklch, var(--jaune-beurre) 58%, var(--surface));
+  color: var(--framboise-profond);
+}
+.zone:nth-child(3n) .motif {
+  background: var(--blush);
+}
+#accueil h1 .rose { color: var(--framboise); }
+
+/* Rose doux et blush deviennent de vraies surfaces secondaires */
+:where(.gr-barre, .gr-filtres, .gr-filtres-actifs, .choix, .pseg, .gr-vie) {
+  background-color: color-mix(in oklch, var(--blush) 68%, var(--surface));
+}
+:where(.gr-puce, .gr-regle, .gr-etiquette, .gr-puce-anneau, .gr-linge) {
+  border-color: rgb(213 48 109 / .12);
+}
+.gr-puce, .gr-regle, .gr-puce-anneau { background: var(--blush); }
+.gr-puce:has(input:checked), .gr-puce[aria-pressed="true"],
+.gr-puce-anneau[aria-pressed="true"] { background: var(--framboise); }
+
+/* Jaune beurre : repères visuels récurrents dans les différentes sphères */
+.gr-tuile:nth-child(4n + 2),
+.gr-stat:nth-child(4n + 2),
+.ob-carte:nth-child(4n + 2),
+.vie-carte:nth-child(4n + 2) {
+  background: linear-gradient(145deg, color-mix(in oklch, var(--jaune-beurre) 38%, var(--surface)), var(--surface) 78%);
+}
+.gr-etiquette[data-statut="1"],
+.gr-etiquette[data-avis="2"], .gr-etiquette[data-avis="3"],
+.ob-barre {
+  background: color-mix(in oklch, var(--jaune-beurre) 58%, var(--surface));
+}
+.ob-barre i, .ob-lettres span[data-ok], .ob-partie[data-ok] legend i {
+  background: var(--jaune-beurre);
+}
+.vie-epingle, .ob-rappel dt, .ob-partie legend i, .ob-lettres span {
+  background: color-mix(in oklch, var(--jaune-beurre) 62%, var(--surface));
+  color: var(--framboise-profond);
+}
+.gr-propositions, .gr-proposition, .gr-idee, .gr-conseil {
+  border-color: color-mix(in oklch, var(--rose-doux) 45%, var(--trait));
+}
+
+/* Les actions secondaires ne sont plus toutes blanches : rose poudré subtil */
+.gr-pilule-claire, .gr-bouton-secondaire, .bt-reserve {
+  background: color-mix(in oklch, var(--rose-doux) 17%, var(--surface));
+  color: var(--framboise-profond);
+}
+.gr-vide {
+  background: linear-gradient(145deg, var(--blush), var(--creme) 76%);
+}
+.gr-vide :is(svg, .gr-icone) { color: var(--framboise); }
+
+/* En-têtes et séparateurs : détail rose doux, titre framboise profond */
+.entete-sphere { border-color: color-mix(in oklch, var(--rose-doux) 42%, var(--trait)); }
+.entete-sphere h1 { color: var(--framboise-profond); }
+.gr-titre-groupe h2, .gr-form h1, .gr-entete h1, .vie-tete h2 {
+  color: var(--framboise-profond);
+}
+.gr-titre-groupe::after {
+  content: "";
+  align-self: center;
+  inline-size: 22px;
+  block-size: 3px;
+  margin-inline-start: 2px;
+  border-radius: 9px;
+  background: var(--rose-doux);
+}
+::selection { background: var(--rose-doux); color: var(--framboise-profond); }
