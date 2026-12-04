@@ -1,5 +1,4 @@
-/* Disposition et finitions de Méthode des J dans L'appli de mes rêves — DA rose doux.
-   Visuel et disposition seulement. */
+/* Intégration de Méthode des J — identité framboise, rose doux, blush, jaune beurre et crème. */
 
 /* La barre d'onglets de la sphère remplace celle de Méthode des J. */
 html.integre #tabs { display: none; }
@@ -17,56 +16,55 @@ html.integre header { background: transparent !important; padding: 6px 12px 0 !i
 html.integre header h1 { display: none; }
 html.integre .hbtns { margin-inline-start: auto; }
 
-/* Cartes blanches très arrondies, ombre douce rosée (comme le reste de l'appli) */
-html.integre { --ombre-carte: 0 6px 20px rgb(240 90 140 / 0.10), 0 1px 3px rgb(46 42 51 / 0.04); }
+/* Cartes éditoriales : contours fins, rayons maîtrisés, ombres discrètes. */
+html.integre { --ombre-carte: 0 6px 20px rgb(213 48 109 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04); }
 @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); } }
 html.integre.theme-sombre { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); }
-html.integre :is(.card, .kpi, .dcard) { border-radius: 22px !important; border-color: transparent !important; box-shadow: var(--ombre-carte) !important; }
+html.integre :is(.card, .kpi, .dcard) { border-radius: 18px !important; border: 1px solid var(--b-trait) !important; box-shadow: var(--ombre-carte) !important; }
 html.integre :is(input, select, textarea) { border-radius: 14px; }
-html.integre dialog { border-radius: 26px; }
-html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow: 0 6px 16px rgb(240 90 140 / 0.35) !important; }
+html.integre dialog { border-radius: 22px; }
+html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow: 0 6px 16px rgb(213 48 109 / 0.35) !important; }
 
-/* ---------- Boutons : deux styles, en pilule ----------
-   secondaires : blancs, contour rose léger, texte framboise ; principaux et sélectionnés : framboise, texte blanc. */
-html.integre { --b-trait: rgb(240 90 140 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
+/* Boutons : secondaires sur fond surface, actions principales framboise. */
+html.integre { --b-trait: rgb(213 48 109 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
 @media (prefers-color-scheme: dark) {
-  html.integre:not(.theme-clair) { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #EF92C1; --b-fond: #262029; }
+  html.integre:not(.theme-clair) { --b-trait: rgb(213 48 109 / 0.35); --b-texte: #EF92C1; --b-fond: #2B222B; }
 }
-html.integre.theme-sombre { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #EF92C1; --b-fond: #262029; }
+html.integre.theme-sombre { --b-trait: rgb(213 48 109 / 0.35); --b-texte: #EF92C1; --b-fond: #2B222B; }
 
 html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn),
 html.integre #menuBtn, html.integre #filtBtn {
   background: var(--b-fond) !important; background-image: none !important;
   border: 1px solid var(--b-trait) !important; color: var(--b-texte) !important;
 }
-html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 999px !important; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 12px !important; }
 html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg button.on, .seg .on, .on) {
   background: var(--b-plein) !important; background-image: none !important;
   border-color: transparent !important; color: var(--b-sur-plein) !important;
 }
 html.integre .danger { background: var(--b-fond) !important; }
 
-/* ---------- Fenêtres, champs, choix segmentés : même DA ---------- */
+/* Fenêtres, champs et choix segmentés : composants cohérents avec l'application. */
 html.integre { --b-piste: #F8D8E6; --b-texte-2: #927783; --b-encre: #38252E; }
 @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; } }
 html.integre.theme-sombre { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; }
 
-/* fenêtres : fond blanc (cartes), coins très arrondis, ombre douce */
-html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow: 0 12px 40px rgb(46 42 51 / 0.18) !important; }
-html.integre dialog::backdrop { background: rgb(46 42 51 / 0.35); }
-/* lignes de menu : cartes arrondies, titre rose, petite précision en gris mauve */
+/* Fenêtres : fond crème, contour fin et ombre sobre. */
+html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow: 0 12px 40px rgb(56 37 46 / 0.18) !important; }
+html.integre dialog::backdrop { background: rgb(56 37 46 / 0.35); }
+/* Lignes de menu : hiérarchie claire et métadonnées discrètes. */
 html.integre .row { border-radius: 16px !important; padding: 12px 14px !important; }
 html.integre .row small { color: var(--b-texte-2) !important; opacity: 1 !important; }
-/* choix du niveau (exercice refait) : cartes blanches arrondies au contour rose léger */
+/* Choix du niveau : surfaces distinctes et état actif framboise. */
 html.integre #doneBtns > * { background: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; border-radius: 18px !important; color: var(--b-encre) !important; box-shadow: none !important; }
 html.integre #doneBtns > :active { background: var(--b-piste) !important; }
 /* champs : contour blush, framboise au focus */
 html.integre :is(input, select, textarea) { background-color: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-encre) !important; }
-html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid rgb(240 90 140 / 0.15) !important; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid rgb(213 48 109 / 0.15) !important; }
 /* choix segmentés (Jour / Semaine / Mois / Année…) : piste blush, choix actif framboise plein */
-html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; padding: 4px !important; }
+html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 4px !important; }
 html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
-html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(240 90 140 / 0.3) !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(213 48 109 / 0.3) !important; }
 html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !important; }
 
 /* En-tête du tableau de bord (cœurs + date) : de l'air, plus de chevauchement avec les boutons */
@@ -76,5 +74,5 @@ html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !importa
 
 /* Tenues de la Garde-robe dans le planning (affichage seulement) : rose de la sphère, point en anneau */
 .integre .pchip.pte { --pc: #D5306D; cursor: default; }
-.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--rose3); min-height: 0; align-items: center; }
+.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--blush); min-height: 0; align-items: center; }
 .integre .pdots s.te { background: transparent; box-shadow: inset 0 0 0 1.5px #D5306D; }
