@@ -477,22 +477,8 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-actions-collees { position: sticky; inset-block-end: 0; z-index: 1; margin-inline: -18px; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -6px 16px rgb(240 90 140 / 0.08); }
 
 /* Stats : anneau des couleurs (familles dedans, nuances autour) et sa légende */
-.gr-anneau { display: grid; gap: 14px; }
-.gr-anneau svg { inline-size: min(100%, 15rem); aspect-ratio: 1; block-size: auto; justify-self: center; overflow: visible; }
-.gr-anneau path { stroke: rgb(46 42 51 / 0.14); stroke-width: 0.4; transition: opacity 150ms var(--sortie); }
-.gr-anneau path.gr-pale { opacity: 0.18; }
 .gr-anneau-nombre { font: 600 15px var(--police); fill: var(--texte); }
 .gr-anneau-unite { font: 500 7px var(--police); fill: var(--texte-2); }
-.gr-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.gr-legende li { display: flex; flex-direction: column; gap: 2px; }
-.gr-legende-famille { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-inline: -8px; border: 0; border-radius: 12px; background: none; color: var(--texte); font: 500 0.9rem var(--police); text-align: start; cursor: pointer; }
-.gr-legende-famille b { flex: 1; font-weight: 500; }
-.gr-legende-famille span { font-variant-numeric: tabular-nums; color: var(--texte-2); }
-.gr-legende-famille[aria-pressed="true"] { background: var(--surface-2); }
-.gr-legende-nuances { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-inline-start: 20px; font-size: 0.78rem; color: var(--texte-2); }
-.gr-legende-nuances span { display: inline-flex; align-items: center; gap: 5px; }
-.gr-legende-nuances .gr-pastille { inline-size: 9px; block-size: 9px; }
-@media (min-width: 560px) { .gr-anneau { grid-template-columns: 15rem 1fr; align-items: center; } }
 
 /* Fiche d'un objet : ajouter une couleur */
 .gr-ajout-couleur { padding: 0; inline-size: 36px; justify-content: center; border: 0; color: var(--texte-2); }
@@ -637,7 +623,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 @media (min-width: 640px) {
   .gr-groupe-corps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
   .gr-groupe-corps > * { min-inline-size: 0; }
-  .gr-groupe-corps .gr-anneau { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
   .gr-groupe-corps > .gr-tuiles, .gr-groupe-corps > .gr-utilisation:only-child { grid-column: 1 / -1; }
   .gr-groupe-corps > .gr-tuiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
   .gr-groupe-corps > .gr-tuiles > :last-child:nth-child(odd) { grid-column: auto; }
