@@ -1,6 +1,8 @@
 // Garde-robe › Stats, calculées à partir du journal des tenues (bouton « Tenue du jour » du Dressing).
 import { echapper } from './commun.js';
-import { objetsVisibles, journalVisible, tenuesVisibles } from './donnees.js';
+import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
+import { preparerFenetre } from './commun.js';
+import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
 
@@ -64,6 +66,51 @@ function barresDoubles(lignes, legende) {
       <span class="gr-pistes">${piste(l.a, 'gr-c-a')}${piste(l.b, 'gr-c-b')}</span><b>${l.a} %<br>${l.b} %</b></li>`).join('')}</ul>`;
 }
 
+const SIX_MOIS = 182;
+const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice(0, 10);
+
+// Carte « À faire » : ce qui demande une action, du quotidien au tri. Une ligne n'apparaît que s'il y a quelque chose à faire.
+// « À trier » : pièces du dressing pas portées depuis 6 mois, seulement si je les avais déjà et que je note mes tenues depuis 6 mois.
+function aFaire({ dressing, journal, photos, objets, svg }) {
+  const fin = aujourdhui(), debut = ilYa(SIX_MOIS);
+  const notes = journal.filter((j) => j.date <= fin).map((j) => j.date).sort();
+  const recents = new Set(journal.filter((j) => j.date <= fin && j.date >= debut).flatMap((j) => j.pieces ?? []));
+  const connue = (o) => (o.dateAchat ?? new Date(o.cree ?? Date.now()).toISOString().slice(0, 10));
+  const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !recents.has(o.id) && connue(o) <= debut) : [];
+  const sansPhoto = dressing.filter((o) => !photos.has(o.id));
+  const aPoster = objets.filter((o) => o.statut === 'À vendre');
+  const lignes = [
+    !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Noter la tenue du jour' },
+    aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', detail: 'pas portées depuis 6 mois', n: aTrier.length },
+    aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À poster sur Vinted', n: aPoster.length },
+    sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length },
+  ].filter(Boolean);
+  const listes = { trier: aTrier, photos: sansPhoto };
+  const html = lignes.length ? `<section class="gr-stat gr-afaire"><h2>À faire</h2><ul>${lignes.map((l) => `<li>
+    <button type="button" class="gr-afaire-ligne" data-afaire="${l.cle}"><span class="gr-afaire-icone">${svg(l.icone)}</span>
+      <span class="gr-infos"><b>${l.nom}</b>${l.detail ? `<span>${l.detail}</span>` : ''}</span>${l.n ? `<b class="gr-compte">${l.n}</b>` : ''}</button></li>`).join('')}</ul></section>` : '';
+  return { html, listes };
+}
+
+// Liste des pièces d'une ligne « À faire » ; toucher une pièce ouvre sa fiche
+async function ouvrirListe(titre, pieces, { svg, objets, photo }) {
+  const dlg = preparerFenetre('gr-dlg-afaire');
+  dlg.setAttribute('aria-labelledby', 'gr-titre-afaire');
+  const ligne = async (o) => { const u = await photo(o.id); return `<li><button type="button" class="gr-ligne" data-id="${o.id}">
+    <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>
+    <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque, o.categorie].filter(Boolean).map(echapper).join(' · ')}</span></span></button></li>`; };
+  const triees = [...pieces].sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
+  dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="gr-titre-afaire">${titre}</h1><b class="gr-compte">${pieces.length}</b>
+    <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul></div>`;
+  dlg.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]'); if (!b) return;
+    const o = objets.find((x) => x.id === b.dataset.id); dlg.close();
+    ouvrirFicheObjet({ svg, objets, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
+  });
+  dlg.showModal();
+}
+
 export async function afficherStats(conteneur, svg) {
   conteneur.innerHTML = `<div class="gr gr-stats"><div class="gr" id="gr-stats"></div><section class="gr-stat gr-marques" id="gr-marques"></section></div>`;
   const ecran = conteneur.querySelector('#gr-stats');
@@ -83,14 +130,20 @@ export async function afficherStats(conteneur, svg) {
         <span class="gr-infos"><b>${quand(j.date)}</b><span>${[nom, `${pieces.length} pièce${pieces.length > 1 ? 's' : ''}`].filter(Boolean).map(echapper).join(' · ')}</span></span>
         <span class="gr-ronds">${ronds.join('')}${pieces.length > 5 ? `<span class="gr-rond gr-rond-plus">+${pieces.length - 5}</span>` : ''}</span></button></li>`;
     };
-    const aujourdhuiNote = journal.some((j) => j.date === fin);
     return `<section class="gr-stat gr-journal"><div class="gr-marques-tete"><h2>Tenues du jour</h2>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-noter-jour" aria-label="Tenue du jour">${svg('jour')}</button></div>
       ${prevues.length ? `<h3 class="gr-jour-titre">Prévues</h3><ul class="gr-liste">${(await Promise.all(prevues.map(ligne))).join('')}</ul>` : ''}
-      ${!aujourdhuiNote ? `<button type="button" class="gr-pilule gr-pilule-claire" data-date="${fin}">${svg('jour')}<span>Noter la tenue d’aujourd’hui</span></button>` : ''}
       ${passees.length ? `<ul class="gr-liste">${(await Promise.all(passees.map(ligne))).join('')}</ul>` : ''}
     </section>`;
   }
+  let listesAFaire = {}, objetsCourants = [];
+  ecran.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-afaire]'); if (!a) return;
+    const cle = a.dataset.afaire;
+    if (cle === 'jour') ouvrirTenueDuJour(svg);
+    else if (cle === 'vinted') location.hash = '#/garde-robe/vente';
+    else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
+  });
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('[data-date], #gr-noter-jour'); if (!b) return;
     ouvrirTenueDuJour(svg, b.dataset.date ? { date: b.dataset.date } : {});
@@ -100,6 +153,10 @@ export async function afficherStats(conteneur, svg) {
     vider();
     const { COULEURS, FAMILLES, familleDe, SAISONS, OCCASIONS, TEINTES_SAISON } = await import('./listes.js');
     const [objets, journal, listeTenues] = await Promise.all([objetsVisibles(), journalVisible(), tenuesVisibles()]);
+    const photos = new Set(await clesPhotos());
+    const dressingVu = objets.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut));
+    const afaire = aFaire({ dressing: dressingVu, journal, photos, objets, svg });
+    listesAFaire = afaire.listes; objetsCourants = objets;
     const journalCarte = await journalHtml(journal, new Map(objets.map((o) => [o.id, o])), new Map(listeTenues.map((t) => [t.id, t])));
     const dressing = objets.filter((o) => o.statut === 'Dressing');
     const ports = compterPorts(journal);
@@ -139,7 +196,7 @@ export async function afficherStats(conteneur, svg) {
     const cheres = [...avecPrix].sort((a, b) => b.prix - a.prix).slice(0, 5);
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
-    ecran.innerHTML = `${journalCarte}
+    ecran.innerHTML = `${afaire.html}${journalCarte}
       <div class="gr-tuiles">
         <section class="gr-tuile gr-tuile-large"><h2>Utilisation sur un an</h2><b>${taux} %</b>
           <span class="gr-jauge" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an"><i style="inline-size:${taux}%"></i><s style="inset-inline-start:85%"></s></span>

@@ -45,6 +45,7 @@ export const couleursVisibles = async () => (await vivants()).filter((o) => o.na
 export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
 export async function enregistrerObjet(objet) { await ecrireObjet(objet); prevenir(); }
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
+export const clesPhotos = () => operation('photos', 'readonly', (s) => s.getAllKeys());
 export const ecrirePhoto = (id, blob) => operation('photos', 'readwrite', (s) => s.put(blob, id));
 export const enregistrerPhoto = ecrirePhoto;
 // Supprimer laisse une trace datée : l'autre appareil supprimera l'objet à la prochaine synchronisation.

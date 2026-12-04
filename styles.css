@@ -627,3 +627,17 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-pistes { display: flex; flex-direction: column; gap: 3px; }
 .gr-barres-doubles .gr-barre-piste i { background: var(--c); }
 .gr-barres-doubles b { font-size: 0.75rem; line-height: 1.15; font-weight: 500; color: var(--texte-2); }
+
+/* Stats : carte « À faire » (en tête) */
+.gr-afaire ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gr-afaire-ligne {
+  inline-size: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 4px; min-block-size: 48px;
+  border: 0; border-radius: 14px; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer;
+}
+.gr-afaire-ligne:active { background: var(--fond); }
+.gr-afaire-icone { display: grid; place-items: center; inline-size: 36px; block-size: 36px; flex: none; border-radius: 999px; background: var(--fond); color: var(--accent); }
+.gr-afaire-icone svg { inline-size: 20px; block-size: 20px; }
+.gr-afaire-ligne .gr-infos { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; }
+.gr-afaire-ligne .gr-infos span { color: var(--texte-2); font-size: 0.8rem; }
+.gr-afaire-ligne .gr-compte { font-variant-numeric: tabular-nums; }
+#gr-dlg-afaire .gr-liste { padding-block-end: 8px; }
