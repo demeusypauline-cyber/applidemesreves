@@ -14,7 +14,9 @@ const minuit = (jour) => new Date(jour + 'T00:00:00').getTime();
 const plusJours = (jour, n) => { const d = new Date(jour + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
 export const lundi = (jour) => { const d = new Date(jour + 'T12:00:00'); return plusJours(jour, -((d.getDay() + 6) % 7)); };
 
-export const projetsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'projet').map((p) => ({ ...p, teinte: teinte(p.teinte) }));
+// Le même écran sert aux hobbies (sphère Loisir) : seuls la nature et les mots changent.
+export const PROJETS = { nature: 'projet', nouveau: 'Nouveau projet', premier: 'Mon premier projet', supprimer: 'Supprimer le projet' };
+export const projetsVisibles = async (genre = PROJETS) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === genre.nature).map((p) => ({ ...p, teinte: teinte(p.teinte) }));
 
 // Temps passé (ms) entre deux instants, chrono en cours compris ; une session à cheval sur minuit compte pour chaque jour
 export function tempsEntre(p, a, b, maintenant = Date.now()) {
@@ -36,10 +38,10 @@ export async function basculer(projets, id, maintenant = Date.now()) {
   await enregistrerObjet(cible.enCours ? arreter(cible) : { ...cible, enCours: maintenant, modifie: maintenant });
 }
 
-export async function afficherProjets(conteneur, svg) {
-  let projets = await projetsVisibles();
+export async function afficherProjets(conteneur, svg, genre = PROJETS) {
+  let projets = await projetsVisibles(genre);
   conteneur.innerHTML = `<div class="gr pj"><section class="gr-tuiles" id="pj-resume"></section><div id="pj-liste"></div>
-    <button type="button" class="gr-plus" id="pj-ajouter" aria-label="Nouveau projet">${svg('plus')}</button></div>`;
+    <button type="button" class="gr-plus" id="pj-ajouter" aria-label="${genre.nouveau}">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.pj');
 
   function dessiner() {
@@ -53,7 +55,7 @@ export async function afficherProjets(conteneur, svg) {
     ecran.querySelector('#pj-resume').innerHTML = projets.length ? tuile('Aujourd’hui', totalJour, 'var(--jaune-beurre)', 'chrono', 'jour') + tuile('Cette semaine', totalSemaine, 'var(--rose-doux)', 'planning', 'semaine') : '';
     const archives = projets.filter((p) => p.archive);
     ecran.querySelector('#pj-liste').innerHTML = !projets.length
-      ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Mon premier projet</span></button></div>`
+      ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${genre.premier}</span></button></div>`
       : `<ul class="pj-cartes">${[...actifs].sort((a, b) => (b.enCours ? 1 : 0) - (a.enCours ? 1 : 0) || semaine.get(b.id) - semaine.get(a.id) || a.nom.localeCompare(b.nom)).map((p) => `
           <li class="gr-stat pj-carte" data-id="${p.id}"${p.enCours ? ' data-actif' : ''} style="--c:${p.teinte}">
             <button type="button" class="pj-ouvrir" data-ouvrir="${p.id}"><b>${echapper(p.nom)}</b>
@@ -77,11 +79,11 @@ export async function afficherProjets(conteneur, svg) {
     }
   }, 1000);
 
-  const recharger = async () => { if (!ecran.isConnected) return; projets = await projetsVisibles(); dessiner(); };
+  const recharger = async () => { if (!ecran.isConnected) return; projets = await projetsVisibles(genre); dessiner(); };
   ecran.addEventListener('click', async (e) => {
     const c = e.target.closest('[data-chrono]'); if (c) { await basculer(projets, c.dataset.chrono); return recharger(); }
-    if (e.target.closest('#pj-ajouter, [data-ajouter]')) return ouvrirProjet(svg, null, recharger);
-    const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirProjet(svg, projets.find((p) => p.id === o.dataset.ouvrir), recharger);
+    if (e.target.closest('#pj-ajouter, [data-ajouter]')) return ouvrirProjet(svg, null, recharger, genre);
+    const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirProjet(svg, projets.find((p) => p.id === o.dataset.ouvrir), recharger, genre);
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
@@ -89,22 +91,22 @@ export async function afficherProjets(conteneur, svg) {
 }
 
 // Fenêtre d'un projet (ou nouveau projet) : nom, teinte ; ajouter du temps, dernières sessions ; archiver, supprimer
-function ouvrirProjet(svg, projet, apres) {
+function ouvrirProjet(svg, projet, apres, genre) {
   const dlg = preparerFenetre('pj-dlg-projet');
   dlg.setAttribute('aria-labelledby', 'pj-titre');
-  let p = projet ? structuredClone(projet) : { id: nouvelId(), nature: 'projet', nom: '', teinte: TEINTES[0][1], archive: false, sessions: [], enCours: null, cree: Date.now() };
+  let p = projet ? structuredClone(projet) : { id: nouvelId(), nature: genre.nature, nom: '', teinte: TEINTES[0][1], archive: false, sessions: [], enCours: null, cree: Date.now() };
   const garder = async () => { await enregistrerObjet({ ...p, modifie: Date.now() }); await apres(); };
   const dessiner = () => {
     const sessions = [...p.sessions].sort((a, b) => b.debut - a.debut).slice(0, 15);
     dlg.innerHTML = `<form method="dialog" class="gr-form">
-      <div class="gr-entete"><h1 id="pj-titre">${projet ? echapper(p.nom) : 'Nouveau projet'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <div class="gr-entete"><h1 id="pj-titre">${projet ? echapper(p.nom) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(p.nom)}"></label>
       <fieldset class="gr-groupe"><legend>Teinte</legend><div class="gr-puces">${TEINTES.map(([nom, c]) => `<label class="gr-puce"><input type="radio" name="teinte" value="${c}" ${c === p.teinte ? 'checked' : ''}><i class="cy-pastille" style="background:${c}"></i>${nom}</label>`).join('')}</div></fieldset>
       ${projet ? `<fieldset class="gr-groupe"><legend>Ajouter du temps</legend><div class="pj-ajout">
           <input type="date" name="jour" value="${iso(new Date())}" aria-label="Jour"><input type="number" name="minutes" min="1" max="1440" inputmode="numeric" placeholder="min" aria-label="Minutes">
           <button type="button" class="gr-icone" id="pj-ajout-temps" aria-label="Ajouter">${svg('plus')}</button></div></fieldset>
         ${sessions.length ? `<ul class="vie-periodes pj-sessions">${sessions.map((s) => `<li><span>${new Date(s.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · <b>${duree(s.fin - s.debut)}</b></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-session="${s.id}" aria-label="Retirer">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}` : ''}
-      <div class="gr-actions">${projet ? `<button type="button" class="gr-icone gr-icone-discrete" id="pj-supprimer" aria-label="Supprimer le projet">${svg('corbeille')}</button>
+      <div class="gr-actions">${projet ? `<button type="button" class="gr-icone gr-icone-discrete" id="pj-supprimer" aria-label="${genre.supprimer}">${svg('corbeille')}</button>
         <button type="button" class="gr-puce" id="pj-archiver">${p.archive ? 'Réactiver' : 'Archiver'}</button>` : '<span></span><span></span>'}
         <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
   };

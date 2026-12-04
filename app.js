@@ -29,6 +29,11 @@ export const spheres = [
     { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
     { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
   ] },
+  { id: 'loisir', nom: 'Loisir', couleur: 'var(--framboise)', onglets: [
+    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
+    { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
+    { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
+  ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--framboise-profond)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
@@ -106,6 +111,10 @@ const VUES = {
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
   'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
+  // Loisir : livres, films et séries (même écran de collection) ; hobbies (même écran que les projets du Suivi)
+  'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
+  'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films')),
+  'hobbies': (c) => import('./objectifs/projets.js').then((m) => m.afficherProjets(c, svg, { nature: 'hobby', nouveau: 'Nouveau hobby', premier: 'Mon premier hobby', supprimer: 'Supprimer le hobby' })),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
