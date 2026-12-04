@@ -25,7 +25,16 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$eval('#zones', (e) => e.innerText)).includes('Loisir'), 'Accueil : la sphère Loisir est là');
 
   // Livres
-  await p.goto(ADRESSE + '#/loisir/livres'); await p.reload(); await p.waitForSelector('.lo [data-ajouter]');
+  await p.goto(ADRESSE + '#/loisir/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
+  // reprise unique de la bibliothèque Obsidian
+  let repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
+  const hp = repris.find((x) => x.titre.startsWith('Harry Potter à'));
+  ok(repris.length === 7 && hp.statut === 'Lu' && hp.note === 4 && !hp.fin && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 7 livres, notes et pages');
+  ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('p. '), 'Livre en cours : pages lues / totales sur la carte');
+  await p.click('[data-filtre="En cours"]'); await p.click('.lo-carte:has-text("Larousse") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForSelector('.lo-carte');
+  repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
+  ok(repris.length === 7 && repris.find((x) => x.id === 'livre-obsidian-le-grand-larousse-du-cerveau').supprime, 'Reprise faite une seule fois : un livre supprimé ne revient pas'); 
   ok((await p.$eval('.barre-onglets, nav', (e) => e.innerText).catch(() => '')).includes('Films') || !!(await p.$('text=Films et séries')), 'Onglets : Livres, Films et séries, Hobbies');
   const ajouter = async (champs, statut) => {
     await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
@@ -35,18 +44,19 @@ const tous = (p) => p.evaluate(async () => {
   };
   await ajouter({ titre: 'Le Petit Prince', auteur: 'Saint-Exupéry' }, 'En cours');
   await ajouter({ titre: 'Dune', auteur: 'Frank Herbert' });
-  let livres = (await tous(p)).filter((x) => x.nature === 'livre');
+  let livres = (await tous(p)).filter((x) => x.nature === 'livre' && !x.id.startsWith('livre-obsidian-'));
   ok(livres.length === 2 && livres.find((x) => x.titre === 'Dune').statut === 'À lire', 'Livres : ajoutés, « À lire » par défaut');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('0 / 20'), 'Objectif de l’année : 0 / 20 au départ');
+  await p.click('[data-filtre="À lire"]');
+  ok(await p.$$eval('.lo-carte', (c) => c.length) === 1, 'Puces : seulement les livres à lire');
   await p.click('[data-filtre="En cours"]');
-  ok(await p.$$eval('.lo-carte', (c) => c.length) === 1, 'Puces : seulement les livres en cours');
   // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
-  await p.click('[data-fini]'); await p.waitForSelector('#lo-dlg[open]');
+  await p.click('.lo-carte:has-text("Le Petit Prince") [data-fini]'); await p.waitForSelector('#lo-dlg[open]');
   await p.click('#lo-dlg .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Très beau');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   const prince = (await tous(p)).find((x) => x.titre === 'Le Petit Prince');
   ok(prince.statut === 'Lu' && prince.fin && prince.note === 4 && prince.avis === 'Très beau', 'Fini : Lu, date de fin, note 4, avis');
-  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 20') && await p.$$eval('.lo-carte [data-pleine]', (s) => s.length) === 4, 'Tuile 1 / 20 et 4 étoiles sur la carte');
+  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 20') && await p.$$eval('.lo-carte:has-text("Le Petit Prince") [data-pleine]', (s) => s.length) === 4, 'Tuile 1 / 20 et 4 étoiles sur la carte');
   // changer l'objectif
   await p.click('#lo-but'); await p.waitForSelector('#lo-dlg-but[open]'); await p.fill('#lo-dlg-but [name=but]', '25'); await p.click('#lo-dlg-but button[type=submit]'); await p.waitForTimeout(300);
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 25'), 'Objectif de l’année changé : 1 / 25');

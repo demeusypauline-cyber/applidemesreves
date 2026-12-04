@@ -5,7 +5,30 @@
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+
+// Ma bibliothèque Obsidian (coffre, Jardin/Livres), reprise une seule fois le 4 décembre 2026, telle quelle.
+// [titre, auteur, statut, note, pages lues, pages totales]. Lu sans date de fin : ne compte pas dans l'année.
+const OBSIDIAN = [
+  ['Harry Potter à l’école des sorciers', 'J.K. Rowling', 'Lu', 4, null, null],
+  ['Harry Potter and the Goblet of Fire', 'J.K. Rowling', 'Lu', 1, null, null],
+  ['Dune - Livre 1', '', 'En cours', 3, 75, 853],
+  ['My absolute darling', 'Stephen King', 'En cours', 3, 2, 417],
+  ['L’étranger', 'Albert Camus', 'En cours', 2, 86, 186],
+  ['Biologie Campbell 11ème édition', 'Urry, Cain, Wasserman, Minorsky, Reece', 'En cours', 5, 82, 1411],
+  ['Le grand Larousse du cerveau', 'Larousse', 'En cours', null, null, null],
+];
+const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export async function reprendreBibliotheque() {
+  // chaque livre est écrit s'il n'a jamais existé (même supprimé) : une reprise coupée se termine la fois suivante
+  const deja = new Set((await tousLesObjets()).map((o) => o.id));
+  const t = Date.now();
+  for (const [titre, auteur, statut, note, pagesLues, pagesTotales] of OBSIDIAN) {
+    const id = 'livre-obsidian-' + simple(titre);
+    if (deja.has(id)) continue;
+    await ecrireObjet({ id, nature: 'livre', titre, auteur, statut, note, pagesLues, pagesTotales, fin: null, cree: t, modifie: t });
+  }
+}
 
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
@@ -26,6 +49,7 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 
 export async function afficherCollection(conteneur, svg, cle) {
   const genre = GENRES[cle];
+  if (cle === 'livres') await reprendreBibliotheque();
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
   conteneur.innerHTML = `<div class="gr lo"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>
@@ -33,7 +57,8 @@ export async function afficherCollection(conteneur, svg, cle) {
   const ecran = conteneur.querySelector('.lo');
 
   function carte(e) {
-    const sousTitre = genre.types ? [e.type, e.type === 'Série' && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : ''].filter(Boolean).join(' · ') : e.auteur ?? '';
+    const sousTitre = genre.types ? [e.type, e.type === 'Série' && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : ''].filter(Boolean).join(' · ')
+      : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : ''].filter(Boolean).join(' · ');
     const geste = e.statut !== 'En cours' ? ''
       : e.type === 'Série' ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
         : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('afaire')}<span>${genre.fini}</span></button>`;
@@ -90,7 +115,9 @@ function ouvrirElement(svg, genre, element, apres) {
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
-      <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>` : ''}
+      <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
+      : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
+      <label class="gr-champ">Pages totales<input name="pagesTotales" type="number" min="1" inputmode="numeric" value="${e.pagesTotales ?? ''}"></label></div>`}
     <label class="gr-champ lo-fin">${genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}<input name="fin" type="date" value="${e.fin ?? aujourdhui()}"></label>
     <fieldset class="gr-groupe"><legend>Ma note</legend><div class="lo-etoiles" data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(e.avis ?? '')}</textarea></label>
@@ -102,6 +129,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value, type = form.type?.value;
     dlg.querySelector('.lo-fin').hidden = statut !== genre.fini;
     const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = type !== 'Série' || statut !== 'En cours';
+    const pg = dlg.querySelector('.lo-pages'); if (pg) pg.hidden = statut !== 'En cours';
     dlg.querySelector('.lo-etoiles').dataset.n = form.note.value || 0;
   };
   form.addEventListener('change', ajuster);
@@ -110,7 +138,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const titre = form.titre.value.trim(); if (!titre) return;
     const statut = form.statut.value;
     const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
-      ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim() }),
+      ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       fin: statut === genre.fini ? form.fin.value || aujourdhui() : null };
     await enregistrerObjet(n); dlg.close(); apres(n);
   });
