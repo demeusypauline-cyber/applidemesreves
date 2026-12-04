@@ -18,7 +18,44 @@ export const COULEURS = {
   'Doré': '#d4af37', 'Argenté': '#c0c0c0',
 };
 
+// Familles de couleurs (les nuances ci-dessus y sont rangées ; une couleur ajoutée est rangée d'après sa teinte)
+export const FAMILLES = {
+  'Noir': '#1f1d22', 'Blanc': '#ffffff', 'Gris': '#9e9aa3', 'Marron': '#8a5a36', 'Rose': '#f4a6be', 'Rouge': '#d62828',
+  'Orange': '#f39237', 'Jaune': '#f6d743', 'Vert': '#4f9a5a', 'Bleu': '#2f6fd1', 'Violet': '#8e5cc5', 'Métallisé': '#d4af37',
+};
+const FAMILLE_DE = {
+  'Noir': 'Noir', 'Gris': 'Gris', 'Blanc': 'Blanc', 'Écru': 'Blanc', 'Brun': 'Marron', 'Beige': 'Marron', 'Camel': 'Marron',
+  'Rose': 'Rose', 'Framboise': 'Rose', 'Fuchsia': 'Rose', 'Rose clair': 'Rose', 'Saumon': 'Rose', 'Bordeaux': 'Rouge', 'Rouge': 'Rouge',
+  'Orange': 'Orange', 'Corail': 'Orange', 'Jaune': 'Jaune', 'Vert clair': 'Vert', 'Vert foncé': 'Vert', 'Vert kaki': 'Vert',
+  'Turquoise': 'Bleu', 'Bleu': 'Bleu', 'Bleu marine': 'Bleu', 'Bleu clair': 'Bleu', 'Violet': 'Violet', 'Doré': 'Métallisé', 'Argenté': 'Métallisé',
+};
+// Famille d'une teinte (#rrggbb), d'après sa clarté, sa saturation et sa teinte
+export function familleDeTeinte(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (l < 0.13) return 'Noir';
+  if (s < 0.12) return l > 0.9 ? 'Blanc' : 'Gris';
+  if (h < 12 || h >= 345) return l > 0.7 ? 'Rose' : 'Rouge';
+  if (h < 42) return s < 0.55 || l < 0.4 ? 'Marron' : 'Orange';
+  if (h < 66) return s < 0.6 ? 'Marron' : 'Jaune';
+  if (h < 170) return 'Vert';
+  if (h < 255) return 'Bleu';
+  if (h < 310) return 'Violet';
+  return 'Rose';
+}
+export const familleDe = (nuance) => FAMILLE_DE[nuance] ?? (COULEURS[nuance] ? familleDeTeinte(COULEURS[nuance]) : 'Gris');
+// Les nuances rangées par famille (ordre des familles, puis ordre de la liste)
+export const nuancesRangees = () => Object.keys(COULEURS).sort((a, b) => {
+  const f = Object.keys(FAMILLES); return f.indexOf(familleDe(a)) - f.indexOf(familleDe(b));
+});
+
 export const SAISONS = ['Printemps', 'Été', 'Automne', 'Hiver'];
+// Une teinte de la DA par saison (puces saison coloriées)
+export const TEINTES_SAISON = { 'Printemps': 'var(--menthe)', 'Été': 'var(--jaune)', 'Automne': 'var(--peche)', 'Hiver': 'var(--bleu)' };
 
 export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
 

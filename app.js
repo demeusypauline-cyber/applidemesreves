@@ -92,12 +92,14 @@ function dessinerSphere(sphere, onglet) {
 }
 
 // ---------- Vues construites (chargées à la demande) ----------
+// les écrans de la garde-robe chargent d'abord mes couleurs ajoutées
+const avecCouleurs = (f) => () => import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()).then(f);
 const VUES = {
-  'dressing': () => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg)),
-  'tenues': () => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg)),
-  'stats': () => import('./garde-robe/stats.js').then((m) => m.afficherStats($('#contenu'), svg)),
-  'wishlist': () => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist($('#contenu'), svg)),
-  'vente': () => import('./garde-robe/vente.js').then((m) => m.afficherVente($('#contenu'), svg)),
+  'dressing': avecCouleurs(() => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg))),
+  'tenues': avecCouleurs(() => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg))),
+  'stats': avecCouleurs(() => import('./garde-robe/stats.js').then((m) => m.afficherStats($('#contenu'), svg))),
+  'wishlist': avecCouleurs(() => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist($('#contenu'), svg))),
+  'vente': avecCouleurs(() => import('./garde-robe/vente.js').then((m) => m.afficherVente($('#contenu'), svg))),
   'parametres-garde-robe': () => dessinerParametresGardeRobe(),
 };
 function afficherVue(nom) {

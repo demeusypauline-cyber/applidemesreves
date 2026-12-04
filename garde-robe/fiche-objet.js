@@ -1,7 +1,8 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
-import { TYPES, STATUTS, CATEGORIES, COULEURS, SAISONS, OCCASIONS, MARQUES } from './listes.js';
+import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre } from './commun.js';
 import { enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from './donnees.js';
+import { ajouterCouleur } from './couleurs.js';
 
 // Fiche d'un objet (fenêtre) : utilisée par le Dressing et la Wishlist.
 // apres(fiche, nouveau) après Enregistrer ; supprime(id) après Supprimer ; defaut : valeurs d'un nouvel objet.
@@ -26,7 +27,13 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
         <label class="gr-champ">Catégorie<select name="categorie"><option value=""></option>${CATEGORIES.map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
         <label class="gr-champ">Statut<select name="statut">${STATUTS.map((s) => `<option ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
       </div>
-      <fieldset class="gr-groupe"><legend>Couleurs</legend>${puces('couleurs', Object.keys(COULEURS), o.couleurs, { pastilles: true })}</fieldset>
+      <fieldset class="gr-groupe gr-groupe-couleurs"><legend>Couleurs</legend>
+        <div class="gr-nouvelle-couleur" id="gr-nouvelle-couleur" hidden>
+          <input type="color" id="gr-teinte" value="#f4a6be" aria-label="Teinte">
+          <input id="gr-nom-couleur" autocomplete="off" placeholder="Nom de la couleur" aria-label="Nom de la couleur" enterkeyhint="done">
+          <button type="button" class="gr-pilule" id="gr-valider-couleur" disabled>Ajouter</button>
+        </div>
+        ${puces('couleurs', nuancesRangees(), o.couleurs, { pastilles: true }).replace(/<\/div>$/, `<button type="button" class="gr-puce gr-ajout-couleur" id="gr-ajout-couleur" aria-label="Ajouter une couleur" aria-expanded="false">${svg('plus')}</button></div>`)}</fieldset>
       <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, o.saisons)}</fieldset>
       <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, o.occasions)}</fieldset>
       <div class="gr-deux">
@@ -48,6 +55,26 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       </div>
     </form>`;
   dlgObjet.setAttribute('aria-labelledby', 'gr-titre-objet');
+  // ajouter une couleur à la liste (nom + teinte) : elle est cochée pour cet objet et proposée partout ensuite
+  const boutonCouleur = dlgObjet.querySelector('#gr-ajout-couleur'), zoneCouleur = dlgObjet.querySelector('#gr-nouvelle-couleur');
+  const nomCouleur = dlgObjet.querySelector('#gr-nom-couleur'), validerCouleur = dlgObjet.querySelector('#gr-valider-couleur');
+  boutonCouleur.addEventListener('click', () => {
+    zoneCouleur.hidden = !zoneCouleur.hidden; boutonCouleur.setAttribute('aria-expanded', String(!zoneCouleur.hidden));
+    if (!zoneCouleur.hidden) nomCouleur.focus();
+  });
+  nomCouleur.addEventListener('input', () => { validerCouleur.disabled = !nomCouleur.value.trim(); });
+  nomCouleur.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); validerCouleur.click(); } });
+  validerCouleur.addEventListener('click', async () => {
+    if (!nomCouleur.value.trim()) return;
+    const teinte = dlgObjet.querySelector('#gr-teinte').value;
+    const nom = await ajouterCouleur(nomCouleur.value, teinte);
+    const deja = [...dlgObjet.querySelectorAll('.gr-groupe-couleurs input[name=couleurs]')].find((i) => i.value === nom);
+    if (deja) { deja.checked = true; deja.parentElement.querySelector('.gr-pastille').style.setProperty('--c', teinte); }
+    else {
+      boutonCouleur.insertAdjacentHTML('beforebegin', puces('couleurs', [nom], [nom], { pastilles: true }).replace(/^<div[^>]*>|<\/div>$/g, ''));
+    }
+    nomCouleur.value = ''; validerCouleur.disabled = true; zoneCouleur.hidden = true; boutonCouleur.setAttribute('aria-expanded', 'false');
+  });
   const apercu = dlgObjet.querySelector('#gr-apercu');
   const montrerPhoto = (url) => {
     apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('garderobe');

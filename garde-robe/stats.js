@@ -13,6 +13,34 @@ function compterPorts(journal, depuis = '') {
   return n;
 }
 
+// Anneau des couleurs : familles à l'intérieur (Rose, Vert…), leurs nuances à l'extérieur, dans le même ordre.
+// Chaque part est une couronne pleine avec un fin contour (le blanc reste visible) et un petit espace entre les parts.
+function anneau(familles, nbPieces) {
+  const total = familles.reduce((t, f) => t + f.n, 0);
+  const C = 60, ecart = familles.length > 1 ? 0.012 : 0;   // espace entre parts (en tours)
+  const point = (r, t) => [C + r * Math.sin(t * 2 * Math.PI), C - r * Math.cos(t * 2 * Math.PI)].map((v) => v.toFixed(2)).join(' ');
+  const part = (r1, r2, t0, t1, hex, titre, famille) => {
+    const a = t0 + ecart / 2, b = Math.max(a + 0.001, t1 - ecart / 2), grand = b - a > 0.5 ? 1 : 0;
+    const d = b - a >= 0.999
+      ? `M${point(r2, 0)} A${r2} ${r2} 0 1 1 ${point(r2, 0.4999)} A${r2} ${r2} 0 1 1 ${point(r2, 0)} M${point(r1, 0)} A${r1} ${r1} 0 1 0 ${point(r1, 0.4999)} A${r1} ${r1} 0 1 0 ${point(r1, 0)}Z`
+      : `M${point(r2, a)} A${r2} ${r2} 0 ${grand} 1 ${point(r2, b)} L${point(r1, b)} A${r1} ${r1} 0 ${grand} 0 ${point(r1, a)}Z`;
+    return `<path d="${d}" fill="${hex}" fill-rule="evenodd" data-famille="${echapper(famille)}"><title>${echapper(titre)}</title></path>`;
+  };
+  let t = 0; const parts = [];
+  for (const f of familles) {
+    const t0 = t; parts.push(part(26, 40, t0, t0 + f.n / total, f.hex, `${f.nom} : ${f.n}`, f.nom));
+    for (const n of f.nuances) { parts.push(part(43, 56, t, t + n.n / total, n.hex, `${n.nom} : ${n.n}`, f.nom)); t += n.n / total; }
+  }
+  const pc = (n) => `${Math.round((n / total) * 100)} %`;
+  return `<div class="gr-anneau">
+    <svg viewBox="0 0 120 120" role="img" aria-label="Répartition des couleurs du dressing">${parts.join('')}
+      <text x="60" y="59" text-anchor="middle" class="gr-anneau-nombre">${nbPieces}</text><text x="60" y="71" text-anchor="middle" class="gr-anneau-unite">pièces</text></svg>
+    <ul class="gr-legende">${familles.map((f) => `<li><button type="button" class="gr-legende-famille" data-famille="${echapper(f.nom)}" aria-pressed="false">
+      <i class="gr-pastille" style="--c:${f.hex}"></i><b>${echapper(f.nom)}</b><span>${pc(f.n)}</span></button>
+      <span class="gr-legende-nuances">${f.nuances.map((n) => `<span><i class="gr-pastille" style="--c:${n.hex}"></i>${echapper(n.nom)} ${n.n}</span>`).join('')}</span></li>`).join('')}</ul>
+  </div>`;
+}
+
 // Liste en barres (une seule teinte, longueur = valeur ; valeur écrite à droite)
 function barres(lignes, max) {
   return `<ul class="gr-barres">${lignes.map((l) => `<li><span class="gr-barre-nom">${l.pastille ? `<i class="gr-pastille" style="--c:${l.pastille}"></i>` : ''}${echapper(l.nom)}</span>
@@ -25,7 +53,7 @@ export async function afficherStats(conteneur, svg) {
   // les marques sont une carte de Stats (plus d'onglet Marques)
   import('./marques.js').then((m) => m.afficherMarques(conteneur.querySelector('#gr-marques'), svg));
   async function dessiner() {
-    const { COULEURS } = await import('./listes.js');
+    const { COULEURS, FAMILLES, familleDe } = await import('./listes.js');
     const [objets, journal] = await Promise.all([objetsVisibles(), journalVisible()]);
     const dressing = objets.filter((o) => o.statut === 'Dressing');
     const ports = compterPorts(journal);
@@ -42,6 +70,11 @@ export async function afficherStats(conteneur, svg) {
     const cout = avecPrix.filter((o) => ports.get(o.id)).map((o) => ({ o, c: o.prix / ports.get(o.id) })).sort((a, b) => b.c - a.c).slice(0, 5);
     const compte = (cle) => { const m = new Map(); for (const o of dressing) for (const v of [].concat(o[cle] ?? [])) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
     const cats = compte('categorie'), coul = compte('couleurs');
+    // couleurs : familles (avec leurs nuances), de la plus présente à la moins présente
+    const familles = Object.entries(FAMILLES).map(([nom, hex]) => {
+      const nuances = coul.filter(([c]) => familleDe(c) === nom).map(([c, n]) => ({ nom: c, hex: COULEURS[c] ?? hex, n }));
+      return { nom, hex, n: nuances.reduce((t, x) => t + x.n, 0), nuances };
+    }).filter((f) => f.n).sort((a, b) => b.n - a.n);
     const maxN = Math.max(1, ...parPorts.map((x) => x.n));
     const carte = (titre, contenu) => `<section class="gr-stat"><h2>${titre}</h2>${contenu}</section>`;
 
@@ -57,8 +90,15 @@ export async function afficherStats(conteneur, svg) {
       ${moins.length ? carte('Les moins portées', barres(moins.map((x) => ({ nom: x.o.intitule, valeur: x.n })), maxN)) : ''}
       ${cout.length ? carte('Coût par utilisation le plus haut', barres(cout.map((x) => ({ nom: x.o.intitule, valeur: x.c, texte: euros(x.c) })), cout[0].c)) : ''}
       ${cats.length ? carte('Par catégorie', barres(cats.map(([nom, n]) => ({ nom, valeur: n })), cats[0][1])) : ''}
-      ${coul.length ? carte('Par couleur', barres(coul.map(([nom, n]) => ({ nom, valeur: n, pastille: COULEURS[nom] ?? '#ccc' })), coul[0][1])) : ''}`;
+      ${familles.length ? carte('Par couleur', anneau(familles, dressing.filter((o) => o.couleurs?.length).length)) : ''}`;
   }
+  // toucher une famille de la légende la met en avant dans l'anneau (toucher à nouveau : tout revient)
+  ecran.addEventListener('click', (e) => {
+    const b = e.target.closest('.gr-legende-famille'); if (!b) return;
+    const actif = b.getAttribute('aria-pressed') !== 'true';
+    ecran.querySelectorAll('.gr-legende-famille').forEach((x) => x.setAttribute('aria-pressed', String(actif && x === b)));
+    ecran.querySelectorAll('.gr-anneau path').forEach((p) => p.classList.toggle('gr-pale', actif && p.dataset.famille !== b.dataset.famille));
+  });
   // se redessine après une Tenue du jour ou une synchronisation
   let attente = null;
   const plusTard = () => { if (!ecran.isConnected) return arreter(); clearTimeout(attente); attente = setTimeout(dessiner, 150); };
