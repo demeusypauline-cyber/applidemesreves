@@ -19,7 +19,7 @@ const TITRES = { 'Skin care': 'produit', 'Maquillage': 'produit', 'Parfum': 'par
 
 export const produitsVisibles = async (rayon) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && (!rayon || o.rayon === rayon));
 
-// Reprise de ma base Skincare de Notion, une seule fois (ids fixes : pas de doublon d'un appareil à l'autre ;
+// Reprise de ma base Skincare de Notion (ids fixes : pas de doublon d'un appareil à l'autre ;
 // un produit supprimé laisse une trace et ne revient pas).
 const NOTION = [
   ['Niacinamide + zinc', 'The Ordinary', 'Sérum', ['Niacinamide', 'Zinc']],
@@ -41,13 +41,16 @@ const NOTION = [
 ];
 const simple = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export async function reprendreNotion() {
-  const tous = await tousLesObjets();
-  if (tous.some((o) => o.id.startsWith('beaute-notion-'))) return;
+  // chaque produit est écrit s'il n'a jamais existé (même supprimé) : une reprise coupée en route se termine la fois suivante
+  const deja = new Set((await tousLesObjets()).map((o) => o.id));
   const t = Date.now();
+  let ajout = false;
   for (const [nom, marque, type, actifs] of NOTION) {
+    if (deja.has('beaute-notion-' + simple(nom + '-' + marque))) continue;
+    ajout = true;
     await ecrireObjet({ id: 'beaute-notion-' + simple(nom + '-' + marque), nature: 'beaute', rayon: 'Skin care', nom, marque, type, actifs, zones: ['Visage'], etat: 'En cours', cree: t, modifie: t });
   }
-  window.dispatchEvent(new Event('gr-modifie'));
+  if (ajout) window.dispatchEvent(new Event('gr-modifie'));
 }
 
 export async function afficherInventaire(conteneur, svg, rayon) {

@@ -43,7 +43,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$$eval('.gr-titre-groupe h2', (l) => l.map((e) => e.textContent))).at(-1) === 'Finis', 'Produit fini : rangé à la fin, dans « Finis »');
 
   // Maquillage : vide au départ, ajouter un produit avec teinte
-  await p.goto(ADRESSE + '#/beaute/maquillage'); await p.waitForSelector('#bt-ajouter');
+  await p.goto(ADRESSE + '#/beaute/maquillage'); await p.reload(); await p.waitForSelector('#bt-ajouter');
   ok(!(await p.$('.gr-carte')), 'Maquillage : vide au départ (pas de reprise)');
   await p.click('#bt-ajouter'); await p.waitForSelector('#bt-dlg-produit[open] [name=teinte]');
   ok(!(await p.$('#bt-dlg-produit [name=actifs]')), 'Fiche maquillage : pas d’actifs');
@@ -54,14 +54,14 @@ const tous = (p) => p.evaluate(async () => {
   ok(m && m.rayon === 'Maquillage' && m.teinte === 'Noir' && m.type === 'Mascara', 'Maquillage : produit ajouté avec type et teinte');
 
   // Parfums : onglet présent
-  await p.goto(ADRESSE + '#/beaute/parfums'); await p.waitForSelector('#bt-ajouter');
+  await p.goto(ADRESSE + '#/beaute/parfums'); await p.reload(); await p.waitForSelector('#bt-ajouter');
   await p.click('#bt-ajouter'); await p.waitForSelector('#bt-dlg-produit[open]');
   await p.fill('[name=nom]', 'Fleur'); await p.click('#bt-dlg-produit .gr-puce:has(input[value="En réserve"])');
   await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForSelector('.gr-carte');
   ok((await p.$eval('.gr-carte', (e) => e.innerText)).includes('En réserve'), 'Parfums : ajout et étiquette « En réserve »');
 
   // Routines : routine de départ (Notion), étapes du jour à cocher, remarque, journal, modifier
-  await p.goto(ADRESSE + '#/beaute/routines'); await p.waitForSelector('.bt-moment');
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
   const moments = await p.$$eval('.bt-moment', (l) => l.map((e) => [e.dataset.moment, e.querySelectorAll('.bt-etape').length]));
   ok(moments.map((m) => m[0]).join() === 'Matin,Soir,Corps' && moments[0][1] === 4, `Routine : matin, soir, corps du jour (${JSON.stringify(moments)})`);
   ok(await p.$('.bt-moment[data-moment=Matin] .gr-infos span') !== null, 'Routine : étapes reliées à mes produits');
@@ -83,8 +83,37 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$$('.bt-moment[data-moment=Matin] .bt-etape')).length === 5, 'Modifier ma routine : étape ajoutée');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Routine : pas de débordement');
 
+  // Cycle : calculs (cycle moyen, prévisions, ovulation) puis calendrier
+  const calc = await p.evaluate(async () => {
+    const { calculer } = await import('/beaute/cycle.js');
+    const j = (d, x = {}) => ({ date: d, regles: true, ...x });
+    // trois règles de 5 jours, cycles de 30 jours ; une ovulation notée au 2e cycle
+    const jours = [];
+    for (const debut of ['2026-09-01', '2026-10-01', '2026-10-31']) for (let k = 0; k < 5; k++) { const d = new Date(debut + 'T12:00:00'); d.setDate(d.getDate() + k); jours.push(j(d.toISOString().slice(0, 10))); }
+    jours.push({ date: '2026-10-15', ovulation: true });
+    const c = calculer(jours, '2026-11-10');
+    return { cycle: c.cycle, duree: c.duree, prochaines: c.prochainesRegles, ovu: c.prochaineOvulation, e1: c.etat.get('2026-10-15'), e2: c.etat.get('2026-10-12'), e3: c.etat.get('2026-11-30'), e4: c.etat.get('2026-11-16'), jour: c.jourDuCycle };
+  });
+  ok(calc.cycle === 30 && calc.duree === 5 && calc.jour === 11, `Cycle : moyenne 30 j, règles 5 j, jour 11 (${JSON.stringify(calc)})`);
+  ok(calc.prochaines === '2026-11-30' && calc.e3 === 'prevues' && calc.ovu === '2026-11-16' && calc.e4 === 'ovulation-prevue', 'Cycle : prochaines règles et ovulation prévues (14 j avant)');
+  ok(calc.e1 === 'ovulation' && calc.e2 === 'fertile', 'Cycle : ovulation notée gardée, période fertile autour');
+  await p.goto(ADRESSE + '#/beaute/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
+  const auj = await p.evaluate(() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); });
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'regles', 'Calendrier : un toucher note un jour de règles');
+  ok((await p.$eval('#cy-resume', (e) => e.innerText)).includes('Jour 1'), 'Calendrier : résumé « Règles · Jour 1 »');
+  ok(await p.$$eval('.cy-jour[data-t="prevues"]', (l) => l.length) >= 0 && (await tous(p)).some((o) => o.id === 'cycle-' + auj && o.regles), 'Calendrier : une fiche par jour noté');
+  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.click('[data-mode="regles"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'ovulation', 'Calendrier : mode Ovulation, et retirer un jour de règles');
+  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  ok(!(await tous(p)).find((o) => o.id === 'cycle-' + auj && !o.supprime), 'Calendrier : jour vidé = fiche supprimée');
+  await p.click('[data-mode="humhum"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  ok(await p.$(`.cy-jour[data-date="${auj}"][data-h] .cy-coeur`) !== null && (await tous(p)).some((o) => o.id === 'cycle-' + auj && o.humhum && !o.supprime), 'Calendrier : jour humhum (petit cœur)');
+  await p.click('[data-mois="1"]'); await p.click('[data-mois="-1"]');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Calendrier : pas de débordement');
+
   // La garde-robe ne montre pas les produits de beauté
-  await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
+  await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
   ok((await p.$$('.gr-carte')).length === 1, 'Garde-robe : les produits de beauté n’y apparaissent pas');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
