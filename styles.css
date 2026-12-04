@@ -1127,6 +1127,8 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
   .gr-defile { gap: 9px; }
   .gr-infos { padding: 9px 10px 11px; }
 
+}
+
 /* Objectifs › Suivi : la grille de la vie (une case par semaine, une ligne par année) */
 .vie-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vie-depart { display: grid; gap: 14px; }
