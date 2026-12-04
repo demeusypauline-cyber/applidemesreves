@@ -6,7 +6,7 @@ html.integre #tabs { display: none; }
 html.integre body {
   padding-top: 0; padding-bottom: 16px;
   background: var(--bg);
-  font-family: 'Poppins', system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   scrollbar-width: none;
 }
@@ -28,11 +28,11 @@ html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); borde
 
 /* ---------- Boutons : deux styles, en pilule ----------
    secondaires : blancs, contour rose léger, texte rose ; principaux et sélectionnés : rose vif, texte blanc. */
-html.integre { --b-trait: rgb(240 90 140 / 0.28); --b-texte: #f05a8c; --b-fond: #fff; --b-plein: #f05a8c; --b-sur-plein: #fff; }
+html.integre { --b-trait: rgb(240 90 140 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
 @media (prefers-color-scheme: dark) {
-  html.integre:not(.theme-clair) { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #f78fb0; --b-fond: #262029; }
+  html.integre:not(.theme-clair) { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #EF92C1; --b-fond: #262029; }
 }
-html.integre.theme-sombre { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #f78fb0; --b-fond: #262029; }
+html.integre.theme-sombre { --b-trait: rgb(240 90 140 / 0.35); --b-texte: #EF92C1; --b-fond: #262029; }
 
 html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn),
 html.integre #menuBtn, html.integre #filtBtn {
@@ -47,9 +47,9 @@ html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg butt
 html.integre .danger { background: var(--b-fond) !important; }
 
 /* ---------- Fenêtres, champs, choix segmentés : même DA ---------- */
-html.integre { --b-piste: #fce6ec; --b-texte-2: #9a93a0; --b-encre: #2e2a33; }
-@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #3a2531; --b-texte-2: #a99fad; --b-encre: #f4eef2; } }
-html.integre.theme-sombre { --b-piste: #3a2531; --b-texte-2: #a99fad; --b-encre: #f4eef2; }
+html.integre { --b-piste: #F8D8E6; --b-texte-2: #927783; --b-encre: #38252E; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; } }
+html.integre.theme-sombre { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; }
 
 /* fenêtres : fond blanc (cartes), coins très arrondis, ombre douce */
 html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow: 0 12px 40px rgb(46 42 51 / 0.18) !important; }
@@ -72,9 +72,9 @@ html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !
 /* En-tête du tableau de bord (cœurs + date) : de l'air, plus de chevauchement avec les boutons */
 html.integre .dhead { margin: 6px 4px 18px !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important; }
 html.integre .dhead .hh { margin: 0 !important; transform: scale(0.8); transform-origin: left center; }
-html.integre .dhead .dhd { font: 700 1.45rem/1.25 'Poppins', system-ui, sans-serif !important; letter-spacing: -0.01em !important; text-align: left !important; padding: 0 !important; white-space: normal !important; }
+html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !important; letter-spacing: -0.01em !important; text-align: left !important; padding: 0 !important; white-space: normal !important; }
 
 /* Tenues de la Garde-robe dans le planning (affichage seulement) : rose de la sphère, point en anneau */
-.integre .pchip.pte { --pc: #F05A8C; cursor: default; }
-.integre .pblk.pte { --pc: #F05A8C; cursor: default; background: var(--rose3); min-height: 0; align-items: center; }
-.integre .pdots s.te { background: transparent; box-shadow: inset 0 0 0 1.5px #F05A8C; }
+.integre .pchip.pte { --pc: #D5306D; cursor: default; }
+.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--rose3); min-height: 0; align-items: center; }
+.integre .pdots s.te { background: transparent; box-shadow: inset 0 0 0 1.5px #D5306D; }
