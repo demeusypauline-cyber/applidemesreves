@@ -1161,3 +1161,331 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
   .vie-grille i[data-e="maintenant"] { animation: vie-battement 1.6s ease-in-out infinite; }
   @keyframes vie-battement { 50% { opacity: 0.45; } }
 }
+
+
+/* ================= Système visuel global — toutes les sphères =================
+   Même identité éditoriale framboise, avec les couleurs de sphère conservées
+   comme repères secondaires. Aucun comportement applicatif n'est modifié.
+*/
+:root {
+  --fond: #FFF8F4;
+  --surface: #FFFFFF;
+  --surface-2: #F8E7ED;
+  --texte: #38252E;
+  --texte-2: #927783;
+  --trait: rgb(90 43 62 / .11);
+  --accent: #D5306D;
+  --sur-accent: #FFFFFF;
+  --ombre: 0 10px 30px rgb(93 43 63 / .065), 0 2px 6px rgb(56 37 46 / .035);
+  --ombre-flottante: 0 14px 34px rgb(170 25 69 / .16);
+  --rayon-int: 16px;
+  --rayon: 24px;
+  --police-titre: Georgia, 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --fond: #201820;
+    --surface: #2B222B;
+    --surface-2: #432936;
+    --texte: #F8EDF2;
+    --texte-2: #BBA5B0;
+    --trait: rgb(248 237 242 / .11);
+    --ombre: 0 10px 30px rgb(0 0 0 / .20);
+    --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
+  }
+}
+:root[data-theme="sombre"] {
+  --fond: #201820;
+  --surface: #2B222B;
+  --surface-2: #432936;
+  --texte: #F8EDF2;
+  --texte-2: #BBA5B0;
+  --trait: rgb(248 237 242 / .11);
+  --ombre: 0 10px 30px rgb(0 0 0 / .20);
+  --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
+}
+
+/* Fond et hiérarchie générale */
+body {
+  background:
+    radial-gradient(ellipse at 4% 0%, rgb(248 216 230 / .48), transparent 30rem),
+    var(--fond);
+}
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -.035em; }
+h2 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -.018em; }
+p { text-wrap: pretty; }
+::selection { background: var(--blush); color: var(--framboise-profond); }
+
+/* Accueil : tableau de bord chaleureux, cartes plus structurées */
+#accueil {
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  padding-block-start: max(2rem, env(safe-area-inset-top, 0px));
+}
+#accueil .entete {
+  align-items: flex-start;
+  margin-block: .4rem 1.8rem;
+}
+#accueil h1 {
+  max-inline-size: 15ch;
+  font: 600 clamp(2.15rem, 6vw, 3.15rem)/1.02 var(--police-titre);
+  letter-spacing: -.045em;
+}
+#accueil h1 .rose { color: var(--framboise); }
+#accueil .etoile { font-size: .62em; vertical-align: top; }
+.bouton-parametres {
+  inline-size: 46px;
+  block-size: 46px;
+  margin-inline-start: auto;
+  background: var(--surface);
+  color: var(--framboise-profond);
+  box-shadow: var(--ombre);
+}
+.bouton-parametres svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.zones { gap: 14px; }
+.zone {
+  position: relative;
+  min-block-size: 100px;
+  padding: 18px 18px 18px 20px;
+  gap: 14px;
+  border: 1px solid var(--trait);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+  transition: transform 180ms var(--sortie), box-shadow 180ms var(--sortie);
+}
+.zone::before {
+  content: "";
+  position: absolute;
+  inset-block: 18px;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--couleur);
+}
+.zone:active { scale: .985; box-shadow: var(--ombre-flottante); }
+.zone .motif {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--couleur) 13%, var(--surface));
+  color: var(--couleur);
+  box-shadow: none;
+}
+.zone .motif svg { inline-size: 1.4rem; block-size: 1.4rem; }
+.zone-nom {
+  color: var(--texte);
+  font: 600 1.15rem/1.2 var(--police-titre);
+  letter-spacing: -.015em;
+}
+.zone::after { inline-size: .48rem; block-size: .48rem; opacity: .48; }
+@media (min-width: 640px) {
+  #accueil .zones { gap: 18px; }
+  .zone { min-block-size: 116px; padding: 22px; }
+  .zone .motif { inline-size: 54px; block-size: 54px; }
+}
+
+/* En-tête commun à chaque sphère */
+#sphere:not(.avec-appli) {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(248 216 230 / .36), transparent 28rem),
+    transparent;
+}
+.entete-sphere {
+  min-block-size: 58px;
+  gap: 12px;
+  padding-block-end: 14px;
+  margin-block-end: 18px;
+  border-block-end: 1px solid var(--trait);
+}
+.entete-sphere h1 {
+  font: 600 clamp(1.8rem, 6vw, 2.45rem)/1.02 var(--police-titre);
+  letter-spacing: -.04em;
+}
+.bouton-maison {
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--trait);
+  background: var(--surface);
+  color: var(--framboise-profond);
+  box-shadow: var(--ombre);
+}
+.bouton-maison svg { inline-size: 1.2rem; block-size: 1.2rem; }
+#motif-sphere {
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  margin-inline-start: auto;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--couleur) 13%, var(--surface));
+  color: var(--couleur);
+}
+#motif-sphere svg { inline-size: 1.25rem; block-size: 1.25rem; }
+
+/* Navigation basse : sobre, lisible, active nettement identifiable */
+.onglets {
+  padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  border-block-start: 1px solid var(--trait);
+  border-start-start-radius: 20px;
+  border-start-end-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 -8px 26px rgb(56 37 46 / .055);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.onglet {
+  position: relative;
+  min-block-size: 50px;
+  gap: 4px;
+  padding: 5px 3px 4px;
+  font-size: .66rem;
+  font-weight: 500;
+}
+.onglet svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.onglet[aria-current="page"] { color: var(--framboise); font-weight: 700; }
+.onglet[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -8px;
+  inline-size: 26px;
+  block-size: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--framboise);
+}
+
+/* Composants communs des sphères : sections, cartes et statistiques */
+#contenu { min-inline-size: 0; }
+.gr { gap: 18px; }
+.gr > h2, .gr-titre-groupe h2 {
+  color: var(--texte);
+  font: 600 1.35rem/1.12 var(--police-titre);
+  letter-spacing: -.02em;
+}
+.gr-titre-groupe {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.gr-titre-groupe h2 { margin: 0; }
+.gr-stat, .gr-tuile, .gr-vide, .vie-carte, .ob-carte {
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+  box-shadow: var(--ombre);
+}
+.gr-tuile, .gr-stat { padding: 16px; }
+.gr-tuile h2, .gr-stat h2 {
+  color: var(--texte-2);
+  font: 500 .82rem/1.3 var(--police);
+  letter-spacing: .01em;
+}
+.gr-tuile b { font: 600 1.8rem/1.1 var(--police-titre); color: var(--framboise-profond); }
+.gr-vide {
+  padding: 30px 20px;
+  border-style: dashed;
+  background: color-mix(in oklch, var(--surface) 82%, var(--blush));
+}
+.gr-vide p { color: var(--texte-2); }
+
+/* Champs et interactions harmonisés dans les sphères Beauté, Objectifs, etc. */
+.gr-champ { gap: 7px; font-size: .84rem; font-weight: 600; }
+.gr-champ :is(input, select, textarea),
+.gr-saisie, .bt-edit-nom, .bt-edit-produit, .ob-statut {
+  min-block-size: 48px;
+  border: 1px solid var(--trait);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: inset 0 1px 2px rgb(56 37 46 / .025);
+}
+.gr-champ :is(input, select, textarea):focus,
+.gr-saisie:focus, .bt-edit-nom:focus, .bt-edit-produit:focus, .ob-statut:focus {
+  outline: 3px solid rgb(213 48 109 / .13);
+  border-color: var(--framboise);
+}
+.gr-puce, .gr-regle, .gr-etiquette {
+  border: 1px solid var(--trait);
+}
+.gr-puce { background: var(--surface-2); }
+.gr-puce:has(input:checked),
+.gr-puce[aria-pressed="true"] { background: var(--framboise); color: white; border-color: var(--framboise); }
+.gr-pilule {
+  min-block-size: 46px;
+  border-radius: 13px;
+  background: var(--framboise);
+  box-shadow: 0 5px 13px rgb(170 25 69 / .16);
+  font-weight: 600;
+}
+.gr-pilule-claire {
+  background: var(--surface);
+  color: var(--framboise-profond);
+  border: 1px solid rgb(213 48 109 / .22);
+  box-shadow: none;
+}
+.gr-danger { background: var(--surface); }
+.gr-plus {
+  border-radius: 18px;
+  background: var(--framboise);
+  box-shadow: var(--ombre-flottante);
+}
+.gr-fenetre {
+  border: 1px solid var(--trait);
+  border-radius: 24px;
+  box-shadow: 0 20px 60px rgb(56 37 46 / .22);
+}
+.gr-fenetre::backdrop { background: rgb(38 23 32 / .48); backdrop-filter: blur(3px); }
+.gr-form { gap: 16px; }
+.gr-form h1, .gr-entete h1 {
+  font: 600 1.7rem/1.08 var(--police-titre);
+  letter-spacing: -.03em;
+}
+.gr-actions, .gr-actions-collees {
+  border-block-start: 1px solid var(--trait);
+  box-shadow: 0 -8px 20px rgb(56 37 46 / .035);
+}
+
+/* Vues Objectifs : progression et données mises en valeur sans surcharge */
+.ob-carte {
+  padding: 16px;
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+.ob-tete b { font: 600 1.12rem/1.2 var(--police-titre); }
+.ob-barre { block-size: 9px; border-radius: 999px; overflow: hidden; }
+.ob-barre i { border-radius: inherit; background: var(--framboise); }
+.ob-statut { padding-inline: 12px; }
+.vie-carte { padding: 16px; background: var(--surface); }
+.vie-tete h2 { font: 600 1.25rem var(--police-titre); }
+
+/* Vues Beauté : inventaires, routines et cycle */
+.bt-routine, .bt-jour, .bt-moment, .bt-etape, .bt-ligne-jour {
+  border-radius: 16px;
+}
+.bt-routine, .bt-jour, .bt-etape {
+  border-color: var(--trait);
+}
+.bt-titre { font-family: var(--police-titre); }
+.bt-moments { border-radius: 14px; }
+.cy-jour { border-radius: 10px; }
+.cy-legende { font-size: .76rem; }
+
+/* Petits écrans : conserver de l'air sans réduire les zones tactiles */
+@media (max-width: 380px) {
+  .entete-sphere { gap: 9px; }
+  .entete-sphere h1 { font-size: 1.7rem; }
+  #motif-sphere { inline-size: 36px; block-size: 36px; }
+  .onglet { font-size: .61rem; }
+  .gr-tuile, .gr-stat { padding: 13px; }
+}
+@media (min-width: 640px) {
+  #sphere:not(.avec-appli) .entete-sphere { margin-block-end: 22px; }
+  .gr { gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone, .gr-carte, .gr-ligne, .gr-pilule, .gr-plus { transition: none !important; }
+}
