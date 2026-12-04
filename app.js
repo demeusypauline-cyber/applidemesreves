@@ -93,7 +93,7 @@ function dessinerSphere(sphere, onglet) {
 
 // ---------- Vues construites (chargées à la demande) ----------
 // les écrans de la garde-robe chargent d'abord mes couleurs ajoutées
-const avecCouleurs = (f) => () => import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()).then(f);
+const avecCouleurs = (f) => () => Promise.all([import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()), import('./garde-robe/reglages.js').then((m) => m.chargerReglages())]).then(f);
 const VUES = {
   'dressing': avecCouleurs(() => import('./garde-robe/dressing.js').then((m) => m.afficherDressing($('#contenu'), svg))),
   'tenues': avecCouleurs(() => import('./garde-robe/tenues.js').then((m) => m.afficherTenues($('#contenu'), svg))),
@@ -125,7 +125,9 @@ function dessinerParametresGardeRobe() {
         <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
         <p class="gr-message" id="gr-message" role="status"></p>
       </div>
-    </div>`;
+    </div>
+    <div id="gr-mes-listes"></div>`;
+  import('./garde-robe/mes-listes.js').then((m) => m.afficherMesListes($('#gr-mes-listes'), svg));
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
     const etat = $('#gr-etat-synchro');

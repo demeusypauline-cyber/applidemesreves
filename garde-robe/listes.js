@@ -59,8 +59,19 @@ export const TEINTES_SAISON = { 'Printemps': 'var(--menthe)', 'Été': 'var(--ja
 
 export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
 
-// Pièce « Maison » (pyjama, ou rattachée seulement à l'occasion Maison) : hors des stats d'utilisation (taux sur un an, moins portées, à trier)
-export const pieceMaison = (o) => o.categorie === 'Pyjama' || (o.occasions?.length > 0 && o.occasions.every((x) => x === 'Maison'));
+// Pièces hors des stats d'utilisation (taux sur un an, moins portées, à trier) : catégorie cochée « hors stats » (Pyjama),
+// ou pièce rattachée seulement à des occasions cochées « hors stats » (Maison). Modifiable dans Paramètres › Garde-robe › Mes listes.
+export const HORS_STATS = { categories: new Set(['Pyjama']), occasions: new Set(['Maison']) };
+export const pieceMaison = (o) => HORS_STATS.categories.has(o.categorie) || (o.occasions?.length > 0 && o.occasions.every((x) => HORS_STATS.occasions.has(x)));
+export const libelleHorsStats = () => `hors ${[...HORS_STATS.occasions, ...HORS_STATS.categories].join(', ')}`;
+
+// Règles de shopping (« M - Règles de shopping ») : celles des hauts, celles des bas ; une robe a les deux
+export const REGLES = {
+  haut: ['Vraiment bien cintré', 'Col rond, bateau, bardot ou carré', 'Couleur dans ma palette, ou blanc ou noir'],
+  bas: ['Bien ajusté à la taille et aux fesses', 'Coupe wide leg ou droite'],
+};
+// Réglages chiffrés : objectif d'utilisation sur un an (%) et délai « à trier » (mois sans être portée)
+export const REGLAGES = { objectif: 85, moisTrier: 6 };
 
 export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia', 'Caval', 'Collection U', 'Décathlon', 'Ersa Nails', 'Eula by Sieulag',
   'Freeman T. Porter', 'Gémo', 'H&M', 'Hindbag', 'Jennyfer', 'Kiabi', 'La Halle', 'Lacoste', 'Le temps des cerises', 'Mamie bourgeoise', 'Mango',
@@ -75,7 +86,38 @@ export const STATUTS_MARQUE = ['Recommandée', 'En essai', '★★★★', '★�
 
 // Place d'une pièce dans une tenue : les 3 habits principaux (haut, bas, chaussures), le reste en accessoires.
 // Une robe compte comme le haut (la ligne Bas reste alors sur « Aucun »).
-const HAUTS = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe'];
-const BAS = ['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport'];
+// Type de chaque catégorie (modifiable dans Mes listes) : haut, bas, robe (haut et bas), chaussures, autre.
+export const TYPES_CATEGORIE = [['haut', 'Haut'], ['bas', 'Bas'], ['robe', 'Robe'], ['chaussures', 'Chaussures'], ['autre', 'Autre']];
+export const TYPE_DE = {};
+['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt'].forEach((c) => { TYPE_DE[c] = 'haut'; });
+['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport'].forEach((c) => { TYPE_DE[c] = 'bas'; });
+TYPE_DE['Robe'] = 'robe'; TYPE_DE['Chaussures'] = 'chaussures';
 export const ROLES = [['haut', 'Haut'], ['bas', 'Bas'], ['chaussures', 'Chaussures']];
-export const role = (categorie) => (HAUTS.includes(categorie) ? 'haut' : BAS.includes(categorie) ? 'bas' : categorie === 'Chaussures' ? 'chaussures' : 'accessoire');
+export const role = (categorie) => { const t = TYPE_DE[categorie]; return t === 'haut' || t === 'robe' ? 'haut' : t === 'bas' ? 'bas' : t === 'chaussures' ? 'chaussures' : 'accessoire'; };
+export const reglesPour = (categorie) => { const t = TYPE_DE[categorie]; return [...(t === 'haut' || t === 'robe' ? REGLES.haut : []), ...(t === 'bas' || t === 'robe' ? REGLES.bas : [])]; };
+
+// Mes listes (Paramètres › Garde-robe) : état actuel, et application d'un enregistrement (les tableaux sont changés sur place).
+export function listesActuelles() {
+  return {
+    categories: CATEGORIES.map((nom) => ({ nom, type: TYPE_DE[nom] ?? 'autre', horsStats: HORS_STATS.categories.has(nom) })),
+    occasions: OCCASIONS.map((nom) => ({ nom, horsStats: HORS_STATS.occasions.has(nom) })),
+    regles: { haut: [...REGLES.haut], bas: [...REGLES.bas] },
+    objectif: REGLAGES.objectif, moisTrier: REGLAGES.moisTrier,
+  };
+}
+export function appliquerListes(r) {
+  if (Array.isArray(r.categories)) {
+    CATEGORIES.splice(0, CATEGORIES.length, ...r.categories.map((c) => c.nom));
+    for (const k of Object.keys(TYPE_DE)) delete TYPE_DE[k];
+    HORS_STATS.categories.clear();
+    for (const c of r.categories) { TYPE_DE[c.nom] = c.type ?? 'autre'; if (c.horsStats) HORS_STATS.categories.add(c.nom); }
+  }
+  if (Array.isArray(r.occasions)) {
+    OCCASIONS.splice(0, OCCASIONS.length, ...r.occasions.map((o) => o.nom));
+    HORS_STATS.occasions.clear();
+    for (const o of r.occasions) if (o.horsStats) HORS_STATS.occasions.add(o.nom);
+  }
+  if (r.regles) { REGLES.haut = [...(r.regles.haut ?? [])]; REGLES.bas = [...(r.regles.bas ?? [])]; }
+  if (r.objectif) REGLAGES.objectif = r.objectif;
+  if (r.moisTrier) REGLAGES.moisTrier = r.moisTrier;
+}

@@ -4,19 +4,15 @@ import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui } from './tenue-du-jour.js';
-import { pieceMaison } from './listes.js';
+import { pieceMaison, reglesPour, REGLAGES } from './listes.js';
 
-const HAUTS = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe'];
-const BAS = ['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport', 'Robe'];
-const REGLES_HAUT = ['Vraiment bien cintré', 'Col rond, bateau, bardot ou carré', 'Couleur dans ma palette, ou blanc ou noir'];
-const REGLES_BAS = ['Bien ajusté à la taille et aux fesses', 'Coupe wide leg ou droite'];
 const VUES = [['Shopping', 'Envies'], ['Rupture', 'Rupture']];
 
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 const jours = (t) => Math.max(0, Math.floor((Date.now() - t) / 864e5));
 const depuis = (t) => { const j = jours(t); return j < 1 ? "aujourd'hui" : j < 60 ? `${j} j` : j < 730 ? `${Math.round(j / 30)} mois` : `${Math.round(j / 365)} ans`; };
 
-// Utilisation du dressing sur un an (règle : 85 % ou plus avant d'acheter)
+// Utilisation du dressing sur un an (règle : objectif des réglages, 85 % au départ, avant d'acheter)
 async function utilisation(objets) {
   const dressing = objets.filter((o) => o.statut === 'Dressing' && !pieceMaison(o));
   const fin = new Date().toISOString().slice(0, 10), debut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
@@ -67,7 +63,7 @@ export async function afficherWishlist(conteneur, svg) {
   // ---------- avant d'acheter : mes règles de shopping ----------
   async function avantAchat(o) {
     const dlg = preparerFenetre('gr-dlg-achat');
-    const regles = [...(HAUTS.includes(o.categorie) ? REGLES_HAUT : []), ...(BAS.includes(o.categorie) ? REGLES_BAS : [])]
+    const regles = reglesPour(o.categorie)
       .filter((r, i, t) => t.indexOf(r) === i);
     const taux = await utilisation(objets);
     const u = await photo(o.id);
@@ -77,8 +73,8 @@ export async function afficherWishlist(conteneur, svg) {
         <div class="gr-entete-achat"><span class="gr-photo">${u ? `<img src="${u}" alt="">` : svg('envie')}</span>
           <div class="gr-entete-texte"><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix != null ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div>
           <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-        ${regles.length ? `<fieldset class="gr-groupe"><legend>Mes règles</legend><div class="gr-regles">${regles.map((r) => `<label class="gr-regle"><input type="checkbox" name="regle"><span>${r}</span></label>`).join('')}</div></fieldset>` : ''}
-        <p class="gr-alerte" data-ok="${taux >= 85}">Utilisation du dressing sur un an : <b>${taux} %</b>${taux < 85 ? ' — trier ou vendre avant d’acheter' : ''}</p>
+        ${regles.length ? `<fieldset class="gr-groupe"><legend>Mes règles</legend><div class="gr-regles">${regles.map((r) => `<label class="gr-regle"><input type="checkbox" name="regle"><span>${echapper(r)}</span></label>`).join('')}</div></fieldset>` : ''}
+        <p class="gr-alerte" data-ok="${taux >= REGLAGES.objectif}">Utilisation du dressing sur un an : <b>${taux} %</b>${taux < REGLAGES.objectif ? ' — trier ou vendre avant d’acheter' : ''}</p>
         <div class="gr-actions">
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-modifier" aria-label="Modifier">${svg('crayon')}</button>
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-rupture" aria-label="${o.statut === 'Rupture' ? 'Plus en rupture' : 'En rupture'}" aria-pressed="${o.statut === 'Rupture'}">${svg('rupture')}</button>

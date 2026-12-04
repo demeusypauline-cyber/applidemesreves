@@ -24,7 +24,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
       <div class="gr-deux">
-        <label class="gr-champ">Catégorie<select name="categorie"><option value=""></option>${CATEGORIES.map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
+        <label class="gr-champ">Catégorie<select name="categorie"><option value=""></option>${[...CATEGORIES, ...(o.categorie && !CATEGORIES.includes(o.categorie) ? [o.categorie] : [])].map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
         <label class="gr-champ">Statut<select name="statut">${STATUTS.map((s) => `<option ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
       </div>
       <fieldset class="gr-groupe gr-groupe-couleurs"><legend>Couleurs</legend>
