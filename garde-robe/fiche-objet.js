@@ -44,7 +44,10 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
         <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
         <label class="gr-champ">Prix suggéré (€)<input name="prixSuggere" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prixSuggere ?? ''}"></label>
       </div>
-      <label class="gr-champ">Offert par<input name="offertPar" list="gr-offerts" autocomplete="off" value="${echapper(o.offertPar)}"></label>
+      <div class="gr-deux">
+        <label class="gr-champ">Date d’achat<input name="dateAchat" type="date" value="${echapper(o.dateAchat ?? '')}"></label>
+        <label class="gr-champ">Offert par<input name="offertPar" list="gr-offerts" autocomplete="off" value="${echapper(o.offertPar)}"></label>
+      </div>
       <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
       <datalist id="gr-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <datalist id="gr-offerts">${offerts.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
@@ -98,7 +101,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'),
       couleurs: d.getAll('couleurs'), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
-      offertPar: d.get('offertPar').trim(), lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
+      offertPar: d.get('offertPar').trim(), dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };
     if (photo === 'retirer') await enregistrerPhoto(o.id, null);

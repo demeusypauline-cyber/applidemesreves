@@ -3,6 +3,7 @@ import { echapper, preparerFenetre } from './commun.js';
 import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
+import { aujourdhui } from './tenue-du-jour.js';
 
 const HAUTS = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe'];
 const BAS = ['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport', 'Robe'];
@@ -90,7 +91,7 @@ export async function afficherWishlist(conteneur, svg) {
       acheter.disabled = [...dlg.querySelectorAll('[name=regle]')].some((x) => !x.checked);
     }));
     const changer = async (champs) => { await enregistrerObjet({ ...o, ...champs, modifie: Date.now() }); objets = await objetsVisibles(); dlg.close(); dessiner(); };
-    dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); changer({ statut: 'Dressing', achete: Date.now() }); });
+    dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); changer({ statut: 'Dressing', achete: Date.now(), dateAchat: aujourdhui() }); });
     dlg.querySelector('#gr-rupture').addEventListener('click', () => changer({ statut: o.statut === 'Rupture' ? 'Shopping' : 'Rupture' }));
     dlg.querySelector('#gr-modifier').addEventListener('click', () => { dlg.close(); fiche(o); });
     dlg.showModal();
