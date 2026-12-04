@@ -1,0 +1,80 @@
+// Tests de la sphère Loisir. Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/loisir.js
+const { chromium, devices } = require('playwright');
+const ADRESSE = 'http://localhost:8765/';
+let echecs = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
+const tous = (p) => p.evaluate(async () => {
+  const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+  return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+});
+
+(async () => {
+  const b = await chromium.launch();
+  const erreurs = [];
+  const p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  p.on('dialog', (d) => d.accept());
+  await p.goto(ADRESSE); await p.waitForTimeout(300);
+  await p.evaluate(async () => {
+    localStorage.removeItem('reves-gr-sync');
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe', 1); q.onupgradeneeded = () => { q.result.createObjectStore('objets', { keyPath: 'id' }); q.result.createObjectStore('photos'); }; q.onsuccess = () => r(q.result); });
+    const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
+    await new Promise((r) => { t.oncomplete = r; }); db.close();
+  });
+  await p.reload(); await p.waitForSelector('#zones li');
+  ok((await p.$eval('#zones', (e) => e.innerText)).includes('Loisir'), 'Accueil : la sphère Loisir est là');
+
+  // Livres
+  await p.goto(ADRESSE + '#/loisir/livres'); await p.reload(); await p.waitForSelector('.lo [data-ajouter]');
+  ok((await p.$eval('.barre-onglets, nav', (e) => e.innerText).catch(() => '')).includes('Films') || !!(await p.$('text=Films et séries')), 'Onglets : Livres, Films et séries, Hobbies');
+  const ajouter = async (champs, statut) => {
+    await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
+    for (const [k, v] of Object.entries(champs)) await p.fill(`#lo-dlg [name=${k}]`, v);
+    if (statut) await p.click(`#lo-dlg .gr-puce:has(input[name=statut][value="${statut}"])`);
+    await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  };
+  await ajouter({ titre: 'Le Petit Prince', auteur: 'Saint-Exupéry' }, 'En cours');
+  await ajouter({ titre: 'Dune', auteur: 'Frank Herbert' });
+  let livres = (await tous(p)).filter((x) => x.nature === 'livre');
+  ok(livres.length === 2 && livres.find((x) => x.titre === 'Dune').statut === 'À lire', 'Livres : ajoutés, « À lire » par défaut');
+  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('0 / 20'), 'Objectif de l’année : 0 / 20 au départ');
+  await p.click('[data-filtre="En cours"]');
+  ok(await p.$$eval('.lo-carte', (c) => c.length) === 1, 'Puces : seulement les livres en cours');
+  // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
+  await p.click('[data-fini]'); await p.waitForSelector('#lo-dlg[open]');
+  await p.click('#lo-dlg .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Très beau');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  const prince = (await tous(p)).find((x) => x.titre === 'Le Petit Prince');
+  ok(prince.statut === 'Lu' && prince.fin && prince.note === 4 && prince.avis === 'Très beau', 'Fini : Lu, date de fin, note 4, avis');
+  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 20') && await p.$$eval('.lo-carte [data-pleine]', (s) => s.length) === 4, 'Tuile 1 / 20 et 4 étoiles sur la carte');
+  // changer l'objectif
+  await p.click('#lo-but'); await p.waitForSelector('#lo-dlg-but[open]'); await p.fill('#lo-dlg-but [name=but]', '25'); await p.click('#lo-dlg-but button[type=submit]'); await p.waitForTimeout(300);
+  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 25'), 'Objectif de l’année changé : 1 / 25');
+  // supprimer
+  await p.click('[data-filtre="À lire"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
+  ok(!(await tous(p)).some((x) => x.titre === 'Dune' && !x.supprime), 'Supprimer un livre');
+
+  // Films et séries
+  await p.goto(ADRESSE + '#/loisir/films'); await p.reload(); await p.waitForSelector('.lo [data-ajouter]');
+  await p.click('[data-ajouter]'); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Film : pas de saison ni d’épisode');
+  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Série"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
+  ok(!(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden)), 'Série en cours : saison et épisode');
+  await p.fill('#lo-dlg [name=saison]', '2'); await p.fill('#lo-dlg [name=episode]', '5'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('S2 · É5'), 'Carte : S2 · É5');
+  await p.click('[data-episode]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.titre === 'Friends').episode === 6, '+1 épisode');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
+
+  // Hobbies : même écran que les projets, nature « hobby »
+  await p.goto(ADRESSE + '#/loisir/hobbies'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');
+  ok((await p.$eval('.pj [data-ajouter]', (e) => e.innerText)).includes('Mon premier hobby'), 'Hobbies : « Mon premier hobby »');
+  await p.click('#pj-ajouter'); await p.waitForSelector('#pj-dlg-projet[open]'); await p.fill('#pj-dlg-projet [name=nom]', 'Piano'); await p.click('#pj-dlg-projet button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('[data-chrono]'); await p.waitForTimeout(300);
+  const objets = await tous(p);
+  ok(objets.some((x) => x.nature === 'hobby' && x.nom === 'Piano' && x.enCours) && !objets.some((x) => x.nature === 'projet'), 'Hobby créé, chrono lancé, aucun projet du Suivi touché');
+  ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
+  await b.close();
+  console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
+  process.exit(echecs ? 1 : 0);
+})();
