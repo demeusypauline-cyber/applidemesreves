@@ -193,6 +193,30 @@ const DRESSING = [
   ok(await debord(p) <= 0, 'Linge : pas de débordement');
   await p.keyboard.press('Escape');
 
+  // ---- Tenues proposées à l'ouverture (haut du Dressing) ----
+  {
+    const saison = ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
+    const autre = saison === 'Été' ? 'Hiver' : 'Été';
+    const W = (i, x) => piece(i, { type: 'Vêtement', saisons: [saison], ...x });
+    await semer(p, [W(40, { categorie: 'Pull' }), W(41, { categorie: 'Jeans' }), W(42, { categorie: 'Chaussures' }), W(43, { categorie: 'Pull', linge: 'Au lavage' }),
+      W(44, { categorie: 'T-shirt', saisons: [autre] }), W(45, { categorie: 'T-shirt', linge: 'Déjà porté' }), W(46, { categorie: 'Pull' }),
+      { id: 't-p', nature: 'tenue', intitule: 'Tenue douce', pieces: ['x-40', 'x-41', 'x-42'], modifie: 1, cree: 1 }], [], '#/garde-robe/dressing');
+    await p.waitForSelector('#gr-propositions:not([hidden]) .gr-proposition'); await p.waitForTimeout(300);
+    ok((await p.$eval('#gr-propositions .gr-proposition', (e) => e.innerText)).includes('Tenue douce'), 'Propositions : mes tenues disponibles d’abord');
+    const props = await p.evaluate(async () => {
+      const [{ proposer }, { objetsVisibles, tenuesVisibles }, { lireVie }] = await Promise.all([import('/garde-robe/propositions.js'), import('/garde-robe/donnees.js'), import('/garde-robe/vie.js')]);
+      return proposer({ objets: await objetsVisibles(), tenues: await tenuesVisibles(), vie: await lireVie() }).map((x) => x.pieces);
+    });
+    const vus = props.flat();
+    ok(props.length >= 2 && !vus.some((id) => ['x-43', 'x-44', 'x-45'].includes(id)), `Propositions : seulement des pièces propres et de saison (${JSON.stringify(props)})`);
+    await p.click('#gr-propositions [data-proposition="1"]'); await p.waitForSelector('#gr-dlg-jour[open] #gr-jour-vetements input');
+    const coches = await p.$$eval('#gr-dlg-jour input[type=checkbox]:checked', (l) => l.map((e) => e.value));
+    ok(props[1].every((id) => coches.includes(id)), 'Propositions : un toucher ouvre la tenue du jour remplie');
+    await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(600);
+    ok(await p.$eval('#gr-propositions', (e) => e.hidden), 'Propositions : disparaissent une fois la tenue du jour notée');
+    ok(await debord(p) <= 0, 'Propositions : pas de débordement');
+  }
+
   // ---- Synchronisation automatique : écouteurs posés une seule fois ----
   const poses = await p.evaluate(async () => {
     const s = await import('/garde-robe/synchro.js'); let n = 0; const orig = window.addEventListener;

@@ -12,7 +12,7 @@ export const aujourdhui = () => { const d = new Date(); d.setMinutes(d.getMinute
 const AU_DRESSING = ['Dressing', 'À rajuster'];
 
 // Aussi pour planifier : une date à venir, c'est une tenue prévue (montrée dans le Planning).
-export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null } = {}) {
+export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null, pieces = null } = {}) {
   let [objets, tenues, journal] = await Promise.all([objetsVisibles(), tenuesVisibles(), journalVisible()]);
   const parDate = new Map(journal.map((j) => [j.date, j]));
   const { photo } = cachePhotos();
@@ -122,4 +122,5 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   dlg.showModal();
   charger(date);
   if (tenue && !parDate.has(date)) { form.tenue.value = tenue; form.tenue.dispatchEvent(new Event('change')); }
+  else if (pieces && !parDate.has(date)) { choix = new Set([...pieces, ...epingles()]); dessiner(); }
 }
