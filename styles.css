@@ -793,8 +793,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .cy-jour[data-t="ovulation-prevue"] { background: color-mix(in oklch, var(--lavande) 45%, var(--surface)); }
 .cy-jour[data-t="fertile"] { background: color-mix(in oklch, var(--lavande) 18%, var(--surface)); }
 .cy-jour:active { scale: 0.94; }
-.cy-mode { display: flex; }
-.cy-mode button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cy-pastille { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 999px; flex: none; }
 .cy-pastille[data-t="regles"] { background: var(--rose-sphere); }
 .cy-pastille[data-t="prevues"] { background: color-mix(in oklch, var(--rose-sphere) 22%, var(--surface)); }
@@ -804,7 +802,17 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .cy-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-block-start: 10px; font: 500 0.78rem var(--police); color: var(--texte-2); }
 .cy-legende span { display: inline-flex; align-items: center; gap: 6px; }
 .cy-jour { position: relative; }
-.cy-jour .cy-coeur { position: absolute; inset-block-end: 1px; inset-inline: 0; font-size: 0.6rem; line-height: 1; color: var(--rose-sphere); }
-.cy-jour[data-t="regles"] .cy-coeur, .cy-jour[data-t="ovulation"] .cy-coeur { color: #fff; }
-.cy-mode .cy-coeur { font-style: normal; color: var(--rose-sphere); }
-.cy-mode button[aria-pressed="true"] .cy-coeur { color: inherit; }
+.cy-marques { position: absolute; inset-block-end: 1px; inset-inline: 0; display: flex; justify-content: center; align-items: center; gap: 2px; line-height: 1; pointer-events: none; }
+.cy-marques i { font-style: normal; font-size: 0.6rem; }
+.cy-coeur { font-style: normal; color: var(--rose-sphere); }
+.cy-larme svg { inline-size: 0.6rem; block-size: 0.6rem; color: var(--bleu); fill: currentColor; stroke: none; display: block; }
+.cy-mode .cy-larme svg { inline-size: 0.9rem; block-size: 0.9rem; }
+.cy-h { font-weight: 700; letter-spacing: -0.05em; }
+.cy-h[data-humeur="bonne"] { color: color-mix(in oklch, var(--menthe) 70%, var(--texte)); }
+.cy-h[data-humeur="mauvaise"] { color: color-mix(in oklch, var(--peche) 70%, var(--texte)); }
+.cy-jour[data-t="regles"] .cy-marques i, .cy-jour[data-t="ovulation"] .cy-marques i, .cy-jour[data-t="regles"] .cy-larme svg, .cy-jour[data-t="ovulation"] .cy-larme svg { color: #fff; }
+.cy-mode { display: flex; flex-wrap: wrap; gap: 6px; }
+.cy-mode .gr-puce { border: 0; }
+.cy-mode .gr-puce[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+.cy-mode .gr-puce[aria-pressed="true"] :is(.cy-coeur, .cy-larme svg) { color: inherit; }
+.cy-humeur { min-inline-size: 48px; justify-content: center; font-weight: 700; }
