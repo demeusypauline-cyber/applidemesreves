@@ -1,7 +1,8 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre } from './commun.js';
-import { enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from './donnees.js';
+import { enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
+import { lireVie, dateCourte } from './vie.js';
 import { ajouterCouleur } from './couleurs.js';
 
 // Fiche d'un objet (fenêtre) : utilisée par le Dressing et la Wishlist.
@@ -21,6 +22,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
         <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="gr-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="gr-fichier" hidden></label>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
       </div>
+      ${nouveau ? '' : '<section class="gr-vie" id="gr-vie" aria-label="Vie de la pièce"></section>'}
       <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
       <div class="gr-deux">
@@ -44,12 +46,20 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
         <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
         <label class="gr-champ">Prix suggéré (€)<input name="prixSuggere" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prixSuggere ?? ''}"></label>
       </div>
+      <div class="gr-champs-vente" id="gr-champs-vente" ${o.statut === 'Vendu' ? '' : 'hidden'}>
+        <div class="gr-deux">
+          <label class="gr-champ">Prix récupéré (€)<input name="prixVente" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prixVente ?? ''}"></label>
+          <label class="gr-champ">Date de vente<input name="dateVente" type="date" value="${echapper(o.dateVente ?? '')}"></label>
+        </div>
+        <label class="gr-champ">Vendu sur<input name="plateforme" list="gr-plateformes" autocomplete="off" value="${echapper(o.plateforme)}"></label>
+      </div>
       <div class="gr-deux">
         <label class="gr-champ">Date d’achat<input name="dateAchat" type="date" value="${echapper(o.dateAchat ?? '')}"></label>
         <label class="gr-champ">Offert par<input name="offertPar" list="gr-offerts" autocomplete="off" value="${echapper(o.offertPar)}"></label>
       </div>
       <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
       <datalist id="gr-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
+      <datalist id="gr-plateformes">${[...new Set(['Vinted', 'Leboncoin', 'Vide-dressing', ...objets.map((x) => x.plateforme).filter(Boolean)])].map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <datalist id="gr-offerts">${offerts.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <div class="gr-actions">
         ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
@@ -58,6 +68,30 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       </div>
     </form>`;
   dlgObjet.setAttribute('aria-labelledby', 'gr-titre-objet');
+  // statut Vendu : prix récupéré, date de vente (aujourd'hui au départ) et plateforme
+  const champsVente = dlgObjet.querySelector('#gr-champs-vente');
+  dlgObjet.querySelector('[name=statut]').addEventListener('change', (e) => {
+    champsVente.hidden = e.target.value !== 'Vendu';
+    const date = dlgObjet.querySelector('[name=dateVente]');
+    if (!champsVente.hidden && !date.value) { const j = new Date(); j.setMinutes(j.getMinutes() - j.getTimezoneOffset()); date.value = j.toISOString().slice(0, 10); }
+  });
+  // vie de la pièce : ports, dernière fois, coût par utilisation, tenues où elle est ; « Composer avec cette pièce »
+  const zoneVie = dlgObjet.querySelector('#gr-vie');
+  if (zoneVie) Promise.all([lireVie(), tenuesVisibles()]).then(([vie, tenues]) => {
+    if (!zoneVie.isConnected) return;
+    const v = vie.pieces.get(o.id) ?? { n: 0, derniere: '' };
+    const avec = tenues.filter((t) => t.pieces?.includes(o.id));
+    const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+    const chiffre = (titre, valeur) => `<div class="gr-vie-chiffre"><b>${valeur}</b><span>${titre}</span></div>`;
+    zoneVie.innerHTML = `<div class="gr-vie-chiffres">${chiffre('portée', `${v.n}×`)}${chiffre('dernière fois', v.derniere ? dateCourte(v.derniere) : '—')}${chiffre('par utilisation', o.prix != null && v.n ? euros(o.prix / v.n) : '—')}</div>
+      <div class="gr-vie-tenues">${avec.map((t) => `<span class="gr-puce-anneau gr-puce-info">${svg('tenue')}${echapper(t.intitule || 'Tenue')}</span>`).join('')}
+        <button type="button" class="gr-puce-anneau" id="gr-composer">${svg('plus')}Composer avec cette pièce</button></div>`;
+    zoneVie.querySelector('#gr-composer').addEventListener('click', () => {
+      try { sessionStorage.setItem('reves-tenue-brouillon', JSON.stringify([o.id])); } catch { /* ignoré */ }
+      dlgObjet.close();
+      if (location.hash === '#/garde-robe/tenues') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/garde-robe/tenues';
+    });
+  });
   // ajouter une couleur à la liste (nom + teinte) : elle est cochée pour cet objet et proposée partout ensuite
   const boutonCouleur = dlgObjet.querySelector('#gr-ajout-couleur'), zoneCouleur = dlgObjet.querySelector('#gr-nouvelle-couleur');
   const nomCouleur = dlgObjet.querySelector('#gr-nom-couleur'), validerCouleur = dlgObjet.querySelector('#gr-valider-couleur');
@@ -101,6 +135,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'),
       couleurs: d.getAll('couleurs'), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
+      prixVente: nombre('prixVente'), dateVente: d.get('dateVente') || null, plateforme: d.get('plateforme').trim(),
       offertPar: d.get('offertPar').trim(), dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };

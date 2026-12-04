@@ -714,3 +714,17 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-vue-barres .gr-puces-anneau { justify-content: flex-start; }
 .gr-puce-info { cursor: default; background: transparent; }
 .gr-choix-barres { display: grid; gap: 14px; }
+
+/* Fiche d'une pièce : sa vie (ports, dernière fois, coût par utilisation, tenues) */
+.gr-vie { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--fond); }
+.gr-vie-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.gr-vie-chiffre { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.gr-vie-chiffre b { font: 700 1.05rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
+.gr-vie-chiffre span { font-size: 0.75rem; color: var(--texte-2); }
+.gr-vie-tenues { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-vie-tenues svg, .gr-incomplete svg { inline-size: 1rem; block-size: 1rem; }
+#gr-composer { color: var(--accent); }
+.gr-champs-vente { display: flex; flex-direction: column; gap: 10px; }
+.gr-champs-vente[hidden] { display: none; }
+/* Tenue avec une pièce plus au dressing : petit signal pêche, la tenue garde sa trace */
+.gr-incomplete { display: inline-flex; align-items: center; gap: 3px; inline-size: fit-content; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklch, var(--peche) 22%, var(--surface)); color: var(--texte); font: 600 0.75rem var(--police); }

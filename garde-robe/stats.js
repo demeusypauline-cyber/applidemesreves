@@ -226,6 +226,8 @@ export async function afficherStats(conteneur, svg) {
     const ports = compterPorts(journal);
     const ilYaUnAn = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
     const portsAn = compterPorts(journal, ilYaUnAn);
+    // jours notés sur l'année : dit sur combien de jours le taux d'utilisation repose
+    const joursNotes = new Set(journal.filter((j) => j.date <= aujourdhui() && j.date >= ilYaUnAn && j.pieces?.length).map((j) => j.date)).size;
     const horsMaison = dressing.filter((o) => !pieceMaison(o));
     const utilisees = horsMaison.filter((o) => portsAn.get(o.id)).length;
     const taux = horsMaison.length ? Math.round((utilisees / horsMaison.length) * 100) : 0;
@@ -282,7 +284,7 @@ export async function afficherStats(conteneur, svg) {
     ecran.innerHTML = `${afaire.html}${journalCarte}
       ${bloc('utilisation', 'Utilisation', `
         <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
-          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
+          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
         ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
         ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}
         ${occasions.length ? carte('Par occasion', anneauOccasions(occasions, dressing.filter((o) => o.occasions?.length).length)) : ''}`)}

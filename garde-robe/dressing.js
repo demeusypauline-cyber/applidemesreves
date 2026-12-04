@@ -17,7 +17,7 @@ function correspond(objet, filtres, recherche) {
   // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
   if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe) }, filtres)) return false;
   if (recherche) {
-    const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, ...(objet.couleurs ?? [])].join(' ').toLowerCase();
+    const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ').toLowerCase();
     if (!texte.includes(recherche.toLowerCase())) return false;
   }
   return true;

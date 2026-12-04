@@ -74,6 +74,7 @@ export async function afficherWishlist(conteneur, svg) {
           <div class="gr-entete-texte"><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix != null ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div>
           <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${regles.length ? `<fieldset class="gr-groupe"><legend>Mes règles</legend><div class="gr-regles">${regles.map((r) => `<label class="gr-regle"><input type="checkbox" name="regle"><span>${echapper(r)}</span></label>`).join('')}</div></fieldset>` : ''}
+        <label class="gr-champ">Prix payé (€)<input name="prixPaye" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
         <p class="gr-alerte" data-ok="${taux >= REGLAGES.objectif}">Utilisation du dressing sur un an : <b>${taux} %</b>${taux < REGLAGES.objectif ? ' — trier ou vendre avant d’acheter' : ''}</p>
         <div class="gr-actions">
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -88,7 +89,12 @@ export async function afficherWishlist(conteneur, svg) {
       acheter.disabled = [...dlg.querySelectorAll('[name=regle]')].some((x) => !x.checked);
     }));
     const changer = async (champs) => { await enregistrerObjet({ ...o, ...champs, modifie: Date.now() }); objets = await objetsVisibles(); dlg.close(); dessiner(); };
-    dlg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); changer({ statut: 'Dressing', achete: Date.now(), dateAchat: aujourdhui() }); });
+    dlg.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      // le prix payé devient le prix de la pièce (stats, coût par utilisation) ; le prix affiché en boutique est gardé s'il diffère
+      const v = e.target.prixPaye.value; const paye = v === '' ? o.prix ?? null : Number(v);
+      changer({ statut: 'Dressing', achete: Date.now(), dateAchat: aujourdhui(), prix: paye, ...(o.prix != null && paye !== o.prix ? { prixAffiche: o.prix } : {}) });
+    });
     dlg.querySelector('#gr-rupture').addEventListener('click', () => changer({ statut: o.statut === 'Rupture' ? 'Shopping' : 'Rupture' }));
     dlg.querySelector('#gr-modifier').addEventListener('click', () => { dlg.close(); fiche(o); });
     dlg.showModal();

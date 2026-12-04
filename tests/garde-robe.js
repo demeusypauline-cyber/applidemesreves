@@ -130,6 +130,44 @@ const DRESSING = [
   const x8 = await lire(p, 'x-8'), x0 = await lire(p, 'x-0');
   ok(x8?.supprime === true && x0.intitule === 'Ancien pull' && x0.modifie > Date.now() - 60000, 'Import « Remplacer tout » : revient exactement à la sauvegarde, daté de maintenant pour la synchro');
 
+  // ---- Fiche de vie d'une pièce, tenues, vente, achat, recherche ----
+  const T = { id: 't-a', nature: 'tenue', intitule: 'Tenue cours', statut: 'Faite', pieces: ['x-0', 'x-1', 'x-6'], modifie: 1, cree: 1 };
+  const portT = { id: 'port-' + jour(-1), nature: 'port', date: jour(-1), tenue: 't-a', pieces: ['x-0', 'x-1'], modifie: 1, cree: 1 };
+  await semer(p, [...DRESSING.filter((o) => !o.id.startsWith('port-' + jour(-2))), T, portT, { id: 'port-' + jour(5), nature: 'port', date: jour(5), pieces: ['x-0'], modifie: 1, cree: 1 }], [], '#/garde-robe/dressing');
+  await p.waitForSelector('.gr-carte[data-id="x-0"]'); await p.waitForTimeout(500);
+  await p.click('.gr-carte[data-id="x-0"]'); await p.waitForSelector('#gr-dlg-objet[open] .gr-vie-chiffres');
+  const vie = await p.$$eval('#gr-dlg-objet .gr-vie-chiffre', (l) => l.map((e) => e.innerText.replace(/\n/g, ' ')));
+  ok(vie[0] === '1× portée' && vie[2].startsWith('30') && !vie[1].startsWith('—'), `Fiche de vie : ports (sans les tenues prévues), dernière fois, coût par utilisation (${vie.join(' | ')})`);
+  ok((await p.$eval('#gr-dlg-objet .gr-vie-tenues', (e) => e.innerText)).includes('Tenue cours'), 'Fiche de vie : tenues où la pièce est');
+  await p.click('#gr-composer'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => location.hash) === '#/garde-robe/tenues' && await p.evaluate(() => sessionStorage.getItem('reves-tenue-brouillon')) === null, 'Composer avec cette pièce : ouvre Tenues avec la pièce');
+  await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-dlg-tenues[open] .gr-carte');
+  const carteT = await p.$eval('#gr-dlg-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
+  ok(carteT.includes('1×') && await p.$('#gr-dlg-tenues .gr-incomplete') !== null, `Tenues : ports, dernière fois et signal « pièce plus au dressing » (${carteT})`);
+  await p.keyboard.press('Escape');
+  // vendre : champs prix récupéré / date / plateforme, puis total Vendu réel
+  await p.goto(ADRESSE + '#/garde-robe/vente'); await p.waitForSelector('.gr-ligne[data-id="x-6"]');
+  await p.click('.gr-ligne[data-id="x-6"]'); await p.waitForSelector('#gr-dlg-objet[open]');
+  ok(await p.$eval('#gr-champs-vente', (e) => e.hidden), 'Vente : champs de vente cachés tant que ce n’est pas Vendu');
+  await p.selectOption('#gr-dlg-objet [name=statut]', 'Vendu');
+  ok(await p.$eval('[name=dateVente]', (e) => e.value) !== '', 'Vente : date de vente remplie à aujourd’hui');
+  await p.fill('[name=prixVente]', '12'); await p.fill('[name=plateforme]', 'Vinted');
+  await p.click('#gr-dlg-objet [value=enregistrer]'); await p.waitForTimeout(400);
+  await p.click('[data-vue="Vendu"]'); await p.waitForTimeout(300);
+  ok((await p.$eval('#gr-total', (e) => e.innerText)).includes('12') && (await p.$eval('.gr-ligne[data-id="x-6"]', (e) => e.innerText)).includes('Vinted'), 'Vente : total Vendu = argent vraiment récupéré');
+  // acheter : prix payé
+  await semer(p, [piece(20, { statut: 'Shopping', categorie: 'Sac', prix: 60 })], [], '#/garde-robe/wishlist');
+  await p.waitForSelector('.gr-ligne[data-id="x-20"]'); await p.click('.gr-ligne[data-id="x-20"]'); await p.waitForSelector('#gr-dlg-achat[open]');
+  await p.fill('[name=prixPaye]', '45'); await p.click('#gr-acheter'); await p.waitForTimeout(400);
+  const achete = await lire(p, 'x-20');
+  ok(achete.statut === 'Dressing' && achete.prix === 45 && achete.prixAffiche === 60, 'Achat : prix payé gardé, prix affiché conservé');
+  // recherche élargie
+  await semer(p, DRESSING, [], '#/garde-robe/dressing'); await p.waitForSelector('#gr-recherche');
+  await p.fill('#gr-recherche', 'gala'); await p.waitForTimeout(300);
+  ok((await p.$$eval('.gr-carte', (l) => l.map((e) => e.dataset.id))).join() === 'x-4', 'Recherche : trouve par occasion');
+  await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
+  ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('2 jours notés'), 'Utilisation : nombre de jours notés');
+
   // ---- Synchronisation automatique : écouteurs posés une seule fois ----
   const poses = await p.evaluate(async () => {
     const s = await import('/garde-robe/synchro.js'); let n = 0; const orig = window.addEventListener;
