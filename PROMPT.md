@@ -19,7 +19,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
   - Objectifs : Objectifs, Planning, Suivi. Le Planning de Méthode des J (vues jour, semaine, mois, année) va dans cet onglet.
   - Relations : Contacts, Tags.
   - Garde-robe : Dressing, Tenues, Stats, Wishlist, Vente (pas d'onglet Journal : la tenue du jour se note depuis le Dressing ; pas d'onglet Marques : les marques sont une carte en bas de Stats).
-  - Beauté : Skin care, Maquillage, Routines.
+  - Beauté : Skin care, Maquillage, Parfums (icône perfume), Routines (pas encore construit).
   - Méthode des J : Tableau de bord, À faire, Exos, Matières.
 - Paramètres : un seul endroit pour toute l'appli, ouvert par un engrenage en haut à droite de l'écran principal (pas de carte dans la grille). Il fonctionne comme une sphère, avec une zone par onglet : Général (choix du thème : Automatique, Clair, Sombre ; gardé sur l'appareil et appliqué aussi à Méthode des J) et Méthode des J (ses Réglages : Planning, Niveaux, Apparence, Données, Règles). Chaque nouvelle sphère qui a des réglages y ajoute sa zone.
 - En haut de chaque sphère, un en-tête avec un bouton retour (flèche ← rose dans un rond rose pâle) qui ramène à l'écran principal, et le nom de la sphère en gras.
@@ -67,6 +67,14 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
   - Tout est rangé dans un seul enregistrement avec les objets (nature « reglages », id « reglages-garde-robe ») : synchronisé comme le reste, appliqué avant chaque écran de la garde-robe et après chaque synchronisation. Sans enregistrement, les listes de base de listes.js s'appliquent. Une pièce dont la catégorie n'est plus dans la liste la garde dans sa fiche.
 - Synchronisation automatique : ses écouteurs ne sont posés qu'une fois, même si l'adresse change plusieurs fois.
 - Synchronisation Drive (`garde-robe/synchro.js` + programme Apps Script `garde-robe/drive-sync.gs`, déployé par Pauline comme application Web) : dossier Drive « L'appli de mes rêves - Garde-robe » avec objets.json et une photo <id>.jpg par objet. Objet par objet, la version modifiée le plus récemment l'emporte ; une suppression laisse une trace datée pour que l'autre appareil supprime aussi ; les photos portent leur date (photoMaj) et ne voyagent que si elles ont changé. Automatique au démarrage, au retour d'Internet ou dans l'appli, et 3 s après chaque changement ; requêtes POST en texte simple (comme Méthode des J). La grille se rafraîchit quand des changements arrivent.
+
+## Beauté
+- But : répertorier tous mes produits skincare, mes parfums et mon maquillage. Fichier `beaute/inventaire.js`, un même écran pour les trois onglets (rayon « Skin care », « Maquillage », « Parfum »). Tests : `tests/beaute.js`.
+- Données : rangées avec les objets de la garde-robe (IndexedDB « reves-garde-robe », nature « beaute », champ `rayon`) pour profiter de la même synchronisation Drive et de la même sauvegarde sans changer le programme Apps Script ; la garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
+- Écran : recherche (nom, marque, type, teinte, notes, actifs), une ligne qui défile par type dans l'ordre de la liste (comme le Dressing), puis « Autres », puis « Finis » (produits à l'état Fini) ; cartes blanches (photo ou icône du rayon, nom, étiquette lavande « En réserve », marque) ; bouton + rond ; un toucher ouvre la fiche.
+- Types : Skin care — Démaquillant, Nettoyant, Exfoliant, Sérum, Crème hydratante, Crème solaire, Masque, Soin ciblé, Contour des yeux, Lèvres, Corps ; Maquillage — Teint, Correcteur, Poudre, Blush, Bronzer, Highlighter, Fards à paupières, Eye-liner, Mascara, Sourcils, Lèvres, Pinceaux, Autre ; Parfum — Eau de parfum, Eau de toilette, Extrait, Brume, Huile parfumée.
+- Fiche (fenêtre) : photo, nom, marque (suggestions), type, état (En cours, En réserve, Fini) ; skin care : actifs en puces (Niacinamide, Acide azélaïque, Rétinal, Rétinol, Acide glycolique, Acide mandélique, Acide salicylique, Alpha-arbutine, Vitamine C, Acide tranexamique, Acide hyaluronique, Centella, Zinc, Céramides, SPF) et zone (Visage, Corps) ; maquillage : teinte ; puis ouvert le, prix, notes, lien ; Supprimer, Enregistrer.
+- Reprise Notion (base Skincare, 16 produits, au premier affichage de Skin care, une seule fois : ids fixes « beaute-notion-<nom-marque> », un produit supprimé ne revient pas), type et actifs déduits du nom, zone Visage, état En cours, sans photo.
 
 ## Méthode des J (intégrée)
 - Reprendre entièrement l'appli Méthode des J, version 197 (dépôt GitHub demeusypauline-cyber/Methode-des-J-), copiée dans `methode-des-j/` : ses calculs ne sont jamais modifiés sans indication explicite de Pauline ; le visuel, la disposition et l'affichage peuvent changer.

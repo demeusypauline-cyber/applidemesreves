@@ -744,3 +744,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-propositions .gr-titre-groupe { align-items: center; justify-content: space-between; }
 .gr-propositions .gr-titre-groupe .gr-icone { min-block-size: 36px; min-inline-size: 36px; }
 .gr-propositions .gr-carte .gr-silhouette { flex: 1; padding-block-end: 10px; }
+
+/* Beauté : produit en réserve (lavande) */
+.bt-reserve { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: color-mix(in oklch, var(--lavande) 22%, var(--surface)); color: color-mix(in oklch, var(--lavande) 60%, var(--texte)); }

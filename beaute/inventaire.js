@@ -1,0 +1,176 @@
+// Beauté — inventaire de mes produits : Skin care, Maquillage, Parfums (un onglet chacun, même écran).
+// Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
+// même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
+// La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
+import { echapper, puces, preparerFenetre } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
+import { cachePhotos } from '../garde-robe/pieces.js';
+
+export const RAYONS = {
+  'Skin care': ['Démaquillant', 'Nettoyant', 'Exfoliant', 'Sérum', 'Crème hydratante', 'Crème solaire', 'Masque', 'Soin ciblé', 'Contour des yeux', 'Lèvres', 'Corps'],
+  'Maquillage': ['Teint', 'Correcteur', 'Poudre', 'Blush', 'Bronzer', 'Highlighter', 'Fards à paupières', 'Eye-liner', 'Mascara', 'Sourcils', 'Lèvres', 'Pinceaux', 'Autre'],
+  'Parfum': ['Eau de parfum', 'Eau de toilette', 'Extrait', 'Brume', 'Huile parfumée'],
+};
+export const ACTIFS = ['Niacinamide', 'Acide azélaïque', 'Rétinal', 'Rétinol', 'Acide glycolique', 'Acide mandélique', 'Acide salicylique', 'Alpha-arbutine',
+  'Vitamine C', 'Acide tranexamique', 'Acide hyaluronique', 'Centella', 'Zinc', 'Céramides', 'SPF'];
+export const ZONES = ['Visage', 'Corps'];
+export const ETATS = ['En cours', 'En réserve', 'Fini'];
+const TITRES = { 'Skin care': 'produit', 'Maquillage': 'produit', 'Parfum': 'parfum' };
+
+export const produitsVisibles = async (rayon) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && (!rayon || o.rayon === rayon));
+
+// Reprise de ma base Skincare de Notion, une seule fois (ids fixes : pas de doublon d'un appareil à l'autre ;
+// un produit supprimé laisse une trace et ne revient pas).
+const NOTION = [
+  ['Niacinamide + zinc', 'The Ordinary', 'Sérum', ['Niacinamide', 'Zinc']],
+  ['Alpha arbutine + HA', 'The Ordinary', 'Sérum', ['Alpha-arbutine', 'Acide hyaluronique']],
+  ['Acide glycolique', 'The Ordinary', 'Exfoliant', ['Acide glycolique']],
+  ['Crème solaire BOJ', 'Beauty of Joseon', 'Crème solaire', ['SPF']],
+  ['Masque rouge', 'The Ordinary', 'Masque', ['Acide glycolique', 'Acide salicylique']],
+  ['Anti acné', 'Pair', 'Soin ciblé', []],
+  ['Huile démaquillante', 'Kore', 'Démaquillant', []],
+  ['Madeca cream zéro', 'Centellian', 'Crème hydratante', ['Centella']],
+  ['Crème apaisante', 'Pyunkang Yul', 'Crème hydratante', []],
+  ['Acide azélaïque', 'Nine Less', 'Sérum', ['Acide azélaïque']],
+  ['Crème solaire', 'Skin1004', 'Crème solaire', ['SPF', 'Centella']],
+  ['Rétinal', 'The Ordinary', 'Sérum', ['Rétinal']],
+  ['Acide salicylique', 'The Ordinary', 'Exfoliant', ['Acide salicylique']],
+  ['Sérum hydratant', 'The Ordinary', 'Sérum', ['Acide hyaluronique']],
+  ['Niacinamide', 'The Ordinary', 'Sérum', ['Niacinamide']],
+  ['Crème solaire stick', 'Beauty of Joseon', 'Crème solaire', ['SPF']],
+];
+const simple = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export async function reprendreNotion() {
+  const tous = await tousLesObjets();
+  if (tous.some((o) => o.id.startsWith('beaute-notion-'))) return;
+  const t = Date.now();
+  for (const [nom, marque, type, actifs] of NOTION) {
+    await ecrireObjet({ id: 'beaute-notion-' + simple(nom + '-' + marque), nature: 'beaute', rayon: 'Skin care', nom, marque, type, actifs, zones: ['Visage'], etat: 'En cours', cree: t, modifie: t });
+  }
+  window.dispatchEvent(new Event('gr-modifie'));
+}
+
+export async function afficherInventaire(conteneur, svg, rayon) {
+  if (rayon === 'Skin care') await reprendreNotion();
+  let produits = await produitsVisibles(rayon);
+  let recherche = '';
+  const { photo, vider } = cachePhotos();
+  conteneur.innerHTML = `
+    <div class="gr bt">
+      <div class="gr-barre">
+        <label class="gr-recherche">${svg('recherche')}<input type="search" id="bt-recherche" aria-label="Rechercher" placeholder="Rechercher" enterkeyhint="search"></label>
+      </div>
+      <ul class="gr-grille" id="bt-grille"></ul>
+      <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un ${TITRES[rayon]}">${svg('plus')}</button>
+    </div>`;
+  const ecran = conteneur.querySelector('.gr');
+
+  async function dessiner() {
+    const grille = ecran.querySelector('#bt-grille');
+    const f = recherche.toLowerCase();
+    const liste = produits.filter((o) => !f || [o.nom, o.marque, o.type, o.teinte, o.notes, ...(o.actifs ?? [])].join(' ').toLowerCase().includes(f))
+      .sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '', 'fr'));
+    if (!produits.length) { grille.innerHTML = `<li class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ajouter</span></button></li>`; return; }
+    if (!liste.length) { grille.innerHTML = '<li class="gr-vide"><p>Aucun résultat.</p></li>'; return; }
+    const carte = async (o) => {
+      const u = await photo(o.id);
+      return `<li><button type="button" class="gr-carte" data-id="${o.id}">
+        <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg(rayon === 'Parfum' ? 'beaute' : rayon === 'Maquillage' ? 'maquillage' : 'skincare')}</span>
+        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
+      </button></li>`;
+    };
+    // une ligne qui défile par type, dans l'ordre de la liste ; les produits finis à la fin
+    const types = RAYONS[rayon];
+    const enCours = liste.filter((o) => o.etat !== 'Fini');
+    const groupes = [...types, ''].map((t) => [t || 'Autres', enCours.filter((o) => (types.includes(o.type) ? o.type : '') === t)]);
+    groupes.push(['Finis', liste.filter((o) => o.etat === 'Fini')]);
+    grille.innerHTML = (await Promise.all(groupes.filter(([, l]) => l.length).map(async ([titre, l]) => `<li class="gr-rangee">
+      <div class="gr-titre-groupe"><h2>${echapper(titre)}</h2><span>${l.length}</span></div>
+      <ul class="gr-defile">${(await Promise.all(l.map(carte))).join('')}</ul></li>`))).join('');
+  }
+
+  const recharger = async () => { produits = await produitsVisibles(rayon); vider(); dessiner(); };
+  const fiche = (o) => ouvrirFicheProduit({ svg, rayon, produits, photo }, o, recharger);
+  ecran.querySelector('#bt-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessiner(); });
+  ecran.addEventListener('click', (e) => {
+    if (e.target.closest('#bt-ajouter, [data-ajouter]')) return fiche(null);
+    const c = e.target.closest('.gr-carte'); if (c) fiche(produits.find((o) => o.id === c.dataset.id));
+  });
+  const rafraichir = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
+  window.addEventListener('gr-synchronise', rafraichir);
+  await dessiner();
+}
+
+// Fiche d'un produit (fenêtre) : photo, nom, marque, type, état ; actifs et zones (skin care) ; teinte (maquillage) ;
+// date d'ouverture, prix, lien, notes.
+export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, produit, apres) {
+  const dlg = preparerFenetre('bt-dlg-produit');
+  const nouveau = !produit;
+  const o = produit ?? { id: nouvelId(), nature: 'beaute', rayon, etat: 'En cours', actifs: [], zones: rayon === 'Skin care' ? ['Visage'] : [] };
+  let photo = null;
+  const marques = [...new Set(produits.map((x) => x.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const types = [...RAYONS[rayon], ...(o.type && !RAYONS[rayon].includes(o.type) ? [o.type] : [])];
+  dlg.setAttribute('aria-labelledby', 'bt-titre-produit');
+  dlg.innerHTML = `
+    <form method="dialog" class="gr-form">
+      <div class="gr-entete"><h1 id="bt-titre-produit">${nouveau ? (rayon === 'Parfum' ? 'Nouveau parfum' : 'Nouveau produit') : 'Modifier'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <div class="gr-zone-photo">
+        <span class="gr-photo grande" id="bt-apercu">${svg('skincare')}</span>
+        <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="bt-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="bt-fichier" hidden></label>
+        <button type="button" class="gr-icone gr-icone-discrete" id="bt-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
+      </div>
+      <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(o.nom)}"></label>
+      <div class="gr-deux">
+        <label class="gr-champ">Marque<input name="marque" list="bt-marques" autocomplete="off" value="${echapper(o.marque)}"></label>
+        <label class="gr-champ">Type<select name="type"><option value=""></option>${types.map((t) => `<option ${o.type === t ? 'selected' : ''}>${echapper(t)}</option>`).join('')}</select></label>
+      </div>
+      <fieldset class="gr-groupe"><legend>État</legend>${puces('etat', ETATS, [o.etat ?? 'En cours'], { type: 'radio' })}</fieldset>
+      ${rayon === 'Skin care' ? `<fieldset class="gr-groupe"><legend>Actifs</legend>${puces('actifs', [...ACTIFS, ...(o.actifs ?? []).filter((a) => !ACTIFS.includes(a))], o.actifs ?? [])}</fieldset>
+      <fieldset class="gr-groupe"><legend>Zone</legend>${puces('zones', ZONES, o.zones ?? [])}</fieldset>` : ''}
+      ${rayon === 'Maquillage' ? `<label class="gr-champ">Teinte<input name="teinte" autocomplete="off" value="${echapper(o.teinte)}"></label>` : ''}
+      <div class="gr-deux">
+        <label class="gr-champ">Ouvert le<input name="ouverture" type="date" value="${echapper(o.ouverture ?? '')}"></label>
+        <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
+      </div>
+      <label class="gr-champ">Notes<textarea name="notes" rows="2">${echapper(o.notes)}</textarea></label>
+      <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
+      <datalist id="bt-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
+      <div class="gr-actions">
+        ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="bt-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
+        <span></span>
+        <button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button>
+      </div>
+    </form>`;
+  const apercu = dlg.querySelector('#bt-apercu');
+  const montrer = (url) => {
+    apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('skincare');
+    dlg.querySelector('#bt-texte-photo').textContent = url ? 'Changer la photo' : 'Ajouter une photo';
+    dlg.querySelector('#bt-retirer-photo').hidden = !url;
+  };
+  if (!nouveau) vignette(o.id).then((u) => { if (u) montrer(u); });
+  dlg.querySelector('#bt-fichier').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    photo = await reduirePhoto(f); montrer(URL.createObjectURL(photo));
+  });
+  dlg.querySelector('#bt-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrer(''); });
+  dlg.querySelector('#bt-supprimer')?.addEventListener('click', async () => { await supprimerObjet(o.id); dlg.close(); apres(); });
+  dlg.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = new FormData(e.target);
+    const texte = (k) => (d.get(k) ?? '').trim();
+    const fiche = {
+      ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), etat: d.get('etat') ?? 'En cours',
+      ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones') } : {}),
+      ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
+      ouverture: d.get('ouverture') || null, prix: d.get('prix') === '' ? null : Number(d.get('prix')),
+      notes: texte('notes'), lien: texte('lien'), cree: o.cree ?? Date.now(), modifie: Date.now(),
+      ...(photo ? { photoMaj: Date.now() } : {}),
+    };
+    if (photo === 'retirer') await enregistrerPhoto(o.id, null);
+    else if (photo) await enregistrerPhoto(o.id, photo);
+    await enregistrerObjet(fiche);
+    dlg.close(); apres();
+  });
+  dlg.showModal();
+  if (nouveau) dlg.querySelector('[name=nom]').focus();
+}

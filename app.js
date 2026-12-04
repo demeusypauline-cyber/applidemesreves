@@ -23,8 +23,9 @@ export const spheres = [
     { id: 'vente', nom: 'Vente', icone: 'vente', vue: 'vente' },
   ] },
   { id: 'beaute', nom: 'Beauté', couleur: 'var(--lavande)', onglets: [
-    { id: 'skin-care', nom: 'Skin care', icone: 'skincare' },
-    { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage' },
+    { id: 'skin-care', nom: 'Skin care', icone: 'skincare', vue: 'skin-care' },
+    { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage', vue: 'maquillage' },
+    { id: 'parfums', nom: 'Parfums', icone: 'beaute', vue: 'parfums' },
     { id: 'routines', nom: 'Routines', icone: 'routines' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--menthe)', onglets: [
@@ -101,6 +102,10 @@ const VUES = {
   'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
   'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
+  // Beauté : inventaire de mes produits, un écran par rayon
+  'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
+  'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
+  'parfums': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Parfum')),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
 // dessine dans un cadre déjà retiré de la page et ne remplace pas l'onglet affiché.
