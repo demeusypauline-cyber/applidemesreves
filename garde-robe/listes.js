@@ -59,6 +59,9 @@ export const TEINTES_SAISON = { 'Printemps': 'var(--menthe)', 'Été': 'var(--ja
 
 export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
 
+// Pièce « Maison » (pyjama, ou rattachée seulement à l'occasion Maison) : hors des stats d'utilisation (taux sur un an, moins portées, à trier)
+export const pieceMaison = (o) => o.categorie === 'Pyjama' || (o.occasions?.length > 0 && o.occasions.every((x) => x === 'Maison'));
+
 export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia', 'Caval', 'Collection U', 'Décathlon', 'Ersa Nails', 'Eula by Sieulag',
   'Freeman T. Porter', 'Gémo', 'H&M', 'Hindbag', 'Jennyfer', 'Kiabi', 'La Halle', 'Lacoste', 'Le temps des cerises', 'Mamie bourgeoise', 'Mango',
   'Maty', 'MIMS clothes', 'Molly Bracken', 'Morgan', 'Motel Rocks', 'NA-KD', 'New Yorker', 'Nike', 'Normal', 'Omarashoes', 'Pimkie', 'Pohésia',

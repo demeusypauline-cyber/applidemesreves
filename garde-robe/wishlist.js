@@ -4,6 +4,7 @@ import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui } from './tenue-du-jour.js';
+import { pieceMaison } from './listes.js';
 
 const HAUTS = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull', 'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe'];
 const BAS = ['Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short', 'Legging', 'Short sport', 'Robe'];
@@ -17,7 +18,7 @@ const depuis = (t) => { const j = jours(t); return j < 1 ? "aujourd'hui" : j < 6
 
 // Utilisation du dressing sur un an (règle : 85 % ou plus avant d'acheter)
 async function utilisation(objets) {
-  const dressing = objets.filter((o) => o.statut === 'Dressing');
+  const dressing = objets.filter((o) => o.statut === 'Dressing' && !pieceMaison(o));
   const fin = new Date().toISOString().slice(0, 10), debut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
   const portes = new Set();
   for (const j of await journalVisible()) if (j.date >= debut && j.date <= fin) for (const id of j.pieces ?? []) portes.add(id);
