@@ -618,3 +618,12 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-bouton-plein { background: var(--accent); color: var(--sur-accent); }
 .gr-zone-photo .gr-icone { margin-block-start: -4px; }
 .gr-barre-selection .gr-icone { block-size: 48px; inline-size: 48px; }
+
+/* Stats : barres doubles (occasions : possédé / porté) */
+.gr-c-a { --c: var(--accent); }
+.gr-c-b { --c: var(--bleu); }
+.gr-legende-double { display: flex; gap: 14px; margin: 0 0 10px; font-size: 0.8rem; color: var(--texte-2); }
+.gr-legende-double span { display: inline-flex; align-items: center; gap: 6px; }
+.gr-pistes { display: flex; flex-direction: column; gap: 3px; }
+.gr-barres-doubles .gr-barre-piste i { background: var(--c); }
+.gr-barres-doubles b { font-size: 0.75rem; line-height: 1.15; font-weight: 500; color: var(--texte-2); }
