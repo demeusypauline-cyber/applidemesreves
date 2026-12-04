@@ -608,11 +608,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 /* Stats : barres doubles (occasions : possédé / porté) */
 .gr-c-a { --c: var(--accent); }
 .gr-c-b { --c: var(--bleu); }
-.gr-legende-double { display: flex; gap: 14px; margin: 0 0 10px; font-size: 0.8rem; color: var(--texte-2); }
-.gr-legende-double span { display: inline-flex; align-items: center; gap: 6px; }
-.gr-pistes { display: flex; flex-direction: column; gap: 3px; }
-.gr-barres-doubles .gr-barre-piste i, .gr-vue-barres .gr-barre-piste i { background: var(--c); }
-.gr-barres-doubles b { font-size: 0.75rem; line-height: 1.15; font-weight: 500; color: var(--texte-2); }
+.gr-vue-barres .gr-barre-piste i { background: var(--c); }
 
 /* Stats : carte « À faire » (en tête) */
 #gr-dlg-afaire .gr-liste { padding-block-end: 8px; }
@@ -671,7 +667,6 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 /* barres plus épaisses */
 .gr-barre-piste { block-size: 12px; }
 .gr-barre-piste i { border-radius: 0 6px 6px 0; }
-.gr-pistes .gr-barre-piste { block-size: 9px; }
 
 /* Paramètres › Garde-robe › Mes listes */
 .gr-mes-listes h3 { margin: 12px 0 6px; font: 600 0.95rem var(--police); color: var(--texte-2); }
@@ -717,3 +712,4 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .gr-vue-barres { justify-items: stretch; }
 .gr-vue-barres .gr-puces-anneau { justify-content: flex-start; }
 .gr-puce-info { cursor: default; background: transparent; }
+.gr-choix-barres { display: grid; gap: 14px; }
