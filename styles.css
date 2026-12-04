@@ -1,23 +1,24 @@
 /* L'appli de mes rêves — identité visuelle : framboise, rose doux, blush, jaune beurre et crème. */
 :root {
   color-scheme: light dark;
-  /* Palette sémantique unique */
-  --framboise: #D5306D;
-  --framboise-profond: #AA1945;
-  --rose-doux: #EF92C1;
-  --blush: #F8D8E6;
-  --jaune-beurre: #F5E8AA;
-  --creme: #FFF8F4;
+  /* Palette officielle — répartition indicative des surfaces et accents */
+  --creme: #FFF8F4;           /* 54 % — fond dominant */
+  --blush: #F8D8E6;           /* 20 % — surfaces douces */
+  --wine: #72263D;            /* 10 % — titres et contrastes */
+  --framboise-profond: var(--wine);
+  --framboise: #D5306D;       /* 8 % — actions et signature */
+  --rose-doux: #EF92C1;        /* 4 % — accent secondaire */
+  --jaune-beurre: #F5E8AA;    /* 4 % — accent secondaire, même poids que le rose doux */
   --rose-sphere: var(--framboise);
 
   /* Thème clair */
-  --fond: #FFF8F4;            /* crème */
-  --surface: #FFFFFF;
-  --surface-2: #F8D8E6;       /* blush : pistes, puces et surfaces secondaires */
+  --fond: var(--creme);
+  --surface: #FFFEFC;
+  --surface-2: var(--blush);  /* blush : pistes, puces et surfaces secondaires */
   --texte: #38252E;           /* encre prune */
   --texte-2: #927783;         /* prune doux */
   --trait: rgb(56 37 46 / 0.07);
-  --accent: #D5306D;          /* framboise : action et sélection */
+  --accent: var(--framboise); /* framboise : action et sélection */
   --sur-accent: #FFFFFF;
   --ombre: 0 6px 20px rgb(213 48 109 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04);
   --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
