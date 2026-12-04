@@ -1,6 +1,6 @@
 // Hors ligne : les fichiers de l'appli sont gardés sur l'appareil.
 // Changer VERSION à chaque mise à jour pour renouveler le cache.
-const VERSION = 'v62';
+const VERSION = 'v63';
 const FICHIERS = ['./', 'index.html', 'styles.css', 'app.js', 'icones.js', 'garde-robe/dressing.js', 'garde-robe/tenues.js', 'garde-robe/commun.js', 'garde-robe/pieces.js', 'garde-robe/stats.js', 'garde-robe/wishlist.js', 'garde-robe/marques.js', 'garde-robe/vente.js', 'garde-robe/couleurs.js', 'garde-robe/reglages.js', 'garde-robe/mes-listes.js', 'garde-robe/tenue-du-jour.js', 'garde-robe/fiche-objet.js', 'garde-robe/donnees.js', 'garde-robe/listes.js', 'garde-robe/synchro.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/poppins-Regular.woff', 'fonts/poppins-Medium.woff', 'fonts/poppins-Bold.woff'];
 
 self.addEventListener('install', (e) => {

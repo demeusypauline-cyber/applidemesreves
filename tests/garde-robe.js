@@ -1,0 +1,146 @@
+// Tests de la Garde-robe en navigateur simulé (Playwright), sans capture d'écran.
+// Lancer depuis la racine du dépôt : python3 -m http.server 8765 (dans un autre terminal), puis node tests/garde-robe.js
+// Chaque test remplit la base « reves-garde-robe » avec ses propres données (rien n'est synchronisé : pas d'adresse Drive).
+const { chromium, devices } = require('playwright');
+const ADRESSE = 'http://localhost:8765/';
+let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'ÉCHEC') + ' ' + m); if (!c) echecs++; };
+const jour = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+
+// remplit la base (objets + photos) puis recharge l'onglet demandé
+async function semer(p, objets, photos = [], hash = '#/garde-robe/stats') {
+  await p.goto(ADRESSE + hash); await p.waitForTimeout(300);
+  await p.evaluate(async ([objets, photos]) => {
+    localStorage.removeItem('reves-gr-sync');
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    const t = db.transaction(['objets', 'photos'], 'readwrite'); const s = t.objectStore('objets'); s.clear(); t.objectStore('photos').clear();
+    objets.forEach((o) => s.put(o));
+    photos.forEach((id) => t.objectStore('photos').put(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }), id));
+    await new Promise((r) => { t.oncomplete = r; });
+  }, [objets, photos]);
+  await p.reload();
+}
+const lire = (p, id) => p.evaluate(async (id) => {
+  const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+  return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').get(id); g.onsuccess = () => r(g.result); });
+}, id);
+const debord = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const piece = (i, x) => ({ id: 'x-' + i, intitule: 'Pièce ' + i, statut: 'Dressing', categorie: 'Pull', modifie: 1, cree: 1, ...x });
+
+// un dressing varié : catégories de plusieurs types, couleurs, saisons, occasions, prix, statuts, journal ancien et récent
+const VIEUX = Date.now() - 400 * 864e5;
+const DRESSING = [
+  piece(0, { categorie: 'Pull', couleurs: ['Rose'], saisons: ['Hiver'], occasions: ['Études'], prix: 30, cree: VIEUX }),
+  piece(1, { categorie: 'T-shirt', couleurs: ['Noir'], saisons: ['Été'], occasions: ['Études', 'Sport'], prix: 15, cree: VIEUX }),
+  piece(2, { categorie: 'Jeans', couleurs: ['Bleu'], saisons: ['Hiver', 'Automne'], occasions: ['Sortie en ville'], prix: 60, cree: VIEUX }),
+  piece(3, { categorie: 'Chaussures', couleurs: ['Blanc'], saisons: ['Été'], occasions: ['Sport'], prix: 80, cree: VIEUX }),
+  piece(4, { categorie: 'Sac', couleurs: ['Noir'], saisons: ['Printemps'], occasions: ['Gala'], prix: 45, cree: Date.now() }),
+  piece(5, { categorie: 'Pyjama', occasions: ['Maison'], cree: VIEUX }),
+  piece(6, { statut: 'À vendre', prix: 20 }),
+  { id: 'port-' + jour(-2), nature: 'port', date: jour(-2), pieces: ['x-0', 'x-1'], modifie: 1, cree: 1 },
+  { id: 'port-' + jour(-300), nature: 'port', date: jour(-300), pieces: ['x-2'], modifie: 1, cree: 1 },
+];
+
+(async () => {
+  const b = await chromium.launch();
+  const erreurs = [];
+  const nouvellePage = async (appareil) => { const c = await b.newContext(appareil); const p = await c.newPage(); p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text())); return p; };
+  const p = await nouvellePage(devices['Pixel 7']);
+
+  // ---- Stats ----
+  await semer(p, DRESSING, ['x-0']);
+  await p.waitForSelector('.gr-groupe-stats'); await p.waitForTimeout(800);   // laisse passer un éventuel redessin (reprise des marques au premier affichage)
+  ok(await p.$$eval('details', (l) => l.length) === 0, 'Stats : pas de titre déroulant');
+  const tuiles = await p.$$eval('.gr-tuile-lien h2', (l) => l.map((e) => e.textContent));
+  ok(['Tenue du jour', 'À trier', 'À vendre', 'Sans photo'].every((t) => tuiles.includes(t)), `Stats : tuiles d'action (${tuiles.join(', ')})`);
+  await p.click('[data-afaire="trier"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
+  const aTrier = await p.$$eval('#gr-dlg-afaire .gr-ligne b', (l) => l.map((e) => e.textContent));
+  ok(aTrier.includes('Pièce 2') && aTrier.includes('Pièce 3') && !aTrier.includes('Pièce 5') && !aTrier.includes('Pièce 4'), `À trier : pas portées depuis 6 mois, sans pièce hors stats ni récente (${aTrier.join(', ')})`);
+  await p.keyboard.press('Escape');
+  const zone = (titre) => `.gr-stat:has(> h2:text-is("${titre}"))`;
+  // anneau catégorie : types puis catégories
+  ok((await p.$$eval(`${zone('Par catégorie')} [data-vue=""] [data-zoom]`, (l) => l.map((e) => e.dataset.zoom))).join() === 'Hauts,Bas,Chaussures,Autres', 'Par catégorie : anneau des types');
+  await p.click(`${zone('Par catégorie')} [data-vue=""] [data-zoom="Hauts"]`);
+  ok(await p.$eval(`${zone('Par catégorie')} [data-vue="Hauts"]`, (v) => !v.hidden && v.querySelectorAll('path').length === 2), 'Par catégorie : toucher Hauts montre ses catégories');
+  await p.click(`${zone('Par catégorie')} [data-vue="Hauts"] [data-zoom=""]`);
+  ok(await p.$eval(`${zone('Par catégorie')} [data-vue=""]`, (v) => !v.hidden), 'Par catégorie : ‹ revient aux types');
+  // anneau couleur
+  ok(await p.$$eval(`${zone('Par couleur')} .gr-legende`, (l) => l.length) === 0, 'Par couleur : pas de légende détaillée');
+  await p.click(`${zone('Par couleur')} [data-vue=""] [data-zoom="Noir"]`);
+  ok(await p.$eval(`${zone('Par couleur')} [data-vue="Noir"]`, (v) => !v.hidden), 'Par couleur : toucher une famille montre ses couleurs précises');
+  // occasion : anneau puis barres possédé / porté
+  await p.click(`${zone('Par occasion')} [data-vue=""] [data-zoom="Études"]`);
+  const barresOcc = await p.$eval(`${zone('Par occasion')} [data-vue="Études"]`, (v) => [...v.querySelectorAll('.gr-barres li')].map((l) => l.innerText.replace(/\n/g, ' ')));
+  ok(barresOcc.length === 2 && barresOcc[0].startsWith('Possédé') && barresOcc[1].startsWith('Porté'), `Par occasion : barres possédé / porté d'une occasion (${barresOcc.join(' ; ')})`);
+  // saison : une saison à la fois, la saison en cours au départ
+  const saisonDuJour = ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
+  ok(await p.$eval('.gr-choix-barres [aria-pressed=true]', (e) => e.textContent) === saisonDuJour, `Par saison : la saison en cours choisie au départ (${saisonDuJour})`);
+  await p.click('.gr-choix-barres [data-choix="Été"]');
+  ok((await p.$$eval('.gr-choix-barres [data-ligne]:not([hidden])', (l) => l.map((e) => e.dataset.ligne))).join() === 'Été', 'Par saison : une seule saison affichée');
+  ok((await p.$eval('[data-bloc=argent] .gr-tuile', (e) => e.innerText)).includes('6 pièces'), 'Argent : nombre de pièces avec la valeur du dressing');
+  ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif 85 %'), 'Utilisation : objectif 85 % au départ');
+  ok(await debord(p) <= 0, 'Stats téléphone : pas de défilement de côté');
+  await p.click('[data-afaire="vinted"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => location.hash) === '#/garde-robe/vente', 'Tuile À vendre : ouvre Vente');
+
+  // ---- Tablette : cartes côte à côte ----
+  const t = await nouvellePage({ viewport: { width: 1024, height: 1366 }, hasTouch: true });
+  await semer(t, DRESSING); await t.waitForSelector('.gr-groupe-stats');
+  const gauches = await t.$$eval('[data-bloc=repartition] .gr-groupe-corps > *', (l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
+  ok(new Set(gauches).size > 1, `Tablette : cartes côte à côte (${gauches.join(', ')})`);
+  ok(await debord(t) <= 0, 'Stats tablette : pas de défilement de côté');
+
+  // ---- Changement rapide d'onglet : un ancien chargement ne remplace pas l'onglet affiché ----
+  await p.goto(ADRESSE + '#/garde-robe/stats'); await p.evaluate(() => { location.hash = '#/garde-robe/wishlist'; });
+  await p.waitForTimeout(800);
+  ok(await p.$$eval('#contenu #gr-stats', (l) => l.length) === 0, 'Onglets rapides : Stats ne s’affiche pas dans Wishlist');
+
+  // ---- Mes listes ----
+  await semer(p, [...DRESSING, { id: 't-1', nature: 'tenue', statut: 'Faite', pieces: ['x-0'], occasions: ['Études'], modifie: 1, cree: 1 }], [], '#/parametres/garde-robe');
+  await p.waitForSelector('.gr-ligne-liste');
+  const nom = (liste, v) => `.gr-ligne-liste[data-liste="${liste}"]:has([name=nom][value="${v}"])`;
+  const renommer = async (liste, ancien, nouveau) => { const e = await p.$(`${nom(liste, ancien)} [name=nom]`); await e.fill(nouveau); await e.press('Tab'); await p.waitForTimeout(300); };
+  await renommer('categories', 'Pull', 'Pull-over');
+  ok((await lire(p, 'x-0')).categorie === 'Pull-over', 'Mes listes : renommer une catégorie met à jour les pièces');
+  await p.click(`${nom('categories', 'Jeans')} [data-action=supprimer]`); await p.waitForTimeout(300);
+  ok((await p.$eval('#gr-etat-listes', (e) => e.textContent)).includes('1 pièce') && await p.$(nom('categories', 'Jeans')) !== null, 'Mes listes : une catégorie utilisée ne se supprime pas');
+  await renommer('occasions', 'Études', 'Cours');
+  ok((await lire(p, 't-1')).occasions[0] === 'Cours' && (await lire(p, 'x-1')).occasions.includes('Cours'), 'Mes listes : renommer une occasion met à jour pièces et tenues');
+  await p.fill('.gr-ajout-liste[data-liste="regles-haut"] input', 'Matière naturelle'); await p.press('.gr-ajout-liste[data-liste="regles-haut"] input', 'Enter'); await p.waitForTimeout(300);
+  await p.fill('[name=objectif]', '70'); await p.press('[name=objectif]', 'Tab'); await p.waitForTimeout(300);
+  const reglages = await lire(p, 'reglages-garde-robe');
+  ok(reglages?.nature === 'reglages' && reglages.objectif === 70 && reglages.regles.haut.includes('Matière naturelle'), 'Mes listes : enregistrées avec les objets (synchronisées)');
+  ok(await debord(p) <= 0, 'Mes listes : pas de défilement de côté');
+  await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
+  ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif 70 %'), 'Mes listes : les stats suivent l’objectif');
+
+  // ---- Import : ajouter ou remplacer tout ----
+  const sauvegarde = Buffer.from(JSON.stringify({ format: 'garde-robe-1', objets: [piece(0, { intitule: 'Ancien pull', modifie: 5 }), piece(9, { intitule: 'Pièce de la sauvegarde' })], photos: {} }));
+  const importer = async (choix) => {
+    await semer(p, [piece(0, { intitule: 'Pull actuel', modifie: Date.now() }), piece(8, { intitule: 'Seulement ici' })], [], '#/parametres/garde-robe');
+    await p.waitForSelector('#gr-importer', { state: 'attached' });
+    await p.setInputFiles('#gr-importer', { name: 'sauvegarde.json', mimeType: 'application/json', buffer: sauvegarde });
+    await p.waitForSelector('#gr-dlg-import[open]');
+    await p.click(`#gr-dlg-import [data-choix="${choix}"]`);
+    if (choix === 'remplacer') { await p.waitForSelector('#gr-dlg-import [data-choix="confirmer"]'); await p.click('#gr-dlg-import [data-choix="confirmer"]'); }
+    await p.waitForTimeout(500);
+  };
+  await importer('ajouter');
+  ok((await lire(p, 'x-8'))?.intitule === 'Seulement ici' && (await lire(p, 'x-9'))?.intitule === 'Pièce de la sauvegarde' && (await lire(p, 'x-0')).intitule === 'Pull actuel', 'Import « Ajouter » : fusionne, la version la plus récente reste');
+  await importer('remplacer');
+  const x8 = await lire(p, 'x-8'), x0 = await lire(p, 'x-0');
+  ok(x8?.supprime === true && x0.intitule === 'Ancien pull' && x0.modifie > Date.now() - 60000, 'Import « Remplacer tout » : revient exactement à la sauvegarde, daté de maintenant pour la synchro');
+
+  // ---- Synchronisation automatique : écouteurs posés une seule fois ----
+  const poses = await p.evaluate(async () => {
+    const s = await import('/garde-robe/synchro.js'); let n = 0; const orig = window.addEventListener;
+    window.addEventListener = function (type, ...r) { if (type === 'gr-modifie') n++; return orig.call(this, type, ...r); };
+    s.demarrerSynchroAuto(); s.demarrerSynchroAuto(); s.demarrerSynchroAuto();
+    window.addEventListener = orig; return n;
+  });
+  ok(poses <= 1, `Synchro automatique : écouteurs posés une seule fois (${poses})`);
+
+  ok(erreurs.length === 0, `Aucune erreur dans la console ${erreurs.length ? '(' + erreurs.join(' | ') + ')' : ''}`);
+  await b.close();
+  console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
+  process.exit(echecs ? 1 : 0);
+})();

@@ -91,3 +91,28 @@ export async function importer(fichier) {
   prevenir();
   return donnees.objets.length;
 }
+
+// Restaurer exactement une sauvegarde : l'appareil revient à son état (objets, tenues, journal, listes, photos).
+// Tout est daté de maintenant pour que la synchronisation Drive emporte cet état sur les autres appareils
+// (sinon les versions plus récentes du Drive reviendraient) ; ce qui n'est pas dans la sauvegarde est supprimé.
+export async function restaurer(fichier) {
+  const donnees = JSON.parse(await fichier.text());
+  if (donnees.format !== 'garde-robe-1' || !Array.isArray(donnees.objets)) throw new Error('Ce fichier n’est pas une sauvegarde de la garde-robe.');
+  const maintenant = Date.now();
+  const gardes = new Set(donnees.objets.map((o) => o.id));
+  for (const l of await tousLesObjets()) {
+    if (gardes.has(l.id) || l.supprime) continue;
+    await ecrireObjet({ id: l.id, supprime: true, modifie: maintenant, photoMaj: maintenant });
+    await operation('photos', 'readwrite', (s) => s.delete(l.id));
+  }
+  for (const o of donnees.objets) {
+    await ecrireObjet({ ...o, modifie: maintenant, photoMaj: maintenant });
+    const p = donnees.photos?.[o.id];
+    if (p) await ecrirePhoto(o.id, await (await fetch(p)).blob());
+    else await operation('photos', 'readwrite', (s) => s.delete(o.id));
+  }
+  prevenir();
+  window.dispatchEvent(new Event('gr-synchronise'));   // les listes et les écrans se rechargent
+  return donnees.objets.filter((o) => !o.supprime).length;
+}
+
