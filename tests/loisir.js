@@ -70,7 +70,7 @@ const tous = (p) => p.evaluate(async () => {
   let films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
   const rz = films.find((x) => x.titre === 'Re:Zéro'), inc = films.find((x) => x.titre === 'Inception');
   ok(films.length === 166 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
-    && rz.type === 'Série' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 166, statuts, notes, épisodes');
+    && rz.type === 'Animé' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 166, statuts, notes, épisodes');
   ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === '2gether').genre === 'Romance' && films.every((x) => x.genre), 'Chaque titre a un genre');
   // un titre repris avant les genres reçoit son genre
   await p.evaluate(async () => {
@@ -78,15 +78,40 @@ const tous = (p) => p.evaluate(async () => {
     const st = db.transaction('objets', 'readwrite').objectStore('objets');
     const o = await new Promise((r) => { const g = st.get('film-import-squid-game'); g.onsuccess = () => r(g.result); });
     delete o.genre; st.put(o);
+    const j = await new Promise((r) => { const g = st.get('film-import-jujutsu-kaisen'); g.onsuccess = () => r(g.result); });
+    j.type = 'Série'; delete j.typeRevu; st.put(j);
   });
   await p.reload(); await p.waitForSelector('.lo-carte');
   ok((await tous(p)).find((x) => x.id === 'film-import-squid-game').genre === 'Thriller', 'Genre ajouté aux titres déjà repris');
   ok((await p.locator('.lo-carte', { hasText: 'Squid Game' }).innerText()).includes('Thriller'), 'Genre sur la carte');
+  films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
+  ok(films.filter((x) => x.type === 'Film').length === 10 && films.filter((x) => x.type === 'Animé').length === 8 && films.filter((x) => x.type === 'Série').length === 148, 'Films, séries et animés séparés : 10, 148, 8 (animés déjà repris corrigés)');
+  await p.click('[data-type="Animé"]');
+  ok((await p.$$eval('.lo-carte', (c) => c.map((x) => x.innerText))).every((t) => t.includes('Animé')) && (await p.$eval('.lo-types', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Animés 8'), 'Puce Animés : seulement les animés');
+  await p.click('[data-type=""]');
+  // étiquettes : BL sur mes dramas
+  films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
+  const bl = (t) => films.find((x) => x.titre === t).etiquettes.includes('BL');
+  ok(bl('2gether') && bl('Bad Buddy') && !bl('True beauty') && !bl('Inception') && !bl('Hunter X Hunter'), 'Étiquette BL sur les dramas BL seulement');
+  await p.click('[data-filtre="Vu"]');
+  ok((await p.locator('.lo-carte', { hasText: '2gether' }).locator('.lo-etiq').innerText()) === 'BL', 'Étiquette BL sur la carte');
+  await p.locator('.lo-carte', { hasText: 'Inception' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$('#lo-dlg [name=etiquette][value="BL"]:not(:checked)'), 'Fiche : étiquettes déjà utilisées proposées');
+  await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.titre === 'Inception').etiquettes.join() === 'Nolan', 'Nouvelle étiquette ajoutée');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('17'), 'En cours : 17');
   await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
   ok(films.length === 166 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
+  // dates de début et de fin dans la fiche
+  await p.click('[data-filtre="Vu"]'); await p.locator('.lo-carte', { hasText: 'Inception' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-09-26' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '2026-09-27', 'Fiche : commencé le et vu le (dates de Notion)');
+  await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(200);
+  await p.locator('.lo-carte', { hasText: '2gether' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Sans date connue : champ vide, pas la date du jour');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.titre === '2gether').fin === null, 'Enregistrer sans date : pas de date inventée');
   // abandonner un titre
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Breaking Bad' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   await p.click('#lo-dlg .gr-puce:has(input[value="Abandonné"])'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
