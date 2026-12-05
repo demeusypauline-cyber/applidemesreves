@@ -4,6 +4,7 @@ import { tousLesObjets, ecrireObjet, lirePhoto, ecrirePhoto } from './donnees.js
 
 const CLE_ADRESSE = 'reves-gr-sync';
 const CLE_DERNIERE = 'reves-gr-sync-date';
+const CLE_PHOTOS_NOTION = 'reves-photos-notion';
 const lire = (cle) => { try { return localStorage.getItem(cle) || ''; } catch { return ''; } };
 const garder = (cle, v) => { try { if (v) localStorage.setItem(cle, v); else localStorage.removeItem(cle); } catch { /* ignoré */ } };
 
@@ -57,6 +58,15 @@ async function faire() {
       await ecrirePhoto(o.id, r.data ? depuisBase64(r.data) : null);
       recus++;
     }
+  }
+  // 3. une seule fois : les photos des produits repris de Notion, déposées dans le dossier Drive sans passer par l'appli
+  if (!lire(CLE_PHOTOS_NOTION)) {
+    for (const o of await tousLesObjets()) {
+      if (!o.id.startsWith('beaute-notion-') || o.supprime || await lirePhoto(o.id)) continue;
+      const r = await demander(url, { action: 'photo', id: o.id });
+      if (r.data) { await ecrirePhoto(o.id, depuisBase64(r.data)); recus++; }
+    }
+    garder(CLE_PHOTOS_NOTION, '1');
   }
   garder(CLE_DERNIERE, String(Date.now()));
   if (recus) window.dispatchEvent(new Event('gr-synchronise'));
