@@ -26,16 +26,9 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));
   ok(!fonds.includes('dégradé') && new Set(fonds).size >= 4, 'Cartes en aplats, au moins 4 couleurs de la palette');
   ok(await p.$eval('.zone[data-sphere="garde-robe"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
-  ok(await p.$eval('#rappel', (e) => e.hidden), 'Rien à rappeler : pas d’encadré');
-
-  // tenue du jour pas notée (il y a des pièces) → rappel vers la garde-robe
-  await ecrire(p, [{ id: 'piece-1', intitule: 'Jean', type: 'Vêtement' }]); await p.reload(); await p.waitForSelector('#rappel:not([hidden])');
-  ok((await p.$eval('#rappel', (e) => e.innerText)).includes('tenue du jour') && await p.$eval('.rappel-bouton', (e) => e.getAttribute('href')) === '#/garde-robe/dressing', 'Rappel : tenue du jour, bouton « Voir ma garde-robe »');
-  // un chrono qui tourne passe avant
-  await ecrire(p, [{ id: 'piece-1', intitule: 'Jean', type: 'Vêtement' }, { id: 'h1', nature: 'hobby', nom: 'Piano', sessions: [], enCours: Date.now() }]); await p.reload(); await p.waitForSelector('#rappel:not([hidden])');
-  ok((await p.$eval('#rappel', (e) => e.innerText)).includes('Piano') && await p.$eval('.rappel-bouton', (e) => e.getAttribute('href')) === '#/loisir/hobbies', 'Rappel : chrono en cours en premier');
-  await p.click('.rappel-bouton'); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
-  ok(true, 'Le bouton du rappel ouvre la bonne page');
+  ok(!(await p.$('#rappel')), 'Pas d’encadré « À ne pas oublier » (retiré le 5 décembre 2026)');
+  await ecrire(p, [{ id: 'h1', nature: 'hobby', nom: 'Piano', sessions: [] }]);
+  await p.goto(ADRESSE + '#/loisir/hobbies'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
   ok(await p.$eval('.pj-carte', (e) => getComputedStyle(e).boxShadow === 'none' && parseFloat(getComputedStyle(e).borderTopWidth) === 0 && getComputedStyle(e).backgroundColor !== getComputedStyle(document.body).backgroundColor), 'Style aplats : cartes blanches en aplat sur le fond gris, sans contour ni ombre');
   ok(await p.$$eval('.gr-titre-groupe', (l) => l.every((e) => getComputedStyle(e, '::after').content === 'none' && parseFloat(getComputedStyle(e).borderBottomWidth) === 0)), 'Aucun trait sous ou à côté des titres de groupe');
   ok(await p.$eval('#titre-sphere', (e) => Number(getComputedStyle(e).fontWeight) >= 800 && /Inter/.test(getComputedStyle(e).fontFamily)), 'Titre de sphère en Inter très gras');

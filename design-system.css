@@ -598,3 +598,31 @@ html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background:
 :root[data-theme="sombre"] .gr-photo { color: var(--wine) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-vignette-photo > span { color: var(--wine) !important; } }
 :root[data-theme="sombre"] .gr-vignette-photo > span { color: var(--wine) !important; }
+
+/* ===== Fenêtres (5 décembre 2026, « hideux ») : fond derrière en gris uni (plus de rose plein écran),
+   pas de trait au-dessus des boutons, bouton désactivé lisible, lettres SMART qui s'allument vraiment. */
+.gr-fenetre { border: 0 !important; background: var(--surface) !important; }
+.gr-fenetre::backdrop { background: var(--gris); backdrop-filter: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-fenetre::backdrop { background: #000; } }
+:root[data-theme="sombre"] .gr-fenetre::backdrop { background: #000; }
+.gr-actions, .gr-actions-collees { border-block-start: 0 !important; }
+.gr-pilule:disabled, button:disabled.gr-pilule { opacity: 1 !important; background: var(--blush) !important; color: var(--wine) !important; }
+.ob-lettres span, .ob-partie legend i { background: var(--blush) !important; color: var(--wine) !important; }
+.ob-lettres span[data-ok], .ob-partie[data-ok] legend i { background: var(--framboise) !important; color: #fff !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.gr-pilule:disabled, .ob-lettres span:not([data-ok]), .ob-partie:not([data-ok]) legend i) { background: #000 !important; color: var(--blush) !important; } }
+:root[data-theme="sombre"] :is(.gr-pilule:disabled, .ob-lettres span:not([data-ok]), .ob-partie:not([data-ok]) legend i) { background: #000 !important; color: var(--blush) !important; }
+
+/* ===== Couleur sur toutes les pages (5 décembre 2026) */
+/* Routines : chaque moment en aplat (matin jaune beurre, midi rose doux, soir blush), étapes lisibles en noir */
+.bt-moment:nth-child(3n + 1) { background: var(--p-beurre) !important; }
+.bt-moment:nth-child(3n + 2) { background: var(--p-rose) !important; }
+.bt-moment:nth-child(3n) { background: var(--p-blush) !important; }
+.bt-moment .gr-titre-groupe span { color: var(--texte) !important; }
+/* Listes vides : aplat blush */
+.gr-vide { background: var(--p-blush) !important; color: var(--texte) !important; }
+/* Champs déroulants : même police et même taille que les autres champs */
+select, .gr select { font: inherit !important; font-size: 1rem !important; }
+/* Fenêtre ouverte : l'écran du dessous reste visible, juste flouté et grisé (5 décembre 2026, demande de Pauline) */
+.gr-fenetre::backdrop { background: rgb(240 237 238 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; } }
+:root[data-theme="sombre"] .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; }
