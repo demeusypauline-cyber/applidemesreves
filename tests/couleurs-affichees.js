@@ -16,7 +16,7 @@ const DONNEES = [piece(0, { couleurs: ['Rose'] }), piece(1, { categorie: 'Jeans'
 const releve = (theme) => {
   // Les graphiques (canvas, calendrier .habit, légende .gbar) ont droit au dégradé : non vérifiés.
   // Clair : fond gris, plus de crème. Sombre : crème pour le texte, pas de gris.
-  const permis = new Set([theme === 'clair' ? '239,239,239' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
+  const permis = new Set([theme === 'clair' ? '240,237,238' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
   const fautes = new Map();
   const docs = [document]; document.querySelectorAll('iframe').forEach((f) => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* autre origine */ } });
   const verifier = (el, ps, prop, v) => {

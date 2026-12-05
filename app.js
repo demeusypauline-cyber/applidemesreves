@@ -241,8 +241,8 @@ function appliquerTheme(choix) {
   try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
   // couleur de la barre d'état du téléphone
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
-  clair.content = choix === 'sombre' ? '#201820' : '#EFEFEF';
-  sombre.content = choix === 'clair' ? '#EFEFEF' : '#201820';
+  clair.content = choix === 'sombre' ? '#201820' : '#FFFFFF';
+  sombre.content = choix === 'clair' ? '#FFFFFF' : '#201820';
   // Méthode des J suit le même thème
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
