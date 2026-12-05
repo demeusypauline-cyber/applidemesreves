@@ -71,6 +71,17 @@ const tous = (p) => p.evaluate(async () => {
   const rz = films.find((x) => x.titre === 'Re:Zéro'), inc = films.find((x) => x.titre === 'Inception');
   ok(films.length === 166 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
     && rz.type === 'Série' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 166, statuts, notes, épisodes');
+  ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === '2gether').genre === 'Romance' && films.every((x) => x.genre), 'Chaque titre a un genre');
+  // un titre repris avant les genres reçoit son genre
+  await p.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    const st = db.transaction('objets', 'readwrite').objectStore('objets');
+    const o = await new Promise((r) => { const g = st.get('film-import-squid-game'); g.onsuccess = () => r(g.result); });
+    delete o.genre; st.put(o);
+  });
+  await p.reload(); await p.waitForSelector('.lo-carte');
+  ok((await tous(p)).find((x) => x.id === 'film-import-squid-game').genre === 'Thriller', 'Genre ajouté aux titres déjà repris');
+  ok((await p.locator('.lo-carte', { hasText: 'Squid Game' }).innerText()).includes('Thriller'), 'Genre sur la carte');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('17'), 'En cours : 17');
   await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
@@ -78,12 +89,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(films.length === 166 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Film : pas de saison ni d’épisode');
-  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Série"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
+  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Série"])'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
   ok(!(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden)), 'Série en cours : saison et épisode');
   await p.fill('#lo-dlg [name=saison]', '2'); await p.fill('#lo-dlg [name=episode]', '5'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S2 · É5'), 'Carte : S2 · É5');
   await p.locator('.lo-carte', { hasText: 'Friends' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
-  ok((await tous(p)).find((x) => x.titre === 'Friends').episode === 6, '+1 épisode');
+  const fr = (await tous(p)).find((x) => x.titre === 'Friends');
+  ok(fr.episode === 6 && fr.genre === 'Comédie', '+1 épisode, genre Comédie gardé');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
   // Hobbies : même écran que les projets, nature « hobby »

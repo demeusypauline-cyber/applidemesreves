@@ -78,14 +78,28 @@ const FILMS = [
     'Star and Sky: Star in My Mind', 'Vice Versa', 'Bad Buddy', 'Y destiny', 'Big Dragons', 'Manner of death', 'Hit bite',
     'The day I loved you', 'My beautiful man 1', 'My beautiful man 2', 'Our dining table', 'Moonlight chicken'].map((t) => [t, S, A]),
 ];
+// Genre de chaque titre : Romance par défaut (les dramas), sinon d'après Obsidian, Notion ou le titre.
+export const GENRES_FILMS = ['Romance', 'Drame', 'Comédie', 'Aventure', 'Fantastique', 'Science-fiction', 'Action', 'Thriller', 'Horreur'];
+const GENRE_DE = {
+  'Disclosure Day': 'Science-fiction', 'Inception': 'Science-fiction', 'Re:Zéro': 'Fantastique',
+  'Toy Story 1': 'Comédie', 'Toy Story 2': 'Comédie', 'Toy Story 3': 'Comédie', 'Toy Story 4': 'Comédie', 'Toy Story 5': 'Comédie',
+  'La tour Montparnasse infernale': 'Comédie', 'Kiki, la petite sorcière': 'Aventure', 'American Sniper': 'Action',
+  'Hunter X Hunter': 'Aventure', 'Demon Slayer': 'Aventure', 'L’Attaque des Titans (SNK)': 'Drame', 'Jujutsu Kaisen': 'Aventure',
+  'Breaking Bad': 'Drame', 'Arcane': 'Aventure', 'Docteur Stone': 'Aventure', 'Spy X Family': 'Comédie', 'Squid Game': 'Thriller',
+  'Eternal yesterday': 'Drame', 'HIStory 3 : Prisonnier': 'Thriller', 'Zomvivor': 'Horreur', 'Weak hero class': 'Action',
+  'Horror immortal species': 'Horreur',
+};
+const genreDe = (titre) => GENRE_DE[titre] ?? 'Romance';
 export async function reprendreFilms() {
-  const deja = new Set((await tousLesObjets()).map((o) => o.id));
+  const deja = new Map((await tousLesObjets()).map((o) => [o.id, o]));
   const t = Date.now();
   for (const [titre, type, statut, note = null, saison = null, episode = null, fin = null] of FILMS) {
     const id = 'film-import-' + simple(titre);
-    if (deja.has(id)) continue;
-    deja.add(id);
-    await ecrireObjet({ id, nature: 'film', titre, type, statut, note, ...(saison ? { saison, episode } : {}), fin, cree: t, modifie: t });
+    const ancien = deja.get(id);
+    // déjà repris avant les genres : on ajoute seulement le genre
+    if (ancien) { if (!ancien.supprime && !('genre' in ancien)) await ecrireObjet({ ...ancien, genre: genreDe(titre), modifie: t }); continue; }
+    deja.set(id, {});
+    await ecrireObjet({ id, nature: 'film', titre, type, genre: genreDe(titre), statut, note, ...(saison ? { saison, episode } : {}), fin, cree: t, modifie: t });
   }
 }
 
@@ -117,7 +131,7 @@ export async function afficherCollection(conteneur, svg, cle) {
   const ecran = conteneur.querySelector('.lo');
 
   function carte(e) {
-    const sousTitre = genre.types ? [e.type, e.type === 'Série' && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : ''].filter(Boolean).join(' · ')
+    const sousTitre = genre.types ? [e.type, e.genre, e.type === 'Série' && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : ''].filter(Boolean).join(' · ')
       : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : ''].filter(Boolean).join(' · ');
     const geste = e.statut !== 'En cours' ? ''
       : e.type === 'Série' ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
@@ -171,7 +185,8 @@ function ouvrirElement(svg, genre, element, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
-    ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>`
+    ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>
+      <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
@@ -198,7 +213,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const titre = form.titre.value.trim(); if (!titre) return;
     const statut = form.statut.value;
     const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
-      ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      ...(genre.types ? { type: form.type.value, genre: form.genre.value || null, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       fin: statut === genre.fini ? form.fin.value || aujourdhui() : null };
     await enregistrerObjet(n); dlg.close(); apres(n);
   });
