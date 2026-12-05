@@ -644,3 +644,9 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 .gr-tuile { text-align: center; align-items: center; }
 .gr-tuile:has(> .gr-tuile-icone + h2) { grid-template-columns: auto auto; justify-content: center; }
 .gr-tuile .pj-barre { justify-self: stretch; align-self: stretch; inline-size: 100%; }
+
+/* Étiquettes des livres, films et séries (ex. BL) */
+.lo-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lo-etiq { padding: 1px 8px; border-radius: 999px; background: var(--jaune-beurre); color: #000; font: 700 .7rem/1.5 var(--police); letter-spacing: .02em; }
+:root[data-theme="sombre"] .lo-etiq { background: var(--rose-doux); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-etiq { background: var(--rose-doux); } }
