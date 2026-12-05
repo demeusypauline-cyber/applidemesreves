@@ -1,6 +1,9 @@
-// Objectifs › Suivi : la grille de la vie. Une case par semaine, une ligne par année d'âge (52 semaines), sur
-// toute la largeur. Les évènements importants (permis, rencontre…) sont épinglés sur leur semaine. Les semaines vécues sont pleines, la semaine en cours bat doucement. Je colorie des périodes
-// par type de temps (École, Études…) : je choisis un type, je touche la première puis la dernière semaine.
+// Objectifs › Suivi : la grille de la vie. Une case par semaine, une ligne par année civile (52 cases à partir du
+// 1er janvier, la dernière va jusqu'au 31 décembre), sur toute la largeur. La première ligne commence à la semaine
+// de ma naissance (décalée vers la droite), la dernière s'arrête juste avant la même semaine. Les évènements importants (permis, rencontre…) sont épinglés sur leur semaine. Les semaines vécues sont pleines, la semaine en cours bat doucement. Je colorie des périodes
+// par type de temps (École, Études…) : je choisis un type, je touche la première puis la dernière semaine ; ou par la
+// fenêtre « Ajouter » : du … au …, certains jours seulement (ex. lundi à jeudi), répété pendant N années.
+// Le temps se compte en jours : une case prend la teinte du type qui a le plus de jours dans la semaine.
 // Pour réaliser le temps qui passe : semaines vécues, restantes, et le temps passé par type.
 // Un seul enregistrement « vie-grille » (nature « vie ») rangé avec les objets de la garde-robe : synchronisation
 // Drive et sauvegarde communes. Ma date de naissance se saisit dans l'appli et n'est écrite nulle part ailleurs.
@@ -17,15 +20,33 @@ const plus = (date, n) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.
 const anniversaire = (naissance, an) => { const [a, m, j] = naissance.split('-').map(Number); const d = new Date(a + an, m - 1, j, 12); if (d.getMonth() !== m - 1) d.setDate(0); return iso(d); };
 const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-// Début de la case (année d'âge, semaine 0 à 51)
-export const debutCase = (naissance, an, s) => plus(anniversaire(naissance, an), s * 7);
-// Case d'une date : [année d'âge, semaine]
+// Ligne an = année civile (année de naissance + an) ; case s (0 à 51) = 1er janvier + 7 s, la 52e va jusqu'au 31 décembre
+const annee = (naissance, an) => Number(naissance.slice(0, 4)) + an;
+export const debutCase = (naissance, an, s) => plus(`${annee(naissance, an)}-01-01`, s * 7);
+export const finCase = (naissance, an, s) => (s < 51 ? plus(debutCase(naissance, an, s), 6) : `${annee(naissance, an)}-12-31`);
+// Case d'une date : [ligne, semaine]
 export function caseDe(naissance, date) {
-  let an = Number(date.slice(0, 4)) - Number(naissance.slice(0, 4));
-  if (anniversaire(naissance, an) > date) an--;
-  const jours = Math.round((new Date(date + 'T12:00:00') - new Date(anniversaire(naissance, an) + 'T12:00:00')) / 864e5);
-  return [an, Math.min(51, Math.floor(jours / 7))];
+  const jours = Math.round((new Date(date + 'T12:00:00') - new Date(date.slice(0, 4) + '-01-01T12:00:00')) / 864e5);
+  return [Number(date.slice(0, 4)) - Number(naissance.slice(0, 4)), Math.min(51, Math.floor(jours / 7))];
 }
+const age = (naissance, date) => { const [a, m, j] = naissance.split('-'); const n = Number(date.slice(0, 4)) - Number(a); return date.slice(5) >= `${m}-${j}` ? n : n - 1; };
+const jourSemaine = (d) => new Date(d + 'T12:00:00').getDay();   // 0 = dimanche
+const JOURS = [[1, 'L', 'lun.'], [2, 'M', 'mar.'], [3, 'M', 'mer.'], [4, 'J', 'jeu.'], [5, 'V', 'ven.'], [6, 'S', 'sam.'], [0, 'D', 'dim.']];
+// Même jour, n années plus tard (29 février → 28)
+const decaler = (date, n) => anniversaire(date, n);
+// Jours de chaque type dans [debut, fin] : la dernière période qui couvre un jour l'emporte
+function joursParType(periodes, debut, fin, jusque = '9999') {
+  const ps = periodes.filter((p) => p.debut <= fin && p.fin >= debut);
+  const n = new Map();
+  if (!ps.length) return n;
+  for (let d = debut; d <= fin && d < jusque; d = plus(d, 1)) {
+    let t = ''; const js = jourSemaine(d);
+    for (const p of ps) if (p.debut <= d && d <= p.fin && (!p.jours || p.jours.includes(js))) t = p.type;
+    if (t) n.set(t, (n.get(t) ?? 0) + 1);
+  }
+  return n;
+}
+const majoritaire = (n) => { let t = '', m = 0; for (const [k, v] of n) if (v >= m) { t = k; m = v; } return t; };
 
 async function lireGrille() {
   const g = (await tousLesObjets()).find((o) => o.id === 'vie-grille' && !o.supprime);
@@ -48,57 +69,62 @@ export async function afficherVie(conteneur, svg) {
     }
     const auj = aujourdhui();
     const [anAuj, sAuj] = caseDe(g.naissance, auj);
+    const sNaiss = caseDe(g.naissance, g.naissance)[1];
     const teinte = new Map(g.types.map((t) => [t.id, t.teinte]));
-    // type de chaque case : la dernière période qui la couvre l'emporte
-    const couleurDe = (debut) => { let c = ''; for (const p of g.periodes) if (p.debut <= debut && debut <= p.fin) c = p.type; return c; };
     const lignes = [];
-    for (let an = 0; an < g.annees; an++) {
+    const parType = new Map();   // jours vécus par type
+    let vecues = 0, total = 0;
+    for (let an = 0; an <= g.annees; an++) {
       const cases = [];
-      for (let s = 0; s < 52; s++) {
-        const debut = debutCase(g.naissance, an, s);
-        const t = couleurDe(debut);
+      const de = an === 0 ? sNaiss : 0, a = an === g.annees ? sNaiss : 52;
+      if (de >= a) continue;
+      for (let s = 0; s < de; s++) cases.push('<span aria-hidden="true"></span>');   // première ligne décalée
+      for (let s = de; s < a; s++) {
+        const debut = debutCase(g.naissance, an, s), fin = finCase(g.naissance, an, s);
+        const jours = joursParType(g.periodes, debut, fin);
+        const t = majoritaire(jours);
+        total++; if (debut <= auj) vecues++;
+        if (debut <= auj) for (const [k, v] of (fin < auj ? jours : joursParType(g.periodes, debut, fin, plus(auj, 1)))) parType.set(k, (parType.get(k) ?? 0) + v);
         const etat = an < anAuj || (an === anAuj && s < sAuj) ? 'vecue' : an === anAuj && s === sAuj ? 'maintenant' : '';
         const choisie = premier && premier === debut;
-        const ev = g.evenements.some((x) => debut <= x.date && x.date <= plus(debut, 6));
+        const ev = g.evenements.some((x) => debut <= x.date && x.date <= fin);
         cases.push(`<i data-d="${debut}"${etat ? ` data-e="${etat}"` : ''}${ev ? ' data-ev' : ''}${t ? ` style="--c:${teinte.get(t)}"` : ''}${choisie ? ' data-premier' : ''}></i>`);
       }
       lignes.push(`<div class="vie-ligne"${an % 10 === 0 ? ` data-age="${an}"` : ''}>${cases.join('')}</div>`);
     }
-    const vecues = anAuj * 52 + sAuj, total = g.annees * 52;
-    // temps passé par type (semaines vécues seulement)
-    const parType = new Map();
-    for (let an = 0; an <= anAuj; an++) for (let s = 0; s < 52 && (an < anAuj || s < sAuj); s++) { const t = couleurDe(debutCase(g.naissance, an, s)); if (t) parType.set(t, (parType.get(t) ?? 0) + 1); }
-    const duree = (n) => (n >= 104 ? `${Math.round(n / 52 * 10) / 10} ans` : `${n} sem.`);
+    vecues = Math.max(0, vecues - 1);   // la semaine en cours n'est pas encore vécue
+    const duree = (n) => (n >= 730 ? `${Math.round(n / 365.25 * 10) / 10} ans` : n >= 56 ? `${Math.round(n / 7)} sem.` : `${n} j`);
     ecran.innerHTML = `
       <section class="gr-tuiles vie-tuiles">
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('suivi')}</span><h2>Vécues</h2><b>${vecues.toLocaleString('fr-FR')}</b><span>${Math.round(vecues / total * 100)} %</span></div>
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--framboise-profond)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Restantes</h2><b>${(total - vecues).toLocaleString('fr-FR')}</b><span>jusqu’à ${g.annees} ans</span></div>
       </section>
       <section class="gr-stat vie-carte">
-        <div class="vie-tete"><h2>Ma vie en semaines</h2><button type="button" class="gr-icone gr-icone-discrete" id="vie-reglages" aria-label="Réglages de la grille">${svg('crayon')}</button></div>
+        <div class="vie-tete"><h2>Ma vie en semaines</h2><button type="button" class="gr-icone gr-icone-discrete" id="vie-ajouter" aria-label="Ajouter une période ou un évènement">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" id="vie-reglages" aria-label="Réglages de la grille">${svg('crayon')}</button></div>
         <div class="vie-types" role="group" aria-label="Colorier">${g.types.map((t) => `<button type="button" class="gr-puce" data-type="${t.id}" aria-pressed="${type === t.id}"><i class="cy-pastille" style="background:${t.teinte}"></i>${echapper(t.nom)}${parType.get(t.id) ? `<small>${duree(parType.get(t.id))}</small>` : ''}</button>`).join('')}
           <button type="button" class="gr-puce" data-type="evenement" aria-pressed="${type === 'evenement'}">${svg('epingle')}Évènement</button>
           <button type="button" class="gr-puce" data-type="effacer" aria-pressed="${type === 'effacer'}">${svg('corbeille')}<span class="sr">Effacer</span></button></div>
         <p class="vie-etat" id="vie-etat" role="status">${type === 'evenement' ? 'Touche la semaine de l’évènement' : type ? (premier ? `Depuis le ${dateCourte(premier)} : touche la dernière semaine` : 'Touche la première semaine') : ''}</p>
         <div class="vie-grille" id="vie-grille" aria-label="Une case par semaine, une ligne par année">${lignes.join('')}</div>
       </section>
-      ${g.evenements.length ? `<section class="gr-stat"><h2 class="bt-titre">Évènements</h2><ul class="vie-periodes vie-evenements">${[...g.evenements].sort((a, b) => a.date.localeCompare(b.date)).map((x) => `<li><span class="vie-epingle">${svg('epingle')}</span><span><b>${echapper(x.nom)}</b> ${dateCourte(x.date)} · ${caseDe(g.naissance, x.date)[0]} ans</span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-ev="${x.id}" aria-label="Retirer">${svg('fermer')}</button></li>`).join('')}</ul></section>` : ''}
+      ${g.evenements.length ? `<section class="gr-stat"><h2 class="bt-titre">Évènements</h2><ul class="vie-periodes vie-evenements">${[...g.evenements].sort((a, b) => a.date.localeCompare(b.date)).map((x) => `<li><span class="vie-epingle">${svg('epingle')}</span><span><b>${echapper(x.nom)}</b> ${dateCourte(x.date)} · ${age(g.naissance, x.date)} ans</span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-ev="${x.id}" aria-label="Retirer">${svg('fermer')}</button></li>`).join('')}</ul></section>` : ''}
       ${g.periodes.length ? `<section class="gr-stat"><h2 class="bt-titre">Périodes</h2><ul class="vie-periodes">${[...g.periodes].sort((a, b) => a.debut.localeCompare(b.debut)).map((p) => {
         const t = g.types.find((x) => x.id === p.type);
-        return `<li><i class="cy-pastille" style="background:${t?.teinte ?? 'var(--trait)'}"></i><span><b>${echapper(t?.nom ?? '')}</b> ${dateCourte(p.debut)} → ${dateCourte(p.fin)}</span><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${p.id}" aria-label="Retirer">${svg('fermer')}</button></li>`;
+        return `<li><i class="cy-pastille" style="background:${t?.teinte ?? 'var(--trait)'}"></i><span><b>${echapper(t?.nom ?? '')}</b> ${dateCourte(p.debut)} → ${dateCourte(p.fin)}${p.jours ? ` · ${JOURS.filter(([n]) => p.jours.includes(n)).map(([, , c]) => c).join(' ')}` : ''}</span><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${p.id}" aria-label="Retirer">${svg('fermer')}</button></li>`;
       }).join('')}</ul></section>` : ''}`;
   }
 
   async function toucher(debut) {
     if (!type) {
-      const [an, s] = caseDe(g.naissance, debut);
-      const evs = g.evenements.filter((x) => debut <= x.date && x.date <= plus(debut, 6)).map((x) => x.nom);
-      ecran.querySelector('#vie-etat').textContent = `${dateCourte(debut)} · ${an} ans, semaine ${s + 1}${evs.length ? ' · ' + evs.join(', ') : ''}`; return;
+      const [an, s] = caseDe(g.naissance, debut), fin = finCase(g.naissance, an, s);
+      const evs = g.evenements.filter((x) => debut <= x.date && x.date <= fin).map((x) => x.nom);
+      const jours = [...joursParType(g.periodes, debut, fin)].map(([k, v]) => `${g.types.find((x) => x.id === k)?.nom ?? ''} ${v} j`);
+      ecran.querySelector('#vie-etat').textContent = [`${dateCourte(debut)} · ${age(g.naissance, debut)} ans, semaine ${s + 1}`, ...jours, ...evs].join(' · '); return;
     }
     if (type === 'evenement') return ouvrirEvenement(svg, debut, g.naissance, async (x) => { g.evenements = [...g.evenements, x]; await garder(); dessiner(); });
     if (!premier) { premier = debut; return dessiner(); }
     const [a, b] = premier <= debut ? [premier, debut] : [debut, premier];
-    const fin = plus(b, 6);
+    const [an, s] = caseDe(g.naissance, b), fin = finCase(g.naissance, an, s);
     if (type === 'effacer') {
       // retire la plage de toutes les périodes (coupe celles qui débordent)
       g.periodes = g.periodes.flatMap((p) => {
@@ -118,6 +144,10 @@ export async function afficherVie(conteneur, svg) {
     const t = e.target.closest('[data-type]'); if (t) { type = type === t.dataset.type ? null : t.dataset.type; premier = null; return dessiner(); }
     const re = e.target.closest('[data-retirer-ev]'); if (re) { g.evenements = g.evenements.filter((x) => x.id !== re.dataset.retirerEv); await garder(); return dessiner(); }
     const r = e.target.closest('[data-retirer]'); if (r) { g.periodes = g.periodes.filter((p) => p.id !== r.dataset.retirer); await garder(); return dessiner(); }
+    if (e.target.closest('#vie-ajouter')) return ouvrirAjout(svg, g, async ({ periodes, evenement }) => {
+      if (evenement) g.evenements = [...g.evenements, evenement]; else g.periodes = [...g.periodes, ...periodes];
+      await garder(); dessiner();
+    });
     if (e.target.closest('#vie-reglages')) ouvrirReglages(svg, g, async (n) => { g = n; await garder(); dessiner(); });
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); g = await lireGrille(); dessiner(); };
@@ -171,4 +201,47 @@ function ouvrirEvenement(svg, debut, naissance, apres) {
     dlg.close(); apres({ id: nouvelId(), nom, date: f.date.value });
   };
   dlg.showModal(); dlg.querySelector('[name=nom]').focus();
+}
+
+// Ajouter par une fenêtre : un type de temps du … au …, certains jours, pendant N années ; ou un évènement
+function ouvrirAjout(svg, g, apres) {
+  const dlg = preparerFenetre('vie-dlg-ajout');
+  dlg.setAttribute('aria-labelledby', 'vie-titre-ajout');
+  const auj = aujourdhui();
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="vie-titre-ajout">Ajouter</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <fieldset class="gr-groupe"><legend>Quoi</legend><div class="gr-puces">${g.types.map((t, i) => `<label class="gr-puce"><input type="radio" name="quoi" value="${t.id}" ${i ? '' : 'checked'}><i class="cy-pastille" style="background:${t.teinte}"></i>${echapper(t.nom)}</label>`).join('')}
+      <label class="gr-puce"><input type="radio" name="quoi" value="evenement">${svg('epingle')}Évènement</label></div></fieldset>
+    <div class="vie-ajout-periode">
+      <div class="gr-deux"><label class="gr-champ">Du<input type="date" name="du" min="${g.naissance}"></label><label class="gr-champ">Au<input type="date" name="au" min="${g.naissance}"></label></div>
+      <fieldset class="gr-groupe"><legend>Jours</legend><div class="gr-puces vie-jours">${JOURS.map(([n, l, c]) => `<label class="gr-puce"><input type="checkbox" name="jours" value="${n}" checked><span aria-hidden="true">${l}</span><span class="sr">${c}</span></label>`).join('')}</div></fieldset>
+      <label class="gr-champ">Pendant (années)<input type="number" name="fois" min="1" max="60" value="1" inputmode="numeric"></label>
+    </div>
+    <div class="vie-ajout-evenement" hidden>
+      <label class="gr-champ">Quoi<input name="nom" autocomplete="off" placeholder="Permis, rencontre…"></label>
+      <label class="gr-champ">Date<input type="date" name="date" value="${auj}" min="${g.naissance}"></label>
+    </div>
+    <p class="vie-erreur" role="alert"></p>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+  const f = dlg.querySelector('form');
+  const evenement = () => f.quoi.value === 'evenement';
+  dlg.onchange = (e) => {
+    if (e.target.name === 'quoi') { dlg.querySelector('.vie-ajout-periode').hidden = evenement(); dlg.querySelector('.vie-ajout-evenement').hidden = !evenement(); }
+    if (e.target.name === 'du' && (!f.au.value || f.au.value < f.du.value)) f.au.min = f.du.value;
+  };
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const erreur = (m) => { dlg.querySelector('.vie-erreur').textContent = m; };
+    if (evenement()) {
+      const nom = f.nom.value.trim(); if (!nom || !f.date.value) return erreur('Indique quoi et la date.');
+      dlg.close(); return apres({ evenement: { id: nouvelId(), nom, date: f.date.value } });
+    }
+    const du = f.du.value, au = f.au.value, fois = Math.max(1, Math.min(60, Number(f.fois.value) || 1));
+    const jours = [...f.querySelectorAll('[name=jours]:checked')].map((x) => Number(x.value));
+    if (!du || !au || au < du) return erreur('Indique le début et la fin (la fin après le début).');
+    if (!jours.length) return erreur('Choisis au moins un jour.');
+    const periodes = Array.from({ length: fois }, (_, k) => ({ id: nouvelId(), type: f.quoi.value, debut: decaler(du, k), fin: decaler(au, k), ...(jours.length < 7 && { jours }) }));
+    dlg.close(); apres({ periodes });
+  };
+  dlg.showModal();
 }

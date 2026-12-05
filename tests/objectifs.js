@@ -149,6 +149,29 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   await p.fill('#vie-dlg-reglages [name=annees]', '90'); await p.fill('#vie-dlg-reglages .vie-edit-type[data-id="t0"] .bt-edit-nom', 'Collège');
   await p.click('#vie-dlg-reglages button[type=submit]'); await p.waitForTimeout(300);
   ok(await p.$$eval('.vie-grille i', (c) => c.length) === 90 * 52 && (await p.$eval('[data-type="t0"]', (e) => e.textContent)).includes('Collège'), 'Réglages : 90 ans et type renommé');
+  // Fenêtre « Ajouter » : cours du 1er sept. au 7 juillet, lundi à jeudi, pendant 3 ans
+  await p.click('#vie-ajouter'); await p.waitForSelector('#vie-dlg-ajout[open]');
+  await p.click('#vie-dlg-ajout .gr-puce:has(input[value="t1"])');
+  await p.fill('#vie-dlg-ajout [name=du]', '2019-09-01'); await p.fill('#vie-dlg-ajout [name=au]', '2020-07-07');
+  for (const j of ['5', '6', '0']) await p.click(`#vie-dlg-ajout .gr-puce:has(input[name=jours][value="${j}"])`);
+  await p.fill('#vie-dlg-ajout [name=fois]', '3'); await p.click('#vie-dlg-ajout button[type=submit]'); await p.waitForTimeout(400);
+  g = (await tous(p)).find((x) => x.id === 'vie-grille');
+  const cours = g.periodes.filter((x) => x.type === 't1');
+  ok(cours.length === 3 && cours.map((x) => x.debut).sort().join() === '2019-09-01,2020-09-01,2021-09-01' && cours[0].jours.join() === '1,2,3,4', 'Ajouter : 3 années de cours, lundi à jeudi');
+  ok(await p.$eval('.vie-grille i[data-d="2021-10-08"]', (e) => e.style.getPropertyValue('--c') !== ''), 'Ajouter : les semaines de cours sont coloriées');
+  if (await p.$('[data-type][aria-pressed="true"]')) await p.click('[data-type][aria-pressed="true"]');   // aucun type choisi : toucher montre le détail
+  await p.click('.vie-grille i[data-d="2021-10-08"]');
+  ok((await p.$eval('#vie-etat', (e) => e.textContent)).includes('4 j'), 'Toucher une semaine : 4 jours de cours (le week-end ne compte pas)');
+  // Fenêtre « Ajouter » : un évènement
+  await p.click('#vie-ajouter'); await p.waitForSelector('#vie-dlg-ajout[open]');
+  await p.click('#vie-dlg-ajout .gr-puce:has(input[value="evenement"])'); await p.fill('#vie-dlg-ajout [name=nom]', 'Bac'); await p.fill('#vie-dlg-ajout [name=date]', '2018-07-05');
+  await p.click('#vie-dlg-ajout button[type=submit]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.id === 'vie-grille').evenements.some((x) => x.nom === 'Bac'), 'Ajouter : évènement par la fenêtre');
+  // Lignes = années civiles : née un 15 juin, la première ligne commence à sa semaine (décalée vers la droite)
+  await p.click('#vie-reglages'); await p.waitForSelector('#vie-dlg-reglages[open]');
+  await p.fill('#vie-dlg-reglages [name=naissance]', '2000-06-15'); await p.click('#vie-dlg-reglages button[type=submit]'); await p.waitForTimeout(500);
+  const premiere = await p.$eval('.vie-ligne', (l) => [l.querySelectorAll('span').length, l.querySelector('i').dataset.d]);
+  ok(premiere[0] === 23 && premiere[1] === '2000-06-10' && await p.$$eval('.vie-grille i', (c) => c.length) === 90 * 52 && await p.$('.vie-grille i[data-d="2001-01-01"]'), 'Grille : une ligne par année civile, première ligne décalée');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Grille : pas de débordement');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
