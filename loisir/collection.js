@@ -30,6 +30,65 @@ export async function reprendreBibliotheque() {
   }
 }
 
+// Mes films et séries d'Obsidian (coffre, dossier « Films et séries ») et de Notion (base « Films & séries »),
+// repris une seule fois le 5 décembre 2026, sans doublon. Les animés et les dramas sont des séries.
+// [titre, type, statut, note, saison, épisode, vu le]. Vu sans date : ne compte pas dans l'année.
+const S = 'Série', F = 'Film', V = 'Vu', C = 'En cours', A = 'À voir';
+const FILMS = [
+  // Notion (avec date de fin)
+  ['Disclosure Day', F, V, 3, null, null, '2026-06-22'],
+  ['Inception', F, V, 4, null, null, '2026-09-27'],
+  ['Toy Story 5', F, V, 4, null, null, '2026-06-25'],
+  ['Toy Story 1', F, A], ['Toy Story 2', F, A], ['Toy Story 3', F, A], ['Toy Story 4', F, A],
+  ['Re:Zéro', S, C, 5, 3, 7],
+  // Obsidian : films
+  ['La tour Montparnasse infernale', F, V, 1], ['Kiki, la petite sorcière', F, V, 2], ['American Sniper', F, A],
+  // Obsidian : séries et animés en cours
+  ['Hunter X Hunter', S, C, 4, 1, 124], ['Demon Slayer', S, C, 5, 1, 10], ['L’Attaque des Titans (SNK)', S, C, 5, 1, 33],
+  ['Jujutsu Kaisen', S, C, 4, 1, 26], ['Breaking Bad', S, C, 2, 1, 4], ['Arcane', S, C, 4, 1, 1], ['Docteur Stone', S, C, 4, 1, 24],
+  ['Spy X Family', S, C, 4, 1, 25], ['Squid Game', S, C, 1, 2, 1],
+  // Obsidian : dramas
+  ['2gether', S, V, 5], ['Why R U', S, V, 2], ['Stay with me', S, V, 5], ['I told the sunset about you', S, V, 5],
+  ['My personal weatherman', S, C, 5, 1, 1], ['Love by chance 2', S, C, 1, 1, 1], ['Tokyo in April is…', S, V, 4],
+  ['Cherry blossoms after winter', S, V, 4], ['Step by step', S, V, 2], ['Stay by my side', S, V, 3],
+  ['HIStory 3 : Prisonnier', S, V, 4], ['Roommates of Poongduck 304', S, V, 3], ['Semantic error', S, V, 4],
+  ['To my star', S, V, 4], ['The eighth sense', S, V, 4], ['At a distance, spring is green', S, V, 4], ['True beauty', S, V, 5],
+  ['HIStory 3 : Make our days count', S, V, 3], ['Until we meet again', S, V, 5], ['Love by chance', S, V, 4], ['Not me', S, V, 4],
+  ['Be my favorite', S, V, 2], ['Our dating sim', S, V, 4], ['Eternal yesterday', S, V, 4], ['Takara-kun & Amagi-kun', S, V, 5],
+  ['Jack O’Frost', S, V, 4], ['To my star 2', S, V, 3], ['A Boss and a Babe', S, V, 3], ['Bed friends', S, V, 5],
+  ['Love in the air', S, V, 5], ['Cutie Pie', S, V, 4], ['Cutie Pie 2', S, V, 3], ['Love syndrome', S, V, 2], ['The Eclipse', S, V, 2],
+  ['Still together', S, V, 3], ['A shoulder to cry on', S, V, 4], ['My only 12%', S, V, 4], ['Between us', S, V, 4],
+  ['Middleman’s love', S, C, 4, 1, 1], ['Tharntype', S, V, 5], ['Unintentional love story', S, V, 3],
+  ['The end of the world with you', S, V, 3], ['Close friend saison 1', S, V, 3], ['Tharntype : 7 years of love', S, V, 4],
+  ['Don’t say no', S, V, 5], ['Naughty baby', S, C, 4, 1, 1], ['Secret crush on you', S, C, 1, 1, 3], ['My school president', S, C, 1, 1, 9],
+  ['KinnPorshe', S, C, 3, 1, 13], ['My engineer', S, V, 3], ['The novelist', S, V, 2],
+  ['Zomvivor', S, A], ['The Next Prince', S, A], ['Love upon a time', S, A], ['Remember me', S, A],
+  // Obsidian : ma liste de dramas à regarder
+  ...['2moons', '609 Bedtime story', 'About Youth', 'Cherry Magic', 'Enigma', 'Hidden love', 'HIStory 4', 'HIStory 5', 'House of star',
+    'Gaya Sa pelikula', 'Gen Y', 'I promise you the moon', 'Life Senjou no Bokura', 'Long time no see', 'Lovely writer', 'Love class',
+    'Love mate', 'Mr Heart', 'My oxygen', 'Starstruck', 'Tien Bromance', 'Together with me', 'Triage', 'Two worlds',
+    'Yu Jian Ni Di Na Yi Tian', 'War of Y', 'Wish you : your melody from my heart', 'Individual circumstances', 'Vian', 'Love tractor',
+    'The miracle Teddy', 'Ailongnhai', 'The mysterious class', 'Weak hero class', 'Dinosaur love', 'Be mine superstar', 'The morning after',
+    'Candy color paradox', 'Chains of heart', 'The promise', 'Plus and minus', 'The warp effect', 'Sky in your heart', 'Theory of love',
+    'Low frequency', 'To sir with love', 'Laws of attraction', 'A first love story', 'Cupid’s last wish', 'Future', 'Chocolate milkshake',
+    'Ghost house', 'Wedding plan', 'Home school', 'The luminous solution', 'Minato’s laundromat', 'Horror immortal species',
+    'Be loved in house', 'For him', 'Dark Blue Kiss', 'Life: Love on the Line', 'Color rush', 'The hidden character', 'Oh my sunshine !',
+    'My Bromance', 'Be my boy', 'Hidden agenda', 'My Engineer 2', 'After sundown', 'Unforgotten night', 'Our skyy', 'Our skyy 2',
+    'Puppy Honey', 'Edge Of 17', 'Cause You Are My Boy', 'Kiss Me Again', 'Sotus', 'A Tale of Thousand Stars', 'Never Let me Go',
+    'Star and Sky: Star in My Mind', 'Vice Versa', 'Bad Buddy', 'Y destiny', 'Big Dragons', 'Manner of death', 'Hit bite',
+    'The day I loved you', 'My beautiful man 1', 'My beautiful man 2', 'Our dining table', 'Moonlight chicken'].map((t) => [t, S, A]),
+];
+export async function reprendreFilms() {
+  const deja = new Set((await tousLesObjets()).map((o) => o.id));
+  const t = Date.now();
+  for (const [titre, type, statut, note = null, saison = null, episode = null, fin = null] of FILMS) {
+    const id = 'film-import-' + simple(titre);
+    if (deja.has(id)) continue;
+    deja.add(id);
+    await ecrireObjet({ id, nature: 'film', titre, type, statut, note, ...(saison ? { saison, episode } : {}), fin, cree: t, modifie: t });
+  }
+}
+
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film ou série', premier: 'Mon premier film ou ma première série', finis: 'Vus', types: ['Film', 'Série'], objectif: 'filmsParAn', objectifDepart: null },
@@ -50,6 +109,7 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 export async function afficherCollection(conteneur, svg, cle) {
   const genre = GENRES[cle];
   if (cle === 'livres') await reprendreBibliotheque();
+  if (cle === 'films') await reprendreFilms();
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
   conteneur.innerHTML = `<div class="gr lo"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>

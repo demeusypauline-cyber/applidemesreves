@@ -65,14 +65,24 @@ const tous = (p) => p.evaluate(async () => {
   ok(!(await tous(p)).some((x) => x.titre === 'Dune' && !x.supprime), 'Supprimer un livre');
 
   // Films et séries
-  await p.goto(ADRESSE + '#/loisir/films'); await p.reload(); await p.waitForSelector('.lo [data-ajouter]');
-  await p.click('[data-ajouter]'); await p.waitForSelector('#lo-dlg[open]');
+  await p.goto(ADRESSE + '#/loisir/films'); await p.reload(); await p.waitForSelector('.lo-carte');
+  // reprise unique d'Obsidian et de Notion
+  let films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
+  const rz = films.find((x) => x.titre === 'Re:Zéro'), inc = films.find((x) => x.titre === 'Inception');
+  ok(films.length === 166 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
+    && rz.type === 'Série' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 166, statuts, notes, épisodes');
+  ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('17'), 'En cours : 17');
+  await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForSelector('.lo-carte');
+  films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
+  ok(films.length === 166 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
+  await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Film : pas de saison ni d’épisode');
   await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Série"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
   ok(!(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden)), 'Série en cours : saison et épisode');
   await p.fill('#lo-dlg [name=saison]', '2'); await p.fill('#lo-dlg [name=episode]', '5'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
-  ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('S2 · É5'), 'Carte : S2 · É5');
-  await p.click('[data-episode]'); await p.waitForTimeout(300);
+  ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S2 · É5'), 'Carte : S2 · É5');
+  await p.locator('.lo-carte', { hasText: 'Friends' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Friends').episode === 6, '+1 épisode');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
