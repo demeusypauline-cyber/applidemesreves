@@ -102,3 +102,27 @@ html.integre .pseg { background: transparent !important; box-shadow: inset 0 0 0
 html.integre .pseg > button[aria-pressed=true] { background: var(--b-vin) !important; color: var(--b-fond) !important; }
 html.integre :is(input, select, textarea) { border-color: rgb(114 38 61 / .16) !important; border-radius: 10px; }
 html.integre :is(input, select, textarea):focus { border-color: var(--b-vin) !important; outline: 0 !important; }
+
+/* Couche aplats (5 décembre 2026) : comme l'accueil et les autres sphères — cartes en aplat blush doux sans contour,
+   coins 24 px, chiffres clés en aplats beurre / blush / rose, boutons secondaires en aplat, texte lie-de-vin.
+   Visuel seulement : aucun calcul touché. */
+html.integre { --a-blush-doux: #FBE6EC; --a-blush: #F8D8E6; --a-beurre: #F5E8AA; --a-rose: #EF92C1; --a-vin: #72263D; --a-encre: #34232C; --a-texte-2: #806B75; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; } }
+html.integre.theme-sombre { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; }
+html.integre { --ink: var(--a-encre) !important; --muted: var(--a-texte-2) !important; --bord2: var(--a-vin) !important; --b-vin: var(--a-vin); }
+html.integre :is(.card, .dcard) { background: var(--a-blush-doux) !important; border: 0 !important; border-radius: 24px !important; }
+html.integre .kpi { border: 0 !important; border-radius: 24px !important; background: var(--a-blush) !important; }
+html.integre .kpi:nth-child(3n + 1) { background: var(--a-beurre) !important; }
+html.integre .kpi:nth-child(3n) { background: var(--a-rose) !important; }
+html.integre :is(main h2, dialog h2, .card > h3, .dcard > h2, .kpi b) { color: var(--a-vin) !important; }
+html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn {
+  background: var(--b-fond) !important; border-color: transparent !important; color: var(--a-vin) !important;
+}
+html.integre .card :is(.abtn:not(.main), .chgo, .qbtn, .plain, .btn, .row) { background: var(--b-fond) !important; }
+html.integre :is(.chip[aria-pressed=true], .seg button.on, .seg .on) { background: var(--a-vin) !important; color: var(--b-fond) !important; }
+html.integre .pseg { background: var(--a-blush-doux) !important; box-shadow: none !important; }
+html.integre :is(input, select, textarea) { background: var(--a-blush-doux) !important; border-color: transparent !important; }
+html.integre details { background: var(--a-blush-doux); border-radius: 24px; border: 0 !important; }
+html.integre :is(.abtn.main, .primary, .fab), html.integre .card :is(.abtn.main, .primary), html.integre .dcard :is(.abtn.main, .primary) { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; }
+html.integre .kpi :is(span, small, label, p) { color: var(--a-encre) !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--a-rose) !important; }

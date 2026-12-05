@@ -36,7 +36,8 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok((await p.$eval('#rappel', (e) => e.innerText)).includes('Piano') && await p.$eval('.rappel-bouton', (e) => e.getAttribute('href')) === '#/loisir/hobbies', 'Rappel : chrono en cours en premier');
   await p.click('.rappel-bouton'); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
   ok(true, 'Le bouton du rappel ouvre la bonne page');
-  ok(await p.$eval('.pj-carte', (e) => getComputedStyle(e).boxShadow === 'none' && parseFloat(getComputedStyle(e).borderTopWidth) === 1), 'Style éditorial : cartes à filet fin, sans ombre');
+  ok(await p.$eval('.pj-carte', (e) => getComputedStyle(e).boxShadow === 'none' && parseFloat(getComputedStyle(e).borderTopWidth) === 0 && getComputedStyle(e).backgroundColor !== getComputedStyle(document.body).backgroundColor), 'Style aplats : cartes en aplat, sans contour ni ombre');
+  ok(await p.$$eval('.gr-titre-groupe', (l) => l.every((e) => getComputedStyle(e, '::after').content === 'none' && parseFloat(getComputedStyle(e).borderBottomWidth) === 0)), 'Aucun trait sous ou à côté des titres de groupe');
   ok(await p.$eval('#titre-sphere', (e) => getComputedStyle(e).fontWeight === '400' && /Iowan|Palatino|Georgia/.test(getComputedStyle(e).fontFamily)), 'Titre de sphère en serif fine');
   ok(await p.$eval('.onglet[aria-current="page"]', (e) => getComputedStyle(e, '::after').content !== 'none'), 'Onglet actif souligné');
   await p.goto(ADRESSE); await p.waitForSelector('#accueil:not([hidden])');
