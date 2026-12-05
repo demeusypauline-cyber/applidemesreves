@@ -59,15 +59,43 @@ function lireAdresse() {
   return { sphere, onglet };
 }
 
+const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg>';
 function dessinerAccueil() {
   $('#bouton-parametres').innerHTML = svg('reglages');
+  // une carte par sphère : icône au-dessus, nom et chevron ; chaque sphère a son aplat (voir design-system.css)
   $('#zones').innerHTML = spheres.filter((s) => !s.cache).map((s, i) => `
     <li style="--i:${i}">
       <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}">
-        <span class="zone-nom">${s.nom}</span>
         <span class="motif">${svg(s.icone ?? s.id)}</span>
+        <span class="zone-nom">${s.nom}${CHEVRON}</span>
       </a>
     </li>`).join('');
+  dessinerRappel();
+}
+
+// « À ne pas oublier » : le rappel le plus utile du moment, tiré de mes données (rien à rappeler : caché).
+// Dans l'ordre : un chrono qui tourne, un objectif en retard, la tenue du jour pas encore notée.
+async function dessinerRappel() {
+  const zone = $('#rappel');
+  try {
+    const { tousLesObjets } = await import('./garde-robe/donnees.js');
+    const objets = (await tousLesObjets()).filter((o) => !o.supprime);
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); const jour = d.toISOString().slice(0, 10);
+    let rappel = null;
+    const chrono = objets.find((o) => (o.nature === 'projet' || o.nature === 'hobby') && o.enCours && !o.archive);
+    if (chrono) rappel = { titre: 'Chrono en cours', texte: chrono.nom, bouton: 'Voir le chrono', lien: chrono.nature === 'hobby' ? '#/loisir/hobbies' : '#/objectifs/suivi' };
+    if (!rappel) {
+      const { avancement } = await import('./objectifs/objectifs.js');
+      const retard = objets.find((o) => o.nature === 'objectif' && o.statut === 'En cours' && ['En retard', 'Dépassé'].includes(avancement(o, jour).etat));
+      if (retard) rappel = { titre: 'À ne pas oublier', texte: `${retard.intitule} : en retard`, bouton: 'Mes objectifs', lien: '#/objectifs/objectifs' };
+    }
+    if (!rappel && objets.some((o) => !o.nature) && !objets.some((o) => o.nature === 'port' && o.date === jour))
+      rappel = { titre: 'À ne pas oublier', texte: 'Ajouter ta tenue du jour !', bouton: 'Voir ma garde-robe', lien: '#/garde-robe/dressing' };
+    zone.hidden = !rappel;
+    if (rappel) zone.innerHTML = `<svg class="rappel-etoile" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.7 5.3 2.6 8.3 10 10c-7.4 1.7-9.3 4.7-10 10c-.7-5.3-2.6-8.3-10-10c7.4-1.7 9.3-4.7 10-10z" /></svg>
+      <div class="rappel-texte"><h2>${rappel.titre}</h2><p>${rappel.texte.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</p></div>
+      <a class="rappel-bouton" href="${rappel.lien}">${rappel.bouton}${CHEVRON}</a>`;
+  } catch { zone.hidden = true; }
 }
 
 function dessinerSphere(sphere, onglet) {
@@ -358,7 +386,9 @@ window.addEventListener('hashchange', () => {
   // Une sphère ouverte depuis l'accueil : marquer l'entrée pour que le bouton maison fasse « retour ».
   if (lireAdresse().sphere && !etat.sphere) history.replaceState({ depuisAccueil: true }, '');
   naviguer();
+  if (!lireAdresse().sphere) dessinerRappel();
 });
+window.addEventListener('gr-synchronise', () => { if (!lireAdresse().sphere) dessinerRappel(); });
 
 dessinerAccueil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());

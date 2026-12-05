@@ -61,7 +61,7 @@ export async function afficherCollection(conteneur, svg, cle) {
       : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : ''].filter(Boolean).join(' · ');
     const geste = e.statut !== 'En cours' ? ''
       : e.type === 'Série' ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
-        : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('afaire')}<span>${genre.fini}</span></button>`;
+        : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('coche')}<span>${genre.fini}</span></button>`;
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${e.id}">
         <span class="lo-icone">${svg(e.type === 'Série' ? 'serie' : genre.icone)}</span>
         <span class="lo-texte"><b>${echapper(e.titre)}</b>${sousTitre ? `<small>${echapper(sousTitre)}</small>` : ''}${e.note ? etoiles(svg, e.note) : ''}</span></button>${geste}</li>`;
