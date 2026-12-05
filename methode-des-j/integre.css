@@ -179,7 +179,7 @@ html.integre.theme-sombre :is(.card, .dcard) { background: var(--wine) !importan
 html.integre { --b-serif: "Inter", system-ui, sans-serif !important; }
 
 /* Toujours du blanc entre les couleurs et le gris (5 décembre 2026) : anneau blanc sur les boutons posés sur le fond. */
-html.integre:not(.theme-sombre) :is(header .icon, .fab) { box-shadow: 0 0 0 5px #fff !important; }
+/* (anneau blanc retiré le 5 décembre 2026) */
 /* Mode sombre : boutons secondaires en wine, texte crème (le texte noir était illisible). */
 html.integre.theme-sombre :is(.abtn, .chgo, .qbtn, .plain, .btn, .row, .pen, .xbtn):not(.main, .primary) { background: var(--wine) !important; color: var(--creme) !important; }
 
