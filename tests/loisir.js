@@ -87,6 +87,11 @@ const tous = (p) => p.evaluate(async () => {
   await p.reload(); await p.waitForSelector('.lo-carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
   ok(films.length === 166 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
+  // abandonner un titre
+  await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Breaking Bad' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  await p.click('#lo-dlg .gr-puce:has(input[value="Abandonné"])'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('[data-filtre="Abandonné"]');
+  ok((await tous(p)).find((x) => x.titre === 'Breaking Bad').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Breaking Bad'), 'Catégorie Abandonné');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Film : pas de saison ni d’épisode');
   await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Série"])'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
