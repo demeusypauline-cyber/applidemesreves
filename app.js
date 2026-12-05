@@ -11,11 +11,11 @@ export const spheres = [
     { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
     { id: 'suivi', nom: 'Suivi', icone: 'suivi', vue: 'suivi' },
   ] },
-  { id: 'relations', nom: 'Relations', couleur: 'var(--rose-doux)', onglets: [
+  { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag' },
   ] },
-  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--rose-sphere)', onglets: [
+  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--framboise)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
     { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'stats' },
@@ -29,19 +29,19 @@ export const spheres = [
     { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
     { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
   ] },
-  { id: 'loisir', nom: 'Loisir', couleur: 'var(--framboise)', onglets: [
+  { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
     { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
   ] },
-  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--framboise-profond)', onglets: [
+  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
     { id: 'exos', nom: 'Exos', icone: 'exercice', mdj: 'exos' },
     { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
   ] },
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
-  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--texte-2)', cache: true, onglets: [
+  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--blush)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },

@@ -17,6 +17,7 @@ Le thème sombre conserve les mêmes accents, avec un fond prune profond et des 
 
 Les anciens fichiers générés restent disponibles pour référence, mais ne sont pas chargés par l'application. Le générateur historique a été désactivé afin qu'il ne puisse pas réintroduire l'ancienne palette.
 
-## Niveaux (5 décembre 2026)
+## Palette stricte (5 décembre 2026)
 
-Dans l'appli de mes rêves, les niveaux 0 à 5 vont du plus clair au plus foncé de la palette : jaune beurre, blush, rose doux, framboise, framboise foncé (#A12A55), wine. Texte foncé sur 0 à 2, clair sur 3 à 5. Visuel seulement : aucun calcul changé.
+Dans l'appli de mes rêves, seulement crème, blush, framboise, wine, rose doux, jaune beurre, noir et blanc : aucun mélange, aucun dégradé, aucune ombre (`integre.css`, `style-reves*.css`, `app-reves*.js`).
+Niveaux 0 à 5, du plus clair au plus foncé : jaune beurre, blush, rose doux, framboise, wine, noir (en thème sombre, le niveau 5 est crème). Grille de régularité par paliers (blush, rose doux, framboise, wine, noir), sans dégradé. Visuel seulement : aucun calcul changé.

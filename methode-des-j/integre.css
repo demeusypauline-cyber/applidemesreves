@@ -23,7 +23,7 @@ html.integre.theme-sombre { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); }
 html.integre :is(.card, .kpi, .dcard) { border-radius: 18px !important; border: 1px solid var(--b-trait) !important; box-shadow: var(--ombre-carte) !important; }
 html.integre :is(input, select, textarea) { border-radius: 14px; }
 html.integre dialog { border-radius: 22px; }
-html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow: 0 6px 16px rgb(213 48 109 / 0.35) !important; }
+html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow:none !important; }
 
 /* Boutons : secondaires sur fond surface, actions principales framboise. */
 html.integre { --b-trait: rgb(213 48 109 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
@@ -50,8 +50,8 @@ html.integre { --b-piste: #F8D8E6; --b-texte-2: #927783; --b-encre: #38252E; }
 html.integre.theme-sombre { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; }
 
 /* Fenêtres : fond crème, contour fin et ombre sobre. */
-html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow: 0 12px 40px rgb(56 37 46 / 0.18) !important; }
-html.integre dialog::backdrop { background: rgb(56 37 46 / 0.35); }
+html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow:none !important; }
+html.integre dialog::backdrop { background:rgb(0 0 0 / .4); }
 /* Lignes de menu : hiérarchie claire et métadonnées discrètes. */
 html.integre .row { border-radius: 16px !important; padding: 12px 14px !important; }
 html.integre .row small { color: var(--b-texte-2) !important; opacity: 1 !important; }
@@ -60,11 +60,11 @@ html.integre #doneBtns > * { background: var(--b-fond) !important; border: 1px s
 html.integre #doneBtns > :active { background: var(--b-piste) !important; }
 /* champs : contour blush, framboise au focus */
 html.integre :is(input, select, textarea) { background-color: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-encre) !important; }
-html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid rgb(213 48 109 / 0.15) !important; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid var(--p-blush) !important; }
 /* choix segmentés (Jour / Semaine / Mois / Année…) : piste blush, choix actif framboise plein */
 html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 4px !important; }
 html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
-html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow: 0 4px 12px rgb(213 48 109 / 0.3) !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow:none !important; }
 html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !important; }
 
 /* En-tête du tableau de bord (cœurs + date) : de l'air, plus de chevauchement avec les boutons */
@@ -74,8 +74,8 @@ html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !importa
 
 /* Tenues de la Garde-robe dans le planning (affichage seulement) : rose de la sphère, point en anneau */
 .integre .pchip.pte { --pc: #D5306D; cursor: default; }
-.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--blush); min-height: 0; align-items: center; }
-.integre .pdots s.te { background: transparent; box-shadow: inset 0 0 0 1.5px #D5306D; }
+.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--p-blush); min-height: 0; align-items: center; }
+.integre .pdots s.te { background: transparent; box-shadow:inset 0 0 0 1.5px var(--framboise); }
 
 /* Nouvelle DA (5 décembre 2026) : même voix que l'accueil de l'appli — titres en serif lie-de-vin, grands chiffres
    en serif, aplats sans dégradé, puces et boutons arrondis en pilule. Visuel seulement : aucun calcul touché. */
@@ -90,17 +90,17 @@ html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { 
 
 /* Couche éditoriale (5 décembre 2026) : comme le reste de l'appli — filets fins, pas d'ombre, titres serif fins,
    puces choisies en lie-de-vin. Visuel seulement : aucun calcul ni couleur de niveau touché. */
-html.integre :is(.card, .kpi, .dcard) { border-radius: 16px !important; border-color: rgb(114 38 61 / .14) !important; box-shadow: none !important; }
+html.integre :is(.card, .kpi, .dcard) { border-radius: 16px !important; border-color: var(--p-blush) !important; box-shadow: none !important; }
 html.integre :is(main h2, dialog h2, .card > h3) { font-weight: 400; }
 html.integre .kpi b { font-weight: 400; }
-html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn { border-color: rgb(114 38 61 / .16) !important; color: var(--b-vin) !important; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn { border-color: var(--p-blush) !important; color: var(--b-vin) !important; }
 html.integre .pseg > button[aria-pressed=true] { box-shadow: none !important; }
 html.integre .fab { box-shadow: none !important; }
-html.integre dialog { border-radius: 18px; box-shadow: 0 10px 40px rgb(56 37 46 / .12) !important; }
+html.integre dialog { border-radius: 18px; box-shadow:none !important; }
 /* Choix segmentés et champs comme dans l'appli : piste à filet fin, actif lie-de-vin */
-html.integre .pseg { background: transparent !important; box-shadow: inset 0 0 0 1px rgb(114 38 61 / .16) !important; }
+html.integre .pseg { background: transparent !important; box-shadow:inset 0 0 0 1px var(--p-blush) !important; }
 html.integre .pseg > button[aria-pressed=true] { background: var(--b-vin) !important; color: var(--b-fond) !important; }
-html.integre :is(input, select, textarea) { border-color: rgb(114 38 61 / .16) !important; border-radius: 10px; }
+html.integre :is(input, select, textarea) { border-color: var(--p-blush) !important; border-radius: 10px; }
 html.integre :is(input, select, textarea):focus { border-color: var(--b-vin) !important; outline: 0 !important; }
 
 /* Couche aplats (5 décembre 2026) : comme l'accueil et les autres sphères — cartes en aplat blush doux sans contour,
@@ -126,3 +126,28 @@ html.integre details { background: var(--a-blush-doux); border-radius: 24px; bor
 html.integre :is(.abtn.main, .primary, .fab), html.integre .card :is(.abtn.main, .primary), html.integre .dcard :is(.abtn.main, .primary) { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; }
 html.integre .kpi :is(span, small, label, p) { color: var(--a-encre) !important; }
 html.integre header .icon, html.integre #menuBtn { background: var(--a-rose) !important; }
+
+/* ===== Palette stricte (5 décembre 2026) : seulement crème, blush, framboise, wine, rose doux, jaune beurre, noir et blanc.
+   Aucun mélange, aucun dégradé, aucune ombre. Jetons fixés ici, en dernier. Visuel seulement : aucun calcul touché. */
+html.integre {
+  --creme: #FFF8F4; --blush: #F8D8E6; --framboise: #D5306D; --wine: #72263D; --rose-doux: #EF92C1; --jaune-beurre: #F5E8AA;
+  --fond: var(--creme); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
+  --bord: var(--framboise) !important; --bord2: var(--wine) !important; --rose: var(--rose-doux) !important; --rose2: var(--blush) !important; --rose3: #fff !important;
+  --bg: var(--creme) !important; --ink: #000 !important; --muted: var(--wine) !important; --line: var(--blush) !important; --ok: var(--wine) !important; --warn: var(--framboise) !important; --card: var(--blush) !important;
+  --b-trait: transparent; --b-texte: var(--wine); --b-fond: #fff; --b-plein: var(--framboise); --b-sur-plein: #fff; --b-piste: var(--blush); --b-texte-2: var(--wine); --b-encre: #000; --b-vin: var(--wine);
+  --a-blush-doux: var(--blush); --a-blush: var(--blush); --a-beurre: var(--jaune-beurre); --a-rose: var(--rose-doux); --a-vin: var(--wine); --a-encre: #000; --a-texte-2: var(--wine);
+  --ombre-carte: none;
+}
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) {
+  --fond: #000; --surface: var(--wine); --texte: var(--creme); --texte-2: var(--blush); --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+  --bg: #000 !important; --ink: var(--creme) !important; --muted: var(--blush) !important; --line: var(--wine) !important; --card: var(--wine) !important; --rose2: var(--wine) !important; --rose3: var(--wine) !important; --ok: var(--blush) !important; --bord2: var(--blush) !important;
+  --b-fond: #000; --b-texte: var(--creme); --b-piste: var(--wine); --b-texte-2: var(--blush); --b-encre: var(--creme); --b-vin: var(--creme);
+  --a-blush-doux: var(--wine); --a-blush: var(--wine); --a-beurre: var(--wine); --a-rose: var(--wine); --a-vin: var(--creme); --a-encre: var(--creme); --a-texte-2: var(--blush);
+} }
+html.integre.theme-sombre {
+  --fond: #000; --surface: var(--wine); --texte: var(--creme); --texte-2: var(--blush); --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+  --bg: #000 !important; --ink: var(--creme) !important; --muted: var(--blush) !important; --line: var(--wine) !important; --card: var(--wine) !important; --rose2: var(--wine) !important; --rose3: var(--wine) !important; --ok: var(--blush) !important; --bord2: var(--blush) !important;
+  --b-fond: #000; --b-texte: var(--creme); --b-piste: var(--wine); --b-texte-2: var(--blush); --b-encre: var(--creme); --b-vin: var(--creme);
+  --a-blush-doux: var(--wine); --a-blush: var(--wine); --a-beurre: var(--wine); --a-rose: var(--wine); --a-vin: var(--creme); --a-encre: var(--creme); --a-texte-2: var(--blush);
+}
+html.integre *, html.integre *::before, html.integre *::after { box-shadow: none !important; text-shadow: none !important; }
