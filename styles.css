@@ -1643,3 +1643,7 @@ p { text-wrap: pretty; }
 .lo-etoiles[data-n="1"] label:nth-child(-n+1) svg, .lo-etoiles[data-n="2"] label:nth-child(-n+2) svg, .lo-etoiles[data-n="3"] label:nth-child(-n+3) svg,
 .lo-etoiles[data-n="4"] label:nth-child(-n+4) svg, .lo-etoiles[data-n="5"] label:nth-child(-n+5) svg { fill: var(--jaune-beurre); }
 [hidden].lo-fin, [hidden].lo-episodes, [hidden].lo-pages { display: none; }
+.vie-erreur { margin: 0; color: var(--framboise); font-size: .85rem; }
+.vie-erreur:empty { display: none; }
+.vie-jours .gr-puce { min-inline-size: 40px; justify-content: center; padding: 0 10px; }
+.vie-tete h2 { margin-inline-end: auto; }
