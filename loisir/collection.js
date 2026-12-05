@@ -104,8 +104,8 @@ export async function reprendreFilms() {
 }
 
 export const GENRES = {
-  livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
-  films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film ou série', premier: 'Mon premier film ou ma première série', finis: 'Vus', types: ['Film', 'Série'], objectif: 'filmsParAn', objectifDepart: null },
+  livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
+  films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film ou série', premier: 'Mon premier film ou ma première série', finis: 'Vus', types: ['Film', 'Série'], objectif: 'filmsParAn', objectifDepart: null },
 };
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
