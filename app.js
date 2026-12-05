@@ -41,7 +41,7 @@ export const spheres = [
     { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
   ] },
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
-  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--blush)', cache: true, onglets: [
+  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },

@@ -872,7 +872,8 @@
     var ST = [[114, 38, 61], [213, 48, 109], [239, 146, 193], [248, 216, 230], [245, 232, 170], [245, 232, 170]], SV = [1, 30, 60, 120, 300, 1440]; /* minutes révisées : peu -> beaucoup */
     function colFor(v) {
       if (v <= 0) return cols[0]; v = Math.max(1, Math.min(1440, v)); var i = 0; while (i < 4 && v > SV[i + 1]) i++;
-      return 'rgb(' + ST[i].join(',') + ')'; /* palier de la palette, sans dégradé */
+      var a = ST[i], b = ST[i + 1], k = (v - SV[i]) / (SV[i + 1] - SV[i]); /* dégradé entre deux couleurs de la palette (permis sur les graphiques) */
+      return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[j] + (b[j] - a[j]) * k); }).join(',') + ')';
     }
     var wrap = el('div', 'habit'), lab = el('div', 'hl');
     ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (z) { lab.appendChild(el('span', '', z)); }); wrap.appendChild(lab);
@@ -1042,7 +1043,7 @@
       var runs = [], cur = [pts[0]]; for (var i = 1; i < pts.length; i++) { if (pts[i].pink !== pts[i - 1].pink || pts[i].x - pts[i - 1].x > 1) { cur.push(pts[i]); runs.push(cur); cur = [pts[i]]; } else cur.push(pts[i]); } runs.push(cur);
       /* un seul dégradé uniforme sous toute la courbe (traits pleins ou pointillés seulement) */
       if (pts.length > 1) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.lineTo(X(pts[pts.length - 1].x), B); g.lineTo(X(pts[0].x), B); g.closePath();
-        g.fillStyle = '#72263D'; g.fill(); }
+        var gr = g.createLinearGradient(0, Y(5), 0, B); gr.addColorStop(0, 'rgba(239,146,193,.42)'); gr.addColorStop(.6, 'rgba(239,146,193,.14)'); gr.addColorStop(1, 'rgba(239,146,193,0)'); g.fillStyle = gr; g.fill(); } /* dégradé permis sur les graphiques */
       runs.forEach(function (run) {
         if (run.length < 2) return; var pk = run[0].pink;
         g.strokeStyle = '#FFF8F4'; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(pk ? [] : [7, 6]); g.beginPath(); run.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.stroke(); g.setLineDash([]);

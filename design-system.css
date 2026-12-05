@@ -393,7 +393,7 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 
 /* ===== DA graphique (5 décembre 2026, exemples de Pauline : tableau de bord NexaVerse, DesignAcademy, Little Planet…).
    Fond gris #EFEFEF (comme les exemples), cartes blanches, grands aplats pleins de la palette, texte noir très gras (Inter), pilules à contour,
-   étiquettes pleines, recherche noire, barre d'onglets wine. Toujours seulement la palette + noir et blanc. */
+   étiquettes pleines, recherche en pilule blanche, barre d'onglets wine. Toujours seulement la palette + noir et blanc. */
 @font-face { font-family: "Inter"; src: url("fonts/inter-variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --police: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --police-editoriale: var(--police); --police-titre: var(--police); --rayon: 20px; }
 /* Fond gris comme les exemples : plus de crème en fond (mode clair). */
@@ -435,10 +435,11 @@ body { font-family: var(--police); background: var(--fond); color: var(--texte);
 .gr-tuile-lien::after, .gr-tuile svg { color: inherit; stroke: currentColor; }
 
 /* Recherche : pilule noire, texte blanc */
-.gr-recherche { background: #000 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; }
-.gr-recherche input { color: #fff !important; }
-.gr-recherche input::placeholder { color: var(--blush); opacity: 1; }
-.gr-recherche svg { color: #fff; stroke: currentColor; }
+/* Recherche : pilule blanche (plus de noir, 5 décembre 2026), loupe framboise */
+.gr-recherche { background: var(--surface) !important; color: var(--texte) !important; border: 0 !important; border-radius: 999px !important; }
+.gr-recherche input { color: var(--texte) !important; }
+.gr-recherche input::placeholder { color: var(--texte-2); opacity: 1; }
+.gr-recherche svg { color: var(--framboise); stroke: currentColor; }
 .gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--blush) !important; color: #000 !important; border: 0 !important; border-radius: 999px !important; }
 
 /* Puces et choix : pilules à contour ; choisie = aplat wine */
@@ -495,3 +496,71 @@ body { font-family: var(--police); background: var(--fond); color: var(--texte);
 
 /* Thème sombre : mêmes aplats pleins (texte noir dessus), cartes wine sur fond noir */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-tuile:nth-child(4n + 1) { color: #fff; } }
+
+/* ===== Barre d'onglets en lévitation (5 décembre 2026, demande de Pauline) :
+   pilule wine détachée des bords et du bas, coins ronds, sans ombre (palette stricte). */
+:root { --levitation: 12px; --barre: calc(4.5rem + var(--levitation)); }
+.onglets {
+  inset-inline: max(var(--levitation), env(safe-area-inset-left, 0px)) max(var(--levitation), env(safe-area-inset-right, 0px)) !important;
+  inset-block-end: max(var(--levitation), env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px 8px !important;
+  border-radius: 28px !important;
+  max-inline-size: 640px; margin-inline: auto;
+}
+
+/* ===== Toujours du blanc entre les couleurs et le gris (5 décembre 2026, demande de Pauline).
+   Les groupes de couleurs sont posés dans un cadre blanc ; les boutons et la barre isolés ont un anneau blanc. */
+:root { --anneau-blanc: 0 0 0 5px #fff; }
+#accueil .zones, .gr-tuiles, #accueil .rappel-cadre { background: var(--surface); border-radius: 28px; padding: 10px; }
+#accueil .zones { gap: 10px; }
+.gr-tuiles { gap: 10px; }
+#accueil .rappel { box-shadow: var(--anneau-blanc) !important; margin: 5px; }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison, #motif-sphere, .entete-sphere .motif, .gr-plus, .gr-bouton-filtres, nav.onglets { box-shadow: var(--anneau-blanc) !important; }
+:is(.gr-puces, .gr-puces-anneau, .lo-filtres) { background: var(--surface); border-radius: 999px; padding: 6px; }
+.gr-groupe .gr-photo, .gr-tenue-pieces .gr-photo { box-shadow: var(--anneau-blanc); }
+/* Mode sombre : le « blanc » de séparation est la surface (wine) sur fond noir, déjà en place. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --anneau-blanc: 0 0 0 0 transparent; } }
+:root[data-theme="sombre"] { --anneau-blanc: 0 0 0 0 transparent; }
+.gr > .gr-tuile, .gr > section.gr-tuile { box-shadow: var(--anneau-blanc) !important; margin: 5px; }
+.gr-compo-rangee { background: var(--surface); border-radius: 24px; padding: 10px; }
+.gr-stat.gr-marques { background: var(--surface) !important; }
+/* Le gris ne sert que de fond de page : fenêtres et lignes dans les cartes en blanc. */
+.gr-fenetre { background: var(--surface) !important; }
+.gr-journal .gr-ligne, .gr-marques .gr-ligne, .gr-vie { background: var(--surface) !important; }
+.gr-rond { box-shadow: 0 0 0 2px var(--surface); }
+.gr-tuiles:empty { display: none; }
+/* Mode sombre : pas de cadre de séparation (fond noir), les couleurs restent visibles. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(#accueil .zones, .gr-tuiles, .gr-compo-rangee, .gr-puces, .gr-puces-anneau) { background: transparent; padding: 0; } }
+:root[data-theme="sombre"] :is(#accueil .zones, .gr-tuiles, .gr-compo-rangee, .gr-puces, .gr-puces-anneau) { background: transparent; padding: 0; }
+
+/* ===== Gris seulement pour distinguer les encadrés blancs (5 décembre 2026, demande de Pauline).
+   L'accueil n'a pas d'encadré blanc : fond blanc, sans cadre autour des cartes de couleur. */
+html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background: var(--surface); }
+#accueil .zones { background: transparent; padding: 0; }
+#accueil .rappel { box-shadow: none !important; margin: 0; }
+
+/* ===== Plus de jaune beurre (5 décembre 2026, « il manque de jaune ») */
+.gr-tuile:nth-child(4n + 2) { background: var(--jaune-beurre) !important; }
+.gr-tuile:nth-child(4n + 3) { background: var(--rose-doux) !important; }
+.gr-tuile:nth-child(4n) { background: var(--blush) !important; }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--jaune-beurre) !important; }
+.gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--jaune-beurre) !important; }
+.gr-puce:not(:has(input:checked)):not([aria-pressed="true"]), .choix button:not([aria-checked="true"]):not([aria-pressed="true"]) { box-shadow: inset 0 0 0 2px var(--jaune-beurre) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(#sphere .bouton-maison, .gr-bouton-filtres) { color: #000 !important; } }
+
+/* ===== Pas de gris libre (5 décembre 2026) : la page est blanche ; le gris n'est qu'un plateau
+   arrondi qui entoure les encadrés blancs, à la hauteur du contenu. */
+:root, :root[data-theme="clair"] { --fond: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --fond: #000; } }
+:root[data-theme="sombre"] { --fond: #000; }
+#contenu:not(:empty) { background: var(--gris); border-radius: 28px; padding: 10px; inline-size: auto; margin-inline: 10px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) #contenu { background: transparent; padding: 0; margin-inline: 0; } }
+:root[data-theme="sombre"] #contenu { background: transparent; padding: 0; margin-inline: 0; }
+
+/* ===== Rose doux remis en avant (5 décembre 2026, « le rose doux manque ») */
+.gr-puce:not(:has(input:checked)):not([aria-pressed="true"]) { box-shadow: inset 0 0 0 2px var(--rose-doux) !important; }
+.gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--rose-doux) !important; }
+#contenu:not(:empty) { padding: 8px; margin-inline: 8px; }
+.gr-barre { gap: 6px; }
+.gr-barre .gr-bouton-filtres { inline-size: 44px; block-size: 44px; min-inline-size: 44px; padding: 0; flex: none; }
+.gr-barre .gr-recherche { flex: 1 1 auto; min-inline-size: 0; }
