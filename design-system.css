@@ -392,10 +392,15 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 #sphere:is([style*="framboise"], [style*="wine"]) #motif-sphere { color: #fff; }
 
 /* ===== DA graphique (5 décembre 2026, exemples de Pauline : tableau de bord NexaVerse, DesignAcademy, Little Planet…).
-   Fond crème, cartes blanches, grands aplats pleins de la palette, texte noir très gras (Inter), pilules à contour,
+   Fond gris #EFEFEF (comme les exemples), cartes blanches, grands aplats pleins de la palette, texte noir très gras (Inter), pilules à contour,
    étiquettes pleines, recherche noire, barre d'onglets wine. Toujours seulement la palette + noir et blanc. */
 @font-face { font-family: "Inter"; src: url("fonts/inter-variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --police: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --police-editoriale: var(--police); --police-titre: var(--police); --rayon: 20px; }
+/* Fond gris comme les exemples : plus de crème en fond (mode clair). */
+:root, :root[data-theme="clair"] { --gris: #EFEFEF; --fond: var(--gris); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --fond: #000; } }
+:root[data-theme="sombre"] { --fond: #000; }
+.onglet[aria-current="page"] svg { fill: #fff; }
 body { font-family: var(--police); background: var(--fond); color: var(--texte); }
 
 /* Titres : noirs, très gras, serrés */

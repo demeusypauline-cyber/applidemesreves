@@ -13,8 +13,9 @@ const piece = (i, x) => ({ id: 'x-' + i, intitule: 'Pièce ' + i, statut: 'Dress
 const DONNEES = [piece(0, { couleurs: ['Rose'] }), piece(1, { categorie: 'Jeans', couleurs: ['Bleu'] }), piece(2, { categorie: 'Chaussures' }),
   { id: 'o1', nature: 'objectif', titre: 'Lire', nom: 'Lire', statut: 'En cours', depart: 0, cible: 20, debut: '2026-01-01', historique: [] }, { id: 'h1', nature: 'hobby', nom: 'Piano', sessions: [] }];
 
-const releve = () => {
-  const permis = new Set(['255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
+const releve = (theme) => {
+  // Clair : fond gris, plus de crème. Sombre : crème pour le texte, pas de gris.
+  const permis = new Set([theme === 'clair' ? '239,239,239' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
   const fautes = new Map();
   const docs = [document]; document.querySelectorAll('iframe').forEach((f) => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* autre origine */ } });
   const verifier = (el, ps, prop, v) => {
@@ -54,7 +55,7 @@ const releve = () => {
     }, [DONNEES, theme]);
     for (const h of PAGES) {
       await p.goto(ADRESSE + '#/' + h); await p.reload(); await p.waitForTimeout(h.startsWith('methode') ? 1800 : 700);
-      const f = await p.evaluate(releve);
+      const f = await p.evaluate(releve, theme);
       ok(!f.length, `${theme} · ${h || 'accueil'} : seulement la palette ${f.slice(0, 6).join(' | ')}`);
     }
     await p.context().close();
