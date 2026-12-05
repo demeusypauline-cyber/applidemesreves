@@ -119,6 +119,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Barre d'onglets : onglet actif en framboise, souligné d'un petit trait ; bouton retour dans un rond blush.
 - Méthode des J garde ses calculs et ses couleurs de niveaux ; seul l'habillage suit la DA (`methode-des-j/integre.css`) : titres en serif wine, chiffres des indicateurs en serif, cartes sans dégradé, boutons pilule.
 - Ancienne DA (rose doux, cartes blanches, pastels) remplacée ; les lignes ci-dessous restent vraies sauf pour les couleurs.
+- Correspondance des anciens noms de couleurs encore cités dans ce prompt : rose / rose vif = framboise ; rose pâle = blush ; bleu = framboise profond ; menthe = rose doux ; pêche = blush ; lavande = texte secondaire ; jaune = jaune beurre. Dans Stats de la Garde-robe, « Possédé » est framboise et « Porté » framboise profond. Le test `tests/palette.js` vérifie qu'aucune couleur utilisée n'est sans définition.
 - Police : Poppins (hébergée dans l'appli), titres en gras.
 - Barre d'onglets blanche aux coins supérieurs arrondis, ombre rosée ; onglet actif en rose (icône légèrement remplie).
 - Choix segmentés (ex. thème) : piste rose pâle, choix actif rose vif plein.
