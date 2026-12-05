@@ -48,7 +48,7 @@ h1,h2,h3 { text-wrap:balance; }
 .entete-sphere h1 { font:600 clamp(2.4rem,5vw,4.7rem)/.98 var(--police-editoriale); letter-spacing:-.055em; color:var(--framboise-profond); }
 .bouton-maison { width:52px; height:52px; border:1px solid var(--trait); background:var(--surface); box-shadow:var(--ombre); }
 #contenu { width:100%; max-width:1500px; margin-inline:auto; min-width:0; }
-.onglets { border:1px solid var(--trait); background:color-mix(in srgb,var(--surface) 92%,transparent); box-shadow:0 8px 28px rgb(75 31 49 / .06); backdrop-filter:blur(16px); }
+.onglets { border:1px solid var(--trait); background:var(--surface); box-shadow:none; backdrop-filter:blur(16px); }
 .onglet { min-height:58px; border-radius:16px; font-size:.84rem; font-weight:600; }
 .onglet[aria-current="page"] { background:var(--surface-2); color:var(--framboise-profond); }
 .onglet[aria-current="page"] svg { fill:none; }
@@ -77,11 +77,11 @@ h1,h2,h3 { text-wrap:balance; }
 .gr-carte {
   display:flex; flex-direction:column; overflow:hidden; width:100%; height:100%;
   border:1px solid var(--trait); border-radius:20px; background:var(--surface);
-  box-shadow:0 8px 24px rgb(75 31 49 / .045); text-align:start;
+  box-shadow:none; text-align:start;
   transition:transform .2s ease, box-shadow .2s ease;
 }
-.gr-carte:hover { transform:translateY(-3px); box-shadow:0 16px 34px rgb(75 31 49 / .10); }
-.gr-photo { display:grid; place-items:center; width:100%; aspect-ratio:4/5; border-radius:0; background:linear-gradient(145deg,#FBE8EF,#FFF8F4); overflow:hidden; }
+.gr-carte:hover { transform:translateY(-3px); box-shadow:none; }
+.gr-photo { display:grid; place-items:center; width:100%; aspect-ratio:4/5; border-radius:0; background:var(--p-blush); overflow:hidden; }
 .gr-photo img { width:100%; height:100%; object-fit:cover; }
 .gr-photo svg { width:2.6rem; height:2.6rem; color:var(--rose-doux); opacity:.9; }
 .gr-infos { gap:4px; padding:12px 14px 15px; }
@@ -89,7 +89,7 @@ h1,h2,h3 { text-wrap:balance; }
 .gr-infos > span:not(.gr-couleurs) { white-space:normal; overflow:visible; text-overflow:clip; font-size:.82rem; }
 .gr-pastille { width:11px; height:11px; }
 .gr-vide { border:1px dashed var(--rose-doux); box-shadow:none; background:var(--surface); }
-.gr-plus { box-shadow:0 12px 30px rgb(170 25 69 / .22); }
+.gr-plus { box-shadow:none; }
 
 /* Statistiques — éviter les colonnes qui débordent et préserver la lisibilité des chiffres. */
 .gr-stats, .gr-groupe-stats, .gr-groupe-corps { min-width:0; width:100%; }
@@ -98,10 +98,10 @@ h1,h2,h3 { text-wrap:balance; }
 .gr-groupe-corps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:stretch; }
 .gr-groupe-corps > * { min-width:0; max-width:100%; }
 .gr-tuiles { grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:14px; }
-.gr-tuile, .gr-stat { min-width:0; border:1px solid var(--trait); border-radius:22px; background:var(--surface); box-shadow:0 8px 26px rgb(75 31 49 / .045); padding:20px; }
+.gr-tuile, .gr-stat { min-width:0; border:1px solid var(--trait); border-radius:22px; background:var(--surface); box-shadow:none; padding:20px; }
 .gr-tuile h2, .gr-stat h2 { font-size:.88rem; font-weight:600; letter-spacing:.005em; }
 .gr-tuile b { font-size:clamp(1.6rem,3vw,2.25rem); letter-spacing:-.045em; }
-.gr-utilisation { min-width:0; gap:20px; padding:24px; border:1px solid var(--trait); border-radius:24px; background:var(--surface); box-shadow:0 8px 26px rgb(75 31 49 / .045); }
+.gr-utilisation { min-width:0; gap:20px; padding:24px; border:1px solid var(--trait); border-radius:24px; background:var(--surface); box-shadow:none; }
 .gr-anneau-utilisation { width:clamp(96px,10vw,140px); height:auto; }
 .gr-utilisation > div { flex:1; min-width:150px; }
 .gr-utilisation h2 { font-size:1rem; }
@@ -182,7 +182,7 @@ h1,h2,h3 { text-wrap:balance; }
 #accueil .zone[data-sphere="loisir"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="methode-des-j"] { --z-fond: var(--wine); --z-texte: #fff; }
 
-.rappel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-block-start: 28px; padding: 20px 18px; border-radius: 24px; background: var(--z-blush); color: var(--z-encre); }
+.rappel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-block-start: 28px; padding: 20px 18px; border-radius: 24px; background: var(--p-blush); color: var(--z-encre); }
 .rappel[hidden] { display: none; }
 .rappel-etoile { flex: none; inline-size: 30px; block-size: 30px; fill: var(--z-encre); }
 .rappel-texte { flex: 1 1 140px; min-inline-size: 0; }
@@ -198,18 +198,18 @@ h1,h2,h3 { text-wrap:balance; }
 .onglet { position: relative; min-block-size: 56px; border-radius: 0; color: var(--z-encre); font: 400 .74rem/1.2 var(--police); }
 .onglet svg { inline-size: 26px; block-size: 26px; stroke-width: 1.5; }
 .onglet[aria-current="page"] { background: none; color: var(--framboise); font-weight: 600; }
-.onglet[aria-current="page"] svg { fill: color-mix(in srgb, var(--framboise) 22%, transparent); }
+.onglet[aria-current="page"] svg { fill: var(--creme); }
 .onglet[aria-current="page"]::before { content: none; }
 .onglet[aria-current="page"]::after { content: ""; position: absolute; inset-inline: 14%; inset-block-end: -2px; block-size: 3px; border-radius: 3px; background: var(--framboise); }
 
 /* En-tête d'une sphère : même voix que l'accueil (titre serif, encre lie-de-vin, retour sobre). */
 .entete-sphere h1 { color: var(--z-encre); }
-.bouton-maison { border: 0; background: var(--z-blush); box-shadow: none; color: var(--z-encre); }
+.bouton-maison { border: 0; background: var(--p-blush); box-shadow: none; color: var(--z-encre); }
 
 /* Aplats partout, comme la maquette : plus de dégradés sur les fonds, cartes, tuiles et vides. */
 body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fond); }
 .gr-vide, .gr-propositions { background: var(--surface); }
-.gr-photo { background: var(--z-blush); }
+.gr-photo { background: var(--p-blush); }
 /* Titres de section et grands chiffres : la même serif que l'accueil. */
 .gr-tuile b, .bt-titre, .gr-stat > h2 { font-family: var(--police-editoriale); }
 
@@ -254,8 +254,8 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 /* Puces : contour fin ; choisie = lie-de-vin plein (le framboise reste pour l'action principale) */
 .gr-puce, .gr-puce-anneau { background: transparent; box-shadow: inset 0 0 0 1px var(--trait); font-weight: 500; }
 .gr-puce:has(input:checked), .gr-puce[aria-pressed="true"], .gr-puce-anneau[aria-pressed="true"] { background: var(--z-encre); color: var(--fond); box-shadow: none; border-color: transparent; }
-.gr-puce[data-teinte] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teinte) 60%, var(--trait)); background: transparent; }
-.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: #34232C; }
+.gr-puce[data-teinte] { box-shadow:inset 0 0 0 1px var(--p-rose); background: transparent; }
+.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: var(--texte-2); }
 
 /* Boutons : l'action principale en framboise plein, les autres fins à contour */
 .gr-pilule { border-radius: 999px; box-shadow: none; font-weight: 500; letter-spacing: .01em; }
@@ -263,7 +263,7 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 .gr-plus { box-shadow: none !important; }
 
 /* Fenêtres : rayons plus courts, ombre légère */
-.gr-fenetre { border-radius: 20px; box-shadow: 0 10px 40px rgb(56 37 46 / .12); }
+.gr-fenetre { border-radius: 20px; box-shadow:none; }
 
 /* Accueil : mêmes aplats que la maquette, plus sobres */
 #accueil .zone { border-radius: var(--rayon); min-block-size: 124px; }
@@ -279,7 +279,7 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 .bouton-maison { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
 /* En-tête des sphères : retour et icône sans fond ni ombre ; titres des cartes en serif */
 #sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--filet); color: var(--z-encre); }
-#motif-sphere { border-radius: 999px; background: color-mix(in oklch, var(--couleur) 60%, var(--surface)); box-shadow: none; color: var(--z-encre); }
+#motif-sphere { border-radius: 999px; background: var(--framboise); box-shadow: none; color: var(--z-encre); }
 #motif-sphere svg { stroke-width: 1.3; }
 :is(.lo-texte, .pj-ouvrir, .ob-tete) > b { font: 500 1.08rem/1.25 var(--police-editoriale); letter-spacing: -.01em; color: var(--z-encre); }
 #sphere #titre-sphere { font-family: var(--police-editoriale); font-weight: 400; letter-spacing: -.035em; }
@@ -299,7 +299,7 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 :is(.gr-form, .gr-entete) h1 { font-family: var(--police-editoriale); font-weight: 400; color: var(--z-encre); letter-spacing: -.02em; }
 .gr-stat > h2, .bt-titre { font-weight: 500; }
 /* Vides et emplacements de photo : plus légers (crème à peine rosé, icône fine) */
-.gr-photo, .gr-carrousel .gr-photo { background: color-mix(in srgb, var(--blush) 45%, var(--surface)); }
+.gr-photo, .gr-carrousel .gr-photo { background: var(--p-blush); }
 .gr-photo svg { color: var(--z-encre); opacity: .35; stroke-width: 1.2; }
 .gr-carrousel > li[aria-current="true"] .gr-photo { box-shadow: 0 0 0 1.5px var(--z-encre); }
 .gr-aucun { color: var(--texte-2); font: var(--etiquette); text-transform: uppercase; letter-spacing: .12em; }
@@ -319,40 +319,74 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 
 /* Cartes et blocs : aplat blush doux, sans filet */
 :is(.gr-carte, .gr-tuile, .gr-stat, .gr-utilisation, .gr-vide, .gr-ligne-linge, .ob-carte, .vie-carte, .lo-carte, .pj-carte, .gr-propositions) {
-  border: 0 !important; border-radius: 24px !important; box-shadow: none !important; background: var(--z-blush-doux);
+  border: 0 !important; border-radius: 24px !important; box-shadow: none !important; background: var(--p-blush);
 }
 /* Tuiles de chiffres : les aplats de l'accueil, dans l'ordre beurre, blush, rose */
-.gr-tuile:nth-child(3n + 1) { background: var(--z-beurre); }
-.gr-tuile:nth-child(3n + 2) { background: var(--z-blush); }
-.gr-tuile:nth-child(3n) { background: var(--z-rose); }
-.gr-stat:nth-of-type(even), .bt-moment:nth-of-type(even) { background: var(--z-beurre-doux); }
-.gr-tuile h2, .gr-utilisation h2 { color: color-mix(in srgb, var(--z-encre) 72%, transparent); }
+.gr-tuile:nth-child(3n + 1) { background: var(--p-beurre); }
+.gr-tuile:nth-child(3n + 2) { background: var(--p-blush); }
+.gr-tuile:nth-child(3n) { background: var(--p-rose); }
+.gr-stat:nth-of-type(even), .bt-moment:nth-of-type(even) { background: var(--p-beurre); }
+.gr-tuile h2, .gr-utilisation h2 { color: var(--texte-2); }
 .gr-tuile-icone, .lo-icone { background: transparent !important; border: 0 !important; color: var(--z-encre); inline-size: auto; block-size: auto; justify-content: start; }
 .gr-tuile-icone svg { inline-size: 24px; block-size: 24px; stroke-width: 1.4; }
 .lo-icone { inline-size: 42px; block-size: 42px; background: var(--surface) !important; border-radius: 999px; }
 /* Barre de recherche et boutons secondaires : aplats, sans contour */
 .gr-barre { background: transparent !important; }
-.gr-recherche { background: var(--z-blush-doux); }
-.gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--z-blush) !important; color: var(--z-encre); }
+.gr-recherche { background: var(--p-blush); }
+.gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--p-blush) !important; color: var(--z-encre); }
 .gr-pilule-claire, .lo-geste { background: var(--surface); box-shadow: none; color: var(--z-encre); }
-#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--z-blush-doux); box-shadow: none; }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--p-blush); box-shadow: none; }
 /* Puces et choix segmentés : aplat blush, choisi en lie-de-vin */
-.gr-puce, .gr-puce-anneau { background: var(--z-blush-doux); box-shadow: none; }
-.choix { background: var(--z-blush-doux); box-shadow: none; }
+.gr-puce, .gr-puce-anneau { background: var(--p-blush); box-shadow: none; }
+.choix { background: var(--p-blush); box-shadow: none; }
 /* Emplacements de photo : rose doux comme la carte Beauté */
-.gr-photo, .gr-carrousel .gr-photo { background: var(--z-rose); }
+.gr-photo, .gr-carrousel .gr-photo { background: var(--p-rose); }
 /* Champs : aplat crème clair dans les fenêtres */
-.gr-champ :is(input, select, textarea) { border-color: transparent; background: var(--z-blush-doux); }
-:is(.ob-carte, .vie-carte):nth-child(n) { background: var(--z-blush-doux); }
+.gr-champ :is(input, select, textarea) { border-color: transparent; background: var(--p-blush); }
+:is(.ob-carte, .vie-carte):nth-child(n) { background: var(--p-blush); }
 /* Palette complète en vrai (capture de Pauline) : rose doux #EF92C1 et jaune beurre #F5E8AA en aplats pleins, pas seulement éclaircis */
 :root { --z-rose-plein: var(--rose-doux); --z-beurre-plein: var(--jaune-beurre); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; } }
 :root[data-theme="sombre"] { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; }
-.gr-tuile:nth-child(3n + 1) { background: var(--z-beurre-plein); }
-.gr-tuile:nth-child(3n) { background: var(--z-rose-plein); }
+.gr-tuile:nth-child(3n + 1) { background: var(--p-beurre); }
+.gr-tuile:nth-child(3n) { background: var(--p-rose); }
 .gr-tuile h2, .gr-tuile p, .gr-tuile small { color: var(--z-encre); }
-.gr-photo, .gr-carrousel .gr-photo { background: color-mix(in srgb, var(--z-rose-plein) 55%, var(--z-blush-doux)); }
+.gr-photo, .gr-carrousel .gr-photo { background: var(--p-rose); }
 .gr-photo svg { opacity: .5; }
-#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--z-rose-plein); }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--p-rose); }
 .gr-puce:has(input:checked), .gr-puce[aria-pressed="true"], .gr-puce-anneau[aria-pressed="true"] { background: var(--z-encre); }
-.lo-icone { background: var(--z-rose-plein) !important; }
+.lo-icone { background: var(--p-rose) !important; }
+
+/* ===== Palette stricte (5 décembre 2026, demande de Pauline : « évite les dégradés, et n'invente pas d'autres couleurs sauf noir et blanc »).
+   Seules couleurs permises : crème #FFF8F4, blush #F8D8E6, framboise #D5306D, wine #72263D, rose doux #EF92C1, jaune beurre #F5E8AA, noir, blanc.
+   Aucun mélange (color-mix), aucune transparence de couleur, aucun dégradé, aucune ombre colorée. Ce bloc fixe tous les jetons ; il reste le dernier. */
+:root, :root[data-theme="clair"] {
+  --creme: #FFF8F4; --blush: #F8D8E6; --framboise: #D5306D; --wine: #72263D; --rose-doux: #EF92C1; --jaune-beurre: #F5E8AA; --noir: #000; --blanc: #fff;
+  --framboise-profond: var(--wine); --jaune: var(--jaune-beurre); --accent: var(--framboise); --sur-accent: #fff; --rose-sphere: var(--framboise);
+  --fond: var(--creme); --surface: #fff; --surface-2: var(--blush); --texte: #000; --texte-2: var(--wine);
+  --trait: var(--blush); --filet: var(--blush); --fond-pastel: var(--blush); --pastel-melange: 100%; --ombre: none; --ombre-flottante: none;
+  --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
+  --z-encre: var(--wine); --z-blush: var(--blush); --z-beurre: var(--jaune-beurre); --z-rose: var(--rose-doux);
+  --z-blush-doux: var(--blush); --z-beurre-doux: var(--jaune-beurre); --z-rose-plein: var(--rose-doux); --z-beurre-plein: var(--jaune-beurre);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --ombre: none; --ombre-flottante: none;
+    --fond: #000; --surface: var(--wine); --surface-2: var(--wine); --texte: var(--creme); --texte-2: var(--blush);
+    --trait: var(--wine); --filet: var(--wine); --fond-pastel: var(--wine); --rose-sphere: var(--rose-doux);
+    --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+    --z-encre: var(--creme); --z-blush: var(--wine); --z-beurre: var(--wine); --z-rose: var(--wine);
+    --z-blush-doux: var(--wine); --z-beurre-doux: var(--wine); --z-rose-plein: var(--wine); --z-beurre-plein: var(--wine);
+  }
+}
+:root[data-theme="sombre"] {
+  --ombre: none; --ombre-flottante: none;
+  --fond: #000; --surface: var(--wine); --surface-2: var(--wine); --texte: var(--creme); --texte-2: var(--blush);
+  --trait: var(--wine); --filet: var(--wine); --fond-pastel: var(--wine); --rose-sphere: var(--rose-doux);
+  --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+  --z-encre: var(--creme); --z-blush: var(--wine); --z-beurre: var(--wine); --z-rose: var(--wine);
+  --z-blush-doux: var(--wine); --z-beurre-doux: var(--wine); --z-rose-plein: var(--wine); --z-beurre-plein: var(--wine);
+}
+/* Icône d'en-tête : couleur pleine de la sphère (plus de mauve mélangé), pictogramme lie-de-vin ou blanc */
+#motif-sphere { background: var(--couleur); color: var(--z-encre); }
+#sphere:is([style*="framboise"], [style*="wine"]) #motif-sphere { color: #fff; }

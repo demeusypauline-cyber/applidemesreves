@@ -62,8 +62,8 @@ function anneauZoom(familles, nbPieces, { label, precis }) {
 }
 
 // Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre en barres sa part des pièces possédées (rose) et sa part des ports (bleu).
-const TEINTES_OCCASION = ['var(--accent)', 'var(--framboise-profond)', 'var(--rose-doux)', 'var(--blush)', 'var(--texte-2)', 'var(--jaune-beurre)']
-  .concat(['var(--accent)', 'var(--framboise-profond)', 'var(--rose-doux)', 'var(--blush)', 'var(--texte-2)', 'var(--jaune-beurre)'].map((t) => `color-mix(in oklch, ${t} 50%, var(--surface))`));
+// palette stricte : les six couleurs puis le noir, sans mélange (au-delà, on recommence)
+const TEINTES_OCCASION = ['var(--framboise)', 'var(--wine)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)', '#000'];
 function anneauOccasions(occasions, nbPieces) {
   const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
   const puce = (x) => `<button type="button" class="gr-puce-anneau" data-zoom="${echapper(x.nom)}" aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
@@ -127,7 +127,7 @@ function barreEmpilee(parts) {
 }
 
 // Catégories colorées par rôle (hauts, bas, chaussures, autres)
-const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--framboise-profond)'], chaussures: ['Chaussures', 'var(--blush)'], accessoire: ['Autres', 'var(--texte-2)'] };
+const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--framboise-profond)'], chaussures: ['Chaussures', 'var(--rose-doux)'], accessoire: ['Autres', 'var(--jaune-beurre)'] };
 
 
 // Blocs repliables (Utilisation, Répartition, Argent) ; l'appareil se souvient de ceux qui sont ouverts (Utilisation ouvert au départ)
@@ -281,7 +281,7 @@ export async function afficherStats(conteneur, svg) {
     };
     // anneau des catégories : au centre les types (Hauts, Bas…), autour leurs catégories en nuances de la même teinte
     const typesAnneau = Object.entries(ROLES_COULEUR).map(([r, [nom, hex]]) => {
-      const nuances = cats.filter(([c]) => role(c) === r).map(([c, n], i) => ({ nom: c, n, hex: `color-mix(in oklch, ${hex} ${[100, 62, 38][i % 3]}%, var(--surface))` }));
+      const nuances = cats.filter(([c]) => role(c) === r).map(([c, n], i) => ({ nom: c, n, hex }));   // même couleur que le type (palette stricte, pas de nuance inventée)
       return { nom, hex, n: nuances.reduce((t, x) => t + x.n, 0), nuances };
     }).filter((f) => f.n);
     const teinteValeur = { 'Dressing': 'var(--accent)', 'À vendre': 'var(--jaune-beurre)', 'Vendu': 'var(--rose-doux)' };
