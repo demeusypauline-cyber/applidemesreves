@@ -83,8 +83,11 @@ export async function importer(fichier) {
   const locaux = new Map((await tousLesObjets()).map((o) => [o.id, o]));
   for (const o of donnees.objets) {
     const l = locaux.get(o.id);
-    if (l && (l.modifie ?? 0) > (o.modifie ?? 0)) continue;   // une version plus récente est déjà sur l'appareil
     const p = donnees.photos?.[o.id];
+    if (l && (l.modifie ?? 0) > (o.modifie ?? 0)) {   // une version plus récente est déjà sur l'appareil : on la garde
+      if (p && !(await lirePhoto(o.id))) { await ecrirePhoto(o.id, await (await fetch(p)).blob()); await ecrireObjet({ ...l, photoMaj: Date.now() }); }   // mais on ajoute la photo si elle n'en a pas
+      continue;
+    }
     await ecrireObjet(p && !o.photoMaj ? { ...o, photoMaj: o.modifie ?? Date.now() } : o);
     if (p) await ecrirePhoto(o.id, await (await fetch(p)).blob());
   }
