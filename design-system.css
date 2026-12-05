@@ -208,7 +208,6 @@ h1,h2,h3 { text-wrap:balance; }
 
 /* Aplats partout, comme la maquette : plus de dégradés sur les fonds, cartes, tuiles et vides. */
 body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fond); }
-:is(.gr-tuile, .gr-stat, .ob-carte, .vie-carte):nth-child(n) { background: var(--surface); }
 .gr-vide, .gr-propositions { background: var(--surface); }
 .gr-photo { background: var(--z-blush); }
 /* Titres de section et grands chiffres : la même serif que l'accueil. */
@@ -309,3 +308,51 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 /* Barre d'onglets : un mot ne se coupe jamais */
 .onglet { letter-spacing: .06em; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 @media (max-width: 430px) { .onglets:has(> :nth-child(5)) .onglet { font-size: .56rem; letter-spacing: .03em; } }
+
+/* Couche aplats (5 décembre 2026, demande de Pauline : « le reste ne colle pas, il n'y a que du crème et du framboise »).
+   Les pages des sphères reprennent l'accueil : aplats de la palette sans contour, coins de 24 px, icônes nues,
+   texte lie-de-vin. Plus aucun trait sous ni à côté des titres. */
+:root { --z-blush-doux: color-mix(in srgb, var(--blush) 55%, var(--creme)); --z-beurre-doux: color-mix(in srgb, var(--jaune-beurre) 30%, var(--creme)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --z-blush-doux: #36232D; --z-beurre-doux: #332B22; } }
+:root[data-theme="sombre"] { --z-blush-doux: #36232D; --z-beurre-doux: #332B22; }
+.gr-titre-groupe::after { content: none; }
+
+/* Cartes et blocs : aplat blush doux, sans filet */
+:is(.gr-carte, .gr-tuile, .gr-stat, .gr-utilisation, .gr-vide, .gr-ligne-linge, .ob-carte, .vie-carte, .lo-carte, .pj-carte, .gr-propositions) {
+  border: 0 !important; border-radius: 24px !important; box-shadow: none !important; background: var(--z-blush-doux);
+}
+/* Tuiles de chiffres : les aplats de l'accueil, dans l'ordre beurre, blush, rose */
+.gr-tuile:nth-child(3n + 1) { background: var(--z-beurre); }
+.gr-tuile:nth-child(3n + 2) { background: var(--z-blush); }
+.gr-tuile:nth-child(3n) { background: var(--z-rose); }
+.gr-stat:nth-of-type(even), .bt-moment:nth-of-type(even) { background: var(--z-beurre-doux); }
+.gr-tuile h2, .gr-utilisation h2 { color: color-mix(in srgb, var(--z-encre) 72%, transparent); }
+.gr-tuile-icone, .lo-icone { background: transparent !important; border: 0 !important; color: var(--z-encre); inline-size: auto; block-size: auto; justify-content: start; }
+.gr-tuile-icone svg { inline-size: 24px; block-size: 24px; stroke-width: 1.4; }
+.lo-icone { inline-size: 42px; block-size: 42px; background: var(--surface) !important; border-radius: 999px; }
+/* Barre de recherche et boutons secondaires : aplats, sans contour */
+.gr-barre { background: transparent !important; }
+.gr-recherche { background: var(--z-blush-doux); }
+.gr-bouton-filtres, .gr-bouton-filtres.gr-bouton-plein { background: var(--z-blush) !important; color: var(--z-encre); }
+.gr-pilule-claire, .lo-geste { background: var(--surface); box-shadow: none; color: var(--z-encre); }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--z-blush-doux); box-shadow: none; }
+/* Puces et choix segmentés : aplat blush, choisi en lie-de-vin */
+.gr-puce, .gr-puce-anneau { background: var(--z-blush-doux); box-shadow: none; }
+.choix { background: var(--z-blush-doux); box-shadow: none; }
+/* Emplacements de photo : rose doux comme la carte Beauté */
+.gr-photo, .gr-carrousel .gr-photo { background: var(--z-rose); }
+/* Champs : aplat crème clair dans les fenêtres */
+.gr-champ :is(input, select, textarea) { border-color: transparent; background: var(--z-blush-doux); }
+:is(.ob-carte, .vie-carte):nth-child(n) { background: var(--z-blush-doux); }
+/* Palette complète en vrai (capture de Pauline) : rose doux #EF92C1 et jaune beurre #F5E8AA en aplats pleins, pas seulement éclaircis */
+:root { --z-rose-plein: var(--rose-doux); --z-beurre-plein: var(--jaune-beurre); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; } }
+:root[data-theme="sombre"] { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; }
+.gr-tuile:nth-child(3n + 1) { background: var(--z-beurre-plein); }
+.gr-tuile:nth-child(3n) { background: var(--z-rose-plein); }
+.gr-tuile h2, .gr-tuile p, .gr-tuile small { color: var(--z-encre); }
+.gr-photo, .gr-carrousel .gr-photo { background: color-mix(in srgb, var(--z-rose-plein) 55%, var(--z-blush-doux)); }
+.gr-photo svg { opacity: .5; }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: var(--z-rose-plein); }
+.gr-puce:has(input:checked), .gr-puce[aria-pressed="true"], .gr-puce-anneau[aria-pressed="true"] { background: var(--z-encre); }
+.lo-icone { background: var(--z-rose-plein) !important; }
