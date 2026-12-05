@@ -634,3 +634,8 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 #contenu > .panneau[data-onglet]:nth-child(3n), .cadre-vue > .panneau[data-onglet]:nth-child(3n) { background: var(--p-rose) !important; }
 .panneau[data-onglet] :is(.vide, .gr-champ, h2, p) { color: var(--texte) !important; }
 .panneau[data-onglet] .gr-pilule-claire { background: var(--surface) !important; }
+
+/* Icône et intitulé d'une tuile sur la même ligne (ex. « Lus en 2026 ») */
+.gr-tuile:has(> .gr-tuile-icone + h2) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 6px; align-content: start; }
+.gr-tuile:has(> .gr-tuile-icone + h2) > :not(.gr-tuile-icone, h2) { grid-column: 1 / -1; }
+.gr-tuile:has(> .gr-tuile-icone + h2) > .gr-tuile-icone { flex: none; }
