@@ -196,3 +196,21 @@ html.integre:not(.theme-sombre) .pl-resume .bar { background: #fff !important; }
 /* Fenêtre ouverte : écran du dessous flouté et grisé (5 décembre 2026) */
 html.integre dialog::backdrop { background: rgb(240 237 238 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
 html.integre.theme-sombre dialog::backdrop { background: rgb(0 0 0 / .55) !important; }
+
+/* ===== Moins de fioritures (5 décembre 2026, « trop de fioritures ») :
+   pas de cœurs, date en Inter gras comme les autres titres, trois boutons du haut identiques et discrets. */
+html.integre .hh, html.integre .bravo .bart { display: none !important; }
+html.integre :is(.dhead .dhd, .bravo .btxt) { font-family: "Inter", system-ui, sans-serif !important; font-weight: 800 !important; font-size: 1.6rem !important; letter-spacing: -.03em !important; color: var(--texte) !important; text-align: left !important; }
+html.integre .dhead { justify-content: flex-start !important; }
+html.integre :is(header .icon, #menuBtn, #filtBtn, .hbtns .editbtn, .dhead .editbtn) { background: var(--surface) !important; border: 0 !important; box-shadow: none !important; color: #000 !important; width: 40px !important; height: 40px !important; border-radius: 999px !important; display: grid !important; place-items: center !important; padding: 0 !important; }
+html.integre :is(.hbtns .editbtn, .dhead .editbtn).on { background: var(--framboise) !important; color: #fff !important; }
+html.integre.theme-sombre :is(header .icon, #menuBtn, #filtBtn, .hbtns .editbtn, .dhead .editbtn):not(.on) { background: var(--wine) !important; color: var(--creme) !important; }
+/* Réglages de Méthode des J : icônes des rubriques dans des pastilles de couleur (5 décembre 2026) */
+html.integre .drow .dic { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; border-radius: 999px !important; color: #000 !important; flex: none; }
+html.integre .drow:nth-child(4n + 1) .dic { background: var(--jaune-beurre) !important; }
+html.integre .drow:nth-child(4n + 2) .dic { background: var(--rose-doux) !important; }
+html.integre .drow:nth-child(4n + 3) .dic { background: var(--blush) !important; }
+html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important; color: #fff !important; }
+
+/* Contraste : résumé « Historique » lisible en sombre */
+.theme-sombre .hist summary{color:var(--creme,#FFF8F4)}
