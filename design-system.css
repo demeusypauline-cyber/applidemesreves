@@ -626,3 +626,11 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 .gr-fenetre::backdrop { background: rgb(240 237 238 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; } }
 :root[data-theme="sombre"] .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; }
+
+/* ===== Couleur sur toute l'appli, Paramètres et Relations compris (5 décembre 2026) :
+   les panneaux posés sur le gris alternent jaune beurre, blush, rose doux ; les champs restent blancs dedans. */
+#contenu > .panneau[data-onglet]:nth-child(3n + 1), .cadre-vue > .panneau[data-onglet]:nth-child(3n + 1) { background: var(--p-beurre) !important; }
+#contenu > .panneau[data-onglet]:nth-child(3n + 2), .cadre-vue > .panneau[data-onglet]:nth-child(3n + 2) { background: var(--p-blush) !important; }
+#contenu > .panneau[data-onglet]:nth-child(3n), .cadre-vue > .panneau[data-onglet]:nth-child(3n) { background: var(--p-rose) !important; }
+.panneau[data-onglet] :is(.vide, .gr-champ, h2, p) { color: var(--texte) !important; }
+.panneau[data-onglet] .gr-pilule-claire { background: var(--surface) !important; }
