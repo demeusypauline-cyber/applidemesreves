@@ -87,3 +87,13 @@ html.integre main h2 { font-size: 1.25rem; }
 html.integre .kpi b { font-family: var(--b-serif); color: var(--b-vin); }
 html.integre :is(.card, .kpi, .dcard) { background-image: none !important; }
 html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 999px !important; }
+
+/* Couche éditoriale (5 décembre 2026) : comme le reste de l'appli — filets fins, pas d'ombre, titres serif fins,
+   puces choisies en lie-de-vin. Visuel seulement : aucun calcul ni couleur de niveau touché. */
+html.integre :is(.card, .kpi, .dcard) { border-radius: 16px !important; border-color: rgb(114 38 61 / .14) !important; box-shadow: none !important; }
+html.integre :is(main h2, dialog h2, .card > h3) { font-weight: 400; }
+html.integre .kpi b { font-weight: 400; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn { border-color: rgb(114 38 61 / .16) !important; color: var(--b-vin) !important; }
+html.integre .pseg > button[aria-pressed=true] { box-shadow: none !important; }
+html.integre .fab { box-shadow: none !important; }
+html.integre dialog { border-radius: 18px; box-shadow: 0 10px 40px rgb(56 37 46 / .12) !important; }

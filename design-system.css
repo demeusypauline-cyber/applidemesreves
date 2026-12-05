@@ -213,3 +213,75 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 .gr-photo { background: var(--z-blush); }
 /* Titres de section et grands chiffres : la même serif que l'accueil. */
 .gr-tuile b, .bt-titre, .gr-stat > h2 { font-family: var(--police-editoriale); }
+
+/* ================= Couche éditoriale (5 décembre 2026) =================
+   Demande de Pauline : « minimaliste et éditorial, avec une pointe de luxe, mais toujours moderne ».
+   Plus d'air, moins de cadres : filets fins au lieu d'ombres, rayons plus courts ; titres serif fins en lie-de-vin ;
+   petites étiquettes en capitales espacées ; chiffres en serif ; framboise rare (bouton principal, sélection fine). */
+:root {
+  --ombre: none;
+  --rayon: 16px;
+  --rayon-int: 10px;
+  --trait: #ECDCDF;
+  --filet: color-mix(in srgb, var(--wine) 14%, transparent);
+  --etiquette: 600 .68rem/1.2 var(--police);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --trait: #3E2E39; --filet: rgb(248 237 242 / .12); } }
+:root[data-theme="sombre"] { --trait: #3E2E39; --filet: rgb(248 237 242 / .12); }
+
+/* Titres */
+.entete-sphere { border-bottom-color: var(--filet); }
+.entete-sphere h1 { font-weight: 400; letter-spacing: -.035em; }
+#accueil h1 { font-weight: 500; letter-spacing: -.035em; }
+.accueil-titre::after { block-size: 1px; inline-size: 56px; border-radius: 0; }
+.gr-titre-groupe { border-bottom-color: var(--filet); }
+.gr-titre-groupe h2, h2.gr-titre-groupe { font-weight: 400; color: var(--z-encre); }
+.gr-stat > h2 { font-weight: 500; color: var(--z-encre); }
+
+/* Cartes : un filet fin, pas d'ombre, pas de lévitation */
+:is(.gr-carte, .gr-tuile, .gr-stat, .gr-utilisation, .gr-vide, .gr-ligne-linge, .gr-recherche, .gr-bouton-filtres) {
+  border: 1px solid var(--trait) !important; border-radius: var(--rayon) !important; box-shadow: none !important;
+}
+.gr-carte:hover { transform: none; box-shadow: none; }
+.gr-photo { border-radius: 0; }
+
+/* Étiquettes en petites capitales espacées, chiffres en serif fine */
+.gr-tuile h2 { font: var(--etiquette); text-transform: uppercase; letter-spacing: .14em; color: var(--texte-2); }
+.gr-tuile b { font-weight: 400; color: var(--z-encre); letter-spacing: -.03em; }
+.gr-tuile-icone { background: transparent; border: 1px solid var(--filet); color: var(--z-encre); }
+.lo-icone { background: transparent; border: 1px solid var(--filet); color: var(--z-encre); }
+
+/* Puces : contour fin ; choisie = lie-de-vin plein (le framboise reste pour l'action principale) */
+.gr-puce, .gr-puce-anneau { background: transparent; box-shadow: inset 0 0 0 1px var(--trait); font-weight: 500; }
+.gr-puce:has(input:checked), .gr-puce[aria-pressed="true"], .gr-puce-anneau[aria-pressed="true"] { background: var(--z-encre); color: var(--fond); box-shadow: none; border-color: transparent; }
+.gr-puce[data-teinte] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--teinte) 60%, var(--trait)); background: transparent; }
+.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: #34232C; }
+
+/* Boutons : l'action principale en framboise plein, les autres fins à contour */
+.gr-pilule { border-radius: 999px; box-shadow: none; font-weight: 500; letter-spacing: .01em; }
+.gr-pilule-claire, .lo-geste { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); color: var(--z-encre); }
+.gr-plus { box-shadow: none !important; }
+
+/* Fenêtres : rayons plus courts, ombre légère */
+.gr-fenetre { border-radius: 20px; box-shadow: 0 10px 40px rgb(56 37 46 / .12); }
+
+/* Accueil : mêmes aplats que la maquette, plus sobres */
+#accueil .zone { border-radius: var(--rayon); min-block-size: 124px; }
+#accueil .zone .motif svg { stroke-width: 1.2; }
+#accueil .zone-nom { font-weight: 400; }
+.rappel { border-radius: var(--rayon); }
+.rappel-texte h2 { font-weight: 500; }
+
+/* Barre d'onglets : icônes fines, noms en petites capitales */
+.onglet { font: 500 .62rem/1.2 var(--police); text-transform: uppercase; letter-spacing: .1em; }
+.onglet svg { stroke-width: 1.3; }
+.onglet[aria-current="page"]::after { block-size: 1.5px; inset-inline: 30%; }
+.bouton-maison { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
+/* En-tête des sphères : retour et icône sans fond ni ombre ; titres des cartes en serif */
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison { background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--filet); color: var(--z-encre); }
+#motif-sphere { background: transparent; box-shadow: none; color: var(--z-encre); }
+#motif-sphere svg { stroke-width: 1.3; }
+:is(.lo-texte, .pj-ouvrir, .ob-tete) > b { font: 500 1.08rem/1.25 var(--police-editoriale); letter-spacing: -.01em; color: var(--z-encre); }
+#sphere #titre-sphere { font-family: var(--police-editoriale); font-weight: 400; letter-spacing: -.035em; }
+.gr-utilisation b { font-family: var(--police-editoriale); font-weight: 400; color: var(--z-encre); }
+.gr-utilisation h2 { font: var(--etiquette); text-transform: uppercase; letter-spacing: .14em; color: var(--texte-2); }

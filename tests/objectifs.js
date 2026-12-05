@@ -63,7 +63,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   await p.fill('#ob-dlg-objectif [name=valeur]', '4'); await p.click('#ob-noter'); await p.waitForTimeout(400);
   const descend = (await tous(p)).find((x) => x.intitule === 'Temps d’écran');
   ok(descend.actuel === 4 && descend.statut === 'En cours', 'Objectif qui descend : 4 h noté, pas encore atteint');
-  ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Atteints 1'), 'Tuiles : En cours, En retard, Atteints');
+  ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').toLowerCase().includes('atteints 1'), 'Tuiles : En cours, En retard, Atteints');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
   // Suivi › Projets : temps passé par projet, un chrono à la fois
