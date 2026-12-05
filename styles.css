@@ -602,7 +602,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 
 /* Stats : barres doubles (occasions : possédé / porté) */
 .gr-c-a { --c: var(--accent); }
-.gr-c-b { --c: var(--framboise); }
+.gr-c-b { --c: var(--framboise-profond); }
 .gr-vue-barres .gr-barre-piste i { background: var(--c); }
 
 /* Stats : carte « À faire » (en tête) */
