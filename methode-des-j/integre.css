@@ -190,3 +190,9 @@ html.integre .kpi:nth-child(4n) { background: var(--blush) !important; }
 html.integre header .icon, html.integre #menuBtn { background: var(--jaune-beurre) !important; color: #000 !important; }
 
 html.integre.theme-sombre .pn { color: var(--creme) !important; }
+/* Couleur sur le Planning (5 décembre 2026) : le résumé du jour en aplat jaune beurre */
+html.integre:not(.theme-sombre) .pl-resume { background: var(--jaune-beurre) !important; }
+html.integre:not(.theme-sombre) .pl-resume .bar { background: #fff !important; }
+/* Fenêtre ouverte : écran du dessous flouté et grisé (5 décembre 2026) */
+html.integre dialog::backdrop { background: rgb(240 237 238 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+html.integre.theme-sombre dialog::backdrop { background: rgb(0 0 0 / .55) !important; }

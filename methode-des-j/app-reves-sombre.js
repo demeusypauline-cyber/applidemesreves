@@ -1825,7 +1825,7 @@
     var n = plD0(), iso = isoOf(n), list = plOcc(n), T = TODAY();
     plNav(box, dlab(n, { weekday: 'long', day: 'numeric', month: 'long' }), function () { plD = n - 1; render(); }, function () { plD = n + 1; render(); }, function () { plD = null; render(); }, n !== T);
     var dn = list.filter(function (it) { return plIsDone(it, iso); }), tot = 0, fait = 0; list.forEach(function (it) { tot += it.m || 0; if (plIsDone(it, iso)) fait += it.m || 0; });
-    var h = el('div', 'card'), pc = list.length ? Math.round(dn.length / list.length * 100) : 0;
+    var h = el('div', 'card pl-resume'), pc = list.length ? Math.round(dn.length / list.length * 100) : 0;
     h.appendChild(el('h2', '', list.length ? dn.length + ' sur ' + list.length + ' faites · ' + pc + ' %' : 'Journée libre'));
     var bar = el('div', 'bar'), fl = el('i'); fl.style.width = pc + '%'; bar.appendChild(fl); h.appendChild(bar);
     if (list.length) h.appendChild(el('div', 'muted', 'Prévu : ' + fm(tot) + ' · fait : ' + fm(fait) + ' · reste : ' + fm(tot - fait)));
