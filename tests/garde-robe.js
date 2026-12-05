@@ -172,7 +172,7 @@ const DRESSING = [
   const V = (i, x) => piece(i, { type: 'Vêtement', ...x });
   await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing');
   await p.waitForSelector('.gr-carte[data-id="x-31"]'); await p.waitForTimeout(500);
-  ok(await p.$eval('.gr-carte[data-id="x-31"]', (e) => e.innerText.includes('Au lavage')) && !(await p.$eval('.gr-carte[data-id="x-30"]', (e) => e.innerText.includes('Propre'))), 'Linge : étiquette sur la carte (rien pour une pièce propre)');
+  ok(await p.$eval('.gr-carte[data-id="x-31"]', (e) => e.innerText.toLowerCase().includes('au lavage')) && !(await p.$eval('.gr-carte[data-id="x-30"]', (e) => e.innerText.toLowerCase().includes('propre'))), 'Linge : étiquette sur la carte (rien pour une pièce propre)');
   await p.click('.gr-carte[data-id="x-32"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   ok(await p.$eval('#gr-linge', (e) => e.hidden), 'Linge : pas pour un bijou');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);

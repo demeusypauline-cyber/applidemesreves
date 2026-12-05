@@ -58,7 +58,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#bt-ajouter'); await p.waitForSelector('#bt-dlg-produit[open]');
   await p.fill('[name=nom]', 'Fleur'); await p.click('#bt-dlg-produit .gr-puce:has(input[value="En réserve"])');
   await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForSelector('.gr-carte');
-  ok((await p.$eval('.gr-carte', (e) => e.innerText)).includes('En réserve'), 'Parfums : ajout et étiquette « En réserve »');
+  ok((await p.$eval('.gr-carte', (e) => e.innerText.toLowerCase())).includes('en réserve'), 'Parfums : ajout et étiquette « En réserve »');
 
   // Routines : routine de départ (Notion), étapes du jour à cocher, remarque, journal, modifier
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
