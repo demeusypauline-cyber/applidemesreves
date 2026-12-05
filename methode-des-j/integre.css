@@ -131,7 +131,7 @@ html.integre header .icon, html.integre #menuBtn { background: var(--a-rose) !im
    Aucun mélange, aucun dégradé, aucune ombre. Jetons fixés ici, en dernier. Visuel seulement : aucun calcul touché. */
 html.integre {
   --creme: #FFF8F4; --blush: #F8D8E6; --framboise: #D5306D; --wine: #72263D; --rose-doux: #EF92C1; --jaune-beurre: #F5E8AA;
-  --gris: #EFEFEF; --fond: var(--gris); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
+  --gris: #F0EDEE; --fond: var(--gris); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
   --bord: var(--framboise) !important; --bord2: var(--wine) !important; --rose: var(--rose-doux) !important; --rose2: var(--blush) !important; --rose3: #fff !important;
   --bg: var(--gris) !important; --ink: #000 !important; --muted: var(--wine) !important; --line: var(--blush) !important; --ok: var(--wine) !important; --warn: var(--framboise) !important; --card: var(--blush) !important;
   --b-trait: transparent; --b-texte: var(--wine); --b-fond: #fff; --b-plein: var(--framboise); --b-sur-plein: #fff; --b-piste: var(--blush); --b-texte-2: var(--wine); --b-encre: #000; --b-vin: var(--wine);
