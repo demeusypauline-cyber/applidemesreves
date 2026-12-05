@@ -564,3 +564,10 @@ html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background:
 .gr-barre { gap: 6px; }
 .gr-barre .gr-bouton-filtres { inline-size: 44px; block-size: 44px; min-inline-size: 44px; padding: 0; flex: none; }
 .gr-barre .gr-recherche { flex: 1 1 auto; min-inline-size: 0; }
+
+/* ===== Fond entièrement gris (5 décembre 2026, décision de Pauline) : le gris couvre toute la page
+   dès qu'il y a des encadrés blancs ; seul l'accueil (aucun encadré blanc) reste blanc. Remplace le plateau. */
+:root, :root[data-theme="clair"] { --fond: var(--gris); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --fond: #000; } }
+:root[data-theme="sombre"] { --fond: #000; }
+#contenu:not(:empty) { background: transparent; border-radius: 0; padding: 0; margin-inline: auto; inline-size: 100%; }

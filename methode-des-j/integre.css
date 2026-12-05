@@ -189,6 +189,3 @@ html.integre .kpi:nth-child(4n + 3) { background: var(--rose-doux) !important; }
 html.integre .kpi:nth-child(4n) { background: var(--blush) !important; }
 html.integre header .icon, html.integre #menuBtn { background: var(--jaune-beurre) !important; color: #000 !important; }
 
-/* Pas de gris libre (5 décembre 2026) : page blanche, plateau gris autour des encadrés blancs. */
-html.integre:not(.theme-sombre), html.integre:not(.theme-sombre) body { --bg: #fff !important; background: #fff !important; }
-html.integre:not(.theme-sombre) main { background: var(--gris); border-radius: 28px; padding: 10px; margin-inline: 10px; }
