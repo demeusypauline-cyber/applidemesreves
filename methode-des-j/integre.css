@@ -151,3 +151,29 @@ html.integre.theme-sombre {
   --a-blush-doux: var(--wine); --a-blush: var(--wine); --a-beurre: var(--wine); --a-rose: var(--wine); --a-vin: var(--creme); --a-encre: var(--creme); --a-texte-2: var(--blush);
 }
 html.integre *, html.integre *::before, html.integre *::after { box-shadow: none !important; text-shadow: none !important; }
+
+/* ===== DA graphique (5 décembre 2026) : comme le reste de l'appli — Inter très gras, cartes blanches sur crème,
+   chiffres clés en aplats pleins (framboise, rose doux, blush, jaune beurre), pilules à contour, action principale framboise. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter-variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+html.integre, html.integre body, html.integre :is(button, input, select, textarea) { font-family: "Inter", system-ui, sans-serif !important; }
+html.integre :is(main h2, dialog h2, .card > h3, .dcard > h2, h1) { font-weight: 800 !important; letter-spacing: -.03em; color: var(--texte) !important; }
+html.integre { --card: #fff !important; --a-blush-doux: #fff; }
+html.integre :is(.card, .dcard) { background: var(--surface) !important; border-radius: 20px !important; }
+html.integre .kpi { border-radius: 20px !important; color: #000 !important; }
+html.integre .kpi:nth-child(4n + 1) { background: var(--framboise) !important; }
+html.integre .kpi:nth-child(4n + 1), html.integre .kpi:nth-child(4n + 1) * { color: #fff !important; }
+html.integre .kpi:nth-child(4n + 2) { background: var(--rose-doux) !important; }
+html.integre .kpi:nth-child(4n + 3) { background: var(--blush) !important; }
+html.integre .kpi:nth-child(4n) { background: var(--jaune-beurre) !important; }
+html.integre .kpi b { font-weight: 500 !important; color: inherit !important; }
+html.integre :is(.abtn:not(.main), .chgo, .qbtn, .plain, .btn, .row, .pen, .xbtn) { background: var(--surface) !important; box-shadow: inset 0 0 0 2px var(--jaune-beurre) !important; color: #000 !important; border-radius: 10px !important; font-weight: 600 !important; }
+html.integre :is(.abtn.main, .primary, .fab), html.integre .card :is(.abtn.main, .primary), html.integre .dcard :is(.abtn.main, .primary) { border-radius: 10px !important; font-weight: 700 !important; box-shadow: none !important; }
+html.integre .fab { border-radius: 18px !important; }
+html.integre :is(.chip, .seg button) { background: var(--surface) !important; box-shadow: inset 0 0 0 2px var(--rose-doux) !important; color: #000 !important; border-radius: 999px !important; font-weight: 600 !important; }
+html.integre :is(.chip[aria-pressed=true], .seg button.on, .seg .on), html.integre .pseg > button[aria-pressed=true] { background: var(--wine) !important; box-shadow: none !important; color: #fff !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--blush) !important; color: #000 !important; box-shadow: none !important; }
+html.integre :is(input, select, textarea) { background: var(--surface) !important; border: 2px solid var(--blush) !important; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --card: var(--wine) !important; } html.integre:not(.theme-clair) :is(.card, .dcard) { background: var(--wine) !important; } }
+html.integre.theme-sombre { --card: var(--wine) !important; }
+html.integre.theme-sombre :is(.card, .dcard) { background: var(--wine) !important; }
+html.integre { --b-serif: "Inter", system-ui, sans-serif !important; }

@@ -39,13 +39,13 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   await p.click('#ob-enregistrer'); await p.waitForSelector('.ob-carte');
   let o = (await tous(p)).find((x) => x.nature === 'objectif');
   ok(o && o.cible === 12 && o.actuel === 0 && o.statut === 'En cours', 'Objectif enregistré');
-  ok((await p.$eval('.ob-carte', (e) => e.innerText)).includes('En retard'), 'À mi-chemin avec 0 : « En retard »');
+  ok((await p.$eval('.ob-carte', (e) => e.innerText.toLowerCase())).includes('en retard'), 'À mi-chemin avec 0 : « En retard »');
 
   // noter où j'en suis : 7 sur 12 à mi-chemin = en avance
   await p.click('.ob-carte'); await p.waitForSelector('#ob-dlg-objectif[open]');
   ok((await p.$eval('.ob-rythme', (e) => e.textContent)).includes('par jour'), 'Rythme à tenir par jour');
   await p.fill('#ob-dlg-objectif [name=valeur]', '7'); await p.click('#ob-noter'); await p.waitForTimeout(400);
-  ok((await p.$eval('.ob-carte', (e) => e.innerText)).includes('En avance'), 'Après avoir noté 7 : « En avance »');
+  ok((await p.$eval('.ob-carte', (e) => e.innerText.toLowerCase())).includes('en avance'), 'Après avoir noté 7 : « En avance »');
   await p.click('.ob-carte'); await p.waitForSelector('#ob-dlg-objectif[open] .ob-historique li');
   await p.fill('#ob-dlg-objectif [name=valeur]', '12'); await p.click('#ob-noter'); await p.waitForTimeout(400);
   o = (await tous(p)).find((x) => x.nature === 'objectif');
