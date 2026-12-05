@@ -97,3 +97,8 @@ html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .chip, .seg button, .pen, .x
 html.integre .pseg > button[aria-pressed=true] { box-shadow: none !important; }
 html.integre .fab { box-shadow: none !important; }
 html.integre dialog { border-radius: 18px; box-shadow: 0 10px 40px rgb(56 37 46 / .12) !important; }
+/* Choix segmentés et champs comme dans l'appli : piste à filet fin, actif lie-de-vin */
+html.integre .pseg { background: transparent !important; box-shadow: inset 0 0 0 1px rgb(114 38 61 / .16) !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-vin) !important; color: var(--b-fond) !important; }
+html.integre :is(input, select, textarea) { border-color: rgb(114 38 61 / .16) !important; border-radius: 10px; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-vin) !important; outline: 0 !important; }

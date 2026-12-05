@@ -285,3 +285,26 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 #sphere #titre-sphere { font-family: var(--police-editoriale); font-weight: 400; letter-spacing: -.035em; }
 .gr-utilisation b { font-family: var(--police-editoriale); font-weight: 400; color: var(--z-encre); }
 .gr-utilisation h2 { font: var(--etiquette); text-transform: uppercase; letter-spacing: .14em; color: var(--texte-2); }
+
+/* Couche éditoriale, suite (5 décembre 2026) : tous les écrans et fenêtres */
+/* Choix segmentés : piste à filet fin, choix actif lie-de-vin plein */
+.choix { background: transparent; box-shadow: inset 0 0 0 1px var(--trait); }
+.choix button { font-weight: 500; letter-spacing: .01em; }
+.choix button[aria-checked="true"], .choix button[aria-pressed="true"] { background: var(--z-encre); color: var(--fond); box-shadow: none; }
+/* Champs : nom en petites capitales, saisie en texte normal ; filet fin */
+.gr-champ, .gr-groupe legend { font: var(--etiquette); text-transform: uppercase; letter-spacing: .12em; color: var(--texte-2); }
+.gr-champ :is(input, select, textarea) { font: 400 1rem/1.3 var(--police); text-transform: none; letter-spacing: normal; color: var(--texte); border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); box-shadow: none; }
+.gr-champ :is(input, select, textarea):focus { border-color: var(--z-encre); outline: 0; }
+/* Fenêtres : titre serif fin */
+:is(.gr-form, .gr-entete) h1 { font-family: var(--police-editoriale); font-weight: 400; color: var(--z-encre); letter-spacing: -.02em; }
+.gr-stat > h2, .bt-titre { font-weight: 500; }
+/* Vides et emplacements de photo : plus légers (crème à peine rosé, icône fine) */
+.gr-photo, .gr-carrousel .gr-photo { background: color-mix(in srgb, var(--blush) 45%, var(--surface)); }
+.gr-photo svg { color: var(--z-encre); opacity: .35; stroke-width: 1.2; }
+.gr-carrousel > li[aria-current="true"] .gr-photo { box-shadow: 0 0 0 1.5px var(--z-encre); }
+.gr-aucun { color: var(--texte-2); font: var(--etiquette); text-transform: uppercase; letter-spacing: .12em; }
+/* Boutons carrés de la barre (Tenue du jour…) : contour fin, pas d'aplat */
+.gr-bouton-filtres.gr-bouton-plein { background: transparent; border-color: var(--trait); color: var(--z-encre); }
+/* Barre d'onglets : un mot ne se coupe jamais */
+.onglet { letter-spacing: .06em; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+@media (max-width: 430px) { .onglets:has(> :nth-child(5)) .onglet { font-size: .56rem; letter-spacing: .03em; } }
