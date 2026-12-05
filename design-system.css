@@ -42,66 +42,6 @@ body { background:var(--fond); color:var(--texte); letter-spacing:-.012em; }
 button, input, select, textarea { font:inherit; }
 h1,h2,h3 { text-wrap:balance; }
 
-/* Accueil — mosaïque éditoriale, pas une pile de boutons identiques. */
-#accueil { max-width:1680px; margin-inline:auto; padding-block:clamp(28px,5vw,76px) 56px; }
-#accueil .entete { align-items:flex-start; margin:0 0 clamp(30px,5vw,68px); min-height:0; }
-#accueil h1 {
-  max-width:10ch; font:600 clamp(3.2rem,7.2vw,7.4rem)/.88 var(--police-editoriale);
-  letter-spacing:-.065em; color:var(--texte);
-}
-#accueil h1 .rose { color:var(--framboise); }
-#accueil .etoile { display:inline-block; margin-inline-start:.12em; font:400 .38em/1 var(--police); vertical-align:middle; }
-.bouton-parametres {
-  inline-size:54px; block-size:54px; margin-block-start:4px;
-  background:var(--surface); border:1px solid var(--trait);
-  box-shadow:0 8px 24px rgb(75 31 49 / .06);
-}
-.bouton-parametres svg { inline-size:22px; block-size:22px; }
-.zones {
-  display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
-  gap:clamp(12px,1.5vw,22px); align-items:stretch;
-}
-.zones > li { min-width:0; }
-.zones > li:nth-child(1) { grid-column:span 7; }
-.zones > li:nth-child(2) { grid-column:span 5; }
-.zones > li:nth-child(3) { grid-column:span 5; }
-.zones > li:nth-child(4) { grid-column:span 7; }
-.zones > li:nth-child(5) { grid-column:span 12; }
-.zone {
-  position:relative; isolation:isolate; overflow:hidden;
-  min-height:clamp(118px,13vw,184px); height:100%;
-  padding:clamp(20px,2.4vw,36px);
-  display:flex; align-items:center; gap:clamp(16px,2vw,28px);
-  border:1px solid var(--trait); border-radius:var(--rayon);
-  background:var(--surface); box-shadow:var(--ombre);
-  transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease;
-}
-.zone::before {
-  content:""; position:absolute; z-index:-1; inset:0 auto 0 0; width:4px;
-  background:var(--couleur); opacity:.9;
-}
-.zone::after {
-  content:"↗"; display:grid; place-items:center; width:38px; height:38px;
-  margin-inline-start:auto; border:1px solid var(--trait); border-radius:50%;
-  color:var(--couleur); font:500 18px/1 var(--police); opacity:.85;
-  rotate:0deg; transition:transform .22s ease, background .22s ease;
-}
-.zone:hover { transform:translateY(-3px); border-color:color-mix(in srgb,var(--couleur) 35%,var(--trait)); box-shadow:0 22px 50px rgb(75 31 49 / .10); }
-.zone:hover::after { transform:translate(2px,-2px); background:var(--surface-2); }
-.zone .motif {
-  order:1; width:clamp(48px,5vw,66px); height:clamp(48px,5vw,66px);
-  border-radius:20px; background:color-mix(in srgb,var(--couleur) 12%,var(--surface));
-  color:var(--couleur); box-shadow:none;
-}
-.zone .motif svg { width:27px; height:27px; }
-.zone-nom {
-  order:2; flex:1; min-width:0; color:var(--texte);
-  font:600 clamp(1.35rem,2.2vw,2.05rem)/1.08 var(--police-editoriale);
-  letter-spacing:-.035em;
-}
-.zones > li:nth-child(5) .zone { min-height:112px; }
-.zones > li:nth-child(5) .zone-nom { font-size:clamp(1.25rem,1.8vw,1.7rem); }
-
 /* Vue d'une sphère — titre et navigation plus discrets, contenu centré. */
 #sphere { max-width:1680px; margin-inline:auto; padding-block-start:clamp(18px,3vw,42px); }
 .entete-sphere { min-height:82px; padding-block-end:20px; margin-block-end:clamp(22px,3vw,38px); border-bottom:1px solid var(--trait); }
@@ -172,18 +112,6 @@ h1,h2,h3 { text-wrap:balance; }
 .gr-stat svg { max-width:100%; }
 .gr-rangee { min-width:0; }
 @media (max-width:760px) {
-  #accueil { padding-block-start:30px; }
-  #accueil .entete { margin-block-end:34px; }
-  #accueil h1 { font-size:clamp(3.1rem,13vw,5rem); }
-  .zones { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  .zones > li:nth-child(n) { grid-column:span 1; }
-  .zones > li:nth-child(5) { grid-column:span 2; }
-  .zone { min-height:132px; padding:18px; align-items:flex-start; flex-direction:column; gap:14px; }
-  .zone .motif { width:44px; height:44px; border-radius:15px; }
-  .zone .motif svg { width:22px; height:22px; }
-  .zone-nom { font-size:clamp(1.05rem,3.6vw,1.4rem); }
-  .zone::after { position:absolute; right:14px; bottom:14px; width:30px; height:30px; }
-  .zones > li:nth-child(5) .zone { min-height:94px; flex-direction:row; align-items:center; }
   .entete-sphere h1 { font-size:clamp(2rem,9vw,3rem); }
   .gr-defile { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .gr-groupe-corps { grid-template-columns:minmax(0,1fr); }
@@ -193,10 +121,6 @@ h1,h2,h3 { text-wrap:balance; }
   .gr-barres li { grid-template-columns:minmax(0,6.5rem) minmax(24px,1fr) auto; font-size:.78rem; }
 }
 @media (max-width:420px) {
-  .zones { grid-template-columns:minmax(0,1fr); }
-  .zones > li:nth-child(n) { grid-column:1; }
-  .zone { min-height:104px; flex-direction:row; align-items:center; }
-  .zones > li:nth-child(5) .zone { min-height:104px; }
   .gr-defile { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .gr-utilisation { align-items:flex-start; }
   .gr-utilisation > div { min-width:0; }
@@ -208,132 +132,84 @@ h1,h2,h3 { text-wrap:balance; }
   *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
 
+/* ================= Accueil — maquette de Pauline (5 décembre 2026) =================
+   « ✦ Mes Rêves » et l'engrenage ; grand « Bienvenue ! » framboise avec un cœur dessiné, accroche en italique,
+   court filet framboise ; une carte en aplat par sphère sur deux colonnes (icône au-dessus, nom + chevron) ;
+   encadré blush « À ne pas oublier ». Aplats : uniquement la palette officielle. */
+:root {
+  --z-beurre: color-mix(in srgb, var(--jaune-beurre) 38%, var(--creme));
+  --z-blush: var(--blush);
+  --z-rose: color-mix(in srgb, var(--rose-doux) 38%, var(--creme));
+  --z-encre: var(--wine);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) { --z-beurre: #3B3125; --z-blush: #432936; --z-rose: #4E2B3D; --z-encre: #F8EDF2; }
+}
+:root[data-theme="sombre"] { --z-beurre: #3B3125; --z-blush: #432936; --z-rose: #4E2B3D; --z-encre: #F8EDF2; }
 
-/* Framboise : accent signature visible dès l'accueil, sans transformer les cartes en aplats criards. */
-#accueil h1 .rose { color:var(--framboise); }
-#accueil .zone[data-sphere="loisir"] {
-  border-color:color-mix(in srgb,var(--framboise) 34%,var(--trait));
-}
-#accueil .zone[data-sphere="loisir"]::before {
-  width:5px;
-  background:var(--framboise);
-  opacity:1;
-}
-#accueil .zone[data-sphere="loisir"] .zone-nom,
-#accueil .zone[data-sphere="loisir"]::after {
-  color:var(--framboise);
-}
-#accueil .zone[data-sphere="loisir"] .motif {
-  color:var(--framboise);
-  background:color-mix(in srgb,var(--framboise) 17%,var(--surface));
-}
-#accueil .zone[data-sphere="loisir"]:hover {
-  border-color:var(--framboise);
-  box-shadow:0 18px 38px color-mix(in srgb,var(--framboise) 15%,transparent);
-}
-/* Le framboise reste aussi la couleur des actions et de l'onglet actif. */
-:root { --accent:var(--framboise); }
+#accueil { max-inline-size: 760px; margin-inline: auto; padding: clamp(24px, 5vw, 56px) clamp(20px, 5vw, 40px) 48px; }
+#accueil .accueil-tete { justify-content: space-between; align-items: center; min-block-size: 0; margin: 0 0 clamp(40px, 9vw, 72px); }
+.marque { display: flex; align-items: center; gap: 18px; margin: 0; color: var(--z-encre); font: 500 clamp(1.5rem, 5.4vw, 1.9rem)/1 var(--police-editoriale); letter-spacing: -.02em; }
+.marque svg { inline-size: 26px; block-size: 26px; fill: var(--z-encre); }
+#accueil .bouton-parametres { inline-size: 48px; block-size: 48px; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--z-encre); }
+#accueil .bouton-parametres svg { inline-size: 32px; block-size: 32px; stroke-width: 1.6; }
+.accueil-titre { margin-block-end: clamp(36px, 8vw, 56px); }
+.accueil-titre::after { content: ""; display: block; inline-size: 66px; block-size: 4px; margin-block-start: 22px; border-radius: 4px; background: var(--framboise); }
+#accueil h1 { display: flex; align-items: center; gap: .2em; max-inline-size: none; margin: 0; color: var(--framboise); font: 600 clamp(2.9rem, 13vw, 4.6rem)/1 var(--police-editoriale); letter-spacing: -.045em; }
+#accueil h1 .coeur { flex: none; inline-size: .78em; block-size: .78em; fill: none; stroke: var(--framboise); stroke-width: 1.3; stroke-linecap: round; rotate: 12deg; translate: 0 -.08em; }
+.accroche { margin: 10px 0 0; color: var(--z-encre); font: italic 400 clamp(1.2rem, 4.6vw, 1.6rem)/1.3 var(--police-editoriale); }
 
-
-/* Accueil — version épurée : aplats unis, typographie et filets plutôt que cartes. */
-#accueil {
-  padding: clamp(26px,5vw,68px) clamp(22px,5vw,72px) 48px;
-}
-#accueil .entete {
-  align-items:center;
-  margin:0 0 clamp(42px,7vw,88px);
-}
-#accueil h1 {
-  max-width:none;
-  font:500 clamp(2.5rem,6vw,5.2rem)/1.02 var(--police-editoriale);
-  letter-spacing:-.055em;
-}
-#accueil h1 .rose { color:var(--framboise); }
-#accueil .etoile { color:var(--framboise); font-size:.28em; }
-#accueil .bouton-parametres {
-  inline-size:46px; block-size:46px;
-  border:1px solid var(--trait); border-radius:50%;
-  background:transparent; box-shadow:none;
-}
-#accueil .zones {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  column-gap:clamp(28px,6vw,92px);
-  row-gap:0;
-  align-items:stretch;
-}
-#accueil .zones > li:nth-child(n) { grid-column:auto; }
+#accueil .zones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+#accueil .zones > li { grid-column: auto; min-inline-size: 0; }
 #accueil .zone {
-  min-height:clamp(94px,11vw,132px);
-  padding:20px 4px;
-  display:grid;
-  grid-template-columns:8px 42px minmax(0,1fr) 22px;
-  align-items:center;
-  gap:16px;
-  border:0;
-  border-bottom:1px solid var(--trait);
-  border-radius:0;
-  background:transparent;
-  box-shadow:none;
-  transition:background-color .18s ease;
+  --z-fond: var(--z-blush); --z-texte: var(--z-encre);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  block-size: 100%; min-block-size: 118px; padding: 22px 12px; overflow: visible;
+  border: 0; border-radius: 24px; background: var(--z-fond); color: var(--z-texte); box-shadow: none;
+  text-decoration: none; transition: scale 120ms var(--sortie), filter 160ms ease;
 }
-#accueil .zone::before {
-  position:static;
-  width:8px; height:8px;
-  border-radius:50%;
-  background:var(--couleur);
-  opacity:1;
-}
-#accueil .zone::after {
-  content:"↗";
-  width:auto; height:auto; margin:0;
-  border:0; border-radius:0;
-  color:var(--framboise);
-  font:400 20px/1 var(--police);
-  opacity:.9;
-}
-#accueil .zone .motif {
-  order:initial;
-  width:42px; height:42px;
-  border-radius:0;
-  background:transparent;
-  color:var(--couleur);
-  box-shadow:none;
-}
-#accueil .zone .motif svg { width:25px; height:25px; }
-#accueil .zone-nom {
-  order:initial;
-  font:500 clamp(1.25rem,2.1vw,1.8rem)/1.12 var(--police-editoriale);
-  letter-spacing:-.025em;
-  color:var(--wine);
-}
-#accueil .zone:hover {
-  transform:none;
-  border-color:var(--trait);
-  background:var(--blush);
-  box-shadow:none;
-}
-#accueil .zone:hover::after { transform:translate(2px,-2px); background:transparent; }
-#accueil .zone[data-sphere="objectifs"]::before,
-#accueil .zone[data-sphere="objectifs"] .motif { color:#9B7D18; }
-#accueil .zone[data-sphere="loisir"] .zone-nom,
-#accueil .zone[data-sphere="loisir"]::after { color:var(--framboise); }
-#accueil .zone[data-sphere="loisir"]::before { background:var(--framboise); }
-#accueil .zone[data-sphere="methode-des-j"] .zone-nom { color:var(--wine); }
-@media (max-width:760px) {
-  #accueil { padding:30px 22px 40px; }
-  #accueil .entete { margin-block-end:48px; }
-  #accueil h1 { font-size:clamp(2.7rem,10vw,4.2rem); }
-  #accueil .zones { grid-template-columns:minmax(0,1fr); }
-  #accueil .zone {
-    min-height:92px;
-    grid-template-columns:7px 38px minmax(0,1fr) 20px;
-    gap:13px;
-    padding:17px 2px;
-  }
-  #accueil .zone .motif { width:38px; height:38px; }
-  #accueil .zone-nom { font-size:1.45rem; }
-}
-@media (prefers-reduced-motion:reduce) {
-  #accueil .zone { transition:none; }
-}
+#accueil .zone::before, #accueil .zone::after { content: none; }
+#accueil .zone:hover { filter: brightness(.98); transform: none; box-shadow: none; }
+#accueil .zone:active { scale: .97; }
+#accueil .zone .motif { order: 0; inline-size: auto; block-size: auto; border-radius: 0; background: none; box-shadow: none; color: var(--z-texte); }
+#accueil .zone .motif svg { inline-size: 40px; block-size: 40px; stroke-width: 1.4; }
+#accueil .zone-nom { order: 0; flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--z-texte); font: 500 clamp(1.05rem, 4.4vw, 1.3rem)/1.15 var(--police-editoriale); letter-spacing: -.01em; text-align: center; }
+#accueil .zone-nom .chevron { flex: none; inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+#accueil .zone[data-sphere="objectifs"] { --z-fond: var(--z-beurre); }
+#accueil .zone[data-sphere="relations"] { --z-fond: var(--z-blush); }
+#accueil .zone[data-sphere="garde-robe"] { --z-fond: var(--framboise); --z-texte: #fff; }
+#accueil .zone[data-sphere="beaute"] { --z-fond: var(--z-rose); }
+#accueil .zone[data-sphere="loisir"] { --z-fond: var(--z-blush); }
+#accueil .zone[data-sphere="methode-des-j"] { --z-fond: var(--wine); --z-texte: #fff; }
+
+.rappel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-block-start: 28px; padding: 20px 18px; border-radius: 24px; background: var(--z-blush); color: var(--z-encre); }
+.rappel[hidden] { display: none; }
+.rappel-etoile { flex: none; inline-size: 30px; block-size: 30px; fill: var(--z-encre); }
+.rappel-texte { flex: 1 1 140px; min-inline-size: 0; }
+.rappel-texte h2 { margin: 0 0 4px; font: 700 1.2rem/1.2 var(--police-editoriale); }
+.rappel-texte p { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
+.rappel-bouton { flex: none; display: inline-flex; align-items: center; gap: 6px; min-block-size: 48px; margin-inline-start: auto; padding: 0 18px 0 22px; border-radius: 999px; background: var(--framboise); color: #fff; font: 500 .95rem/1 var(--police-editoriale); text-decoration: none; }
+.rappel-bouton .chevron { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.rappel-bouton:active { scale: .97; }
+@media (prefers-reduced-motion: reduce) { #accueil .zone, .rappel-bouton { transition: none; } }
+
+/* Barre d'onglets des sphères — comme la barre de la maquette : icône + nom, actif framboise avec un trait dessous. */
+.onglets { border: 0; border-block-start: 1px solid var(--trait); border-radius: 0; background: var(--fond); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.onglet { position: relative; min-block-size: 56px; border-radius: 0; color: var(--z-encre); font: 400 .74rem/1.2 var(--police); }
+.onglet svg { inline-size: 26px; block-size: 26px; stroke-width: 1.5; }
+.onglet[aria-current="page"] { background: none; color: var(--framboise); font-weight: 600; }
+.onglet[aria-current="page"] svg { fill: color-mix(in srgb, var(--framboise) 22%, transparent); }
+.onglet[aria-current="page"]::before { content: none; }
+.onglet[aria-current="page"]::after { content: ""; position: absolute; inset-inline: 14%; inset-block-end: -2px; block-size: 3px; border-radius: 3px; background: var(--framboise); }
+
+/* En-tête d'une sphère : même voix que l'accueil (titre serif, encre lie-de-vin, retour sobre). */
+.entete-sphere h1 { color: var(--z-encre); }
+.bouton-maison { border: 0; background: var(--z-blush); box-shadow: none; color: var(--z-encre); }
+
+/* Aplats partout, comme la maquette : plus de dégradés sur les fonds, cartes, tuiles et vides. */
+body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fond); }
+:is(.gr-tuile, .gr-stat, .ob-carte, .vie-carte):nth-child(n) { background: var(--surface); }
+.gr-vide, .gr-propositions { background: var(--surface); }
+.gr-photo { background: var(--z-blush); }
+/* Titres de section et grands chiffres : la même serif que l'accueil. */
+.gr-tuile b, .bt-titre, .gr-stat > h2 { font-family: var(--police-editoriale); }

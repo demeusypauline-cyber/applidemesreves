@@ -13,7 +13,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - En français.
 
 ## Interface
-- Écran principal : titre « Bonjour, Pauline ! » (prénom en rose, petite étoile rose), engrenage Paramètres en haut à droite ; une carte pastel par sphère, en liste : icône de la sphère dans un rond blanc, nom, chevron ›.
+- Écran principal (maquette de Pauline, 5 décembre 2026) : en haut « ✦ Mes Rêves » (étoile à 4 branches) et l'engrenage Paramètres à droite ; grand titre « Bienvenue ! » en serif framboise avec un petit cœur dessiné ; accroche en italique « Organise tes envies, vis tes rêves. » et un court trait framboise ; les sphères en cartes à aplat de couleur sur 2 colonnes (icône en haut, nom et chevron › en bas) : Objectifs jaune beurre, Relations blush, Garde-robe framboise (texte blanc), Beauté rose doux, Loisir blush, Méthode des J wine (texte blanc). Dessous, encadré blush « À ne pas oublier » avec un bouton pilule framboise, rempli par les vraies données, une seule chose à la fois, dans cet ordre : un chrono de projet ou de hobby qui tourne, un objectif en retard ou dépassé, la tenue du jour pas encore notée (s'il y a des pièces au dressing) ; rien à rappeler = pas d'encadré (`dessinerRappel` dans app.js). Pas de barre du bas sur l'accueil (les sphères ont déjà la leur).
 - Sphères, dans cet ordre : Objectifs, Relations, Garde-robe, Beauté, Loisir, Méthode des J.
 - En ouvrant une sphère, une barre d'onglets propre à la sphère apparaît en bas de l'écran.
   - Objectifs : Objectifs, Planning, Suivi. Le Planning de Méthode des J (vues jour, semaine, mois, année) va dans cet onglet.
@@ -111,11 +111,14 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Données : mêmes clés qu'avant (`mes-exercices-v1`…), sur l'appareil ; synchronisation Drive inchangée.
 - Ses tests d'origine (`methode-des-j/tests/`) doivent tous passer sur la copie.
 
-## Design (DA choisie par Pauline : rose doux, cartes blanches, pastels)
+## Design (DA du 5 décembre 2026 : crème, blush, framboise, aplats)
 - Cette DA s'applique à TOUTE l'appli, sans exception : chaque écran, chaque fenêtre (menus, formulaires, choix), chaque champ de saisie, chaque choix segmenté, Méthode des J comprise, et tout écran construit plus tard.
-- Fond rose très pâle #FDF0F3 ; cartes blanches très arrondies (rayon 22 px) avec une ombre douce rosée ; texte anthracite #2E2A33, texte secondaire gris mauve #9A93A0.
-- Rose vif #F05A8C pour l'action et la sélection : boutons pilule, onglet actif, choix sélectionné ; rose pâle #FCE6EC pour les pistes, puces et le rond du bouton retour.
-- Une couleur par sphère, montrée en carte pastel (la couleur diluée dans du blanc) avec son icône colorée : Objectifs jaune #F2B035, Relations pêche #F2906B, Garde-robe rose #F05A8C, Beauté lavande #9B87E8, Méthode des J menthe #4FB487, Paramètres gris #A39AA8.
+- Palette officielle (`design-system.css`) : crème #FFF8F4 (fond), blush #F8D8E6, wine #72263D (= framboise profond), framboise #D5306D (action, sélection), rose doux #EF92C1, jaune beurre #F5E8AA ; texte #34232C, texte secondaire #806B75.
+- Aplats de couleur, pas de dégradé (fond, cartes, tuiles, vides, photos).
+- Titres en serif éditoriale (Iowan Old Style, Palatino, Georgia) : titre des sphères en wine, titres des tuiles et des cartes de stats ; texte courant en sans-serif.
+- Barre d'onglets : onglet actif en framboise, souligné d'un petit trait ; bouton retour dans un rond blush.
+- Méthode des J garde ses calculs et ses couleurs de niveaux ; seul l'habillage suit la DA (`methode-des-j/integre.css`) : titres en serif wine, chiffres des indicateurs en serif, cartes sans dégradé, boutons pilule.
+- Ancienne DA (rose doux, cartes blanches, pastels) remplacée ; les lignes ci-dessous restent vraies sauf pour les couleurs.
 - Police : Poppins (hébergée dans l'appli), titres en gras.
 - Barre d'onglets blanche aux coins supérieurs arrondis, ombre rosée ; onglet actif en rose (icône légèrement remplie).
 - Choix segmentés (ex. thème) : piste rose pâle, choix actif rose vif plein.

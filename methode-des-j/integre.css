@@ -76,3 +76,14 @@ html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !importa
 .integre .pchip.pte { --pc: #D5306D; cursor: default; }
 .integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--blush); min-height: 0; align-items: center; }
 .integre .pdots s.te { background: transparent; box-shadow: inset 0 0 0 1.5px #D5306D; }
+
+/* Nouvelle DA (5 décembre 2026) : même voix que l'accueil de l'appli — titres en serif lie-de-vin, grands chiffres
+   en serif, aplats sans dégradé, puces et boutons arrondis en pilule. Visuel seulement : aucun calcul touché. */
+html.integre { --b-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; --b-vin: #72263D; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-vin: #F8EDF2; } }
+html.integre.theme-sombre { --b-vin: #F8EDF2; }
+html.integre :is(main h2, dialog h2, .card > h3) { font-family: var(--b-serif); font-weight: 600; color: var(--b-vin); letter-spacing: -.01em; }
+html.integre main h2 { font-size: 1.25rem; }
+html.integre .kpi b { font-family: var(--b-serif); color: var(--b-vin); }
+html.integre :is(.card, .kpi, .dcard) { background-image: none !important; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 999px !important; }
