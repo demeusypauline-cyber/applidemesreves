@@ -571,3 +571,10 @@ html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background:
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --fond: #000; } }
 :root[data-theme="sombre"] { --fond: #000; }
 #contenu:not(:empty) { background: transparent; border-radius: 0; padding: 0; margin-inline: auto; inline-size: 100%; }
+
+/* ===== Plus de contour blanc autour des aplats de couleur (5 décembre 2026, décision de Pauline) :
+   annule les cadres blancs et anneaux blancs ajoutés plus haut. */
+:root { --anneau-blanc: none; }
+.gr-tuiles, :is(.gr-puces, .gr-puces-anneau, .lo-filtres), .gr-compo-rangee { background: transparent !important; padding: 0 !important; border-radius: 0; }
+.gr > .gr-tuile, .gr > section.gr-tuile { margin: 0; }
+#sphere .bouton-maison, #sphere:has(.gr) .bouton-maison, #motif-sphere, .entete-sphere .motif, .gr-plus, .gr-bouton-filtres, nav.onglets, .gr-groupe .gr-photo, .gr-tenue-pieces .gr-photo, .gr > .gr-tuile { box-shadow: none !important; }
