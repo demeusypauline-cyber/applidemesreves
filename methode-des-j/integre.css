@@ -189,3 +189,4 @@ html.integre .kpi:nth-child(4n + 3) { background: var(--rose-doux) !important; }
 html.integre .kpi:nth-child(4n) { background: var(--blush) !important; }
 html.integre header .icon, html.integre #menuBtn { background: var(--jaune-beurre) !important; color: #000 !important; }
 
+html.integre.theme-sombre .pn { color: var(--creme) !important; }

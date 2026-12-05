@@ -578,3 +578,23 @@ html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background:
 .gr-tuiles, :is(.gr-puces, .gr-puces-anneau, .lo-filtres), .gr-compo-rangee { background: transparent !important; padding: 0 !important; border-radius: 0; }
 .gr > .gr-tuile, .gr > section.gr-tuile { margin: 0; }
 #sphere .bouton-maison, #sphere:has(.gr) .bouton-maison, #motif-sphere, .entete-sphere .motif, .gr-plus, .gr-bouton-filtres, nav.onglets, .gr-groupe .gr-photo, .gr-tenue-pieces .gr-photo, .gr > .gr-tuile { box-shadow: none !important; }
+
+/* ===== Contraste du texte et centrage des icônes (5 décembre 2026, vérifiés par tests/contraste-icones.js) */
+.gr-bouton-filtres b:empty { display: none; }
+.gr-bouton-filtres { display: grid; place-items: center; padding: 0; }
+.gr-bouton-filtres svg { display: block; margin: 0; }
+.lo-icone { display: grid !important; place-items: center !important; justify-content: center !important; }
+/* nombres à côté des titres de groupe : wine (le framboise sur gris est trop pâle) */
+.gr-titre-groupe span, .gr-titre-groupe small { color: var(--texte-2) !important; }
+/* l'accueil blanc seulement en mode clair */
+html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background: var(--fond); }
+:root:not([data-theme="sombre"]) body:has(#accueil:not([hidden])) { background: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) body:has(#accueil:not([hidden])) { background: #000; } }
+:root[data-theme="sombre"] body:has(#accueil:not([hidden])) { background: #000; }
+/* Mode sombre : le texte écrit en noir sur wine ou sur noir passe en crème */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.gr-puce, .gr-puce-anneau, .gr-puce small, .choix button, .gr-champ, .gr-groupe legend, .gr-saisie, .gr input, .gr textarea, .gr select, .gr-pilule-claire, .gr-etiquette, .gr-onglets-vue button, .gr-carte span, .bt-remarque, .gr-segment button, .lo-geste) { color: var(--creme) !important; } }
+:root[data-theme="sombre"] :is(.gr-puce, .gr-puce-anneau, .gr-puce small, .choix button, .gr-champ, .gr-groupe legend, .gr-saisie, .gr input, .gr textarea, .gr select, .gr-pilule-claire, .gr-etiquette, .gr-onglets-vue button, .gr-carte span, .bt-remarque, .gr-segment button, .lo-geste) { color: var(--creme) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-photo { color: var(--wine) !important; } }
+:root[data-theme="sombre"] .gr-photo { color: var(--wine) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-vignette-photo > span { color: var(--wine) !important; } }
+:root[data-theme="sombre"] .gr-vignette-photo > span { color: var(--wine) !important; }
