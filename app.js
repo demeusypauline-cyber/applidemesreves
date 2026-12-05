@@ -330,6 +330,9 @@ function appliquer(nouvel) {
     vueSphere.hidden = true;
     accueil.hidden = false;
   }
+  // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
+  const barre = document.querySelector('meta[name="theme-color"]');
+  if (barre && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
   etat = nouvel;
 }
 
