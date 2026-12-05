@@ -14,6 +14,7 @@ const DONNEES = [piece(0, { couleurs: ['Rose'] }), piece(1, { categorie: 'Jeans'
   { id: 'o1', nature: 'objectif', titre: 'Lire', nom: 'Lire', statut: 'En cours', depart: 0, cible: 20, debut: '2026-01-01', historique: [] }, { id: 'h1', nature: 'hobby', nom: 'Piano', sessions: [] }];
 
 const releve = (theme) => {
+  // Les graphiques (canvas, calendrier .habit, légende .gbar) ont droit au dégradé : non vérifiés.
   // Clair : fond gris, plus de crème. Sombre : crème pour le texte, pas de gris.
   const permis = new Set([theme === 'clair' ? '239,239,239' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
   const fautes = new Map();
@@ -27,7 +28,7 @@ const releve = (theme) => {
     }
   };
   for (const d of docs) for (const el of d.querySelectorAll('body, body *')) {
-    if (!el.getClientRects().length || el.closest('[style*="#"], canvas, img, .gr-couleurs, [data-couleur]')) continue;
+    if (!el.getClientRects().length || el.closest('[style*="#"], canvas, img, .gr-couleurs, [data-couleur], .habit, .gbar')) continue;
     for (const ps of [null, '::before', '::after']) {
       const s = getComputedStyle(el, ps);
       if (ps && (s.content === 'none' || s.content === 'normal')) continue;

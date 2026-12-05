@@ -177,3 +177,18 @@ html.integre :is(input, select, textarea) { background: var(--surface) !importan
 html.integre.theme-sombre { --card: var(--wine) !important; }
 html.integre.theme-sombre :is(.card, .dcard) { background: var(--wine) !important; }
 html.integre { --b-serif: "Inter", system-ui, sans-serif !important; }
+
+/* Toujours du blanc entre les couleurs et le gris (5 décembre 2026) : anneau blanc sur les boutons posés sur le fond. */
+html.integre:not(.theme-sombre) :is(header .icon, .fab) { box-shadow: 0 0 0 5px #fff !important; }
+/* Mode sombre : boutons secondaires en wine, texte crème (le texte noir était illisible). */
+html.integre.theme-sombre :is(.abtn, .chgo, .qbtn, .plain, .btn, .row, .pen, .xbtn):not(.main, .primary) { background: var(--wine) !important; color: var(--creme) !important; }
+
+/* Plus de jaune beurre (5 décembre 2026) : 2e tuile en jaune, bouton du haut en jaune. */
+html.integre .kpi:nth-child(4n + 2) { background: var(--jaune-beurre) !important; }
+html.integre .kpi:nth-child(4n + 3) { background: var(--rose-doux) !important; }
+html.integre .kpi:nth-child(4n) { background: var(--blush) !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--jaune-beurre) !important; color: #000 !important; }
+
+/* Pas de gris libre (5 décembre 2026) : page blanche, plateau gris autour des encadrés blancs. */
+html.integre:not(.theme-sombre), html.integre:not(.theme-sombre) body { --bg: #fff !important; background: #fff !important; }
+html.integre:not(.theme-sombre) main { background: var(--gris); border-radius: 28px; padding: 10px; margin-inline: 10px; }
