@@ -739,3 +739,52 @@ ul.gr-rangee { border-radius: 16px; }
 }
 /* Nom d'une pièce sur une carte : 2 lignes au plus, coupées proprement (le reste ne déborde plus sur la catégorie) */
 .gr-infos b { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden !important; overflow-wrap: anywhere; }
+
+/* ===== Relations (6 décembre 2026) : fiche d'identité par personne ===== */
+.re-avatar { overflow: hidden; display: grid !important; place-items: center !important; }
+.re-avatar img, .re-portrait img { inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: inherit; }
+.re-avatar b { font: 800 .95rem/1 var(--police); color: #000; }
+.re-recherche { margin-block: 4px 8px; }
+.re-etiq-anniv, .re-etiq-ecrire { display: inline-flex; align-items: center; gap: 4px; }
+.re-etiq-anniv svg, .re-etiq-ecrire svg { inline-size: 14px; block-size: 14px; }
+.re-fiche { gap: 14px; }
+.re-identite { display: flex; gap: 16px; align-items: center; }
+.re-portrait { flex: none; inline-size: 96px; block-size: 96px; border-radius: 999px; background: var(--blush); color: #000; display: grid; place-items: center; overflow: hidden; }
+.re-portrait b { font: 800 2rem/1 var(--police); color: #000; }
+.re-portrait svg { inline-size: 32px; block-size: 32px; }
+.re-surnom { margin: 0 0 4px; font-weight: 700; color: var(--framboise); }
+.re-anniv { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
+.re-anniv svg, .re-bloc h2 svg, .re-ico svg { inline-size: 18px; block-size: 18px; flex: none; }
+.re-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.re-coord { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.re-coord li { display: flex; gap: 10px; align-items: center; }
+.re-ico { inline-size: 36px; block-size: 36px; border-radius: 999px; background: var(--p-rose); display: grid; place-items: center; flex: none; color: var(--texte); }
+.re-coord small, .re-perso small { display: block; color: var(--texte-2); font-size: .8rem; }
+.re-coord a { color: var(--texte); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.re-bloc { border-block-start: 1px solid var(--trait); padding-block-start: 12px; }
+.re-bloc h2 { display: flex; gap: 6px; align-items: center; font-size: 1rem !important; margin: 0 0 6px; }
+.re-bloc p { margin: 0 0 8px; white-space: pre-line; }
+.re-perso { display: grid; gap: 8px; }
+.re-gouts { display: grid; gap: 10px; }
+.re-gouts ul, .re-cadeaux, .re-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.re-gouts li::before { content: "• "; color: var(--framboise); }
+.re-cadeaux li, .re-notes li { display: flex; gap: 8px; align-items: center; }
+.re-cadeaux label { flex: 1; display: flex; gap: 8px; align-items: center; }
+.re-offert { text-decoration: line-through; color: var(--texte-2); }
+.re-notes li { align-items: start; }
+.re-notes p { flex: 1; margin: 0; }
+.re-notes small { flex: none; color: var(--texte-2); min-inline-size: 5.5em; }
+.re-ajout { display: flex; gap: 8px; align-items: end; margin-block: 6px; }
+.re-ajout .gr-champ { flex: 1; }
+.re-lien { all: unset; cursor: pointer; color: var(--framboise); font-weight: 700; text-decoration: underline; }
+.re-trois { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 8px; }
+.re-choix-photo { align-self: center; cursor: pointer; }
+.re-groupe h2 small { color: var(--texte-2); font-weight: 600; }
+.re-rangee { list-style: none; margin: 0; padding: 0; display: flex; gap: 12px; overflow-x: auto; }
+.re-membre { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; inline-size: 64px; text-align: center; }
+.re-membre .re-avatar { inline-size: 52px; block-size: 52px; }
+.re-membre span:last-child { font-size: .8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 64px; }
+.re-riche h3, .re-bloc h3 { font: 800 .78rem/1.2 var(--police); letter-spacing: .06em; text-transform: uppercase; color: var(--texte-2); margin: 10px 0 4px; }
+.re-etoiles { all: unset; cursor: pointer; display: inline-flex; gap: 1px; padding: 4px; }
+.re-etoiles svg { inline-size: 16px; block-size: 16px; fill: none; stroke: var(--rose-doux); }
+.re-etoiles [data-pleine] svg { fill: var(--framboise); stroke: var(--framboise); }

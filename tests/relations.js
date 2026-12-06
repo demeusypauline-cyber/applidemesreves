@@ -1,0 +1,99 @@
+// Tests de la sphère Relations. Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/relations.js
+// Noms fictifs uniquement (les vraies fiches restent sur l'appareil et le Drive).
+const { chromium, devices } = require('playwright');
+const ADRESSE = 'http://localhost:8765/';
+let echecs = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
+const tous = (p) => p.evaluate(async () => {
+  const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+  return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+});
+
+(async () => {
+  const b = await chromium.launch();
+  const erreurs = [];
+  const p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  p.on('dialog', (d) => d.accept());
+  await p.goto(ADRESSE); await p.waitForTimeout(300);
+  await p.evaluate(async () => {
+    localStorage.removeItem('reves-gr-sync');
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe', 1); q.onupgradeneeded = () => { q.result.createObjectStore('objets', { keyPath: 'id' }); q.result.createObjectStore('photos'); }; q.onsuccess = () => r(q.result); });
+    const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
+    await new Promise((r) => { t.oncomplete = r; }); db.close();
+  });
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('.re [data-ajouter]');
+  ok(true, 'Contacts vide : bouton « Ma première personne »');
+
+  // Créer une fiche
+  await p.click('[data-ajouter]'); await p.waitForSelector('#re-dlg-edition[open]');
+  const auj = new Date(); const dans3 = new Date(auj.getTime() + 3 * 864e5);
+  await p.fill('[name=prenom]', 'Alice'); await p.fill('[name=nom]', 'Test'); await p.fill('[name=surnom]', 'Lili');
+  await p.fill('[name=jour]', String(dans3.getDate())); await p.selectOption('[name=mois]', String(dans3.getMonth() + 1)); await p.fill('[name=annee]', '2000');
+  await p.fill('[name=telephone]', '06 00 00 00 00'); await p.fill('[name=mail]', 'alice@example.com'); await p.fill('[name=instagram]', '@alice');
+  await p.fill('[name=couleur]', 'bleu clair'); await p.fill('[name=caractere]', 'gentille - joyeuse');
+  await p.fill('[name=aime]', 'MUSIQUE :\n• beignets\n• bijoux'); await p.fill('[name=aimePas]', 'la menthe');
+  await p.fill('[name=nouveauTag]', 'Amies'); await p.check('[name=rythme][value="7"]');
+  await p.click('#re-dlg-edition [type=submit]'); await p.waitForSelector('#re-dlg-fiche[open]');
+  const fiche = await p.$eval('#re-dlg-fiche', (e) => e.innerText);
+  ok(fiche.includes('Alice Test') && fiche.includes('« Lili »'), 'Fiche d’identité : nom et surnom');
+  ok(/dans 3 j/.test(fiche) && /\d+ ans/.test(fiche), 'Fiche : anniversaire, âge et compte à rebours');
+  ok(await p.$('#re-dlg-fiche a[href^="tel:0600"]') && await p.$('#re-dlg-fiche a[href="mailto:alice@example.com"]') && await p.$('#re-dlg-fiche a[href="https://instagram.com/alice"]'), 'Fiche : téléphone, mail et Instagram cliquables');
+  ok(fiche.includes('bleu clair') && fiche.includes('MUSIQUE') && fiche.includes('joyeuse') && fiche.includes('beignets') && fiche.includes('la menthe'), 'Fiche : couleur, caractère, aime / n’aime pas');
+  ok(fiche.includes('pas encore de contact noté'), 'Fiche : rythme sans contact noté');
+
+  // Idée cadeau, note avec lien, contacté
+  await p.fill('#re-form-cadeau [name=texte]', 'Bracelet'); await p.press('#re-form-cadeau [name=texte]', 'Enter'); await p.waitForSelector('.re-cadeaux li');
+  await p.click('[data-etoiles="0"]'); await p.click('[data-etoiles="0"]'); await p.waitForSelector('[data-etoiles="0"][data-n="2"]'); await p.check('[data-offert="0"]'); await p.waitForSelector('.re-offert');
+  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).toLowerCase().includes('déjà offerts'), 'Idée cadeau : 2 étoiles d’envie, puis cochée « offert » (rangée dans Déjà offerts)');
+  await p.fill('#re-form-note [name=texte]', 'A vu [[Alice]] au café'); await p.press('#re-form-note [name=texte]', 'Enter'); await p.waitForSelector('.re-notes .re-lien');
+  ok(true, 'Note datée : [[Prénom]] devient un lien vers la fiche');
+  await p.click('#re-contacte'); await p.waitForTimeout(200);
+  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('dernier contact aujourd’hui'), 'Contacté aujourd’hui : date notée');
+  await p.click('#re-dlg-fiche [data-fermer]');
+
+  // Liste
+  await p.waitForSelector('.re .lo-carte');
+  const carte = await p.$eval('.re .lo-carte', (e) => e.innerText);
+  ok(carte.includes('Alice Test') && carte.includes('Amies') && carte.includes('dans 3 j'), 'Liste : nom, tag et anniversaire proche');
+  ok((await p.$eval('#re-resume', (e) => e.innerText)).includes('Alice'), 'Tuile : prochain anniversaire');
+  // deuxième personne sans tag, à écrire
+  await p.click('#re-ajouter'); await p.waitForSelector('#re-dlg-edition[open]');
+  await p.fill('[name=prenom]', 'Bob'); await p.check('[name=rythme][value="30"]');
+  await p.click('#re-dlg-edition [type=submit]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-dlg-fiche [data-fermer]');
+  await p.waitForTimeout(300);
+  ok((await p.$eval('#re-a-ecrire b', (e) => e.innerText)) === '1', 'À écrire : la personne jamais contactée');
+  await p.fill('#re-chercher', 'bob'); await p.waitForTimeout(100);
+  ok((await p.$$('.re .lo-carte')).length === 1, 'Recherche par nom');
+  await p.fill('#re-chercher', ''); await p.click('[data-tag="Amies"]'); await p.waitForTimeout(100);
+  ok((await p.$$('.re .lo-carte')).length === 1, 'Filtre par tag');
+
+  // Modifier
+  await p.click('.re .lo-carte [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier'); await p.waitForSelector('#re-dlg-edition[open]');
+  await p.fill('[name=situation]', 'En stage'); await p.click('#re-dlg-edition [type=submit]'); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('En stage'), 'Modifier : la fiche se met à jour');
+  await p.click('#re-dlg-fiche [data-fermer]');
+  const alice = (await tous(p)).find((x) => x.prenom === 'Alice');
+  ok(alice.nature === 'contact' && alice.cadeaux[0].offert && alice.notes.length === 1 && alice.tags[0] === 'Amies', 'Enregistré (nature contact) : cadeaux, notes, tags');
+
+  // Tags
+  await p.goto(ADRESSE + '#/relations/tags'); await p.waitForSelector('.re-groupe');
+  const groupes = await p.$$eval('.re-groupe h2', (l) => l.map((e) => e.innerText));
+  ok(groupes.some((g) => g.startsWith('Amies')) && groupes.some((g) => g.startsWith('Sans tag')), 'Tags : un groupe par tag, et « Sans tag »');
+  await p.click('.re-membre'); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok(true, 'Tags : toucher une personne ouvre sa fiche');
+  await p.click('#re-dlg-fiche [data-fermer]');
+  // pas de débordement
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement horizontal');
+
+  // Supprimer
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
+  await p.click('.re .lo-carte:has-text("Bob") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier');
+  await p.waitForSelector('#re-supprimer'); await p.click('#re-supprimer'); await p.waitForTimeout(300);
+  ok((await p.$$('.re .lo-carte')).length === 1, 'Supprimer une fiche');
+
+  ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
+  await b.close();
+  console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
+  process.exit(echecs ? 1 : 0);
+})();

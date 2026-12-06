@@ -1,0 +1,296 @@
+// Relations › Contacts et Relations › Tags (fiche « Appli contacts par tags » du second cerveau).
+// Une fiche d'identité par personne : photo, prénom, nom, surnom, anniversaire (âge, dans combien de jours),
+// téléphone, mail, réseaux, adresse, couleur préférée, caractère, ce qu'elle aime / n'aime pas, situation actuelle, description, tags (groupes d'amis, de classe…),
+// idées cadeaux, notes datées (« le père de [[Mathis]] va au Vietnam en avril » : [[Prénom]] ouvre sa fiche)
+// et un rythme (« lui écrire toutes les semaines ») avec la date du dernier contact.
+// Rangées avec les objets de la garde-robe (nature « contact ») : synchronisation Drive et sauvegarde communes.
+// Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
+import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const RYTHMES = [[0, 'Aucun'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois'], [90, 'Tous les 3 mois']];
+const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+export const aujourdhui = () => iso(new Date());
+const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export const contactsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'contact');
+export const nomComplet = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
+const initiales = (c) => ((c.prenom?.[0] ?? '') + (c.nom?.[0] ?? '')).toUpperCase() || '?';
+const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
+
+// Anniversaire : { jour, mois (1-12), annee ou null }. Prochaine date, dans combien de jours, âge atteint ce jour-là.
+export function prochainAnniversaire(c, auj = aujourdhui()) {
+  const a = c.anniversaire; if (!a?.jour || !a?.mois) return null;
+  const an = Number(auj.slice(0, 4));
+  const deux = (n) => String(n).padStart(2, '0');
+  let date = `${an}-${deux(a.mois)}-${deux(a.jour)}`;
+  if (date < auj) date = `${an + 1}-${deux(a.mois)}-${deux(a.jour)}`;
+  return { date, dans: jours(auj, date), age: a.annee ? Number(date.slice(0, 4)) - a.annee : null };
+}
+const ageActuel = (c, auj = aujourdhui()) => { const p = prochainAnniversaire(c, auj); return p?.age == null ? null : p.dans === 0 ? p.age : p.age - 1; };
+// Rythme : en retard si le dernier contact (ou jamais) dépasse le rythme choisi
+export function retard(c, auj = aujourdhui()) {
+  if (!c.rythme) return null;
+  if (!c.dernierContact) return { jours: null };
+  const ecoule = jours(c.dernierContact, auj);
+  return ecoule >= c.rythme ? { jours: ecoule } : null;
+}
+const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} j`);
+const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
+
+// Avatar : la photo si elle existe, sinon les initiales dans un rond
+const urls = new Map();
+async function avatar(c, classe = 'lo-icone re-avatar') {
+  let url = urls.get(c.id);
+  if (url === undefined) { const b = c.photo ? await lirePhoto(c.id) : null; url = b ? URL.createObjectURL(b) : null; urls.set(c.id, url); }
+  return `<span class="${classe}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<b>${echapper(initiales(c))}</b>`}</span>`;
+}
+const oublierPhoto = (id) => { const u = urls.get(id); if (u) URL.revokeObjectURL(u); urls.delete(id); };
+
+const tousLesTags = (contacts) => [...new Set(contacts.flatMap((c) => c.tags ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
+
+// ---------- Onglet Contacts ----------
+export async function afficherContacts(conteneur, svg) {
+  let contacts = await contactsVisibles();
+  let tag = null, cherche = '';
+  conteneur.innerHTML = `<div class="gr re"><section class="gr-tuiles" id="re-resume"></section>
+    <div id="re-outils"></div><div id="re-liste"></div>
+    <button type="button" class="gr-plus" id="re-ajouter" aria-label="Nouvelle personne">${svg('plus')}</button></div>`;
+  const ecran = conteneur.querySelector('.re');
+
+  async function carte(c) {
+    const p = prochainAnniversaire(c), r = retard(c);
+    const sous = [(c.tags ?? []).join(', '), c.situation].filter(Boolean).join(' · ');
+    return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${c.id}">${await avatar(c)}
+      <span class="lo-texte"><b>${echapper(nomComplet(c))}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}
+      ${(p && p.dans <= 30) || r ? `<span class="lo-ligne">${p && p.dans <= 30 ? `<span class="lo-etiq re-etiq-anniv">${svg('gateau')}${dansTexte(p.dans)}</span>` : ''}${r ? `<span class="lo-etiq re-etiq-ecrire">${svg('message')}À écrire</span>` : ''}</span>` : ''}</span></button></li>`;
+  }
+
+  async function dessiner() {
+    const tags = tousLesTags(contacts);
+    if (tag && !tags.includes(tag)) tag = null;
+    const annivs = contacts.map((c) => ({ c, p: prochainAnniversaire(c) })).filter((x) => x.p).sort((a, b) => a.p.dans - b.p.dans);
+    const aEcrire = contacts.filter((c) => retard(c));
+    const prochain = annivs[0];
+    ecran.querySelector('#re-resume').innerHTML = contacts.length ? `
+      ${prochain ? `<button type="button" class="gr-tuile gr-tuile-teinte" data-ouvrir="${prochain.c.id}" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('gateau')}</span><h2>Anniversaire</h2><b>${echapper(prochain.c.prenom)}</b><span>${dansTexte(prochain.p.dans)}</span></button>` : ''}
+      <button type="button" class="gr-tuile gr-tuile-teinte" id="re-a-ecrire" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('message')}</span><h2>À écrire</h2><b>${aEcrire.length}</b></button>` : '';
+    ecran.querySelector('#re-outils').innerHTML = contacts.length ? `
+      <label class="gr-champ re-recherche"><span class="sr">Chercher</span><input type="search" id="re-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>
+      ${tags.length ? `<div class="gr-puces lo-filtres" role="group" aria-label="Tags">${[null, ...tags].map((t) => `<button type="button" class="gr-puce" data-tag="${echapper(t ?? '')}" aria-pressed="${t === tag}">${echapper(t ?? 'Tout')}<small>${t ? contacts.filter((c) => c.tags?.includes(t)).length : contacts.length}</small></button>`).join('')}</div>` : ''}` : '';
+    await dessinerListe();
+  }
+  async function dessinerListe() {
+    const mot = cherche.trim().toLowerCase();
+    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || [nomComplet(c), c.surnom].join(' ').toLowerCase().includes(mot))).sort(triNom);
+    ecran.querySelector('#re-liste').innerHTML = !contacts.length
+      ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première personne</span></button></div>`
+      : `<ul class="lo-cartes">${(await Promise.all(liste.map(carte))).join('')}</ul>`;
+  }
+
+  const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); await dessiner(); };
+  ecran.addEventListener('input', (e) => { if (e.target.id === 're-chercher') { cherche = e.target.value; dessinerListe(); } });
+  ecran.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-tag]'); if (t) { tag = t.dataset.tag || null; return dessiner(); }
+    if (e.target.closest('#re-a-ecrire')) return ouvrirAEcrire(svg, contacts, recharger);
+    if (e.target.closest('#re-ajouter, [data-ajouter]')) return ouvrirEdition(svg, null, contacts, async (n) => { await recharger(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), recharger); });
+    const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, recharger);
+  });
+  const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
+  window.addEventListener('gr-synchronise', surSynchro);
+  await dessiner();
+}
+
+// ---------- Onglet Tags : un groupe par tag, ses personnes en rangée ----------
+export async function afficherTags(conteneur, svg) {
+  conteneur.innerHTML = '<div class="gr re" id="re-tags"></div>';
+  const ecran = conteneur.querySelector('#re-tags');
+  let contacts = [];
+  async function dessiner() {
+    contacts = await contactsVisibles();
+    const tags = tousLesTags(contacts);
+    const sans = contacts.filter((c) => !c.tags?.length);
+    const groupe = async (nom, membres) => `<section class="gr-stat re-groupe"><h2>${echapper(nom)} <small>${membres.length}</small></h2>
+      <ul class="re-rangee">${(await Promise.all(membres.sort(triNom).map(async (c) => `<li><button type="button" class="re-membre" data-ouvrir="${c.id}">${await avatar(c)}<span>${echapper(c.prenom || nomComplet(c))}</span></button></li>`))).join('')}</ul></section>`;
+    ecran.innerHTML = !contacts.length ? '<div class="gr-vide"><p>Ajoute des personnes dans Contacts.</p></div>'
+      : (await Promise.all([...tags.map((t) => groupe(t, contacts.filter((c) => c.tags?.includes(t)))), ...(sans.length ? [groupe('Sans tag', sans)] : [])])).join('');
+  }
+  ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, dessiner); });
+  await dessiner();
+}
+
+// ---------- Fiche d'identité ----------
+// Texte riche : une ligne qui finit par « : » devient un sous-titre (MUSIQUE :), les autres des puces
+function riche(t, contacts) {
+  const out = []; let liste = [];
+  const fermer = () => { if (liste.length) out.push(`<ul>${liste.join('')}</ul>`); liste = []; };
+  for (const l of lignes(t)) { if (/:\s*$/.test(l)) { fermer(); out.push(`<h3>${echapper(l.replace(/\s*:\s*$/, ''))}</h3>`); } else liste.push(`<li>${lier(l, contacts)}</li>`); }
+  fermer(); return out.join('');
+}
+const lignes = (t) => String(t ?? '').split('\n').map((x) => x.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean);
+// Texte d'une note : [[Prénom]] ou [[Prénom Nom]] devient un lien vers la fiche de cette personne
+function lier(texte, contacts) {
+  return echapper(texte).replace(/\[\[([^\]]+)\]\]/g, (m, nom) => {
+    const n = nom.trim().toLowerCase();
+    const c = contacts.find((x) => nomComplet(x).toLowerCase() === n) ?? contacts.find((x) => (x.prenom ?? '').toLowerCase() === n);
+    return c ? `<button type="button" class="re-lien" data-ouvrir="${c.id}">${echapper(nom)}</button>` : echapper(nom);
+  });
+}
+
+export async function ouvrirFiche(svg, contact, contacts, apres) {
+  if (!contact) return;
+  const dlg = preparerFenetre('re-dlg-fiche');
+  let c = contact;
+  dlg.setAttribute('aria-labelledby', 're-titre-fiche');
+  const garder = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); await dessiner(); apres?.(); };
+
+  async function dessiner() {
+    const p = prochainAnniversaire(c), age = ageActuel(c), r = retard(c);
+    const a = c.anniversaire;
+    const ligne = (icone, etiquette, valeur, lien) => valeur ? `<li><span class="re-ico">${svg(icone)}</span><span><small>${etiquette}</small>${lien ? `<a href="${lien}" ${lien.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>${echapper(valeur)}</a>` : echapper(valeur)}</span></li>` : '';
+    const pseudo = (v) => String(v ?? '').replace(/^@/, '');
+    const coord = [
+      ligne('telephone', 'Téléphone', c.telephone, c.telephone && `tel:${c.telephone.replace(/[^\d+]/g, '')}`),
+      ligne('mail', 'Mail', c.mail, c.mail && `mailto:${c.mail}`),
+      ligne('instagram', 'Instagram', c.instagram && '@' + pseudo(c.instagram), c.instagram && `https://instagram.com/${encodeURIComponent(pseudo(c.instagram))}`),
+      ligne('message', 'Snapchat', c.snapchat && '@' + pseudo(c.snapchat), c.snapchat && `https://snapchat.com/add/${encodeURIComponent(pseudo(c.snapchat))}`),
+      ligne('lien', 'Autre réseau', c.reseau),
+      ligne('lieu', 'Adresse', c.adresse),
+    ].join('');
+    // idées classées par envie (0 à 3 étoiles, touchées pour changer), puis les cadeaux déjà offerts
+    const cadeaux = (c.cadeaux ?? []).map((x, i) => ({ ...x, i }));
+    const idees = cadeaux.filter((x) => !x.offert).sort((a, b) => (b.etoiles ?? 0) - (a.etoiles ?? 0));
+    const offerts = cadeaux.filter((x) => x.offert);
+    const ligneCadeau = (x) => `<li><label><input type="checkbox" data-offert="${x.i}" ${x.offert ? 'checked' : ''} aria-label="Offert : ${echapper(x.texte)}"><span${x.offert ? ' class="re-offert"' : ''}>${echapper(x.texte)}</span></label>
+      ${x.offert ? '' : `<button type="button" class="re-etoiles" data-etoiles="${x.i}" data-n="${x.etoiles ?? 0}" aria-label="Envie : ${x.etoiles ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (x.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button>`}
+      <button type="button" class="gr-icone gr-icone-discrete" data-retirer-cadeau="${x.i}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
+    const notes = [...(c.notes ?? [])].sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
+    dlg.innerHTML = `<div class="gr-form re-fiche">
+      <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
+        <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
+        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <section class="re-identite">${await avatar(c, 're-portrait')}
+        <div>${c.surnom ? `<p class="re-surnom">« ${echapper(c.surnom)} »</p>` : ''}
+          ${a?.jour ? `<p class="re-anniv">${svg('gateau')}<span>${a.jour} ${MOIS[a.mois - 1]}${a.annee ? ` ${a.annee}` : ''}${age != null ? ` · ${age} ans` : ''}${p ? ` · ${p.dans === 0 ? 'c’est aujourd’hui !' : dansTexte(p.dans)}` : ''}</span></p>` : ''}
+          ${c.tags?.length ? `<div class="re-tags">${c.tags.map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</div>` : ''}</div></section>
+      ${coord ? `<ul class="re-coord">${coord}</ul>` : ''}
+      ${c.couleur || c.caractere ? `<section class="re-bloc re-perso">${c.couleur ? `<p><small>Couleur préférée</small>${echapper(c.couleur)}</p>` : ''}
+        ${c.caractere ? `<div><small>Caractère</small><div class="re-tags">${c.caractere.split(/\s+-\s+|,|\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="lo-etiq">${echapper(x)}</span>`).join('')}</div></div>` : ''}</section>` : ''}
+      ${c.aime || c.aimePas ? `<section class="re-bloc re-gouts">${c.aime ? `<div class="re-riche"><h2>${svg('envie')}Aime</h2>${riche(c.aime, contacts)}</div>` : ''}
+        ${c.aimePas ? `<div><h2>${svg('rupture')}N’aime pas</h2><ul>${lignes(c.aimePas).map((x) => `<li>${lier(x, contacts)}</li>`).join('')}</ul></div>` : ''}</section>` : ''}
+      ${c.situation ? `<section class="re-bloc"><h2>Situation actuelle</h2><p>${lier(c.situation, contacts)}</p></section>` : ''}
+      ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
+      <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
+        <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
+        <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
+      <section class="re-bloc"><h2>${svg('cadeau')}Idées cadeaux</h2>
+        ${idees.length ? `<ul class="re-cadeaux">${idees.map(ligneCadeau).join('')}</ul>` : ''}
+        <form class="re-ajout" id="re-form-cadeau"><label class="gr-champ"><span class="sr">Nouvelle idée cadeau</span><input name="texte" autocomplete="off" placeholder="Nouvelle idée"></label><button type="submit" class="gr-icone" aria-label="Ajouter l’idée">${svg('plus')}</button></form>
+        ${offerts.length ? `<h3>Déjà offerts</h3><ul class="re-cadeaux">${offerts.map(ligneCadeau).join('')}</ul>` : ''}</section>
+      <section class="re-bloc"><h2>${svg('crayon')}Notes</h2>
+        <form class="re-ajout" id="re-form-note"><label class="gr-champ"><span class="sr">Nouvelle note</span><input name="texte" autocomplete="off" placeholder="Ce qu’il ou elle m’a dit…"></label><button type="submit" class="gr-icone" aria-label="Ajouter la note">${svg('plus')}</button></form>
+        ${notes.length ? `<ul class="re-notes">${notes.map((n) => `<li><small>${dateCourte(n.date)}</small><p>${lier(n.texte, contacts)}</p><button type="button" class="gr-icone gr-icone-discrete" data-retirer-note="${echapper(n.id)}" aria-label="Retirer la note">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}</section>
+    </div>`;
+  }
+  dlg.onclick = async (e) => {
+    if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
+    if (e.target.closest('#re-contacte')) return garder({ dernierContact: aujourdhui() });
+    const et = e.target.closest('[data-etoiles]'); if (et) return garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(et.dataset.etoiles) ? { ...x, etoiles: ((x.etoiles ?? 0) + 1) % 4 } : x)) });
+    const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return garder({ cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
+    const rn = e.target.closest('[data-retirer-note]'); if (rn) { if (!confirm('Retirer cette note ?')) return; return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
+    const l = e.target.closest('.re-lien[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
+  };
+  dlg.onchange = (e) => { const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const texte = e.target.texte?.value.trim(); if (!texte) return;
+    if (e.target.id === 're-form-cadeau') garder({ cadeaux: [...(c.cadeaux ?? []), { texte, offert: false }] });
+    if (e.target.id === 're-form-note') garder({ notes: [...(c.notes ?? []), { id: nouvelId(), date: aujourdhui(), texte }] });
+  };
+  await dessiner();
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------- Modifier ou créer une fiche ----------
+export function ouvrirEdition(svg, contact, contacts, apres) {
+  const dlg = preparerFenetre('re-dlg-edition');
+  const c = contact ? structuredClone(contact) : { id: nouvelId(), nature: 'contact', prenom: '', tags: [], cree: Date.now() };
+  const a = c.anniversaire ?? {};
+  const connus = tousLesTags(contacts);
+  let photo = null;   // nouvelle photo choisie
+  dlg.setAttribute('aria-labelledby', 're-titre-edition');
+  const champ = (nom, etiquette, type = 'text', extra = '') => `<label class="gr-champ">${etiquette}<input name="${nom}" type="${type}" autocomplete="off" value="${echapper(c[nom] ?? '')}" ${extra}></label>`;
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="re-titre-edition">${contact ? echapper(nomComplet(c)) : 'Nouvelle personne'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="re-choix-photo"><span class="re-portrait" id="re-apercu">${svg('photo')}</span><input type="file" accept="image/*" name="photo" class="sr"><span class="sr">Photo</span></label>
+    <div class="gr-deux">${champ('prenom', 'Prénom', 'text', 'required')}${champ('nom', 'Nom')}</div>
+    ${champ('surnom', 'Surnom')}
+    <fieldset class="gr-groupe"><legend>Anniversaire</legend><div class="re-trois">
+      <label class="gr-champ"><span class="sr">Jour</span><input name="jour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour" value="${a.jour ?? ''}"></label>
+      <label class="gr-champ"><span class="sr">Mois</span><select name="mois"><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${a.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label class="gr-champ"><span class="sr">Année</span><input name="annee" type="number" min="1900" max="2100" inputmode="numeric" placeholder="Année" value="${a.annee ?? ''}"></label></div></fieldset>
+    ${champ('telephone', 'Téléphone', 'tel', 'inputmode="tel"')}
+    ${champ('mail', 'Mail', 'email', 'inputmode="email"')}
+    <div class="gr-deux">${champ('instagram', 'Instagram')}${champ('snapchat', 'Snapchat')}</div>
+    ${champ('reseau', 'Autre réseau')}
+    ${champ('adresse', 'Adresse')}
+    ${champ('couleur', 'Couleur préférée')}
+    ${champ('caractere', 'Caractère', 'text', 'placeholder="gentille - joyeuse"')}
+    <label class="gr-champ">Aime (une chose par ligne)<textarea name="aime" rows="3">${echapper(c.aime ?? '')}</textarea></label>
+    <label class="gr-champ">N’aime pas (une chose par ligne)<textarea name="aimePas" rows="2">${echapper(c.aimePas ?? '')}</textarea></label>
+    <label class="gr-champ">Situation actuelle<textarea name="situation" rows="2">${echapper(c.situation ?? '')}</textarea></label>
+    <label class="gr-champ">Description<textarea name="description" rows="3">${echapper(c.description ?? '')}</textarea></label>
+    <fieldset class="gr-groupe"><legend>Tags</legend><div class="gr-puces">${[...new Set([...connus, ...(c.tags ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(c.tags ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
+      <label class="gr-champ"><span class="sr">Nouveau tag</span><input name="nouveauTag" autocomplete="off" placeholder="Nouveau tag (ex. Famille, Classe 2A)"></label></fieldset>
+    <fieldset class="gr-groupe"><legend>Lui écrire</legend><div class="gr-puces">${RYTHMES.map(([n, nom]) => `<label class="gr-puce"><input type="radio" name="rythme" value="${n}" ${(c.rythme ?? 0) === n ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
+    <div class="gr-actions">${contact ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
+      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+  const form = dlg.querySelector('form');
+  const apercu = dlg.querySelector('#re-apercu');
+  if (c.photo) lirePhoto(c.id).then((b) => { if (b) apercu.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="">`; });
+  form.photo.addEventListener('change', async () => {
+    const f = form.photo.files[0]; if (!f) return;
+    photo = await reduirePhoto(f, 600);
+    apercu.innerHTML = `<img src="${URL.createObjectURL(photo)}" alt="">`;
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const prenom = form.prenom.value.trim(); if (!prenom) return;
+    const jour = Number(form.jour.value) || null, mois = Number(form.mois.value) || null, annee = Number(form.annee.value) || null;
+    const v = (n) => form[n].value.trim();
+    const n = { ...c, prenom, nom: v('nom'), surnom: v('surnom'), telephone: v('telephone'), mail: v('mail'), instagram: v('instagram'), snapchat: v('snapchat'),
+      reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), aimePas: v('aimePas'), situation: v('situation'), description: v('description'),
+      anniversaire: jour && mois ? { jour, mois, annee } : null,
+      tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],
+      rythme: Number(form.rythme.value) || null, modifie: Date.now() };
+    if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; oublierPhoto(c.id); }
+    await enregistrerObjet(n); dlg.close(); apres(n);
+  });
+  dlg.querySelector('#re-supprimer')?.addEventListener('click', async () => {
+    if (!confirm(`Supprimer la fiche de ${nomComplet(c)} ?`)) return;
+    await supprimerObjet(c.id); oublierPhoto(c.id); dlg.close(); apres();
+  });
+  dlg.showModal();
+  if (!contact) form.prenom.focus();
+}
+
+// Personnes à qui écrire (rythme dépassé)
+async function ouvrirAEcrire(svg, contacts, apres) {
+  const dlg = preparerFenetre('re-dlg-ecrire');
+  dlg.setAttribute('aria-labelledby', 're-titre-ecrire');
+  const dessiner = async (liste) => {
+    dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="re-titre-ecrire">À écrire</h1><b class="gr-compte">${liste.length}</b>
+      <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      ${liste.length ? `<ul class="lo-cartes">${(await Promise.all(liste.map(async (c) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${c.id}">${await avatar(c)}<span class="lo-texte"><b>${echapper(nomComplet(c))}</b><small>${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'jamais'}</small></span></button>
+        <button type="button" class="lo-geste" data-contacte="${c.id}" aria-label="Contacté aujourd’hui : ${echapper(nomComplet(c))}">${svg('coche')}</button></li>`))).join('')}</ul>` : '<p class="vide">Personne à relancer.</p>'}</div>`;
+  };
+  dlg.onclick = async (e) => {
+    const k = e.target.closest('[data-contacte]');
+    if (k) { const c = contacts.find((x) => x.id === k.dataset.contacte); await enregistrerObjet({ ...c, dernierContact: aujourdhui(), modifie: Date.now() }); contacts = await contactsVisibles(); await dessiner(contacts.filter((x) => retard(x))); return apres(); }
+    const o = e.target.closest('[data-ouvrir]'); if (o) { dlg.close(); ouvrirFiche(svg, contacts.find((x) => x.id === o.dataset.ouvrir), contacts, apres); }
+  };
+  await dessiner(contacts.filter((x) => retard(x)).sort(triNom));
+  dlg.showModal();
+}

@@ -15,8 +15,8 @@ export const spheres = [
     { id: 'suivi', nom: 'Suivi', icone: 'suivi', vue: 'suivi' },
   ] },
   { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
-    { id: 'contacts', nom: 'Contacts', icone: 'contacts' },
-    { id: 'tags', nom: 'Tags', icone: 'tag' },
+    { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
+    { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
   ] },
   { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--framboise)', onglets: [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
@@ -113,6 +113,9 @@ const VUES = {
   'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
   'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
+  // Relations : une fiche d'identité par personne, rangées par tags
+  'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
+  'tags-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherTags(c, svg)),
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
   'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
