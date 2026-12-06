@@ -7,7 +7,9 @@ import { icones } from './icones.js';
 // Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
 document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLDialogElement) e.preventDefault(); }, true);
 
-// Les sphères et leurs onglets. Les onglets sont provisoires : ils seront remplis sphère par sphère.
+// Les sphères et leurs onglets. Sur l'accueil, les 5 couleurs se répètent dans l'ordre, de gauche à droite et de haut en bas
+// (Pauline, 6 décembre 2026) : jaune beurre, blush, framboise, rose doux, wine, puis jaune beurre, blush, framboise…
+// Les onglets sont provisoires : ils seront remplis sphère par sphère.
 export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'objectifs', nom: 'Objectifs', icone: 'cible', vue: 'objectifs' },
@@ -32,21 +34,6 @@ export const spheres = [
     { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
     { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
   ] },
-  { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
-    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
-    { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
-    { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
-    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
-  ] },
-  { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
-    { id: 'seances', nom: 'Séances', icone: 'sport', vue: 'seances' },
-    { id: 'matchs', nom: 'Matchs', icone: 'coche', vue: 'matchs' },
-  ] },
-  { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--rose-doux)', onglets: [
-    { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
-    { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
-    { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
-  ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
@@ -54,6 +41,21 @@ export const spheres = [
     { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
   ] },
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
+  { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
+    { id: 'seances', nom: 'Séances', icone: 'sport', vue: 'seances' },
+    { id: 'matchs', nom: 'Matchs', icone: 'coche', vue: 'matchs' },
+  ] },
+  { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
+    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
+    { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
+    { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
+    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
+  ] },
+  { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--framboise)', onglets: [
+    { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
+    { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
+    { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
+  ] },
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
