@@ -650,3 +650,19 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 .lo-etiq { padding: 1px 8px; border-radius: 999px; background: var(--jaune-beurre); color: #000; font: 700 .7rem/1.5 var(--police); letter-spacing: .02em; }
 :root[data-theme="sombre"] .lo-etiq { background: var(--rose-doux); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-etiq { background: var(--rose-doux); } }
+
+/* Tenues proposées pour aujourd'hui : une carte par tenue, ses pièces en liste (photo + nom), puis « Je la porte » */
+.gr-propositions .gr-defile > li { inline-size: min(16rem, 82%); }
+.gr-proposition { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px !important; background: var(--surface) !important; text-align: start; block-size: 100%; }
+.gr-prop-titre { font: 700 1rem/1.2 var(--police); color: var(--texte); }
+.gr-prop-pieces { display: grid; gap: 8px; flex: 1; align-content: start; }
+.gr-prop-piece { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; font: 500 .9rem/1.25 var(--police); color: var(--texte); }
+.gr-prop-piece > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-prop-photo { inline-size: 48px; block-size: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--p-blush); }
+.gr-prop-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.gr-prop-photo svg { inline-size: 22px; block-size: 22px; }
+.gr-prop-action { display: flex; align-items: center; justify-content: center; gap: 6px; min-block-size: 44px; border-radius: 999px; background: var(--framboise); color: #fff; font: 700 .95rem var(--police); }
+.gr-prop-action svg { inline-size: 18px; block-size: 18px; }
+.gr-propositions .gr-defile { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: min(17rem, 85%); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-block-end: 4px; }
+.gr-propositions .gr-defile > li { inline-size: auto !important; scroll-snap-align: start; }
+@media (min-width: 900px) { .gr-propositions .gr-defile { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; overflow: visible; } }

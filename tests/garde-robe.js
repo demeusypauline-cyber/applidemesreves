@@ -203,6 +203,7 @@ const DRESSING = [
       { id: 't-p', nature: 'tenue', intitule: 'Tenue douce', pieces: ['x-40', 'x-41', 'x-42'], modifie: 1, cree: 1 }], [], '#/garde-robe/dressing');
     await p.waitForSelector('#gr-propositions:not([hidden]) .gr-proposition'); await p.waitForTimeout(300);
     ok((await p.$eval('#gr-propositions .gr-proposition', (e) => e.innerText)).includes('Tenue douce'), 'Propositions : mes tenues disponibles d’abord');
+    ok(await p.$eval('#gr-propositions .gr-proposition', (e) => e.querySelectorAll('.gr-prop-piece').length >= 2 && e.querySelector('.gr-prop-action').innerText.includes('Je la porte')), 'Proposition : pièces listées (photo + nom) et « Je la porte »');
     const props = await p.evaluate(async () => {
       const [{ proposer }, { objetsVisibles, tenuesVisibles }, { lireVie }] = await Promise.all([import('/garde-robe/propositions.js'), import('/garde-robe/donnees.js'), import('/garde-robe/vie.js')]);
       return proposer({ objets: await objetsVisibles(), tenues: await tenuesVisibles(), vie: await lireVie() }).map((x) => x.pieces);

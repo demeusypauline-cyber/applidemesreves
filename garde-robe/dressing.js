@@ -6,7 +6,7 @@ import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as
 import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
 import { proposer } from './propositions.js';
 import { lireVie } from './vie.js';
-import { silhouette } from './pieces.js';
+import { ranger } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
@@ -70,10 +70,17 @@ export async function afficherDressing(conteneur, svg) {
     zone.hidden = !propositions.length;
     if (!propositions.length) { zone.innerHTML = ''; return; }
     const parId = new Map(objets.map((o) => [o.id, o]));
-    const ctx = { svg, photo: (id) => vignette({ id }) };
-    const cartes = await Promise.all(propositions.map(async (p, i) => `<li><button type="button" class="gr-carte gr-proposition" data-proposition="${i}">
-      ${await silhouette(ctx, p.pieces.map((id) => parId.get(id)).filter(Boolean))}
-      ${p.nom ? `<span class="gr-infos"><b>${echapper(p.nom)}</b></span>` : ''}</button></li>`));
+    // une carte par tenue : son nom, ses pièces dans l'ordre haut, bas, chaussures, accessoires (photo + nom), et « Je la porte »
+    const cartes = await Promise.all(propositions.map(async (p, i) => {
+      const { principaux, accessoires } = ranger(p.pieces.map((id) => parId.get(id)).filter(Boolean));
+      const pieces = [...['haut', 'bas', 'chaussures'].map((r) => principaux[r]).filter(Boolean), ...accessoires];
+      const lignes = await Promise.all(pieces.map(async (o) => { const u = await vignette(o);
+        return `<span class="gr-prop-piece"><span class="gr-prop-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span><span>${echapper(o.intitule)}</span></span>`; }));
+      return `<li><button type="button" class="gr-carte gr-proposition" data-proposition="${i}">
+        <b class="gr-prop-titre">${echapper(p.nom || `Tenue ${i + 1}`)}</b>
+        <span class="gr-prop-pieces">${lignes.join('')}</span>
+        <span class="gr-prop-action">${svg('coche')}<span>Je la porte</span></span></button></li>`;
+    }));
     zone.innerHTML = `<div class="gr-titre-groupe"><h2>Pour aujourd’hui</h2>
       <button type="button" class="gr-icone gr-icone-discrete" id="gr-autres-propositions" aria-label="Autres propositions">${svg('synchro')}</button></div>
       <ul class="gr-defile">${cartes.join('')}</ul>`;
