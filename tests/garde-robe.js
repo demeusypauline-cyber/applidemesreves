@@ -181,6 +181,13 @@ const DRESSING = [
   await p.fill('[name=prixPaye]', '45'); await p.click('#gr-acheter'); await p.waitForTimeout(400);
   const achete = await lire(p, 'x-20');
   ok(achete.statut === 'Dressing' && achete.prix === 45 && achete.prixAffiche === 60, 'Achat : prix payé gardé, prix affiché conservé');
+  // une seule wishlist pour toutes mes envies : puces par type
+  await semer(p, [piece(21, { statut: 'Shopping', type: 'Vêtement' }), piece(22, { statut: 'Shopping', type: 'Tech', intitule: 'Ordinateur', categorie: '' })], [], '#/garde-robe/wishlist');
+  await p.waitForSelector('[data-type="Tech"]'); await p.click('[data-type="Tech"]'); await p.waitForTimeout(200);
+  ok((await p.$$eval('.gr-ligne', (l) => l.map((e) => e.dataset.id))).join() === 'x-22', 'Wishlist : envies hors vêtements, filtre par type');
+  await p.click('#gr-ajouter'); await p.waitForSelector('#gr-dlg-objet[open]');
+  ok(await p.$('#gr-dlg-objet [name=type][value="Tech"]:checked'), 'Wishlist : une nouvelle envie prend le type filtré');
+  await p.click('#gr-dlg-objet [data-fermer]');
   // recherche élargie
   await semer(p, DRESSING, [], '#/garde-robe/dressing'); await p.waitForSelector('#gr-recherche');
   await p.fill('#gr-recherche', 'gala'); await p.waitForTimeout(300);

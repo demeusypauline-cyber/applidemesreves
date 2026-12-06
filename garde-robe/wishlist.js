@@ -1,10 +1,11 @@
-// Garde-robe › Wishlist : les envies (statut Shopping ou Rupture), comparées à mes règles de shopping (« M - Règles de shopping »).
+// Garde-robe › Wishlist : toutes mes envies, vêtements ou non (statut Shopping ou Rupture), comparées à mes règles de shopping (« M - Règles de shopping »).
+// Puces par type (Vêtement, Tech, Maison…) dès qu'il y en a plusieurs.
 import { echapper, preparerFenetre } from './commun.js';
 import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui } from './tenue-du-jour.js';
-import { pieceMaison, reglesPour, REGLAGES } from './listes.js';
+import { pieceMaison, reglesPour, REGLAGES, TYPES } from './listes.js';
 
 const VUES = [['Shopping', 'Envies'], ['Rupture', 'Rupture']];
 
@@ -23,11 +24,12 @@ async function utilisation(objets) {
 
 export async function afficherWishlist(conteneur, svg) {
   let objets = await objetsVisibles();
-  let vue = 'Shopping';
+  let vue = 'Shopping', type = null;   // type : filtre des envies (Vêtement, Tech…)
   const { photo, vider } = cachePhotos();
   conteneur.innerHTML = `
     <div class="gr">
       <div class="choix gr-segments" role="group" aria-label="Wishlist">${VUES.map(([v, nom]) => `<button type="button" data-vue="${v}" aria-pressed="${v === vue}">${nom}</button>`).join('')}</div>
+      <div id="gr-types"></div>
       <section class="gr-tuile" id="gr-total"></section>
       <ul class="gr-liste" id="gr-liste"></ul>
       <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter une envie">${svg('plus')}</button>
@@ -35,7 +37,11 @@ export async function afficherWishlist(conteneur, svg) {
   const ecran = conteneur.querySelector('.gr');
 
   async function dessiner() {
-    const liste = objets.filter((o) => o.statut === vue).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+    const deLaVue = objets.filter((o) => o.statut === vue);
+    const types = TYPES.filter((t) => deLaVue.some((o) => (o.type ?? 'Vêtement') === t));
+    if (type && !types.includes(type)) type = null;
+    ecran.querySelector('#gr-types').innerHTML = types.length > 1 ? `<div class="gr-puces lo-filtres" role="group" aria-label="Types">${[null, ...types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === type}">${t ?? 'Tout'}<small>${t ? deLaVue.filter((o) => (o.type ?? 'Vêtement') === t).length : deLaVue.length}</small></button>`).join('')}</div>` : '';
+    const liste = deLaVue.filter((o) => !type || (o.type ?? 'Vêtement') === type).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
     const total = liste.reduce((t, o) => t + (o.prix ?? 0), 0);
     ecran.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));
     ecran.querySelector('#gr-total').innerHTML = `<h2>${liste.length} ${vue === 'Shopping' ? 'envie' : 'article'}${liste.length > 1 ? 's' : ''}</h2><b>${euros(total)}</b>`;
@@ -102,9 +108,10 @@ export async function afficherWishlist(conteneur, svg) {
 
   ecran.addEventListener('click', (e) => {
     const seg = e.target.closest('[data-vue]'); if (seg) { vue = seg.dataset.vue; return dessiner(); }
+    const ty = e.target.closest('[data-type]'); if (ty) { type = ty.dataset.type || null; return dessiner(); }
     const ligne = e.target.closest('.gr-ligne'); if (ligne) return avantAchat(objets.find((o) => o.id === ligne.dataset.id));
   });
-  ecran.querySelector('#gr-ajouter').addEventListener('click', () => fiche(null, { statut: vue, cree: Date.now() }));
+  ecran.querySelector('#gr-ajouter').addEventListener('click', () => fiche(null, { statut: vue, cree: Date.now(), ...(type ? { type } : {}) }));
   const rafraichir = async () => {
     if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
     objets = await objetsVisibles(); vider(); dessiner();

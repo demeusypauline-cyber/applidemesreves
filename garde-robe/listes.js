@@ -1,6 +1,7 @@
 // Garde-robe — listes reprises de la garde-robe Notion de Pauline (fiche « Appli garde-robe »).
 
-export const TYPES = ['Vêtement', 'Bijou', 'Papeterie'];
+// Une seule wishlist pour toutes mes envies (Pauline, 6 décembre 2026) : d'où Beauté, Maison, Tech, Loisir et Autre
+export const TYPES = ['Vêtement', 'Bijou', 'Papeterie', 'Beauté', 'Maison', 'Tech', 'Loisir', 'Autre'];
 
 // Linge (vêtements seulement) : état choisi par moi, sans délai fixe ; sans état = Propre
 // Au lavage = dans le panier ; En lavage = dans la machine (ajouté le 6 décembre 2026)

@@ -128,7 +128,7 @@ export async function afficherDressing(conteneur, svg) {
   // ---------- filtres ----------
   function ouvrirFiltres() {
     const valeurs = {
-      type: TYPES, categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
+      type: TYPES.filter((t) => t === 'Vêtement' || objets.some((o) => o.type === t)), categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
       familles: Object.keys(FAMILLES).filter((f) => objets.some((o) => o.couleurs?.some((c) => familleDe(c) === f))),
       couleurs: nuancesRangees().filter((c) => objets.some((o) => o.couleurs?.includes(c))),
       saisons: SAISONS, occasions: OCCASIONS, linge: LINGE,
