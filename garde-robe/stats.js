@@ -132,7 +132,8 @@ const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--fr
 
 // Blocs repliables (Utilisation, Répartition, Argent) ; l'appareil se souvient de ceux qui sont ouverts (Utilisation ouvert au départ)
 // Groupes de stats (Utilisation, Répartition, Argent) : un titre simple, toujours ouvert ; sur tablette les cartes se rangent côte à côte
-const bloc = (cle, titre, contenu) => `<section class="gr-groupe-stats" data-bloc="${cle}"><h2 class="gr-titre-groupe">${titre}</h2><div class="gr-groupe-corps">${contenu}</div></section>`;
+// Groupe de stats sans titre (Pauline, 6 décembre 2026 : pas de titres comme « Utilisation ») ; le nom reste pour les lecteurs d'écran
+const bloc = (cle, titre, contenu) => `<section class="gr-groupe-stats" data-bloc="${cle}" aria-label="${titre}"><div class="gr-groupe-corps">${contenu}</div></section>`;
 const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice(0, 10);
 
 // Tuiles d'action en tête des stats : un chiffre qui mène à la liste ou à la page concernée. Une tuile n'apparaît que s'il y a quelque chose à faire.

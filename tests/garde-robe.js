@@ -50,6 +50,7 @@ const DRESSING = [
   await semer(p, DRESSING, ['x-0']);
   await p.waitForSelector('.gr-groupe-stats'); await p.waitForTimeout(800);   // laisse passer un éventuel redessin (reprise des marques au premier affichage)
   ok(await p.$$eval('details', (l) => l.length) === 0, 'Stats : pas de titre déroulant');
+  ok(await p.$$eval('.gr-titre-groupe', (l) => l.length) === 0, 'Stats : pas de titre de groupe (Utilisation, Répartition, Argent)');
   const rangee = await p.$eval('ul.gr-rangee', (u) => { const l = [...u.children].map((li) => li.getBoundingClientRect().top); return { ligne: l.every((t) => Math.abs(t - l[0]) < 2), defile: getComputedStyle(u).overflowX }; }).catch(() => null);
   ok(!rangee || (rangee.ligne && rangee.defile === 'auto'), 'Stats : vignettes sur une ligne qui défile de côté');
   ok(await p.$$eval('.gr-stat svg text', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : chiffres des anneaux sans contour');
@@ -183,7 +184,9 @@ const DRESSING = [
   await p.click('#gr-linge .gr-puce:has(input[value="Au lavage"])'); await p.click('#gr-dlg-objet [value=enregistrer]'); await p.waitForTimeout(400);
   ok((await lire(p, 'x-30')).linge === 'Au lavage', 'Linge : changé depuis la fiche');
   await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-jour-vetements input');
-  for (const id of ['x-31', 'x-33']) { const c = await p.$(`#gr-dlg-jour input[value="${id}"]`); if (!(await c.isChecked())) await c.evaluate((e) => e.closest('label').click()); }
+  for (const id of ['x-31', 'x-33']) { const c = await p.$(`#gr-dlg-jour input[value="${id}"]`); if (!(await c.isChecked())) await c.evaluate((e) => e.closest('label').click()); await p.waitForTimeout(300); }
+  const enHaut = await p.$eval('#gr-jour-vetements', (z) => ({ titre: z.querySelector('h2')?.textContent, ids: [...z.querySelector('ul').querySelectorAll('input')].map((i) => i.value) }));
+  ok(enHaut.titre === 'Choisis' && ['x-31', 'x-33'].every((id) => enHaut.ids.includes(id)) && enHaut.ids.length === enHaut.ids.filter((id) => id).length, `Tenue du jour : les habits choisis passent en haut (${enHaut.titre} : ${enHaut.ids.join(', ')})`);
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
   ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');

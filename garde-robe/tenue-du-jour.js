@@ -58,9 +58,11 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
         <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.categorie ? `<span>${echapper(o.categorie)}</span>` : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}</span></label>
         <button type="button" class="gr-epingle" data-epingle="${o.id}" aria-pressed="${!!o.epingle}" aria-label="${o.epingle ? 'Désépingler' : 'Épingler'} ${echapper(o.intitule)}">${svg('epingle')}</button></li>`;
     };
-    const haut = possibles.filter((o) => o.epingle), reste = possibles.filter((o) => !o.epingle);
+    // les pièces choisies passent en haut, puis les épinglés, puis le reste du dressing
+    const choisis = possibles.filter((o) => choix.has(o.id)), autres = possibles.filter((o) => !choix.has(o.id));
+    const haut = autres.filter((o) => o.epingle), reste = autres.filter((o) => !o.epingle);
     const bloc = async (titre, liste) => liste.length ? `<h2 class="gr-jour-titre">${titre}</h2><ul class="gr-grille gr-choix">${(await Promise.all(liste.map(carte))).join('')}</ul>` : '';
-    zone.innerHTML = (await bloc('Épinglés', haut)) + (await bloc(haut.length ? 'Dressing' : '', reste))
+    zone.innerHTML = (await bloc('Choisis', choisis)) + (await bloc('Épinglés', haut)) + (await bloc(choisis.length || haut.length ? 'Dressing' : '', reste))
       || '<p class="gr-vide">Aucun vêtement.</p>';
     compter();
   }
@@ -83,7 +85,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   zone.addEventListener('change', (e) => {
     if (e.target.type !== 'checkbox') return;
     if (e.target.checked) choix.add(e.target.value); else choix.delete(e.target.value);
-    compter();
+    dessiner();
   });
   zone.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-epingle]'); if (!b) return;
