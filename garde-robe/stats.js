@@ -37,7 +37,7 @@ function barres(lignes, max) {
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
 function anneauSimple(parts, centre, unite, label) {
   const total = parts.reduce((t, x) => t + x.n, 0) || 1;
-  const C = 60, ecart = parts.length > 1 ? 0.012 : 0;
+  const C = 60, ecart = parts.length > 1 ? 0.006 : 0;
   const point = (r, t) => [C + r * Math.sin(t * 2 * Math.PI), C - r * Math.cos(t * 2 * Math.PI)].map((v) => v.toFixed(2)).join(' ');
   let t = 0;
   const chemins = parts.map((x) => {

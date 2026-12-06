@@ -677,8 +677,8 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 /* Audit visuel des stats (6 décembre 2026) */
 /* Les textes des anneaux n'héritent pas du trait des icônes (chiffres baveux) */
 svg text { stroke: none; }
-/* Parts des anneaux séparées par un fin liseré couleur du fond, pas un trait sombre */
-.gr-anneau-vue path { stroke: var(--surface); stroke-width: 1.5; }
+/* Parts des anneaux : juste un mince espace entre elles, pas de bordure (Pauline : « trop grosses bordures ») */
+.gr-anneau-vue path { stroke: none; }
 /* Rangées de vignettes des stats : une ligne qui défile de côté, pas une colonne */
 ul.gr-rangee { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 4px -20px 0; padding: 2px 20px 4px; }
 ul.gr-rangee::-webkit-scrollbar { display: none; }
@@ -689,3 +689,20 @@ ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-stat { --wine: #000; } :root:not([data-theme="clair"]) .gr-piste-anneau { stroke: #000; } }
 :root[data-theme="sombre"] .gr-stat { --wine: #000; }
 :root[data-theme="sombre"] .gr-piste-anneau { stroke: #000; }
+
+/* Puces sous les anneaux : contour fin */
+.gr-puce-anneau { box-shadow: inset 0 0 0 1px var(--rose-doux) !important; }
+.gr-puce-anneau[aria-pressed="true"] { box-shadow: none !important; }
+/* Photos des rangées de Stats : photo entière sur fond blanc, contour fin et régulier (pas de fond rose ni de photo rognée) */
+.gr-vignette-photo:has(img) { background: #fff !important; box-shadow: inset 0 0 0 1px var(--trait); }
+.gr-vignette-photo img { object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 14px; }
+/* Encadré des marques (et du journal) : titre comme les autres cartes, filtres sur une ligne, marques en liste à traits fins */
+.gr-marques-tete h2 { font-family: var(--police) !important; font-weight: 800 !important; font-size: 1.05rem !important; letter-spacing: -.035em !important; color: var(--texte) !important; }
+.gr-marques .gr-recherche { min-block-size: 40px; }
+.gr-filtre-marques { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin: 0 -20px !important; padding: 2px 20px; }
+.gr-filtre-marques::-webkit-scrollbar { display: none; }
+.gr-filtre-marques .gr-puce { flex: none; box-shadow: inset 0 0 0 1px var(--rose-doux) !important; }
+.gr-filtre-marques .gr-puce:has(input:checked) { box-shadow: none !important; }
+.gr-marques .gr-liste { gap: 0; }
+.gr-marques .gr-liste > li + li { border-block-start: 1px solid var(--trait); }
+.gr-ligne-marque { min-block-size: 0; padding: 12px 0 !important; border-radius: 0 !important; }

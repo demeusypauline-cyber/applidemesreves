@@ -52,7 +52,7 @@ export async function afficherMarques(conteneur, svg) {
       .sort((a, b) => rang(a) - rang(b) || b.dressing - a.dressing || a.nom.localeCompare(b.nom, 'fr'));
     const ul = ecran.querySelector('#gr-liste-marques');
     ul.innerHTML = liste.length ? liste.map((l) => `<li><button type="button" class="gr-ligne gr-ligne-marque" data-id="${l.id}">
-      <span class="gr-infos"><b>${echapper(l.nom)}</b><span>${[l.dressing ? `${l.dressing} au dressing` : '', l.depense ? `${euros(l.depense)} dépensés` : ''].filter(Boolean).join(' · ') || '—'}</span>
+      <span class="gr-infos"><b>${echapper(l.nom)}</b><span>${[l.dressing ? `${l.dressing} au dressing` : '', l.depense ? `${euros(l.depense)} dépensés` : ''].filter(Boolean).join(' · ')}</span>
         ${l.fiche?.note ? `<span class="gr-note">${echapper(l.fiche.note)}</span>` : ''}</span>
       ${l.fiche?.statut ? `<span class="gr-etiquette" data-avis="${STATUTS_MARQUE.indexOf(l.fiche.statut)}">${echapper(l.fiche.statut)}</span>` : ''}
     </button></li>`).join('') : '<li class="gr-vide"><p>Aucune marque.</p></li>';

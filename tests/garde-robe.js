@@ -54,6 +54,7 @@ const DRESSING = [
   const rangee = await p.$eval('ul.gr-rangee', (u) => { const l = [...u.children].map((li) => li.getBoundingClientRect().top); return { ligne: l.every((t) => Math.abs(t - l[0]) < 2), defile: getComputedStyle(u).overflowX }; }).catch(() => null);
   ok(!rangee || (rangee.ligne && rangee.defile === 'auto'), 'Stats : vignettes sur une ligne qui défile de côté');
   ok(await p.$$eval('.gr-stat svg text', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : chiffres des anneaux sans contour');
+  ok(await p.$$eval('.gr-anneau-vue path', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : parts des anneaux sans bordure');
   const tuiles = await p.$$eval('.gr-tuile-lien h2', (l) => l.map((e) => e.textContent));
   ok(['Tenue du jour', 'À trier', 'À vendre', 'Sans photo'].every((t) => tuiles.includes(t)), `Stats : tuiles d'action (${tuiles.join(', ')})`);
   await p.click('[data-afaire="trier"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
