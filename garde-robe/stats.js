@@ -278,7 +278,7 @@ export async function afficherStats(conteneur, svg) {
     const occasions = OCCASIONS.map((oc) => ({ nom: oc, n: dressing.filter((o) => o.occasions?.includes(oc)).length, a: pct(dressing.filter((o) => o.occasions?.includes(oc)).length, totalOcc), b: pct(portsOcc.get(oc) ?? 0, totalPortsOcc) })).filter((x) => x.n || x.b);
     const vetements = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement');
     const gardes = vetements.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut)).length;
-    const sortis = vetements.filter((o) => ['À vendre', 'Vinted', 'Vendu'].includes(o.statut)).length;
+    const sortis = vetements.filter((o) => ['À vendre', 'Vinted', 'Vendu', 'Jeté'].includes(o.statut)).length;
     const somme = (statuts) => objets.filter((o) => statuts.includes(o.statut) && o.prix != null).reduce((t, o) => t + o.prix, 0);
     const nombre = (statuts) => objets.filter((o) => statuts.includes(o.statut)).length;
     const pieces = (n) => `${n} pièce${n > 1 ? 's' : ''}`;

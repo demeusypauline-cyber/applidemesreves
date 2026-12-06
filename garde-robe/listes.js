@@ -6,7 +6,7 @@ export const TYPES = ['Vêtement', 'Bijou', 'Papeterie'];
 // Au lavage = dans le panier ; En lavage = dans la machine (ajouté le 6 décembre 2026)
 export const LINGE = ['Propre', 'Déjà porté', 'Au lavage', 'En lavage'];
 export const lingeDe = (o) => (LINGE.includes(o.linge) ? o.linge : 'Propre');
-export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];
+export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu', 'Jeté'];
 
 export const CATEGORIES = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull',
   'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe', 'Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short',

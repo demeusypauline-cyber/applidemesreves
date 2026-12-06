@@ -72,7 +72,7 @@ export async function afficherCycle(conteneur, svg) {
         <div class="cy-mode" role="group" aria-label="Noter">
           <button type="button" class="gr-puce" data-mode="regles" aria-pressed="true"><i class="cy-pastille" data-t="regles"></i>Règles</button>
           <button type="button" class="gr-puce" data-mode="ovulation" aria-pressed="false"><i class="cy-pastille" data-t="ovulation"></i>Ovulation</button>
-          <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false"><i class="cy-coeur" aria-hidden="true">♥</i>Humhum</button>
+          <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false" aria-label="Humhum"><i class="cy-coeur" aria-hidden="true">♥</i></button>
           <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false"><span class="cy-larme">${svg('larme')}</span>Pleuré</button>
           <button type="button" class="gr-puce cy-humeur" data-mode="bonne" aria-pressed="false" aria-label="Bonne journée">:)</button>
           <button type="button" class="gr-puce cy-humeur" data-mode="mauvaise" aria-pressed="false" aria-label="Mauvaise journée">:(</button>

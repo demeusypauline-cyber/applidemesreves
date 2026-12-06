@@ -170,3 +170,5 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 - 6 décembre 2026 — Stats Garde-robe alignées sur les statistiques Notion : vêtements seulement ; « dressing » = Dressing + À rajuster (groupe En cours de Notion) ; couleurs et saisons sans les pièces liées à l'occasion Maison.
 - 6 décembre 2026 — La sphère Beauté s'appelle « Beauté & Hygiène ».
+- 6 décembre 2026 — Cycle : la puce Humhum n'a plus de texte, seulement le cœur (nom gardé pour les lecteurs d'écran).
+- 6 décembre 2026 — Nouveau statut « Jeté » (après Vendu) : la pièce sort du dressing mais garde son histoire ; comptée dans « sortis » et dans les marques possédées.

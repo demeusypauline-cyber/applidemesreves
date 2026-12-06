@@ -6,7 +6,7 @@ import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, ecrir
 const simplifier = (nom) => nom.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const idMarque = (nom) => 'marque-' + simplifier(nom);
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const POSSEDES = ['Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];   // achetés (pas Shopping ni Rupture)
+const POSSEDES = ['Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu', 'Jeté'];   // achetés (pas Shopping ni Rupture)
 const FILTRES = [['', 'Toutes'], ...STATUTS_MARQUE.map((s) => [s, s])];
 
 // Reprise de la page Marques de Notion (une seule fois, même id sur chaque appareil : pas de doublon)
