@@ -673,3 +673,19 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 .gr-propositions, .gr-proposition { background: var(--surface) !important; }
 .gr-prop-photo { flex: none; overflow: hidden; }
 .gr-prop-photo img { inline-size: 56px !important; block-size: 56px !important; max-inline-size: none; object-fit: contain !important; }
+
+/* Audit visuel des stats (6 décembre 2026) */
+/* Les textes des anneaux n'héritent pas du trait des icônes (chiffres baveux) */
+svg text { stroke: none; }
+/* Parts des anneaux séparées par un fin liseré couleur du fond, pas un trait sombre */
+.gr-anneau-vue path { stroke: var(--surface); stroke-width: 1.5; }
+/* Rangées de vignettes des stats : une ligne qui défile de côté, pas une colonne */
+ul.gr-rangee { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 4px -20px 0; padding: 2px 20px 4px; }
+ul.gr-rangee::-webkit-scrollbar { display: none; }
+ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
+/* Sans photo, le nom est déjà dans la vignette : pas de doublon dessous */
+.gr-vignette:has(.gr-vignette-photo > span) .gr-vignette-nom { display: none; }
+/* En sombre, la carte est wine : dans les stats, ce qui est wine passe en noir pour rester visible */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-stat { --wine: #000; } :root:not([data-theme="clair"]) .gr-piste-anneau { stroke: #000; } }
+:root[data-theme="sombre"] .gr-stat { --wine: #000; }
+:root[data-theme="sombre"] .gr-piste-anneau { stroke: #000; }

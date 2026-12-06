@@ -217,3 +217,4 @@ html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important;
 
 /* Chiffres clés centrés */
 html.integre :is(.kpi, .kpi3) { text-align: center; }
+@media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF8F4)}}
