@@ -164,9 +164,11 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length, teinte: 'var(--framboise-profond)' },
   ].filter(Boolean);
   const listes = { trier: aTrier, photos: sansPhoto };
-  const html = lignes.length ? `<div class="gr-tuiles gr-tuiles-liens">${lignes.map((l) => `<button type="button" class="gr-tuile gr-tuile-teinte gr-tuile-lien" data-afaire="${l.cle}" style="--t:${l.teinte}">
+  // tuiles du quotidien (tenue du jour, linge) en haut ; celles du mois (à trier, à vendre, sans photo) plus bas
+  const rangee = (ls) => ls.length ? `<div class="gr-tuiles gr-tuiles-liens">${ls.map((l) => `<button type="button" class="gr-tuile gr-tuile-teinte gr-tuile-lien" data-afaire="${l.cle}" style="--t:${l.teinte}">
     <span class="gr-tuile-icone">${svg(l.icone)}</span><h2>${l.nom}</h2><b>${l.n}</b></button>`).join('')}</div>` : '';
-  return { html, listes };
+  const jour = ['jour', 'linge'];
+  return { jour: rangee(lignes.filter((l) => jour.includes(l.cle))), mois: rangee(lignes.filter((l) => !jour.includes(l.cle))), listes };
 }
 
 // Liste des pièces d'une ligne « À faire » ; toucher une pièce ouvre sa fiche
@@ -198,7 +200,7 @@ export async function afficherStats(conteneur, svg) {
   async function journalHtml(journal, parId, tenues) {
     const fin = aujourdhui();
     const prevues = journal.filter((j) => j.date > fin).sort((a, b) => a.date.localeCompare(b.date));
-    const passees = journal.filter((j) => j.date <= fin).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+    const passees = journal.filter((j) => j.date <= fin).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);   // 7 derniers jours (avant : 14, trop long)
     const ligne = async (j) => {
       const pieces = (j.pieces ?? []).map((id) => parId.get(id)).filter(Boolean);
       const ronds = await Promise.all(pieces.slice(0, 5).map(async (p) => { const u = await photo(p.id); return `<span class="gr-rond">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>`; }));
@@ -295,22 +297,26 @@ export async function afficherStats(conteneur, svg) {
       return { nom, hex, n: nuances.reduce((t, x) => t + x.n, 0), nuances };
     }).filter((f) => f.n);
     const teinteValeur = { 'Dressing': 'var(--accent)', 'À vendre': 'var(--jaune-beurre)', 'Vendu': 'var(--rose-doux)' };
-    ecran.innerHTML = `${afaire.html}${journalCarte}
-      ${bloc('utilisation', 'Utilisation', `
-        <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
-          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
+    // Rangé par fréquence d'usage (Pauline, 6 décembre 2026) : chaque jour, chaque semaine, chaque mois, chaque année
+    const anneauCat = cats.length ? carte('Par catégorie', pagesAnneau(anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing' }), detailAnneau(typesAnneau, 6, { teintes: TEINTES_DETAIL }), dressing.filter((o) => o.categorie).length, 'Catégories du dressing')) : '';
+    const anneauCoul = familles.length ? carte('Par couleur', pagesAnneau(anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing' }), detailAnneau(familles, 11, { autres: '#A7A0A3' }), dressing.filter((o) => o.couleurs?.length).length, 'Couleurs précises du dressing')) : '';
+    ecran.innerHTML = `
+      ${bloc('jour', 'Chaque jour', `${afaire.jour}${journalCarte}`)}
+      ${bloc('semaine', 'Chaque semaine', `
         ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
         ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}
         ${occasions.length ? carte('Par occasion', anneauOccasions(occasions, dressing.filter((o) => o.occasions?.length).length)) : ''}`)}
-      ${bloc('repartition', 'Répartition', `
-        ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--rose-doux)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
-        ${cats.length ? carte('Par catégorie', pagesAnneau(anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing' }), detailAnneau(typesAnneau, 6, { teintes: TEINTES_DETAIL }), dressing.filter((o) => o.categorie).length, 'Catégories du dressing')) : ''}
-        ${familles.length ? carte('Par couleur', pagesAnneau(anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing' }), detailAnneau(familles, 11, { autres: '#A7A0A3' }), dressing.filter((o) => o.couleurs?.length).length, 'Couleurs précises du dressing')) : ''}
-        ${saisons.length ? carte('Par saison', choixBarres(saisons, saisonDuJour())) : ''}`)}
-      ${bloc('argent', 'Argent', `
-        ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune-beurre)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--framboise-profond)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--blush)' }))}
+      ${bloc('mois', 'Chaque mois', `
+        ${afaire.mois}
+        ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune-beurre)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--framboise-profond)' }))}
+        ${saisons.length ? carte('Par saison', choixBarres(saisons, saisonDuJour())) : ''}
         ${valeurs.length ? carte('Valeur', barreEmpilee(valeurs.map((x) => ({ ...x, teinte: teinteValeur[x.nom] })))) : ''}
-        ${rangees.cout ? carte('Coût par utilisation le plus haut', rangees.cout) : ''}
+        ${rangees.cout ? carte('Coût par utilisation le plus haut', rangees.cout) : ''}`)}
+      ${bloc('annee', 'Chaque année', `
+        <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
+          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
+        ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--rose-doux)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--blush)' }))}
+        ${anneauCat}${anneauCoul}
         ${rangees.cheres ? carte('Les plus chères', rangees.cheres) : ''}`)}`;
   }
   ecran.addEventListener('click', (e) => {

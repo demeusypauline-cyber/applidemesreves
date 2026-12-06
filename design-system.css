@@ -680,7 +680,7 @@ svg text { stroke: none; }
 /* Parts des anneaux : juste un mince espace entre elles, pas de bordure (Pauline : « trop grosses bordures ») */
 .gr-anneau-vue path { stroke: none; }
 /* Rangées de vignettes des stats : une ligne qui défile de côté, pas une colonne */
-ul.gr-rangee { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 4px -20px 0; padding: 2px 20px 4px; }
+ul.gr-rangee { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 4px 0 0; padding: 2px 0 4px; }
 ul.gr-rangee::-webkit-scrollbar { display: none; }
 ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
 /* Sans photo, le nom est déjà dans la vignette : pas de doublon dessous */
@@ -693,13 +693,10 @@ ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
 /* Puces sous les anneaux : contour fin */
 .gr-puce-anneau { box-shadow: inset 0 0 0 1px var(--rose-doux) !important; }
 .gr-puce-anneau[aria-pressed="true"] { box-shadow: none !important; }
-/* Photos des rangées de Stats : photo entière sur fond blanc, contour fin et régulier (pas de fond rose ni de photo rognée) */
-.gr-vignette-photo:has(img) { background: #fff !important; box-shadow: inset 0 0 0 1px var(--trait); }
-.gr-vignette-photo img { object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 14px; }
 /* Encadré des marques (et du journal) : titre comme les autres cartes, filtres sur une ligne, marques en liste à traits fins */
 .gr-marques-tete h2 { font-family: var(--police) !important; font-weight: 800 !important; font-size: 1.05rem !important; letter-spacing: -.035em !important; color: var(--texte) !important; }
 .gr-marques .gr-recherche { min-block-size: 40px; }
-.gr-filtre-marques { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin: 0 -20px !important; padding: 2px 20px; }
+.gr-filtre-marques { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin: 0 !important; padding: 2px 0; }
 .gr-filtre-marques::-webkit-scrollbar { display: none; }
 .gr-filtre-marques .gr-puce { flex: none; box-shadow: inset 0 0 0 1px var(--rose-doux) !important; }
 .gr-filtre-marques .gr-puce:has(input:checked) { box-shadow: none !important; }
@@ -728,3 +725,17 @@ ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-anneau-pct { fill: #D9C9D0; } }
 :root[data-theme="sombre"] .gr-anneau-pct { fill: #D9C9D0; }
 .gr-vue-barres[data-barres] { margin-block-start: 12px; }
+.gr-linge[data-linge="3"] { background: var(--jaune-beurre) !important; color: #000 !important; }
+/* Rangées de Stats : elles restent dans la carte, alignées sur le titre (pas collées ni coupées au bord de l'encadré) */
+ul.gr-rangee { border-radius: 16px; }
+/* Stats rangées par fréquence : sur tablette, deux colonnes ; tuiles, journal, utilisation et rangées de photos sur toute la largeur ;
+   les deux rangées de la semaine côte à côte, les deux anneaux de l'année côte à côte ; une carte seule en fin de groupe prend la largeur */
+@media (min-width: 640px) {
+  .gr-groupe-corps { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: start; }
+  .gr-groupe-corps > :is(.gr-tuiles, .gr-journal, .gr-utilisation, .gr-stat:has(.gr-rangee)) { grid-column: 1 / -1; }
+  [data-bloc="semaine"] .gr-groupe-corps > .gr-stat:has(.gr-rangee) { grid-column: auto; }
+  .gr-groupe-corps > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .gr-groupe-corps > .gr-tuiles { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important; }
+}
+/* Nom d'une pièce sur une carte : 2 lignes au plus, coupées proprement (le reste ne déborde plus sur la catégorie) */
+.gr-infos b { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden !important; overflow-wrap: anywhere; }

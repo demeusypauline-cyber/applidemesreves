@@ -28,7 +28,7 @@ const releve = (theme) => {
     }
   };
   for (const d of docs) for (const el of d.querySelectorAll('body, body *')) {
-    if (!el.getClientRects().length || el.closest('[style*="#"], canvas, img, .gr-couleurs, [data-couleur], .habit, .gbar')) continue;
+    if (!el.getClientRects().length || el.closest('[style*="#"], canvas, img, .gr-couleurs, [data-couleur], .habit, .gbar, .gr-anneau-pct')) continue;   // .gr-anneau-pct : gris clair demandé par Pauline (6 décembre 2026)
     for (const ps of [null, '::before', '::after']) {
       const s = getComputedStyle(el, ps);
       if (ps && (s.content === 'none' || s.content === 'normal')) continue;

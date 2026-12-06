@@ -3,7 +3,8 @@
 export const TYPES = ['Vêtement', 'Bijou', 'Papeterie'];
 
 // Linge (vêtements seulement) : état choisi par moi, sans délai fixe ; sans état = Propre
-export const LINGE = ['Propre', 'Déjà porté', 'Au lavage'];
+// Au lavage = dans le panier ; En lavage = dans la machine (ajouté le 6 décembre 2026)
+export const LINGE = ['Propre', 'Déjà porté', 'Au lavage', 'En lavage'];
 export const lingeDe = (o) => (LINGE.includes(o.linge) ? o.linge : 'Propre');
 export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu'];
 

@@ -4,6 +4,9 @@
 
 import { icones } from './icones.js';
 
+// Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
+document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLDialogElement) e.preventDefault(); }, true);
+
 // Les sphères et leurs onglets. Les onglets sont provisoires : ils seront remplis sphère par sphère.
 export const spheres = [
   { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune-beurre)', onglets: [

@@ -67,7 +67,9 @@ const DRESSING = [
   await p.click('[data-afaire="trier"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
   const aTrier = await p.$$eval('#gr-dlg-afaire .gr-ligne b', (l) => l.map((e) => e.textContent));
   ok(aTrier.includes('Pièce 2') && aTrier.includes('Pièce 3') && !aTrier.includes('Pièce 5') && !aTrier.includes('Pièce 4'), `À trier : pas portées depuis 6 mois, sans pièce hors stats ni récente (${aTrier.join(', ')})`);
-  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+  ok(await p.$eval('#gr-dlg-afaire', (d) => d.open), 'Fenêtre : ni Échap ni un toucher à côté ne la ferment');
+  await p.click('dialog[open] [data-fermer]');
   const zone = (titre) => `.gr-stat:has(> h2:text-is("${titre}"))`;
   // anneaux sans légende : toucher une part montre son nombre, son nom et son pourcentage au centre
   ok(await p.$$eval('.gr-stat .gr-anneau-zoom .gr-puce-anneau', (l) => l.length) === 0, 'Anneaux : pas de légende');
@@ -86,7 +88,7 @@ const DRESSING = [
   ok(await p.$eval('.gr-choix-barres [aria-pressed=true]', (e) => e.textContent) === saisonDuJour, `Par saison : la saison en cours choisie au départ (${saisonDuJour})`);
   await p.click('.gr-choix-barres [data-choix="Été"]');
   ok((await p.$$eval('.gr-choix-barres [data-ligne]:not([hidden])', (l) => l.map((e) => e.dataset.ligne))).join() === 'Été', 'Par saison : une seule saison affichée');
-  ok((await p.$eval('[data-bloc=argent] .gr-tuile', (e) => e.innerText)).includes('6 pièces'), 'Argent : nombre de pièces avec la valeur du dressing');
+  ok((await p.$eval('[data-bloc=mois] .gr-tuile:not(.gr-tuile-lien)', (e) => e.innerText)).includes('6 pièces'), 'Mois : nombre de pièces avec la valeur du dressing');
   ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif 85 %'), 'Utilisation : objectif 85 % au départ');
   ok(await debord(p) <= 0, 'Stats téléphone : pas de défilement de côté');
   await p.click('[data-afaire="vinted"]'); await p.waitForTimeout(300);
@@ -95,9 +97,17 @@ const DRESSING = [
   // ---- Tablette : cartes côte à côte ----
   const t = await nouvellePage({ viewport: { width: 1024, height: 1366 }, hasTouch: true });
   await semer(t, DRESSING); await t.waitForSelector('.gr-groupe-stats');
-  const gauches = await t.$$eval('[data-bloc=repartition] .gr-groupe-corps > *', (l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
+  const gauches = await t.$$eval('[data-bloc=annee] .gr-stat:has(.gr-pages)', (l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
   ok(new Set(gauches).size > 1, `Tablette : cartes côte à côte (${gauches.join(', ')})`);
   ok(await debord(t) <= 0, 'Stats tablette : pas de défilement de côté');
+  {
+    const p2 = await nouvellePage({ ...devices['Pixel 7'] });
+    await semer(p2, [{ ...DRESSING[0], intitule: 'Basket caval cuir bordeaux marine et blanche édition limitée' }], [], '#/garde-robe/dressing');
+    await p2.waitForSelector('.gr-carte .gr-infos b');
+    const nom = await p2.$eval('.gr-carte .gr-infos b', (b) => { const s = getComputedStyle(b); return { cache: s.overflow === 'hidden', lignes: Math.round(b.getBoundingClientRect().height / parseFloat(s.lineHeight)) }; });
+    ok(nom.cache && nom.lignes <= 2, `Cartes : un nom long tient sur 2 lignes sans déborder (${nom.lignes})`);
+  }
+  ok((await t.$$eval('.gr-groupe-stats', (l) => l.map((e) => e.dataset.bloc))).join() === 'jour,semaine,mois,annee', 'Stats : rangées par fréquence (jour, semaine, mois, année)');
 
   // ---- Changement rapide d'onglet : un ancien chargement ne remplace pas l'onglet affiché ----
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.evaluate(() => { location.hash = '#/garde-robe/wishlist'; });
@@ -154,7 +164,7 @@ const DRESSING = [
   await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-dlg-tenues[open] .gr-carte');
   const carteT = await p.$eval('#gr-dlg-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
   ok(carteT.includes('1×') && await p.$('#gr-dlg-tenues .gr-incomplete') !== null, `Tenues : ports, dernière fois et signal « pièce plus au dressing » (${carteT})`);
-  await p.keyboard.press('Escape');
+  await p.click('dialog[open] [data-fermer]');
   // vendre : champs prix récupéré / date / plateforme, puis total Vendu réel
   await p.goto(ADRESSE + '#/garde-robe/vente'); await p.waitForSelector('.gr-ligne[data-id="x-6"]');
   await p.click('.gr-ligne[data-id="x-6"]'); await p.waitForSelector('#gr-dlg-objet[open]');
@@ -178,14 +188,14 @@ const DRESSING = [
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
   ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('2 jours notés'), 'Utilisation : nombre de jours notés');
 
-  // ---- Linge : Propre, Déjà porté, Au lavage ----
+  // ---- Linge : Propre, Déjà porté, Au lavage, En lavage ----
   const V = (i, x) => piece(i, { type: 'Vêtement', ...x });
   await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing');
   await p.waitForSelector('.gr-carte[data-id="x-31"]'); await p.waitForTimeout(500);
   ok(await p.$eval('.gr-carte[data-id="x-31"]', (e) => e.innerText.toLowerCase().includes('au lavage')) && !(await p.$eval('.gr-carte[data-id="x-30"]', (e) => e.innerText.toLowerCase().includes('propre'))), 'Linge : étiquette sur la carte (rien pour une pièce propre)');
   await p.click('.gr-carte[data-id="x-32"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   ok(await p.$eval('#gr-linge', (e) => e.hidden), 'Linge : pas pour un bijou');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(200);
   await p.click('.gr-carte[data-id="x-30"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   await p.click('#gr-linge .gr-puce:has(input[value="Au lavage"])'); await p.click('#gr-dlg-objet [value=enregistrer]'); await p.waitForTimeout(400);
   ok((await lire(p, 'x-30')).linge === 'Au lavage', 'Linge : changé depuis la fiche');
@@ -197,13 +207,16 @@ const DRESSING = [
   ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');
   ok((await p.$eval('[data-afaire="linge"]', (e) => e.innerText)).includes('3'), 'Linge : tuile dans Stats');
-  await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-tout-propre');
+  await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-en-machine');
+  await p.click('#gr-en-machine'); await p.waitForTimeout(400);
+  ok((await lire(p, 'x-30')).linge === 'En lavage' && (await lire(p, 'x-31')).linge === 'En lavage' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout en machine » passe le panier (Au lavage) en lavage');
+  ok((await p.$$eval('#gr-dlg-linge .gr-jour-titre', (l) => l.map((e) => e.textContent)))[0] === 'En lavage', 'Linge : « En lavage » en premier dans la fenêtre');
   await p.click('#gr-tout-propre'); await p.waitForTimeout(400);
-  ok((await lire(p, 'x-30')).linge === 'Propre' && (await lire(p, 'x-31')).linge === 'Propre' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout est propre » vide le lavage');
+  ok((await lire(p, 'x-30')).linge === 'Propre' && (await lire(p, 'x-31')).linge === 'Propre' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout est propre » vide la machine');
   await p.click('#gr-dlg-linge input[data-id="x-33"][value="Au lavage"]', { force: true }); await p.waitForTimeout(300);
   ok((await lire(p, 'x-33')).linge === 'Au lavage', 'Linge : un toucher change l’état dans la fenêtre');
   ok(await debord(p) <= 0, 'Linge : pas de débordement');
-  await p.keyboard.press('Escape');
+  await p.click('dialog[open] [data-fermer]');
 
   // ---- Tenues proposées à l'ouverture (haut du Dressing) ----
   {

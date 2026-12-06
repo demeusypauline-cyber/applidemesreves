@@ -14,7 +14,7 @@ export function puces(nom, options, choisis = [], { type = 'checkbox', pastilles
 export function preparerFenetre(id) {
   let d = document.getElementById(id);
   if (!d) {
-    d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'any'); document.body.appendChild(d);
+    d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'none'); document.body.appendChild(d);
     d.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) d.close(); });   // bouton × de l'en-tête
   }
   return d;
