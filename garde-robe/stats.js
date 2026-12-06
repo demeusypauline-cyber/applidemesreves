@@ -199,7 +199,7 @@ export async function afficherStats(conteneur, svg) {
   // Journal : les tenues du jour notées (et prévues), de la plus récente à la plus ancienne ; un toucher rouvre la fenêtre
   async function journalHtml(journal, parId, tenues) {
     const fin = aujourdhui();
-    const prevues = journal.filter((j) => j.date > fin).sort((a, b) => a.date.localeCompare(b.date));
+    const prevues = journal.filter((j) => j.date > fin).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);   // 3 prochaines au plus : la carte ne grandit pas sans fin
     const passees = journal.filter((j) => j.date <= fin).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);   // 7 derniers jours (avant : 14, trop long)
     const ligne = async (j) => {
       const pieces = (j.pieces ?? []).map((id) => parId.get(id)).filter(Boolean);
@@ -362,5 +362,7 @@ export async function afficherStats(conteneur, svg) {
   const arreter = () => { window.removeEventListener('gr-modifie', plusTard); window.removeEventListener('gr-synchronise', plusTard); };
   window.addEventListener('gr-modifie', plusTard);
   window.addEventListener('gr-synchronise', plusTard);
+  // reprise du Journal des tenues de Notion (une fois par jour et par pièce ; sans effet ensuite)
+  await import('./ports-notion.js').then((m) => m.reprendrePortsNotion()).catch(() => {});
   await dessiner();
 }

@@ -188,6 +188,18 @@ const DRESSING = [
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
   ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('2 jours notés'), 'Utilisation : nombre de jours notés');
 
+  // ---- Journal des tenues repris de Notion : pièces retrouvées par leur nom ----
+  {
+    const n = await nouvellePage(devices['Pixel 7']);
+    await semer(n, [piece(60, { type: 'Vêtement', intitule: 'Basket caval bordeaux marine' }), piece(61, { type: 'Vêtement', intitule: 'Jeans taille basse' })], [], '#/garde-robe/stats');
+    await n.waitForSelector('.gr-groupe-stats'); await n.waitForTimeout(800);
+    const j = await lire(n, 'port-2026-05-02'), k = await lire(n, 'port-2026-05-01');
+    ok(j && j.pieces.includes('x-60') && j.pieces.includes('x-61') && !k, `Notion : le journal des tenues est repris, pièces retrouvées par leur nom (${JSON.stringify(j?.pieces)})`);
+    await n.evaluate(() => new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => { const t = q.result.transaction('objets', 'readwrite'); const s = t.objectStore('objets'); s.get('port-2026-05-02').onsuccess = (e) => { const o = e.target.result; s.put({ ...o, pieces: ['x-61'] }); }; t.oncomplete = r; }; }));
+    await n.reload(); await n.waitForSelector('.gr-groupe-stats'); await n.waitForTimeout(800);
+    ok((await lire(n, 'port-2026-05-02')).pieces.join() === 'x-61', 'Notion : une pièce enlevée ensuite ne revient pas');
+  }
+
   // ---- Linge : Propre, Déjà porté, Au lavage, En lavage ----
   const V = (i, x) => piece(i, { type: 'Vêtement', ...x });
   await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing');
