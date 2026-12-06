@@ -666,3 +666,10 @@ select, .gr select { font: inherit !important; font-size: 1rem !important; }
 .gr-propositions .gr-defile { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: min(17rem, 85%); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-block-end: 4px; }
 .gr-propositions .gr-defile > li { inline-size: auto !important; scroll-snap-align: start; }
 @media (min-width: 900px) { .gr-propositions .gr-defile { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; overflow: visible; } }
+/* Photos des pièces entières (pas rognées), sans fond rose */
+.gr-prop-piece { grid-template-columns: 56px minmax(0, 1fr); }
+.gr-prop-photo { inline-size: 56px; block-size: 56px; border-radius: 0; background: transparent; }
+.gr-prop-photo img { object-fit: contain; }
+.gr-propositions, .gr-proposition { background: var(--surface) !important; }
+.gr-prop-photo { flex: none; overflow: hidden; }
+.gr-prop-photo img { inline-size: 56px !important; block-size: 56px !important; max-inline-size: none; object-fit: contain !important; }
