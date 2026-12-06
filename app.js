@@ -42,6 +42,11 @@ export const spheres = [
     { id: 'seances', nom: 'Séances', icone: 'sport', vue: 'seances' },
     { id: 'matchs', nom: 'Matchs', icone: 'coche', vue: 'matchs' },
   ] },
+  { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--rose-doux)', onglets: [
+    { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
+    { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
+    { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
+  ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
     { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
@@ -127,6 +132,10 @@ const VUES = {
   // Loisir : livres, films et séries (même écran de collection) ; hobbies (même écran que les projets du Suivi)
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
   'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films')),
+  // Journal : mon bullet journal
+  'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),
+  'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
+  'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),
   // Sport : mon badminton
   'seances': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'seances')),
   'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),

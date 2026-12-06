@@ -1,0 +1,222 @@
+// Sphère Journal (mon bullet journal) : Journal, Mémos, Listes.
+// Journal : une page par jour (id « page-AAAA-MM-JJ »), celle du jour s'écrit directement, enregistrée au fil de la frappe ;
+//   en dessous, les pages déjà écrites, à rouvrir.
+// Mémos : des notes rapides (titre facultatif, texte), épinglées en haut.
+// Listes : des listes à cocher ; la Bucket list existe au départ. La wishlist n'est pas ici : elle est dans la Garde-robe.
+// Rangés avec les objets de la garde-robe (natures « page-journal », « memo », « liste-perso ») : synchronisation Drive et sauvegarde communes.
+// Ce que j'écris reste sur l'appareil et dans mon Drive : rien dans le dépôt GitHub.
+import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+
+const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+export const aujourdhui = () => iso(new Date());
+const dateLongue = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const visibles = async (nature) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === nature);
+const debut = (t, n = 140) => { const x = String(t ?? '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+const paragraphes = (t) => echapper(t ?? '').split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+
+// ---------------- Journal ----------------
+export async function afficherJournal(conteneur, svg) {
+  const auj = aujourdhui();
+  let pages = await visibles('page-journal');
+  const id = 'page-' + auj;
+  let page = pages.find((p) => p.id === id) ?? { id, nature: 'page-journal', date: auj, texte: '', cree: Date.now() };
+  conteneur.innerHTML = `<div class="gr jo"><section class="gr-tuiles" id="jo-resume"></section>
+    <section class="jo-page"><h2>${dateLongue(auj)}</h2>
+      <label class="gr-champ"><span class="sr">Ma page du jour</span><textarea id="jo-aujourdhui" rows="8" placeholder="Ce que j’ai vécu, pensé, ressenti aujourd’hui">${echapper(page.texte)}</textarea></label>
+      <p class="jo-etat" id="jo-etat" aria-live="polite"></p></section>
+    <div id="jo-pages"></div></div>`;
+  const ecran = conteneur.querySelector('.jo');
+
+  function dessiner() {
+    const mois = auj.slice(0, 7);
+    const ecrites = pages.filter((p) => p.texte?.trim());
+    const ceMois = ecrites.filter((p) => p.date.startsWith(mois)).length;
+    // jours d'affilée jusqu'à aujourd'hui (ou hier si la page du jour n'est pas encore écrite)
+    const dates = new Set(ecrites.map((p) => p.date));
+    let serie = 0; const d = new Date(auj + 'T12:00:00'); if (!dates.has(auj)) d.setDate(d.getDate() - 1);
+    while (dates.has(iso(d))) { serie++; d.setDate(d.getDate() - 1); }
+    ecran.querySelector('#jo-resume').innerHTML = `
+      <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('crayon')}</span><h2>Ce mois</h2><b>${ceMois}</b><span>jour${ceMois > 1 ? 's' : ''} écrit${ceMois > 1 ? 's' : ''}</span></div>
+      <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('etoile')}</span><h2>D’affilée</h2><b>${serie}</b><span>jour${serie > 1 ? 's' : ''}</span></div>`;
+    const anciennes = ecrites.filter((p) => p.date !== auj).sort((a, b) => b.date.localeCompare(a.date));
+    ecran.querySelector('#jo-pages').innerHTML = anciennes.length ? `<h2 class="jo-titre">Mes pages <small>${anciennes.length}</small></h2>
+      <ul class="lo-cartes">${anciennes.map((p) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-page="${p.id}"><span class="lo-texte"><b>${echapper(dateCourte(p.date))}</b><small>${echapper(debut(p.texte))}</small></span></button></li>`).join('')}</ul>` : '';
+  }
+
+  // enregistrement au fil de la frappe
+  let minuteur = null;
+  const zone = ecran.querySelector('#jo-aujourdhui'), etat = ecran.querySelector('#jo-etat');
+  const garder = async () => {
+    clearTimeout(minuteur); minuteur = null;
+    if ((page.texte ?? '') === zone.value) return;
+    page = { ...page, texte: zone.value, modifie: Date.now() };
+    await enregistrerObjet(page);
+    pages = [...pages.filter((p) => p.id !== page.id), page];
+    etat.textContent = 'Enregistré'; dessiner();
+  };
+  zone.addEventListener('input', () => { etat.textContent = ''; clearTimeout(minuteur); minuteur = setTimeout(garder, 600); });
+  zone.addEventListener('blur', garder);
+
+  ecran.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-page]'); if (!b) return;
+    ouvrirPage(svg, pages.find((p) => p.id === b.dataset.page), async () => { pages = await visibles('page-journal'); dessiner(); });
+  });
+  dessiner();
+}
+
+function ouvrirPage(svg, page, apres) {
+  const dlg = preparerFenetre('jo-dlg-page');
+  dlg.setAttribute('aria-labelledby', 'jo-titre-page');
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="jo-titre-page">${echapper(dateLongue(page.date))}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ"><span class="sr">Ma page</span><textarea name="texte" rows="12">${echapper(page.texte)}</textarea></label>
+    <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-page" aria-label="Supprimer la page">${svg('corbeille')}</button><span></span>
+      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+  const form = dlg.querySelector('form');
+  form.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ ...page, texte: form.texte.value, modifie: Date.now() }); dlg.close(); apres(); });
+  dlg.querySelector('#jo-supprimer-page').addEventListener('click', async () => { if (!confirm('Supprimer cette page ?')) return; await supprimerObjet(page.id); dlg.close(); apres(); });
+  dlg.showModal();
+}
+
+// ---------------- Mémos ----------------
+export async function afficherMemos(conteneur, svg) {
+  let memos = await visibles('memo');
+  let cherche = '';
+  conteneur.innerHTML = `<div class="gr jo"><div id="jo-outils"></div><div id="jo-memos"></div>
+    <button type="button" class="gr-plus" id="jo-nouveau-memo" aria-label="Nouveau mémo">${svg('plus')}</button></div>`;
+  const ecran = conteneur.querySelector('.jo');
+  const carte = (m) => `<li class="gr-stat jo-memo${m.epingle ? ' jo-epingle' : ''}"><button type="button" class="jo-ouvrir-memo" data-memo="${m.id}">
+      ${m.epingle ? `<span class="jo-punaise" aria-label="Épinglé">${svg('epingle')}</span>` : ''}
+      ${m.titre ? `<b>${echapper(m.titre)}</b>` : ''}<span class="jo-memo-texte">${paragraphes(debut(m.texte, 280))}</span>
+      <small>${echapper(dateCourte(iso(m.modifie ?? m.cree)))}</small></button></li>`;
+  function dessiner() {
+    ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-champ re-recherche"><span class="sr">Chercher</span><input type="search" id="jo-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
+    dessinerListe();
+  }
+  function dessinerListe() {
+    const mot = cherche.trim().toLowerCase();
+    const liste = memos.filter((m) => !mot || `${m.titre ?? ''} ${m.texte ?? ''}`.toLowerCase().includes(mot))
+      .sort((a, b) => (b.epingle ? 1 : 0) - (a.epingle ? 1 : 0) || (b.modifie ?? b.cree) - (a.modifie ?? a.cree));
+    ecran.querySelector('#jo-memos').innerHTML = !memos.length
+      ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Mon premier mémo</span></button></div>`
+      : `<ul class="jo-memos">${liste.map(carte).join('')}</ul>`;
+  }
+  const recharger = async () => { if (!ecran.isConnected) return; memos = await visibles('memo'); dessiner(); };
+  ecran.addEventListener('input', (e) => { if (e.target.id === 'jo-chercher') { cherche = e.target.value; dessinerListe(); } });
+  ecran.addEventListener('click', (e) => {
+    if (e.target.closest('#jo-nouveau-memo, [data-ajouter]')) return ouvrirMemo(svg, null, recharger);
+    const m = e.target.closest('[data-memo]'); if (m) ouvrirMemo(svg, memos.find((x) => x.id === m.dataset.memo), recharger);
+  });
+  dessiner();
+}
+
+function ouvrirMemo(svg, memo, apres) {
+  const dlg = preparerFenetre('jo-dlg-memo');
+  const m = memo ?? { id: nouvelId(), nature: 'memo', titre: '', texte: '', epingle: false, cree: Date.now() };
+  let epingle = !!m.epingle;
+  dlg.setAttribute('aria-labelledby', 'jo-titre-memo');
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="jo-titre-memo">${memo ? 'Mémo' : 'Nouveau mémo'}</h1>
+      <button type="button" class="gr-icone gr-icone-discrete" id="jo-epingler" aria-pressed="${epingle}" aria-label="Épingler en haut">${svg('epingle')}</button>
+      <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Titre<input name="titre" autocomplete="off" value="${echapper(m.titre ?? '')}"></label>
+    <label class="gr-champ"><span class="sr">Texte</span><textarea name="texte" rows="8" placeholder="Mon mémo">${echapper(m.texte ?? '')}</textarea></label>
+    <div class="gr-actions">${memo ? `<button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-memo" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
+      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+  const form = dlg.querySelector('form');
+  const bouton = dlg.querySelector('#jo-epingler');
+  bouton.addEventListener('click', () => { epingle = !epingle; bouton.setAttribute('aria-pressed', String(epingle)); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const titre = form.titre.value.trim(), texte = form.texte.value.trim();
+    if (!titre && !texte) return;
+    await enregistrerObjet({ ...m, titre, texte, epingle, modifie: Date.now() }); dlg.close(); apres();
+  });
+  dlg.querySelector('#jo-supprimer-memo')?.addEventListener('click', async () => { if (!confirm('Supprimer ce mémo ?')) return; await supprimerObjet(m.id); dlg.close(); apres(); });
+  dlg.showModal();
+  if (!memo) form.texte.focus();
+}
+
+// ---------------- Listes ----------------
+// La Bucket list existe au départ (créée une seule fois : supprimée, elle ne revient pas).
+async function listeDeDepart() {
+  const t = Date.now();
+  if (!(await tousLesObjets()).some((o) => o.id === 'liste-bucket-list')) await ecrireObjet({ id: 'liste-bucket-list', nature: 'liste-perso', nom: 'Bucket list', elements: [], cree: t, modifie: t });
+}
+
+export async function afficherListes(conteneur, svg) {
+  await listeDeDepart();
+  let listes = await visibles('liste-perso');
+  conteneur.innerHTML = `<div class="gr jo"><div id="jo-listes"></div>
+    <button type="button" class="gr-plus" id="jo-nouvelle-liste" aria-label="Nouvelle liste">${svg('plus')}</button></div>`;
+  const ecran = conteneur.querySelector('.jo');
+  function dessiner() {
+    const triees = [...listes].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+    ecran.querySelector('#jo-listes').innerHTML = !listes.length
+      ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première liste</span></button></div>`
+      : `<ul class="lo-cartes">${triees.map((l) => { const n = (l.elements ?? []).length, f = (l.elements ?? []).filter((x) => x.fait).length;
+        return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-liste="${l.id}"><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${n ? `${f} / ${n} fait${f > 1 ? 's' : ''}` : 'vide'}</small></span></button></li>`; }).join('')}</ul>`;
+  }
+  const recharger = async () => { if (!ecran.isConnected) return; listes = await visibles('liste-perso'); dessiner(); };
+  ecran.addEventListener('click', (e) => {
+    if (e.target.closest('#jo-nouvelle-liste, [data-ajouter]')) return nommerListe(svg, null, async (l) => { await recharger(); if (l) ouvrirListe(svg, l, recharger); });
+    const b = e.target.closest('[data-liste]'); if (b) ouvrirListe(svg, listes.find((l) => l.id === b.dataset.liste), recharger);
+  });
+  dessiner();
+}
+
+function nommerListe(svg, liste, apres) {
+  const dlg = preparerFenetre('jo-dlg-nom');
+  dlg.setAttribute('aria-labelledby', 'jo-titre-nom');
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="jo-titre-nom">${liste ? 'Renommer' : 'Nouvelle liste'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Nom<input name="nom" required autocomplete="off" placeholder="Ex. Restaurants à tester" value="${echapper(liste?.nom ?? '')}"></label>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+  const form = dlg.querySelector('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nom = form.nom.value.trim(); if (!nom) return;
+    const l = liste ? { ...liste, nom, modifie: Date.now() } : { id: nouvelId(), nature: 'liste-perso', nom, elements: [], cree: Date.now(), modifie: Date.now() };
+    await enregistrerObjet(l); dlg.close(); apres(l);
+  });
+  dlg.showModal(); form.nom.focus();
+}
+
+async function ouvrirListe(svg, liste, apres) {
+  const dlg = preparerFenetre('jo-dlg-liste');
+  let l = liste;
+  dlg.setAttribute('aria-labelledby', 'jo-titre-liste');
+  const garder = async (champs) => { l = { ...l, ...champs, modifie: Date.now() }; await enregistrerObjet(l); dessiner(); apres(); };
+  function dessiner() {
+    const el = l.elements ?? [];
+    const ouverts = el.filter((x) => !x.fait), faits = el.filter((x) => x.fait);
+    const ligne = (x) => `<li class="jo-element${x.fait ? ' jo-fait' : ''}"><label><input type="checkbox" data-cocher="${x.id}" ${x.fait ? 'checked' : ''}><span>${echapper(x.texte)}</span></label>
+      <button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer : ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
+    dlg.innerHTML = `<div class="gr-form">
+      <div class="gr-entete"><h1 id="jo-titre-liste">${echapper(l.nom)}</h1><b class="gr-compte">${faits.length} / ${el.length}</b>
+        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <form id="jo-form-element" class="jo-ajout"><label class="gr-champ"><span class="sr">Ajouter</span><input name="texte" autocomplete="off" placeholder="Ajouter" enterkeyhint="done"></label>
+        <button type="submit" class="gr-icone" aria-label="Ajouter">${svg('plus')}</button></form>
+      <ul class="jo-elements">${ouverts.map(ligne).join('')}</ul>
+      ${faits.length ? `<h2 class="jo-titre">${svg('coche')}Faits <small>${faits.length}</small></h2><ul class="jo-elements">${faits.map(ligne).join('')}</ul>` : ''}
+      <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-liste" aria-label="Supprimer la liste">${svg('corbeille')}</button>
+        <button type="button" class="gr-icone gr-icone-discrete" id="jo-renommer" aria-label="Renommer">${svg('crayon')}</button><span></span></div></div>`;
+  }
+  dlg.onsubmit = async (e) => {
+    if (e.target.id !== 'jo-form-element') return;
+    e.preventDefault();
+    const texte = e.target.texte.value.trim(); if (!texte) return;
+    await garder({ elements: [...(l.elements ?? []), { id: nouvelId(), texte, fait: false }] });
+    dlg.querySelector('#jo-form-element [name=texte]').focus();
+  };
+  dlg.onchange = (e) => { const c = e.target.closest('[data-cocher]'); if (c) garder({ elements: l.elements.map((x) => (x.id === c.dataset.cocher ? { ...x, fait: c.checked } : x)) }); };
+  dlg.onclick = async (e) => {
+    const r = e.target.closest('[data-retirer]'); if (r) return garder({ elements: l.elements.filter((x) => x.id !== r.dataset.retirer) });
+    if (e.target.closest('#jo-renommer')) { dlg.close(); return nommerListe(svg, l, async (n) => { await apres(); ouvrirListe(svg, n, apres); }); }
+    if (e.target.closest('#jo-supprimer-liste')) { if (!confirm(`Supprimer la liste « ${l.nom} » ?`)) return; await supprimerObjet(l.id); dlg.close(); apres(); }
+  };
+  dessiner();
+  dlg.showModal();
+}
