@@ -2,7 +2,7 @@
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
-import { pieceMaison, role, REGLAGES } from './listes.js';
+import { pieceMaison, role, REGLAGES, HORS_STATS } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
@@ -238,7 +238,11 @@ export async function afficherStats(conteneur, svg) {
     const afaire = aFaire({ dressing: dressingVu, journal, photos, objets, svg });
     listesAFaire = afaire.listes; objetsCourants = objets;
     const journalCarte = await journalHtml(journal, new Map(objets.map((o) => [o.id, o])), new Map(listeTenues.map((t) => [t.id, t])));
-    const dressing = objets.filter((o) => o.statut === 'Dressing');
+    // Comme les statistiques Notion (Pauline, 6 décembre 2026 : « sers-toi de Notion ») : vêtements seulement,
+    // et « dressing » = groupe En cours de Notion, donc Dressing + À rajuster
+    const dressing = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement' && ['Dressing', 'À rajuster'].includes(o.statut));
+    // Couleurs et saisons : Notion écarte les pièces liées à l'occasion Maison
+    const horsMaisonNotion = dressing.filter((o) => !(o.occasions ?? []).some((x) => HORS_STATS.occasions.has(x)));
     const ports = compterPorts(journal);
     const ilYaUnAn = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
     const portsAn = compterPorts(journal, ilYaUnAn);
@@ -254,8 +258,8 @@ export async function afficherStats(conteneur, svg) {
     const plus = parPorts.filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
     const moins = parPorts.filter((x) => !pieceMaison(x.o)).sort((a, b) => a.n - b.n || (a.o.intitule ?? '').localeCompare(b.o.intitule ?? '', 'fr')).slice(0, 5);
     const cout = avecPrix.filter((o) => ports.get(o.id)).map((o) => ({ o, c: o.prix / ports.get(o.id) })).sort((a, b) => b.c - a.c).slice(0, 5);
-    const compte = (cle) => { const m = new Map(); for (const o of dressing) for (const v of [].concat(o[cle] ?? [])) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
-    const cats = compte('categorie'), coul = compte('couleurs');
+    const compte = (cle, liste = dressing) => { const m = new Map(); for (const o of liste) for (const v of [].concat(o[cle] ?? [])) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+    const cats = compte('categorie'), coul = compte('couleurs', horsMaisonNotion);
     // couleurs : familles (avec leurs nuances), de la plus présente à la moins présente
     const familles = Object.entries(FAMILLES).map(([nom, hex]) => {
       const nuances = coul.filter(([c]) => familleDe(c) === nom).map(([c, n]) => ({ nom: c, hex: COULEURS[c] ?? hex, n }));
@@ -267,10 +271,10 @@ export async function afficherStats(conteneur, svg) {
     for (const o of dressing) for (const oc of o.occasions ?? []) { const n = ports.get(o.id) ?? 0; portsOcc.set(oc, (portsOcc.get(oc) ?? 0) + n); totalPortsOcc += n; }
     const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
     // saisons : part des pièces possédées vs part des ports, comme les occasions
-    const totalSai = dressing.reduce((t, o) => t + (o.saisons?.length ?? 0), 0);
+    const totalSai = horsMaisonNotion.reduce((t, o) => t + (o.saisons?.length ?? 0), 0);
     const portsSai = new Map(); let totalPortsSai = 0;
-    for (const o of dressing) for (const sa of o.saisons ?? []) { const n = ports.get(o.id) ?? 0; portsSai.set(sa, (portsSai.get(sa) ?? 0) + n); totalPortsSai += n; }
-    const saisons = SAISONS.map((sa) => ({ nom: sa, a: pct(dressing.filter((o) => o.saisons?.includes(sa)).length, totalSai), b: pct(portsSai.get(sa) ?? 0, totalPortsSai) })).filter((x) => x.a || x.b);
+    for (const o of horsMaisonNotion) for (const sa of o.saisons ?? []) { const n = ports.get(o.id) ?? 0; portsSai.set(sa, (portsSai.get(sa) ?? 0) + n); totalPortsSai += n; }
+    const saisons = SAISONS.map((sa) => ({ nom: sa, a: pct(horsMaisonNotion.filter((o) => o.saisons?.includes(sa)).length, totalSai), b: pct(portsSai.get(sa) ?? 0, totalPortsSai) })).filter((x) => x.a || x.b);
     const occasions = OCCASIONS.map((oc) => ({ nom: oc, n: dressing.filter((o) => o.occasions?.includes(oc)).length, a: pct(dressing.filter((o) => o.occasions?.includes(oc)).length, totalOcc), b: pct(portsOcc.get(oc) ?? 0, totalPortsOcc) })).filter((x) => x.n || x.b);
     const vetements = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement');
     const gardes = vetements.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut)).length;

@@ -20,7 +20,7 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok((await p.$eval('.marque', (e) => e.textContent)).includes('Mes Rêves') && (await p.$eval('#titre-accueil', (e) => e.textContent)).includes('Bienvenue'), 'En-tête « Mes Rêves » et « Bienvenue ! »');
   ok((await p.$eval('.accroche', (e) => e.textContent)) === 'Organise tes envies, vis tes rêves.', 'Accroche en italique');
   const noms = await p.$$eval('#zones .zone-nom', (z) => z.map((e) => e.textContent.trim()));
-  ok(noms.join(',') === 'Objectifs,Relations,Garde-robe,Beauté,Loisir,Méthode des J', 'Six cartes de sphère, dans l’ordre : ' + noms.join(', '));
+  ok(noms.join(',') === 'Objectifs,Relations,Garde-robe,Beauté & Hygiène,Loisir,Méthode des J', 'Six cartes de sphère, dans l’ordre : ' + noms.join(', '));
   const cols = await p.$$eval('#zones > li', (l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().left))).size);
   ok(cols === 2, 'Deux colonnes sur téléphone');
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));

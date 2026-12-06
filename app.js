@@ -25,7 +25,7 @@ export const spheres = [
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'wishlist' },
     { id: 'vente', nom: 'Vente', icone: 'vente', vue: 'vente' },
   ] },
-  { id: 'beaute', nom: 'Beauté', couleur: 'var(--rose-doux)', onglets: [
+  { id: 'beaute', nom: 'Beauté & Hygiène', couleur: 'var(--rose-doux)', onglets: [
     { id: 'skin-care', nom: 'Skin care', icone: 'skincare', vue: 'skin-care' },
     { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage', vue: 'maquillage' },
     { id: 'parfums', nom: 'Parfums', icone: 'beaute', vue: 'parfums' },
