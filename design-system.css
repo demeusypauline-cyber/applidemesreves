@@ -706,3 +706,25 @@ ul.gr-rangee > li { flex: none; scroll-snap-align: start; }
 .gr-marques .gr-liste { gap: 0; }
 .gr-marques .gr-liste > li + li { border-block-start: 1px solid var(--trait); }
 .gr-ligne-marque { min-block-size: 0; padding: 12px 0 !important; border-radius: 0 !important; }
+
+/* Pages d'anneaux (général puis détail) qui défilent de côté, petits points dessous */
+.gr-stat { --gr-autres: #000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-stat { --gr-autres: var(--creme); } }
+:root[data-theme="sombre"] .gr-stat { --gr-autres: var(--creme); }
+.gr-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.gr-pages::-webkit-scrollbar { display: none; }
+.gr-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.gr-points { display: flex; justify-content: center; gap: 4px; margin-block-start: 10px; }
+.gr-point { inline-size: 24px; block-size: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.gr-point::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--blush); transition: background-color 150ms, inline-size 150ms; }
+.gr-point[aria-current="true"]::before { background: var(--framboise); inline-size: 16px; border-radius: 999px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-point:not([aria-current="true"])::before { background: var(--rose-doux); } }
+:root[data-theme="sombre"] .gr-point:not([aria-current="true"])::before { background: var(--rose-doux); }
+.gr-anneau-vue path.gr-part-claire { stroke: var(--trait); stroke-width: 0.6; }
+/* Anneaux sans légende : toucher une part montre au centre nombre, nom et pourcentage (gris clair) */
+.gr-anneau-vue path[data-part] { outline: none; }
+.gr-anneau-vue path[data-part]:focus-visible { stroke: var(--texte); stroke-width: 1; }
+.gr-anneau-pct { font: 600 9px var(--police); fill: #8C8487; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-anneau-pct { fill: #D9C9D0; } }
+:root[data-theme="sombre"] .gr-anneau-pct { fill: #D9C9D0; }
+.gr-vue-barres[data-barres] { margin-block-start: 12px; }

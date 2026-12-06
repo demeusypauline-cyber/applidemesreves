@@ -35,6 +35,8 @@ function barres(lignes, max) {
 // ---- Composants visuels ----
 // Anneau à deux niveaux (Par couleur : familles puis couleurs précises ; Par catégorie : types puis catégories) ; toucher une part ou une puce montre le détail.
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
+// une part blanche ou presque se perdrait sur la carte blanche : elle garde un contour fin
+const tresClair = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return false; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 235; };
 function anneauSimple(parts, centre, unite, label) {
   const total = parts.reduce((t, x) => t + x.n, 0) || 1;
   const C = 60, ecart = parts.length > 1 ? 0.006 : 0;
@@ -46,19 +48,31 @@ function anneauSimple(parts, centre, unite, label) {
     const d = b - a >= 0.999
       ? `M${point(r2, 0)} A${r2} ${r2} 0 1 1 ${point(r2, 0.4999)} A${r2} ${r2} 0 1 1 ${point(r2, 0)} M${point(r1, 0)} A${r1} ${r1} 0 1 0 ${point(r1, 0.4999)} A${r1} ${r1} 0 1 0 ${point(r1, 0)}Z`
       : `M${point(r2, a)} A${r2} ${r2} 0 ${grand} 1 ${point(r2, b)} L${point(r1, b)} A${r1} ${r1} 0 ${grand} 0 ${point(r1, a)}Z`;
-    return `<path d="${d}" style="fill:${x.hex}" fill-rule="evenodd" data-part="${echapper(x.nom)}"><title>${echapper(x.nom)} : ${x.n}</title></path>`;
+    return `<path d="${d}" style="fill:${x.hex}"${tresClair(x.hex) ? ' class="gr-part-claire"' : ''} fill-rule="evenodd" data-part="${echapper(x.nom)}" data-n="${x.n}" tabindex="0" role="button" aria-label="${echapper(x.nom)} : ${x.n}"><title>${echapper(x.nom)} : ${x.n}</title></path>`;
   });
-  return `<svg viewBox="0 0 120 120" role="img" aria-label="${echapper(label)}">${chemins.join('')}
-    <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${centre}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">${echapper(unite)}</text></svg>`;
+  // au centre : le total ; toucher une part y montre son nombre, son nom et son pourcentage (en gris clair)
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${echapper(label)}" data-centre="${centre}" data-unite="${echapper(unite)}">${chemins.join('')}
+    <text x="60" y="61" text-anchor="middle" class="gr-anneau-nombre">${centre}</text><text x="60" y="73" text-anchor="middle" class="gr-anneau-unite">${echapper(unite)}</text><text x="60" y="84" text-anchor="middle" class="gr-anneau-pct" aria-live="polite"></text></svg>`;
 }
-function anneauZoom(familles, nbPieces, { label, precis }) {
-  const puce = (x, attr) => `<button type="button" class="gr-puce-anneau" ${attr} aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
-  return `<div class="gr-anneau-zoom">
-    <div class="gr-anneau-vue" data-vue="">${anneauSimple(familles, nbPieces, 'pièces', label)}
-      <div class="gr-puces-anneau">${familles.map((f) => puce(f, `data-zoom="${echapper(f.nom)}"`)).join('')}</div></div>
-    ${familles.map((f) => `<div class="gr-anneau-vue" data-vue="${echapper(f.nom)}" hidden>${anneauSimple(f.nuances, f.n, f.nom, `${precis} : ${f.nom}`)}
-      <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button>${f.nuances.map((n) => puce(n, `data-nuance="${echapper(n.nom)}"`)).join('')}</div></div>`).join('')}
-  </div>`;
+function anneauZoom(familles, nbPieces, { label }) {
+  return `<div class="gr-anneau-zoom"><div class="gr-anneau-vue" data-vue="">${anneauSimple(familles, nbPieces, 'pièces', label)}</div></div>`;
+}
+
+// Pages d'anneaux qui défilent de côté (Pauline, 6 décembre 2026) : 1. l'anneau général (familles ou types, un toucher zoome),
+// 2. l'anneau détaillé (les N premières couleurs ou catégories, le reste dans « Autres ») ; petits points dessous pour la page affichée
+const TEINTES_DETAIL = ['var(--framboise)', 'var(--wine)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)'];
+function detailAnneau(familles, max, { teintes = null, autres = 'var(--gr-autres)' } = {}) {
+  const toutes = familles.flatMap((f) => f.nuances).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
+  const n = toutes.length > max ? max - 1 : max;   // garde une place pour « Autres »
+  const parts = toutes.slice(0, n).map((x, i) => ({ ...x, hex: teintes ? teintes[i % teintes.length] : x.hex }));
+  const reste = toutes.slice(n).reduce((t, x) => t + x.n, 0);
+  if (reste) parts.push({ nom: 'Autres', n: reste, hex: autres });
+  return parts;
+}
+function pagesAnneau(general, parts, nbPieces, label) {
+  const detail = `<div class="gr-anneau-zoom"><div class="gr-anneau-vue" data-vue="detail">${anneauSimple(parts, nbPieces, 'pièces', label)}</div></div>`;
+  return `<div class="gr-pages-anneau"><div class="gr-pages" tabindex="0" aria-label="Glisser pour voir le détail"><div class="gr-page">${general}</div><div class="gr-page">${detail}</div></div>
+    <div class="gr-points" role="group" aria-label="Pages"><button type="button" class="gr-point" data-page="0" aria-current="true" aria-label="Vue générale"></button><button type="button" class="gr-point" data-page="1" aria-label="Vue détaillée"></button></div></div>`;
 }
 
 // Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre en barres sa part des pièces possédées (rose) et sa part des ports (bleu).
@@ -66,14 +80,9 @@ function anneauZoom(familles, nbPieces, { label, precis }) {
 const TEINTES_OCCASION = ['var(--framboise)', 'var(--wine)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)', '#000'];
 function anneauOccasions(occasions, nbPieces) {
   const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
-  const puce = (x) => `<button type="button" class="gr-puce-anneau" data-zoom="${echapper(x.nom)}" aria-pressed="false"><i class="gr-pastille" style="--c:${x.hex}"></i>${echapper(x.nom)}</button>`;
-  const detail = (o) => `<div class="gr-anneau-vue gr-vue-barres" data-vue="${echapper(o.nom)}" hidden>
-    <div class="gr-puces-anneau"><button type="button" class="gr-puce-anneau" data-zoom="" aria-label="Revenir">‹</button><span class="gr-puce-anneau gr-puce-info"><i class="gr-pastille" style="--c:${o.hex}"></i>${echapper(o.nom)}</span></div>
-    ${barresPossedePorte(o)}</div>`;
   return `<div class="gr-anneau-zoom">
-    <div class="gr-anneau-vue" data-vue="">${anneauSimple(parts, nbPieces, 'pièces', 'Occasions du dressing')}
-      <div class="gr-puces-anneau">${parts.map(puce).join('')}</div></div>
-    ${parts.map(detail).join('')}</div>`;
+    <div class="gr-anneau-vue" data-vue="">${anneauSimple(parts, nbPieces, 'pièces', 'Occasions du dressing')}</div>
+    ${parts.map((o) => `<div class="gr-vue-barres" data-barres="${echapper(o.nom)}" hidden>${barresPossedePorte(o)}</div>`).join('')}</div>`;
 }
 
 // Possédé vs porté en barres, une ligne à la fois : une puce par ligne (ex. saison), seules les barres de la puce choisie s'affichent
@@ -295,8 +304,8 @@ export async function afficherStats(conteneur, svg) {
         ${occasions.length ? carte('Par occasion', anneauOccasions(occasions, dressing.filter((o) => o.occasions?.length).length)) : ''}`)}
       ${bloc('repartition', 'Répartition', `
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--rose-doux)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }))}
-        ${cats.length ? carte('Par catégorie', anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing', precis: 'Catégories' })) : ''}
-        ${familles.length ? carte('Par couleur', anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing', precis: 'Couleurs précises' })) : ''}
+        ${cats.length ? carte('Par catégorie', pagesAnneau(anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing' }), detailAnneau(typesAnneau, 6, { teintes: TEINTES_DETAIL }), dressing.filter((o) => o.categorie).length, 'Catégories du dressing')) : ''}
+        ${familles.length ? carte('Par couleur', pagesAnneau(anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing' }), detailAnneau(familles, 11, { autres: '#A7A0A3' }), dressing.filter((o) => o.couleurs?.length).length, 'Couleurs précises du dressing')) : ''}
         ${saisons.length ? carte('Par saison', choixBarres(saisons, saisonDuJour())) : ''}`)}
       ${bloc('argent', 'Argent', `
         ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune-beurre)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--framboise-profond)' }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--blush)' }))}
@@ -316,24 +325,30 @@ export async function afficherStats(conteneur, svg) {
     zone.querySelectorAll('[data-choix]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     zone.querySelectorAll('[data-ligne]').forEach((x) => { x.hidden = x.dataset.ligne !== b.dataset.choix; });
   });
-  // Par couleur et Par catégorie : toucher une famille ou un type (part ou puce) ouvre ses couleurs précises ou ses catégories ; ‹ revient ; une puce de couleur précise la met en avant
+  // Anneaux : toucher une part la met en avant et montre au centre son nombre, son nom et son pourcentage ; la retoucher revient au total.
+  // Par occasion, ses barres possédé / porté apparaissent dessous.
+  const choisirPart = (part) => {
+    const svgA = part.closest('svg'), zone = part.closest('.gr-anneau-zoom');
+    const actif = !part.classList.contains('gr-choisie');
+    svgA.querySelectorAll('path[data-part]').forEach((p) => { p.classList.toggle('gr-choisie', actif && p === part); p.classList.toggle('gr-pale', actif && p !== part); });
+    const total = +svgA.dataset.centre || 1, n = +part.dataset.n;
+    svgA.querySelector('.gr-anneau-nombre').textContent = actif ? n : svgA.dataset.centre;
+    svgA.querySelector('.gr-anneau-unite').textContent = actif ? part.dataset.part : svgA.dataset.unite;
+    svgA.querySelector('.gr-anneau-pct').textContent = actif ? `${Math.round((n / total) * 100)} %` : '';
+    zone.querySelectorAll('[data-barres]').forEach((b) => { b.hidden = !(actif && b.dataset.barres === part.dataset.part); });
+  };
+  ecran.addEventListener('click', (e) => { const part = e.target.closest('.gr-anneau-vue path[data-part]'); if (part) choisirPart(part); });
+  ecran.addEventListener('keydown', (e) => { const part = e.target.closest?.('.gr-anneau-vue path[data-part]'); if (part && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisirPart(part); } });
+  // pages d'anneaux : les points suivent le défilement ; toucher un point fait défiler
+  ecran.addEventListener('scroll', (e) => {
+    const pages = e.target.closest?.('.gr-pages'); if (!pages) return;
+    const i = Math.round(pages.scrollLeft / pages.clientWidth);
+    pages.parentElement.querySelectorAll('.gr-point').forEach((p) => p.setAttribute('aria-current', String(+p.dataset.page === i)));
+  }, true);
   ecran.addEventListener('click', (e) => {
-    const zone = e.target.closest('.gr-anneau-zoom'); if (!zone) return;
-    const part = e.target.closest('[data-vue=""] path[data-part]');
-    const z = e.target.closest('[data-zoom]');
-    if (z || part) {
-      const nom = z ? z.dataset.zoom : part.dataset.part;
-      zone.querySelectorAll('.gr-anneau-vue').forEach((v) => { v.hidden = v.dataset.vue !== nom; });
-      zone.querySelectorAll('.gr-pale').forEach((p) => p.classList.remove('gr-pale'));
-      zone.querySelectorAll('[data-nuance]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-      return;
-    }
-    const n = e.target.closest('[data-nuance]') ?? e.target.closest('.gr-anneau-vue:not([data-vue=""]) path[data-part]');
-    if (!n) return;
-    const vue = n.closest('.gr-anneau-vue'); const nom = n.dataset.nuance ?? n.dataset.part;
-    const actif = vue.querySelector(`[data-nuance="${CSS.escape(nom)}"]`).getAttribute('aria-pressed') !== 'true';
-    vue.querySelectorAll('[data-nuance]').forEach((b) => b.setAttribute('aria-pressed', String(actif && b.dataset.nuance === nom)));
-    vue.querySelectorAll('path').forEach((p) => p.classList.toggle('gr-pale', actif && p.dataset.part !== nom));
+    const p = e.target.closest('.gr-point'); if (!p) return;
+    const pages = p.closest('.gr-pages-anneau').querySelector('.gr-pages');
+    pages.scrollTo({ left: +p.dataset.page * pages.clientWidth, behavior: 'smooth' });
   });
   // se redessine après une Tenue du jour ou une synchronisation
   let attente = null;

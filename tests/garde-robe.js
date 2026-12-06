@@ -54,7 +54,14 @@ const DRESSING = [
   const rangee = await p.$eval('ul.gr-rangee', (u) => { const l = [...u.children].map((li) => li.getBoundingClientRect().top); return { ligne: l.every((t) => Math.abs(t - l[0]) < 2), defile: getComputedStyle(u).overflowX }; }).catch(() => null);
   ok(!rangee || (rangee.ligne && rangee.defile === 'auto'), 'Stats : vignettes sur une ligne qui défile de côté');
   ok(await p.$$eval('.gr-stat svg text', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : chiffres des anneaux sans contour');
-  ok(await p.$$eval('.gr-anneau-vue path', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : parts des anneaux sans bordure');
+  ok(await p.$$eval('.gr-anneau-vue path:not(.gr-part-claire)', (l) => l.every((t) => getComputedStyle(t).stroke === 'none')), 'Stats : parts des anneaux sans bordure (sauf une part blanche, contour fin)');
+  {
+    const pages = await p.$$eval('.gr-pages-anneau', (l) => l.map((z) => ({ pages: z.querySelectorAll('.gr-page').length, points: z.querySelectorAll('.gr-point').length, detail: [...z.querySelectorAll('[data-vue="detail"] path[data-part]')].map((b) => b.dataset.part) })));
+    ok(pages.length === 2 && pages.every((x) => x.pages === 2 && x.points === 2), `Stats : catégorie et couleur en deux pages d'anneaux avec des points (${pages.length})`);
+    ok(pages.every((x) => x.detail.length <= 11 && x.detail.length > 1), `Stats : anneau détaillé limité, le reste dans Autres (${pages.map((x) => x.detail.length).join(', ')})`);
+    await p.$eval('.gr-pages-anneau .gr-point[data-page="1"]', (b) => b.click()); await p.waitForTimeout(700);
+    ok(await p.$eval('.gr-pages-anneau .gr-point[data-page="1"]', (b) => b.getAttribute('aria-current')) === 'true', 'Stats : toucher un point montre la page et l’allume');
+  }
   const tuiles = await p.$$eval('.gr-tuile-lien h2', (l) => l.map((e) => e.textContent));
   ok(['Tenue du jour', 'À trier', 'À vendre', 'Sans photo'].every((t) => tuiles.includes(t)), `Stats : tuiles d'action (${tuiles.join(', ')})`);
   await p.click('[data-afaire="trier"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
@@ -62,19 +69,17 @@ const DRESSING = [
   ok(aTrier.includes('Pièce 2') && aTrier.includes('Pièce 3') && !aTrier.includes('Pièce 5') && !aTrier.includes('Pièce 4'), `À trier : pas portées depuis 6 mois, sans pièce hors stats ni récente (${aTrier.join(', ')})`);
   await p.keyboard.press('Escape');
   const zone = (titre) => `.gr-stat:has(> h2:text-is("${titre}"))`;
-  // anneau catégorie : types puis catégories
-  ok((await p.$$eval(`${zone('Par catégorie')} [data-vue=""] [data-zoom]`, (l) => l.map((e) => e.dataset.zoom))).join() === 'Hauts,Bas,Chaussures,Autres', 'Par catégorie : anneau des types');
-  await p.click(`${zone('Par catégorie')} [data-vue=""] [data-zoom="Hauts"]`);
-  ok(await p.$eval(`${zone('Par catégorie')} [data-vue="Hauts"]`, (v) => !v.hidden && v.querySelectorAll('path').length === 2), 'Par catégorie : toucher Hauts montre ses catégories');
-  await p.click(`${zone('Par catégorie')} [data-vue="Hauts"] [data-zoom=""]`);
-  ok(await p.$eval(`${zone('Par catégorie')} [data-vue=""]`, (v) => !v.hidden), 'Par catégorie : ‹ revient aux types');
-  // anneau couleur
-  ok(await p.$$eval(`${zone('Par couleur')} .gr-legende`, (l) => l.length) === 0, 'Par couleur : pas de légende détaillée');
-  await p.click(`${zone('Par couleur')} [data-vue=""] [data-zoom="Noir"]`);
-  ok(await p.$eval(`${zone('Par couleur')} [data-vue="Noir"]`, (v) => !v.hidden), 'Par couleur : toucher une famille montre ses couleurs précises');
-  // occasion : anneau puis barres possédé / porté
-  await p.click(`${zone('Par occasion')} [data-vue=""] [data-zoom="Études"]`);
-  const barresOcc = await p.$eval(`${zone('Par occasion')} [data-vue="Études"]`, (v) => [...v.querySelectorAll('.gr-barres li')].map((l) => l.innerText.replace(/\n/g, ' ')));
+  // anneaux sans légende : toucher une part montre son nombre, son nom et son pourcentage au centre
+  ok(await p.$$eval('.gr-stat .gr-anneau-zoom .gr-puce-anneau', (l) => l.length) === 0, 'Anneaux : pas de légende');
+  ok((await p.$$eval(`${zone('Par catégorie')} [data-vue=""] path[data-part]`, (l) => l.map((e) => e.dataset.part))).join() === 'Hauts,Bas,Chaussures,Autres', 'Par catégorie : anneau des types');
+  await p.$eval(`${zone('Par catégorie')} [data-vue=""] path[data-part="Hauts"]`, (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const centre = await p.$eval(`${zone('Par catégorie')} [data-vue=""] svg`, (v) => [...v.querySelectorAll('text')].map((t) => t.textContent));
+  ok(centre[1] === 'Hauts' && /^\d+ %$/.test(centre[2]) && centre[0] !== '', `Anneaux : toucher une part montre nombre, nom et % (${centre.join(' / ')})`);
+  await p.$eval(`${zone('Par catégorie')} [data-vue=""] path[data-part="Hauts"]`, (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  ok((await p.$eval(`${zone('Par catégorie')} [data-vue=""] .gr-anneau-pct`, (t) => t.textContent)) === '', 'Anneaux : retoucher revient au total');
+  // occasion : toucher une part montre ses barres possédé / porté
+  await p.$eval(`${zone('Par occasion')} path[data-part="Études"]`, (e) => e.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const barresOcc = await p.$eval(`${zone('Par occasion')} [data-barres="Études"]`, (v) => v.hidden ? [] : [...v.querySelectorAll('.gr-barres li')].map((l) => l.innerText.replace(/\n/g, ' ')));
   ok(barresOcc.length === 2 && barresOcc[0].startsWith('Possédé') && barresOcc[1].startsWith('Porté'), `Par occasion : barres possédé / porté d'une occasion (${barresOcc.join(' ; ')})`);
   // saison : une saison à la fois, la saison en cours au départ
   const saisonDuJour = ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
