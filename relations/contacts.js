@@ -7,6 +7,7 @@
 // Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
+import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, afficherCarte } from './liens.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const RYTHMES = [[0, 'Aucun'], [2, 'Tous les 2 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois'], [90, 'Tous les 3 mois']];
@@ -121,6 +122,9 @@ export async function afficherTags(conteneur, svg) {
   await dessiner();
 }
 
+// ---------- Onglet Carte : les liens entre les personnes (relations/liens.js) ----------
+export const afficherCarteRelations = (conteneur, svg) => afficherCarte(conteneur, svg, { contactsVisibles, ouvrirFiche });
+
 // ---------- Fiche d'identité ----------
 // Texte riche : une ligne qui finit par « : » devient un sous-titre (MUSIQUE :), les autres des puces
 function riche(t, contacts) {
@@ -145,6 +149,8 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   let c = contact;
   dlg.setAttribute('aria-labelledby', 're-titre-fiche');
   const garder = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); await dessiner(); apres?.(); };
+  let liens = [];
+  const apresLien = async () => { contacts = await contactsVisibles(); await dessiner(); apres?.(); };
 
   async function dessiner() {
     const p = prochainAnniversaire(c), age = ageActuel(c), r = retard(c);
@@ -167,6 +173,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${x.offert ? '' : `<button type="button" class="re-etoiles" data-etoiles="${x.i}" data-n="${x.etoiles ?? 0}" aria-label="Envie : ${x.etoiles ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (x.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button>`}
       <button type="button" class="gr-icone gr-icone-discrete" data-retirer-cadeau="${x.i}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
     const notes = [...(c.notes ?? [])].sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
+    liens = await liensVisibles();
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -182,6 +189,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         ${c.aimePas ? `<div><h2>${svg('rupture')}N’aime pas</h2><ul>${lignes(c.aimePas).map((x) => `<li>${lier(x, contacts)}</li>`).join('')}</ul></div>` : ''}</section>` : ''}
       ${c.situation ? `<section class="re-bloc"><h2>Situation actuelle</h2><p>${lier(c.situation, contacts)}</p></section>` : ''}
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
+      ${sectionsFiche(svg, c, contacts, liens)}
       <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
         <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
@@ -197,6 +205,9 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   dlg.onclick = async (e) => {
     if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
     if (e.target.closest('#re-contacte')) return garder({ dernierContact: aujourdhui() });
+    if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);
+    const li = e.target.closest('[data-lien]'); if (li) return ouvrirLien(svg, { lien: liens.find((l) => l.id === li.dataset.lien), depuis: c.id, contacts }, apresLien);
+    const rm = e.target.closest('[data-retirer-moment]'); if (rm) return garder({ moments: (c.moments ?? []).filter((m) => m.id !== rm.dataset.retirerMoment) });
     const et = e.target.closest('[data-etoiles]'); if (et) return garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(et.dataset.etoiles) ? { ...x, etoiles: ((x.etoiles ?? 0) + 1) % 4 } : x)) });
     const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return garder({ cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
     const rn = e.target.closest('[data-retirer-note]'); if (rn) { if (!confirm('Retirer cette note ?')) return; return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
@@ -205,6 +216,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   dlg.onchange = (e) => { const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
   dlg.onsubmit = (e) => {
     e.preventDefault();
+    if (e.target.id === 're-form-moment') { const m = momentDe(e.target); if (m) garder({ moments: [...(c.moments ?? []), m] }); return; }
     const texte = e.target.texte?.value.trim(); if (!texte) return;
     if (e.target.id === 're-form-cadeau') garder({ cadeaux: [...(c.cadeaux ?? []), { texte, offert: false }] });
     if (e.target.id === 're-form-note') garder({ notes: [...(c.notes ?? []), { id: nouvelId(), date: aujourdhui(), texte }] });

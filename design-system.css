@@ -829,3 +829,36 @@ ul.gr-rangee { border-radius: 16px; }
 .jo-element label { flex: 1; display: flex; gap: 10px; align-items: center; overflow-wrap: anywhere; }
 .jo-element input { width: 1.2rem; height: 1.2rem; accent-color: var(--framboise); flex: none; }
 .jo-fait span { text-decoration: line-through; text-decoration-color: var(--rose-doux); }
+
+/* Relations : liens, histoire, carte */
+.re-liste-liens, .re-timeline, .re-timeline ul { list-style: none; margin: 0; padding: 0; }
+.re-liste-liens { display: grid; gap: 6px; margin-block-end: 10px; }
+.re-lien-ligne { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 0; cursor: pointer; }
+.re-lien-ligne:focus-visible { outline: 2px solid var(--framboise); outline-offset: 2px; }
+.re-lien-ligne span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.re-lien-ligne small { color: var(--wine); }
+.re-trait { flex: none; width: 22px; height: 4px; border-radius: 2px; background: var(--trait); }
+.re-liens h3 { margin: 8px 0 4px; font-size: .9rem; }
+.re-timeline { display: grid; gap: 10px; margin-block-end: 10px; border-inline-start: 3px solid var(--rose-doux); padding-inline-start: 14px; }
+.re-timeline > li > b { display: block; font-size: 1rem; }
+.re-timeline ul { display: grid; gap: 2px; }
+.re-timeline ul li { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.re-timeline ul li small { color: var(--wine); flex: none; }
+.re-timeline ul li span { flex: 1; }
+.re-ajout-moment { flex-wrap: wrap; }
+.re-date-moment { flex: 0 0 8.5rem; }
+.re-lien-de { margin: 0; font-weight: 600; }
+.re-annee { display: flex !important; flex-direction: row !important; align-items: center; gap: 12px; margin-block-end: 12px; }
+.re-annee input { flex: 1; accent-color: var(--framboise); }
+.re-plan { padding: 0; overflow: hidden; }
+.re-plan svg { display: block; width: 100%; height: auto; }
+.re-noeud { cursor: pointer; outline: none; }
+.re-noeud circle { fill: var(--blush); stroke: var(--surface); stroke-width: 3; }
+.re-noeud-moi circle { fill: var(--framboise); }
+.re-noeud:focus-visible circle { stroke: var(--framboise); }
+.re-noeud .re-init { text-anchor: middle; font: 700 13px var(--police); fill: #000; }
+.re-noeud-moi .re-init { fill: #fff; }
+.re-noeud .re-nom { text-anchor: middle; font: 600 12px var(--police); fill: var(--texte); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.re-legende { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .85rem; }
+.re-legende li { display: flex; align-items: center; gap: 6px; }
+.re-legende svg { width: 28px; height: 8px; }

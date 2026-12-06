@@ -86,6 +86,29 @@ const tous = (p) => p.evaluate(async () => {
   // pas de débordement
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement horizontal');
 
+  // Liens et histoire
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
+  await p.click('.re .lo-carte:has-text("Alice") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]');
+  await p.click('#re-nouveau-lien'); await p.waitForSelector('#re-dlg-lien[open]');
+  await p.selectOption('#re-dlg-lien [name=autre]', { label: 'Bob' }); await p.check('#re-dlg-lien [name=type][value="Amie"]');
+  await p.fill('#re-dlg-lien [name=debut]', 'mauvais'); await p.click('#re-dlg-lien [type=submit]'); await p.waitForTimeout(200);
+  ok(await p.$('#re-dlg-lien[open]'), 'Lien : une date mal écrite est refusée');
+  await p.fill('#re-dlg-lien [name=debut]', '2019'); await p.fill('#re-dlg-lien [name=note]', 'lycée'); await p.click('#re-dlg-lien [type=submit]'); await p.waitForSelector('.re-lien-ligne');
+  await p.fill('#re-form-moment [name=date]', '2019-09'); await p.fill('#re-form-moment [name=texte]', 'Entrée au lycée'); await p.press('#re-form-moment [name=texte]', 'Enter'); await p.waitForTimeout(300);
+  const histoire = await p.$eval('.re-histoire', (e) => e.innerText.replace(/\s+/g, ' '));
+  ok((await p.$eval('.re-liens', (e) => e.innerText)).includes('Bob') && /2019 .*septembre Entrée au lycée/.test(histoire) && histoire.includes('Amie avec Bob') && histoire.includes('Naissance'), 'Fiche : lien avec Bob, histoire rangée par année (moment, début du lien, naissance)');
+  await p.click('#re-dlg-fiche [data-fermer]');
+  await p.click('.re .lo-carte:has-text("Bob") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok((await p.$eval('.re-liens', (e) => e.innerText)).includes('Alice'), 'Le lien apparaît aussi sur la fiche de l’autre personne');
+  await p.click('#re-dlg-fiche [data-fermer]');
+  // Carte
+  await p.goto(ADRESSE + '#/relations/carte'); await p.waitForSelector('.re-plan svg');
+  ok((await p.$$('.re-noeud')).length === 2 && (await p.$$('.re-plan line')).length === 1 && (await p.$eval('.re-legende', (e) => e.innerText)).includes('Amie'), 'Carte : une bulle par personne, un trait par lien, légende');
+  await p.$eval('#re-curseur', (e) => { e.value = e.min; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  ok((await p.$eval('#re-an', (e) => e.innerText)) === '2019' && (await p.$$('.re-plan line')).length === 1, 'Carte : en 2019 le lien existe déjà');
+  await p.click('.re-noeud[aria-label="Bob"]'); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok(true, 'Carte : toucher une bulle ouvre la fiche'); await p.click('#re-dlg-fiche [data-fermer]');
+
   // Supprimer
   await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
   await p.click('.re .lo-carte:has-text("Bob") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier');
