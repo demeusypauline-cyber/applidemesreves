@@ -29,12 +29,12 @@ const tous = (p) => p.evaluate(async () => {
   // reprise unique de la bibliothèque Obsidian
   let repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
   const hp = repris.find((x) => x.titre.startsWith('Harry Potter à'));
-  ok(repris.length === 7 && hp.statut === 'Lu' && hp.note === 4 && !hp.fin && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 7 livres, notes et pages');
+  ok(repris.length === 9 && hp.statut === 'Lu' && hp.note === 4 && !hp.fin && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 9 livres, notes et pages');
   ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('p. '), 'Livre en cours : pages lues / totales sur la carte');
   await p.click('[data-filtre="En cours"]'); await p.click('.lo-carte:has-text("Larousse") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
   repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
-  ok(repris.length === 7 && repris.find((x) => x.id === 'livre-obsidian-le-grand-larousse-du-cerveau').supprime, 'Reprise faite une seule fois : un livre supprimé ne revient pas'); 
+  ok(repris.length === 9 && repris.find((x) => x.id === 'livre-obsidian-le-grand-larousse-du-cerveau').supprime, 'Reprise faite une seule fois : un livre supprimé ne revient pas'); 
   ok((await p.$eval('.barre-onglets, nav', (e) => e.innerText).catch(() => '')).includes('Films') || !!(await p.$('text=Films et séries')), 'Onglets : Livres, Films et séries, Hobbies');
   const ajouter = async (champs, statut) => {
     await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
@@ -48,7 +48,7 @@ const tous = (p) => p.evaluate(async () => {
   ok(livres.length === 2 && livres.find((x) => x.titre === 'Dune').statut === 'À lire', 'Livres : ajoutés, « À lire » par défaut');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('0 / 20'), 'Objectif de l’année : 0 / 20 au départ');
   await p.click('[data-filtre="À lire"]');
-  ok(await p.$$eval('.lo-carte', (c) => c.length) === 1, 'Puces : seulement les livres à lire');
+  ok(await p.$$eval('.lo-carte', (c) => c.length) === 3, 'Puces : seulement les livres à lire (Dune et les 2 de ma liste)');
   await p.click('[data-filtre="En cours"]');
   // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
   await p.click('.lo-carte:has-text("Le Petit Prince") [data-fini]'); await p.waitForSelector('#lo-dlg[open]');
@@ -69,8 +69,8 @@ const tous = (p) => p.evaluate(async () => {
   // reprise unique d'Obsidian et de Notion
   let films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
   const rz = films.find((x) => x.titre === 'Re:Zéro'), inc = films.find((x) => x.titre === 'Inception');
-  ok(films.length === 166 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
-    && rz.type === 'Animé' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 166, statuts, notes, épisodes');
+  ok(films.length === 180 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
+    && rz.type === 'Animé' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 180, statuts, notes, épisodes');
   ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === '2gether').genre === 'Romance' && films.every((x) => x.genre), 'Chaque titre a un genre');
   // un titre repris avant les genres reçoit son genre
   await p.evaluate(async () => {
@@ -85,7 +85,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.id === 'film-import-squid-game').genre === 'Thriller', 'Genre ajouté aux titres déjà repris');
   ok((await p.locator('.lo-carte', { hasText: 'Squid Game' }).innerText()).includes('Thriller'), 'Genre sur la carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
-  ok(films.filter((x) => x.type === 'Film').length === 10 && films.filter((x) => x.type === 'Animé').length === 8 && films.filter((x) => x.type === 'Série').length === 148, 'Films, séries et animés séparés : 10, 148, 8 (animés déjà repris corrigés)');
+  ok(films.filter((x) => x.type === 'Film').length === 23 && films.filter((x) => x.type === 'Animé').length === 8 && films.filter((x) => x.type === 'Série').length === 149, 'Films, séries et animés séparés : 23, 149, 8 (animés déjà repris corrigés)');
   await p.click('[data-type="Animé"]');
   ok((await p.$$eval('.lo-carte', (c) => c.map((x) => x.innerText))).every((t) => t.includes('Animé')) && (await p.$eval('.lo-types', (e) => e.innerText)).replace(/\s+/g, ' ').includes('Animés 8'), 'Puce Animés : seulement les animés');
   await p.click('[data-type=""]');
@@ -103,7 +103,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
-  ok(films.length === 166 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
+  ok(films.length === 180 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
   // dates de début et de fin dans la fiche
   await p.click('[data-filtre="Vu"]'); await p.locator('.lo-carte', { hasText: 'Inception' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-09-26' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '2026-09-27', 'Fiche : commencé le et vu le (dates de Notion)');

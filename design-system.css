@@ -788,3 +788,10 @@ ul.gr-rangee { border-radius: 16px; }
 .re-etoiles { all: unset; cursor: pointer; display: inline-flex; gap: 1px; padding: 4px; }
 .re-etoiles svg { inline-size: 16px; block-size: 16px; fill: none; stroke: var(--rose-doux); }
 .re-etoiles [data-pleine] svg { fill: var(--framboise); stroke: var(--framboise); }
+
+/* Loisir › À explorer */
+.ex .lo-geste[aria-pressed="true"] { background: var(--rose-doux) !important; }
+.ex .ex-fait .lo-texte b { text-decoration: line-through; text-decoration-color: var(--rose-doux); }
+.ex-titre { display: flex; align-items: center; gap: .4rem; margin: 1.2rem 0 .5rem; font-size: 1rem; }
+.ex-titre svg { width: 1.1rem; height: 1.1rem; }
+.ex-case { align-self: flex-start; }

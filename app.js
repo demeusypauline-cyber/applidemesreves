@@ -36,6 +36,7 @@ export const spheres = [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
     { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
+    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
@@ -122,6 +123,7 @@ const VUES = {
   // Loisir : livres, films et séries (même écran de collection) ; hobbies (même écran que les projets du Suivi)
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
   'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films')),
+  'explorer': (c) => import('./loisir/explorer.js').then((m) => m.afficherExplorer(c, svg)),
   'hobbies': (c) => import('./objectifs/projets.js').then((m) => m.afficherProjets(c, svg, { nature: 'hobby', nouveau: 'Nouveau hobby', premier: 'Mon premier hobby', supprimer: 'Supprimer le hobby' })),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),

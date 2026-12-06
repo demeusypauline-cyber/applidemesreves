@@ -17,6 +17,9 @@ const OBSIDIAN = [
   ['L’étranger', 'Albert Camus', 'En cours', 2, 86, 186],
   ['Biologie Campbell 11ème édition', 'Urry, Cain, Wasserman, Minorsky, Reece', 'En cours', 5, 82, 1411],
   ['Le grand Larousse du cerveau', 'Larousse', 'En cours', null, null, null],
+  // Ma liste « à voir, lire, apprendre » (6 décembre 2026) : les livres
+  ['Notre-Dame de Paris', 'Victor Hugo', 'À lire', null, null, null],
+  ['La route non prise (poème)', 'Robert Frost', 'À lire', null, null, null],
 ];
 const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export async function reprendreBibliotheque() {
@@ -43,6 +46,10 @@ const FILMS = [
   ['Re:Zéro', N, C, 5, 3, 7, null, '2026-05-01'],
   // Obsidian : films
   ['La tour Montparnasse infernale', F, V, 1], ['Kiki, la petite sorcière', F, V, 2], ['American Sniper', F, A],
+  // Ma liste « à voir, lire, apprendre » (6 décembre 2026) : les films et la série
+  ['Le monde de Narnia', F, A], ['Reservoir Dogs', F, A], ['Le Hobbit', F, A], ['SOS Fantômes', F, A], ['Le père Noël est une ordure', F, A],
+  ['The Big Bang Theory', S, A], ['La liste de Schindler', F, A], ['Star Wars', F, A], ['Bohemian Rhapsody (le film sur Queen)', F, A],
+  ['Diamants sur canapé', F, A], ['Usual Suspects', F, A], ['Indiana Jones', F, A], ['Le seigneur des anneaux', F, A], ['La ligne verte', F, A],
   // Obsidian : séries et animés en cours
   ['Hunter X Hunter', N, C, 4, 1, 124], ['Demon Slayer', N, C, 5, 1, 10], ['L’Attaque des Titans (SNK)', N, C, 5, 1, 33],
   ['Jujutsu Kaisen', N, C, 4, 1, 26], ['Breaking Bad', S, C, 2, 1, 4], ['Arcane', N, C, 4, 1, 1], ['Docteur Stone', N, C, 4, 1, 24],
@@ -82,6 +89,10 @@ const FILMS = [
 export const GENRES_FILMS = ['Romance', 'Drame', 'Comédie', 'Aventure', 'Fantastique', 'Science-fiction', 'Action', 'Thriller', 'Horreur'];
 const GENRE_DE = {
   'Disclosure Day': 'Science-fiction', 'Inception': 'Science-fiction', 'Re:Zéro': 'Fantastique',
+  'Le monde de Narnia': 'Fantastique', 'Reservoir Dogs': 'Thriller', 'Le Hobbit': 'Fantastique', 'SOS Fantômes': 'Comédie',
+  'Le père Noël est une ordure': 'Comédie', 'The Big Bang Theory': 'Comédie', 'La liste de Schindler': 'Drame', 'Star Wars': 'Science-fiction',
+  'Bohemian Rhapsody (le film sur Queen)': 'Drame', 'Diamants sur canapé': 'Romance', 'Usual Suspects': 'Thriller', 'Indiana Jones': 'Aventure',
+  'Le seigneur des anneaux': 'Fantastique', 'La ligne verte': 'Drame',
   'Toy Story 1': 'Comédie', 'Toy Story 2': 'Comédie', 'Toy Story 3': 'Comédie', 'Toy Story 4': 'Comédie', 'Toy Story 5': 'Comédie',
   'La tour Montparnasse infernale': 'Comédie', 'Kiki, la petite sorcière': 'Aventure', 'American Sniper': 'Action',
   'Hunter X Hunter': 'Aventure', 'Demon Slayer': 'Aventure', 'L’Attaque des Titans (SNK)': 'Drame', 'Jujutsu Kaisen': 'Aventure',
