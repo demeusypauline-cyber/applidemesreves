@@ -1,4 +1,4 @@
-const CACHE = 'mes-exercices-v214';
+const CACHE = 'mes-exercices-v215';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {

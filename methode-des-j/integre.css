@@ -218,3 +218,7 @@ html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important;
 /* Chiffres clés centrés */
 html.integre :is(.kpi, .kpi3) { text-align: center; }
 @media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF8F4)}}
+/* Régularité : chaque case du calendrier a un contour fin, pour voir la grille même les jours vides (6 décembre 2026) */
+html.integre .hc{box-shadow:inset 0 0 0 1px #F8D8E6}
+html.integre.theme-sombre .hc{box-shadow:inset 0 0 0 1px #72263D}
+@media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hc{box-shadow:inset 0 0 0 1px #72263D}}

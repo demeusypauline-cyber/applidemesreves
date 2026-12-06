@@ -869,7 +869,7 @@
     var cur = el('b', 'hcur', ''), bt = el('button', 'plain', 'Aujourd’hui'); bt.type = 'button';
     var stk = streak(FM); nav.appendChild(cur); if (stk > 0) { var fl = el('span', 'flame', '🔥 ' + stk); fl.title = stk + ' jour' + (stk > 1 ? 's' : '') + ' de suite avec au moins une révision'; nav.appendChild(fl); } nav.appendChild(bt); c.appendChild(nav);
     var cols = ['#FFFFFF', '#F8D8E6', '#D5306D', '#D5306D', '#D5306D', '#D5306D'];
-    var ST = [[248, 216, 230], [239, 146, 193], [213, 48, 109], [114, 38, 61], [0, 0, 0], [0, 0, 0]], SV = [1, 30, 60, 120, 300, 1440]; /* minutes révisées : peu -> beaucoup */
+    var ST = [[248, 216, 230], [239, 146, 193], [213, 48, 109], [114, 38, 61], [0, 0, 0], [0, 0, 0]], SV = [1, 60, 180, 360, 720, 1440]; /* minutes révisées : peu -> beaucoup (dégradé étalé le 6 décembre 2026 : 1 h, 3 h, 6 h, 12 h ; affichage seulement) */
     function colFor(v) {
       if (v <= 0) return cols[0]; v = Math.max(1, Math.min(1440, v)); var i = 0; while (i < 4 && v > SV[i + 1]) i++;
       var a = ST[i], b = ST[i + 1], k = (v - SV[i]) / (SV[i + 1] - SV[i]); /* dégradé entre deux couleurs de la palette (permis sur les graphiques) */
@@ -898,7 +898,7 @@
     sc.addEventListener('scroll', upd); bt.addEventListener('click', function () { toToday(true); });
     setTimeout(function () { if (window._hk != null) sc.scrollLeft = window._hk; else toToday(false); upd(); }, 0); setTimeout(function () { if (window._hk == null && !sc.dataset.touched) { toToday(false); upd(); } }, 120); sc.addEventListener('touchstart', function () { sc.dataset.touched = '1'; }, { passive: true });
     var lg = el('div', 'legend hleg'), z0 = el('span'), zi = el('i'); zi.style.background = cols[0]; z0.appendChild(zi); z0.appendChild(document.createTextNode('0')); lg.appendChild(z0);
-    var gb = el('span', 'gbar'); gb.appendChild(el('em', '', '1 min')); var gs = el('i', 'gstrip'); gs.style.background = 'linear-gradient(90deg,' + [1, 120, 300, 1440].map(colFor).join(',') + ')'; gb.appendChild(gs); gb.appendChild(el('em', '', '24 h')); lg.appendChild(gb);
+    var gb = el('span', 'gbar'); gb.appendChild(el('em', '', '1 min')); var gs = el('i', 'gstrip'); gs.style.background = 'linear-gradient(90deg,' + [1, 60, 180, 360, 720, 1440].map(colFor).join(',') + ')'; gb.appendChild(gs); gb.appendChild(el('em', '', '24 h')); lg.appendChild(gb);
     c.appendChild(lg); return c;
   }
   function tfmt(m) { m = Math.round(m); return m < 60 ? m + ' min' : (Math.round(m / 6) / 10).toString().replace('.', ',') + ' h'; }
@@ -933,7 +933,7 @@
   /* ---------- courbe de l'oubli : points, baisse due au retard ---------- */
   var DEC = null, MINPTS = 5;
   function pinkCol(a, al) { return scale(Math.min(5, a) * 0.8 + 0.2); }
-  function greyCol(a, al) { return '#EF92C1'; }
+  function greyCol(a, al) { return '#C4BCBF'; }   /* gris : points en retard ou trop en avance, qui ne comptent pas comme les roses (Pauline, 6 décembre 2026) */
   function oubliAll() {
     var P = [], lim = TODAY() - 100; (data.hist || []).forEach(function (h) {
       if (!h.avant || !h.avant.evalue || !h.jour || dnum(h.jour) < lim || typeof h.niveau !== 'number') return;
@@ -1021,7 +1021,7 @@
     g.setLineDash([3, 3]); g.strokeStyle = '#72263D'; iv.forEach(function (d) { if (d <= xmax) { g.beginPath(); g.moveTo(X(d), T); g.lineTo(X(d), B); g.stroke(); g.fillStyle = '#D5306D'; g.fillText(big ? 'prévu' : 'J' + d, X(d), T - 3); } }); g.setLineDash([]);
     var MODEL = sel >= 0 ? (big ? 6 : sel) : -1;
     if (!P.length && MODEL < 0) return;
-    P.filter(function (p) { return !p.pink; }).forEach(function (p) { g.fillStyle = greyCol(Math.min(5, p.a), .6); g.beginPath(); g.arc(X(gx(p)), Y(p.n), 3, 0, 7); g.fill(); });
+    P.filter(function (p) { return !p.pink; }).forEach(function (p) { g.fillStyle = greyCol(Math.min(5, p.a), .6); g.beginPath(); g.arc(X(gx(p)), Y(p.n), 2.6, 0, 7); g.fill(); });
     PK.forEach(function (p) { g.fillStyle = pinkCol(Math.min(5, p.a), .6); g.beginPath(); g.arc(X(gx(p)), Y(p.n), 3.4, 0, 7); g.fill(); });
     var lastBx = -99;
     iv.forEach(function (d) {
