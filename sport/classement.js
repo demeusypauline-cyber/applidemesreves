@@ -66,7 +66,7 @@ export async function afficherClassement(conteneur, svg) {
     </div>`;
   };
   conteneur.addEventListener('click', async e => {
-    if (e.target.closest('#cl-ajouter')) ouvrirMatch(svg, async()=>{matchs=await visible();if(conteneur.isConnected)dessiner();});
+    if (e.target.closest('#cl-ajouter')) ouvrirMatch(svg, matchs, async()=>{matchs=await visible();if(conteneur.isConnected)dessiner();});
     const del=e.target.closest('[data-supprimer]');
     if(del && confirm('Supprimer ce match du classement ?')) { await supprimerObjet(del.dataset.supprimer); matchs=await visible(); dessiner(); }
   });
