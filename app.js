@@ -143,7 +143,8 @@ const VUES = {
   'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),
   // Sport : mon badminton
   'seances': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'seances')),
-  'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),\n  'classement': (c) => import('./sport/classement.js').then((m) => m.afficherClassement(c, svg)),
+  'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),
+  'classement': (c) => import('./sport/classement.js').then((m) => m.afficherClassement(c, svg)),
   'explorer': (c) => import('./loisir/explorer.js').then((m) => m.afficherExplorer(c, svg)),
   'hobbies': (c) => import('./objectifs/projets.js').then((m) => m.afficherProjets(c, svg, { nature: 'hobby', nouveau: 'Nouveau hobby', premier: 'Mon premier hobby', supprimer: 'Supprimer le hobby' })),
   // Beauté : inventaire de mes produits, un écran par rayon
