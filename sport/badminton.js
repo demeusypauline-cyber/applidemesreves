@@ -113,7 +113,7 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       const A=[form.a1.value.trim(),form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
       if ([...A,...B].some(x=>!x) || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==4) { alert('Renseigne quatre joueurs différents pour classer ce match.'); return; }
       match.equipeA=A; match.equipeB=B;
-      const score=match.score.match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/);
+      const score=match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
       if (!score) { alert('Pour le classement, indique le score du match sous la forme 21-15.'); return; }
       match.resultat=Number(score[1])>Number(score[2])?'Gagné':'Perdu';
     }
