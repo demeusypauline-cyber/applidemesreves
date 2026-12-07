@@ -3,7 +3,7 @@
 // Chaque équipe reçoit une variation calculée à partir de la moyenne Elo de ses deux joueurs.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
-import { aujourdhui } from './badminton.js';
+import { aujourdhui, importerMatchsDuRecapitulatif } from './badminton.js';
 
 const INITIAL = 1000;
 const K = 24;
@@ -49,6 +49,7 @@ function calculer(matchs) {
 }
 
 export async function afficherClassement(conteneur, svg) {
+  await importerMatchsDuRecapitulatif();
   let matchs = await visible();
   const dessiner = () => {
     const classement = calculer(matchs);
