@@ -45,9 +45,6 @@ export const spheres = [
   { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'sports', nom: 'Mes sports', icone: 'sport', vue: 'sports' },
   ] },
-  { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
-    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
-  ] },
   { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--framboise)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
