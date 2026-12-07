@@ -43,9 +43,7 @@ export const spheres = [
   ] },
   // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
   { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
-    { id: 'seances', nom: 'Séances', icone: 'sport', vue: 'seances' },
-    { id: 'matchs', nom: 'Matchs', icone: 'coche', vue: 'matchs' },
-    { id: 'classement', nom: 'Classement', icone: 'stats', vue: 'classement' },
+    { id: 'sports', nom: 'Mes sports', icone: 'sport', vue: 'sports' },
   ] },
   { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
