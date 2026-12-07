@@ -119,7 +119,7 @@ a { color: inherit; text-decoration: none; }
   box-shadow:none;
 }
 .motif svg { inline-size: 1.5rem; block-size: 1.5rem; }
-.zone-nom { order: 2; flex: 1; font: 600 1.05rem/1.25 var(--police); color: var(--texte); }
+.zone-nom { order: 2; flex: 1; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 clamp(0.88rem, 4.2vw, 1.05rem)/1.25 var(--police); color: var(--texte); }
 .zone .motif { order: 1; }
 .zone::after { /* chevron › */
   content: ''; order: 3; flex: none; inline-size: 0.55rem; block-size: 0.55rem;
