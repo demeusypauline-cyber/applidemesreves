@@ -47,14 +47,17 @@ export const spheres = [
   ] },
   { id: 'loisir', nom: 'Loisir', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
-    { id: 'films', nom: 'Films et séries', icone: 'film', vue: 'films' },
-    { id: 'hobbies', nom: 'Hobbies', icone: 'hobby', vue: 'hobbies' },
-    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
+  ] },
+  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--framboise)', onglets: [
+    { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
+    { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
+    { id: 'animes', nom: 'Animés', icone: 'serie', vue: 'animes' },
   ] },
   { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--framboise)', onglets: [
     { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
     { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
     { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
+    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
   ] },
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
@@ -135,7 +138,9 @@ const VUES = {
   'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
   // Loisir : livres, films et séries (même écran de collection) ; hobbies (même écran que les projets du Suivi)
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
-  'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films')),
+  'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Film')),
+  'series': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Série')),
+  'animes': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Animé')),
   // Journal : mon bullet journal
   'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),
   'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
@@ -146,7 +151,6 @@ const VUES = {
   'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),
   'classement': (c) => import('./sport/classement.js').then((m) => m.afficherClassement(c, svg)),
   'explorer': (c) => import('./loisir/explorer.js').then((m) => m.afficherExplorer(c, svg)),
-  'hobbies': (c) => import('./objectifs/projets.js').then((m) => m.afficherProjets(c, svg, { nature: 'hobby', nouveau: 'Nouveau hobby', premier: 'Mon premier hobby', supprimer: 'Supprimer le hobby' })),
   // Beauté : inventaire de mes produits, un écran par rayon
   'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
