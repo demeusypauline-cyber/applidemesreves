@@ -92,7 +92,7 @@ function dessinerSphere(sphere, onglet) {
   vue.style.setProperty('--couleur', sphere.couleur);
   $('#titre-sphere').textContent = sphere.nom;
   $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
-  $('#onglets').innerHTML = sphere.onglets.map((o) => `
+  $('#onglets').hidden = sphere.id === 'sport';\n  $('#onglets').innerHTML = sphere.onglets.map((o) => `
     <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
       ${svg(o.icone)}<span>${o.nom}</span>
     </a>`).join('');
