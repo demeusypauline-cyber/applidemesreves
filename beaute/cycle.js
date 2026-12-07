@@ -78,6 +78,10 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-puce cy-humeur" data-mode="mauvaise" aria-pressed="false" aria-label="Mauvaise journée">:(</button>
         </div>
         <div class="cy-legende"><span><i class="cy-pastille" data-t="prevues"></i>Prévues</span><span><i class="cy-pastille" data-t="fertile"></i>Fertile</span><span><i class="cy-pastille" data-t="ovulation-prevue"></i>Ovulation prévue</span></div>
+        <div class="cy-import">
+          <label class="gr-pilule gr-pilule-claire"><span>Importer mon ancien calendrier</span><input id="cy-import-fichier" type="file" accept=".json,application/json" hidden></label>
+          <p class="gr-message" id="cy-import-message" role="status"></p>
+        </div>
       </section>
     </div>`;
   const ecran = conteneur.querySelector('.gr');
@@ -127,6 +131,30 @@ export async function afficherCycle(conteneur, svg) {
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
     const md = e.target.closest('[data-mode]'); if (md) { mode = md.dataset.mode; return dessiner(); }
     const j = e.target.closest('.cy-jour'); if (j) basculer(j.dataset.date);
+  });
+  ecran.querySelector('#cy-import-fichier').addEventListener('change', async (e) => {
+    const fichier = e.target.files[0]; e.target.value = '';
+    if (!fichier) return;
+    const message = ecran.querySelector('#cy-import-message');
+    try {
+      const donnees = JSON.parse(await fichier.text());
+      if (donnees.format !== 'cycle-import-1' || !Array.isArray(donnees.jours)) throw new Error('Fichier de calendrier non reconnu.');
+      const existants = new Map(jours.map((j) => [j.date, j]));
+      let ajoutes = 0, enrichis = 0;
+      for (const source of donnees.jours) {
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(source.date) || (!source.regles && !source.humhum)) continue;
+        const ancien = existants.get(source.date);
+        const nouveau = { id: 'cycle-' + source.date, nature: 'cycle', date: source.date, regles: !!(source.regles || ancien?.regles), ovulation: !!ancien?.ovulation, humhum: !!(source.humhum || ancien?.humhum), pleure: !!ancien?.pleure, humeur: ancien?.humeur ?? null, cree: ancien?.cree ?? Date.now(), modifie: Date.now() };
+        if (!ancien || nouveau.regles !== !!ancien.regles || nouveau.humhum !== !!ancien.humhum) {
+          await enregistrerObjet(nouveau);
+          existants.set(source.date, nouveau);
+          if (ancien) enrichis++; else ajoutes++;
+        }
+      }
+      jours = [...existants.values()].sort((a, b) => a.date.localeCompare(b.date));
+      dessiner();
+      message.textContent = ajoutes + enrichis ? (ajoutes + enrichis) + ' journées importées ou complétées.' : 'Aucune nouvelle donnée à importer.';
+    } catch (err) { message.textContent = err.message || 'Import impossible.'; }
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); dessiner(); };
   window.addEventListener('gr-synchronise', rafraichir);
