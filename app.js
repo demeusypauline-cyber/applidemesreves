@@ -49,6 +49,7 @@ export const spheres = [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
   ] },
   { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--framboise)', onglets: [
+    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
     { id: 'animes', nom: 'Animés', icone: 'serie', vue: 'animes' },
