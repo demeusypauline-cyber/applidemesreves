@@ -73,9 +73,9 @@ export async function afficherClassement(conteneur, svg) {
   dessiner();
 }
 
-function ouvrirMatch(svg, apres) {
+function ouvrirMatch(svg, matchs, apres) {
   const dlg=preparerFenetre('sp-dlg-classement');
-  const joueurs=[...new Set((window.__revesBadmintonJoueurs||[]))];
+  const joueurs=[...new Set(matchs.flatMap(m=>[...(m.equipeA||[]),...(m.equipeB||[])]))].sort((a,b)=>a.localeCompare(b,'fr'));
   const champ=(label,name)=>`<label class="gr-champ">${label}<input name="${name}" list="cl-joueurs" autocomplete="off" required></label>`;
   dlg.innerHTML=`<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1>Nouveau match</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
