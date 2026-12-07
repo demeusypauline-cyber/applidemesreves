@@ -21,11 +21,11 @@ export async function afficherSports(conteneur, svg) {
   };
   function dessinerSport(s) {
     if (s.id !== 'sport-badminton') {
-      conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('retour')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2><p>Ton espace ${echapper(s.nom)} pourra accueillir ses séances, performances et statistiques.</p></div><div class="gr-vide"><p>Ce sport est ajouté à ta liste. Son suivi est à construire.</p></div></div>`;
+      conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2><p>Ton espace ${echapper(s.nom)} pourra accueillir ses séances, performances et statistiques.</p></div><div class="gr-vide"><p>Ce sport est ajouté à ta liste. Son suivi est à construire.</p></div></div>`;
       return;
     }
     conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('retour')} Tous mes sports</button>
-      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('badminton')}</span><div><h2>Badminton</h2><p>Mes séances et mes matchs</p></div></div>
+      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2><p>Mes séances et mes matchs</p></div></div>
       <nav class="sp-sous-onglets" aria-label="Rubriques badminton">
         <button type="button" data-vue="seances" class="actif">Séances</button><button type="button" data-vue="matchs">Matchs</button><button type="button" data-vue="classement">Classement</button>
       </nav><div id="sp-badminton-contenu"></div></div>`;
