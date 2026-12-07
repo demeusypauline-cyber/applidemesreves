@@ -1641,3 +1641,24 @@ p { text-wrap: pretty; }
 .vie-erreur:empty { display: none; }
 .vie-jours .gr-puce { min-inline-size: 40px; justify-content: center; padding: 0 10px; }
 .vie-tete h2 { margin-inline-end: auto; }
+
+
+/* Sport › Classement individuel */
+.sp-classement-entete { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:1.35rem 0 .7rem; }
+.sp-classement-entete h2 { margin:0; font-size:1.12rem; }
+.sp-classement-entete p { margin:.2rem 0 0; color:var(--texte-2); font-size:.78rem; }
+.sp-classement-entete .gr-pilule { flex-shrink:0; }
+.sp-cl-liste { display:grid; gap:8px; padding:0; margin:0; list-style:none; }
+.sp-cl-joueur { display:flex; align-items:center; gap:11px; padding:13px 14px; }
+.sp-cl-rang { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; background:var(--surface-2); color:var(--wine); font-weight:700; font-size:.85rem; }
+.sp-cl-identite { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.sp-cl-identite b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sp-cl-identite small { color:var(--texte-2); font-size:.72rem; }
+.sp-cl-joueur > strong { font-family:var(--police-editoriale); font-size:1.15rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.sp-cl-diff { min-width:35px; text-align:right; font-size:.75rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.sp-cl-diff.positif { color:#39815E; }
+.sp-cl-diff.negatif { color:var(--framboise); }
+.sp-cl-note { margin:1rem 2px; color:var(--texte-2); font-size:.78rem; line-height:1.5; }
+.sp-cl-equipe-titre { margin:2px 0 -7px; color:var(--wine); font-size:.86rem; font-weight:700; }
+.sp-classement .gr-tuiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media (max-width:380px) { .sp-classement-entete { align-items:flex-start; flex-direction:column; } }
