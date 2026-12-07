@@ -41,7 +41,8 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   const ecran = conteneur.querySelector('.sp');
 
   const carte = (s) => {
-    const equipes = s.equipeA?.length === 2 && s.equipeB?.length === 2 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;\n    const sous = s.type === 'Match' ? [s.format, s.score, equipes].filter(Boolean).join(' · ') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
+    const equipes = s.equipeA?.length === 2 && s.equipeB?.length === 2 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;
+    const sous = s.type === 'Match' ? [s.format, s.score, equipes].filter(Boolean).join(' · ') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">
       <span class="lo-texte"><b>${echapper(dateCourte(s.date))} · ${echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}
       ${s.type === 'Match' && s.resultat ? `<span class="lo-ligne"><span class="lo-etiq sp-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}">${svg(s.resultat === 'Gagné' ? 'coche' : 'fermer')}${s.resultat}</span></span>` : ''}</span></button></li>`;
