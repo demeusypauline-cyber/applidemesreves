@@ -1662,3 +1662,33 @@ p { text-wrap: pretty; }
 .sp-cl-equipe-titre { margin:2px 0 -7px; color:var(--wine); font-size:.86rem; font-weight:700; }
 .sp-classement .gr-tuiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media (max-width:380px) { .sp-classement-entete { align-items:flex-start; flex-direction:column; } }
+
+
+/* Sphère Sport : accueil des disciplines et navigation interne */
+.sp-accueil { padding-bottom:24px; }
+.sp-intro { margin:4px 2px 18px; }
+.sp-intro h2, .sp-badminton-titre h2 { margin:0; font:500 1.45rem var(--police-editoriale); color:var(--texte); }
+.sp-intro p, .sp-badminton-titre p { margin:4px 0 0; color:var(--texte-2); font-size:.86rem; }
+.sp-sports { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sp-sport-carte { min-height:132px; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px; border:1px solid var(--trait); border-radius:22px; background:var(--surface); color:var(--texte); text-align:left; box-shadow:none; }
+.sp-sport-carte:active { transform:scale(.985); }
+.sp-sport-icone { display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:15px; background:var(--jaune-beurre); color:var(--wine); }
+.sp-sport-icone svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.sp-sport-texte { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.sp-sport-texte b { font-size:.98rem; }
+.sp-sport-texte small { color:var(--texte-2); font-size:.72rem; }
+.sp-sport-fleche { position:absolute; }
+.sp-sport-carte { position:relative; }
+.sp-sport-fleche { right:15px; bottom:14px; color:var(--texte-2); font-size:1.3rem; }
+.sp-sport-ajouter { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; border:1px dashed var(--rose-doux); border-radius:18px; background:transparent; color:var(--wine); font-weight:600; }
+.sp-sport-ajouter svg, .sp-retour-sports svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.sp-retour-sports { display:inline-flex; align-items:center; gap:8px; padding:8px 0; margin:0 0 14px; border:0; background:transparent; color:var(--wine); font-size:.84rem; font-weight:600; }
+.sp-badminton-titre { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.sp-badminton-titre .sp-sport-icone { width:50px; height:50px; }
+.sp-sous-onglets { display:flex; gap:6px; padding:4px; margin:0 0 16px; border-radius:16px; background:var(--surface-2); }
+.sp-sous-onglets button { flex:1; min-height:40px; padding:8px 6px; border:0; border-radius:12px; background:transparent; color:var(--texte-2); font-size:.8rem; font-weight:600; }
+.sp-sous-onglets button.actif { background:var(--surface); color:var(--wine); box-shadow:0 1px 5px rgb(56 37 46 / .08); }
+.sp-equipes { display:grid; gap:8px; padding:12px; border-radius:16px; background:var(--surface-2); }
+.sp-equipe-titre { margin:3px 0 -3px; color:var(--wine); font-size:.82rem; font-weight:700; }
+.sp-equipes[hidden] { display:none; }
+@media (max-width:360px) { .sp-sports { gap:8px; } .sp-sport-carte { padding:12px; min-height:120px; } }
