@@ -139,7 +139,8 @@ const VUES = {
   'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),
   'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
   'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),
-  // Sport : mon badminton
+  // Sport : catalogue des sports, puis espace dédié au badminton
+  'sports': (c) => import('./sport/index.js').then((m) => m.afficherSports(c, svg)),
   'seances': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'seances')),
   'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),
   'classement': (c) => import('./sport/classement.js').then((m) => m.afficherClassement(c, svg)),
