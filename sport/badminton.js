@@ -18,6 +18,35 @@ export const lundi = (d) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.g
 const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 export const duree = (min) => !min ? '' : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`;
 
+
+/**
+ * Intègre une seule fois les six matchs du récapitulatif du 7 décembre 2026.
+ * Les équipes restent dans l'ordre du tableau source ; « resultat » est calculé
+ * du point de vue de Pauline (« Moi »), indépendamment de l'ordre des équipes.
+ */
+export async function importerMatchsDuRecapitulatif() {
+  const idImport = 'badminton-recap-2026-12-07';
+  const objets = await tousLesObjets();
+  if (objets.some(o => o.id === idImport && !o.supprime)) return 0;
+  const matchs = [
+  ];
+  const date = '2026-12-07';
+  for (let i = 0; i < matchs.length; i++) {
+    const m = matchs[i];
+    const id = `badminton-recap-2026-12-07-${i + 1}`;
+    if (objets.some(o => o.id === id && !o.supprime)) continue;
+    await enregistrerObjet({
+      id, nature: 'seance', type: 'Match', format: 'Double', date, duree: null,
+      note: 'Importé automatiquement depuis le récapitulatif des matchs',
+      score: `${m.pointsA}-${m.pointsB}`, pointsA: m.pointsA, pointsB: m.pointsB,
+      equipeA: m.equipeA, equipeB: m.equipeB, resultat: m.resultat,
+      cree: Date.parse(`${date}T12:00:00`) + i, modifie: Date.now(),
+    });
+  }
+  await enregistrerObjet({ id: idImport, nature: 'import-sport', modifie: Date.now() });
+  return matchs.length;
+}
+
 const seancesVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'seance');
 async function lireReglages() {
   return (await tousLesObjets()).find((o) => o.id === 'sport-reglages' && !o.supprime) ?? { id: 'sport-reglages', nature: 'reglages-sport', seancesParSemaine: 2 };
@@ -33,6 +62,7 @@ export function resume(seances, auj = aujourdhui()) {
 }
 
 export async function afficherSport(conteneur, svg, vue = 'seances') {
+  if (vue === 'matchs') await importerMatchsDuRecapitulatif();
   let seances = await seancesVisibles();
   let reglages = await lireReglages();
   const matchs = vue === 'matchs';
