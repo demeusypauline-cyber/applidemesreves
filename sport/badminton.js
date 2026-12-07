@@ -37,6 +37,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   let reglages = await lireReglages();
   const matchs = vue === 'matchs';
   conteneur.innerHTML = `<div class="gr sp"><section class="gr-tuiles" id="sp-resume"></section><div id="sp-liste"></div>
+    ${matchs ? '<div class="sp-import-zone"><button type="button" class="gr-pilule" id="sp-importer">Importer des matchs</button><input id="sp-fichier-matchs" type="file" accept="application/json,.json" hidden></div>' : ''}
     <button type="button" class="gr-plus" id="sp-ajouter" aria-label="${matchs ? 'Nouveau match' : 'Nouvelle séance'}">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.sp');
 
@@ -68,6 +69,33 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); dessiner(); };
+  if (matchs) {
+    const fichier = ecran.querySelector('#sp-fichier-matchs');
+    ecran.querySelector('#sp-importer')?.addEventListener('click', () => fichier.click());
+    fichier?.addEventListener('change', async () => {
+      const file = fichier.files?.[0]; if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.format !== 'badminton-import-1' || !Array.isArray(data.matchs)) throw new Error('Format non reconnu.');
+        const cle = m => [m.date, ...(m.equipeA || []), ...(m.equipeB || []), m.score].join('|').toLocaleLowerCase('fr');
+        const existants = new Set(seances.filter(s => s.type === 'Match' && s.equipeA && s.equipeB).map(cle));
+        let ajoutes = 0;
+        for (const m of data.matchs) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date) || !Array.isArray(m.equipeA) || !Array.isArray(m.equipeB) || m.equipeA.length !== 2 || m.equipeB.length !== 2 || [...m.equipeA, ...m.equipeB].some(n => typeof n !== 'string' || !n.trim()) || new Set([...m.equipeA, ...m.equipeB].map(n => n.trim().toLocaleLowerCase('fr'))).size !== 4) throw new Error('Un match contient une date ou une équipe invalide.');
+          const score = String(m.score || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+          if (!score || Number(score[1]) === Number(score[2])) throw new Error('Un score est invalide.');
+          const match = {...m, score: `${Number(score[1])}-${Number(score[2])}`};
+          const k = cle(match); if (existants.has(k)) continue;
+          existants.add(k);
+          await enregistrerObjet({id:nouvelId(), nature:'seance', type:'Match', format:'Double', date:match.date, duree:null, note:'Importé depuis un récapitulatif', score:match.score, pointsA:Number(score[1]), pointsB:Number(score[2]), equipeA:match.equipeA.map(n=>n.trim()), equipeB:match.equipeB.map(n=>n.trim()), resultat:Number(score[1])>Number(score[2])?'Gagné':'Perdu', cree:Date.now()+ajoutes, modifie:Date.now()});
+          ajoutes++;
+        }
+        alert(ajoutes ? `${ajoutes} match${ajoutes>1?'s':''} importé${ajoutes>1?'s':''}.` : 'Ces matchs sont déjà présents.');
+        await recharger();
+      } catch (err) { alert(`Import impossible : ${err.message}`); }
+      fichier.value = '';
+    });
+  }
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('#sp-objectif')) return ouvrirObjectif(svg, reglages, recharger);
     if (e.target.closest('#sp-ajouter, [data-ajouter]')) return ouvrirSeance(svg, null, recharger, matchs ? 'Match' : 'Entraînement');
