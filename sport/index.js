@@ -6,7 +6,7 @@ const sportsVisibles = async () => (await tousLesObjets()).filter(o => !o.suppri
 export async function afficherSports(conteneur, svg) {
   let sports = await sportsVisibles();
   if (!sports.some(s => s.id === 'sport-badminton')) {
-    sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});
+    sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'sport',integre:true});
   }
   let actif = null;
   const dessiner = () => {
@@ -24,7 +24,7 @@ export async function afficherSports(conteneur, svg) {
       conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2><p>Ton espace ${echapper(s.nom)} pourra accueillir ses séances, performances et statistiques.</p></div><div class="gr-vide"><p>Ce sport est ajouté à ta liste. Son suivi est à construire.</p></div></div>`;
       return;
     }
-    conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('retour')} Tous mes sports</button>
+    conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
       <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2><p>Mes séances et mes matchs</p></div></div>
       <nav class="sp-sous-onglets" aria-label="Rubriques badminton">
         <button type="button" data-vue="seances" class="actif">Séances</button><button type="button" data-vue="matchs">Matchs</button><button type="button" data-vue="classement">Classement</button>
@@ -49,7 +49,7 @@ export async function afficherSports(conteneur, svg) {
   function ouvrirAjout() {
     const dlg=preparerFenetre('sp-dlg-ajout-sport');
     dlg.innerHTML=`<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Ajouter un sport</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Nom du sport<input name="nom" required maxlength="50" placeholder="Ex. Tennis"></label><div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter</button></div></form>`;
-    dlg.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const nom=e.target.nom.value.trim();if(!nom)return;if(sports.some(s=>s.nom.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'))){alert('Ce sport est déjà dans ta liste.');return;}const s={id:nouvelId(),nature:'sport-perso',nom,icone:'sport',cree:Date.now()};await enregistrerObjet(s);sports=await sportsVisibles();sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});dlg.close();dessiner();});
+    dlg.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const nom=e.target.nom.value.trim();if(!nom)return;if(sports.some(s=>s.nom.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'))){alert('Ce sport est déjà dans ta liste.');return;}const s={id:nouvelId(),nature:'sport-perso',nom,icone:'sport',cree:Date.now()};await enregistrerObjet(s);sports=await sportsVisibles();sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'sport',integre:true});dlg.close();dessiner();});
     dlg.showModal();
   }
   dessiner();
