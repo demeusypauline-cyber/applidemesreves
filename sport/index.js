@@ -14,7 +14,7 @@ export async function afficherSports(conteneur, svg) {
     conteneur.innerHTML = `<div class="sp sp-accueil">
       <div class="sp-intro"><h2>Mes sports</h2><p>Retrouve tes activités et leur suivi au même endroit.</p></div>
       <div class="sp-sports">${sports.map(s=>`<button type="button" class="sp-sport-carte" data-sport="${s.id}">
-        <span class="sp-sport-icone">${svg(s.icone||'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b><small>${s.integre?'Matchs · Classement · Séances':'Espace à configurer'}</small></span><span class="sp-sport-fleche">›</span>
+        <span class="sp-sport-icone">${svg(s.icone||'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b><small>${s.integre?'Matchs · Classement':'Espace à configurer'}</small></span><span class="sp-sport-fleche">›</span>
       </button>`).join('')}
       <button type="button" class="sp-sport-ajouter" id="sp-ajouter-sport">${svg('plus')}<span>Ajouter un sport</span></button></div>
     </div>`;
@@ -25,9 +25,9 @@ export async function afficherSports(conteneur, svg) {
       return;
     }
     conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
-      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2><p>Mes séances et mes matchs</p></div></div>
+      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2><p>Mes matchs et mon classement</p></div></div>
       <nav class="sp-sous-onglets" aria-label="Rubriques badminton">
-        <button type="button" data-vue="seances" class="actif">Séances</button><button type="button" data-vue="matchs">Matchs</button><button type="button" data-vue="classement">Classement</button>
+        <button type="button" data-vue="matchs" class="actif">Matchs</button><button type="button" data-vue="classement">Classement</button>
       </nav><div id="sp-badminton-contenu"></div></div>`;
     const cible=conteneur.querySelector('#sp-badminton-contenu');
     const ouvrir = vue => {
@@ -38,7 +38,7 @@ export async function afficherSports(conteneur, svg) {
       else import('./badminton.js').then(m=>m.afficherSport(cadre,svg,vue));
     };
     conteneur.querySelectorAll('[data-vue]').forEach(b=>b.addEventListener('click',()=>ouvrir(b.dataset.vue)));
-    ouvrir('seances');
+    ouvrir('matchs');
   }
   conteneur.addEventListener('click', async e => {
     if(e.target.closest('#sp-retour')) { actif=null; dessiner(); return; }
