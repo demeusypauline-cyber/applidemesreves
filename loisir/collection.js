@@ -143,12 +143,12 @@ const aEpisodes = (type) => type === 'Série' || type === 'Animé';
 const PLURIEL = { Film: 'Films', Série: 'Séries', Animé: 'Animés' };
 const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<span${i <= n ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>`;
 
-export async function afficherCollection(conteneur, svg, cle) {
-  const genre = GENRES[cle];
+export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
+  const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
   if (cle === 'livres') await reprendreBibliotheque();
   if (cle === 'films') await reprendreFilms();
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
-  let typeFiltre = null;
+  let typeFiltre = typeImpose;
   connues = [];   // Films, Séries ou Animés ; null = tout
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
   conteneur.innerHTML = `<div class="gr lo"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>
@@ -170,9 +170,9 @@ export async function afficherCollection(conteneur, svg, cle) {
     connues = [...new Set(elements.flatMap((e) => e.etiquettes ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
-    const enCours = elements.filter((e) => e.statut === 'En cours').length;
+    const enCours = visibles.filter((e) => e.statut === 'En cours').length;
     if (!filtre || !genre.statuts.includes(filtre)) filtre = genre.statuts.find((s) => parStatut.get(s).length) ?? genre.statuts[0];
-    const finis = finisCetteAnnee(elements, genre).length;
+    const finis = finisCetteAnnee(visibles, genre).length;
     const but = reglages[genre.objectif] ?? genre.objectifDepart;
     const annee = aujourdhui().slice(0, 4);
     ecran.querySelector('#lo-resume').innerHTML = elements.length ? `
@@ -183,7 +183,7 @@ export async function afficherCollection(conteneur, svg, cle) {
     const tri = filtre === genre.fini ? (a, b) => (b.fin ?? '').localeCompare(a.fin ?? '') : (a, b) => (b.modifie ?? 0) - (a.modifie ?? 0);
     ecran.querySelector('#lo-liste').innerHTML = !elements.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${genre.premier}</span></button></div>`
-      : `${genre.types ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
+      : `${genre.types && !typeImpose ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
          <div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div>
          <ul class="lo-cartes">${[...liste].sort(tri).map(carte).join('')}</ul>`;
   }
@@ -209,7 +209,7 @@ export async function afficherCollection(conteneur, svg, cle) {
 // Fiche d'un livre, d'un film ou d'une série
 function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
-  const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: 'Film' } : {}), cree: Date.now() };
+  const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
   const puces = (nom, valeurs, choisie) => `<div class="gr-puces">${valeurs.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
