@@ -160,7 +160,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.date.value) return;
-    const t = form.type.value || 'Entraînement';
+    const t = s.type === 'Match' ? 'Match' : (form.type.value || 'Entraînement');
     let match = t === 'Match' ? { format: 'Double', resultat: null, pointsA: Number(form.scoreA.value), pointsB: Number(form.scoreB.value), score: `${form.scoreA.value}-${form.scoreB.value}`, avec: '', equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
     if (t === 'Match') {
       const A=['Moi',form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
