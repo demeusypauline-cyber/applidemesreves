@@ -113,7 +113,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const joueurs = window.__revesBadmintonJoueurs ?? [];
   dlg.setAttribute('aria-labelledby', 'sp-titre-seance');
   const puces = (nom, liste, valeur) => `<div class="gr-puces">${liste.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${valeur === v ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
-  const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  // « Moi » n'est pas un joueur : l'emplacement du joueur principal en équipe 1 est aussi un sélecteur.\n  const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
