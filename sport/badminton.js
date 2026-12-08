@@ -7,6 +7,7 @@
 // L'objectif est dans l'enregistrement « sport-reglages ».
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { calculer } from './classement.js';
 
 export const TYPES = ['Entraînement', 'Cours', 'Jeu libre', 'Match'];
 export const FORMATS = ['Simple', 'Double', 'Mixte'];
@@ -121,37 +122,47 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     <datalist id="sp-joueurs">${joueurs.map(n => `<option value="${echapper(n)}">`).join('')}</datalist>
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
       <fieldset class="gr-groupe"><legend>Format</legend>${puces('format', FORMATS, s.format ?? 'Simple')}</fieldset>
-      <label class="gr-champ">Score<input name="score" autocomplete="off" placeholder="21-15" value="${echapper(s.score ?? '')}"></label>
-      <label class="gr-champ">Avec / contre<input name="avec" list="sp-joueurs" autocomplete="off" value="${echapper(s.avec ?? '')}" placeholder="Facultatif"></label>
+      <div class="gr-deux sp-scores"><label class="gr-champ">Points équipe 1<input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${s.pointsA ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[1] ?? '')}"></label><label class="gr-champ">Points équipe 2<input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${s.pointsB ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[2] ?? '')}"></label></div>
+      <label class="gr-champ">Avec / contre<input name="avec" list="sp-joueurs" autocomplete="off" value="${echapper(s.avec ?? '')}" placeholder="Facultatif"><small class="sp-elo-aide" data-elo-for="avec"></small></label>
       <div class="sp-equipes" ${['Double','Mixte'].includes(s.format) ? '' : 'hidden'}>
         <p class="sp-equipe-titre">Équipe 1 · moi et mon/ma partenaire</p>
-        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="a1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[0] ?? '')}" placeholder="Ton prénom"></label><label class="gr-champ">Joueur 2<input name="a2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Partenaire"></label></div>
+        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="a1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[0] ?? '')}" placeholder="Ton prénom"><small class="sp-elo-aide" data-elo-for="a1"></small></label><label class="gr-champ">Joueur 2<input name="a2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Partenaire"><small class="sp-elo-aide" data-elo-for="a2"></small></label></div>
         <p class="sp-equipe-titre">Équipe 2 · adversaires</p>
-        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="b1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Adversaire"></label><label class="gr-champ">Joueur 2<input name="b2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Adversaire"></label></div>
+        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="b1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Adversaire"><small class="sp-elo-aide" data-elo-for="b1"></small></label><label class="gr-champ">Joueur 2<input name="b2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Adversaire"><small class="sp-elo-aide" data-elo-for="b2"></small></label></div>
       </div></div>
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
   const form = dlg.querySelector('form');
+  const classementActuel = calculer(await seancesVisibles());
+  const notesElo = new Map(classementActuel.map(p => [p.nom.toLocaleLowerCase('fr'), Math.round(p.elo)]));
+  const actualiserElo = () => dlg.querySelectorAll('[data-elo-for]').forEach(aide => {
+    const champ = form.elements.namedItem(aide.dataset.eloFor);
+    const nom = champ?.value?.trim();
+    const elo = nom ? notesElo.get(nom.toLocaleLowerCase('fr')) : null;
+    aide.textContent = nom ? (elo === undefined ? 'ELO · 1000' : 'ELO · ' + elo) : '';
+  });
+  form.addEventListener('input', e => { if (e.target.matches('input[list="sp-joueurs"]')) actualiserElo(); });
+  actualiserElo();
   const blocMatch = dlg.querySelector('.sp-match');
   form.addEventListener('change', (e) => { if (e.target.name === 'type') blocMatch.hidden = e.target.value !== 'Match'; if (e.target.name === 'format') dlg.querySelector('.sp-equipes').hidden = !['Double','Mixte'].includes(e.target.value); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.date.value) return;
     const t = form.type.value || 'Entraînement';
-    let match = t === 'Match' ? { format: form.format.value || 'Simple', resultat: null, score: form.score.value.trim(), avec: form.avec.value.trim(), equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
+    let match = t === 'Match' ? { format: form.format.value || 'Simple', resultat: null, pointsA: Number(form.scoreA.value), pointsB: Number(form.scoreB.value), score: `${form.scoreA.value}-${form.scoreB.value}`, avec: form.avec.value.trim(), equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
     if (t === 'Match' && ['Double','Mixte'].includes(match.format)) {
       const A=[form.a1.value.trim(),form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
       if ([...A,...B].some(x=>!x) || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==4) { alert('Renseigne quatre joueurs différents pour classer ce match.'); return; }
       match.equipeA=A; match.equipeB=B;
-      const score=match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
-      if (!score || Number(score[1]) === Number(score[2])) { alert('Indique un score valide avec un gagnant, sous la forme 21-15.'); return; }
-      match.resultat=resultatPourMoi(A, B, Number(score[1]), Number(score[2]));
+      const score=[match.pointsA,match.pointsB];
+      if (form.scoreA.value === '' || form.scoreB.value === '' || score[0] === score[1]) { alert('Indique un score valide avec un gagnant, sous la forme 21-15.'); return; }
+      match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     } else if (t === 'Match') {
-      const score = match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
-      if (!score || Number(score[1]) === Number(score[2])) { alert('Indique un score valide sous la forme 21-15 pour déterminer automatiquement le résultat.'); return; }
+      const score=[match.pointsA,match.pointsB];
+      if (form.scoreA.value === '' || form.scoreB.value === '' || score[0] === score[1]) { alert('Indique un score valide sous la forme 21-15 pour déterminer automatiquement le résultat.'); return; }
       if (!match.avec) { alert('Indique le nom de ton adversaire pour enregistrer le match.'); return; }
-      match.resultat = resultatPourMoi(['Moi'], [match.avec], Number(score[1]), Number(score[2]));
+      match.resultat = resultatPourMoi(['Moi'], [match.avec], score[0], score[1]);
     }
     await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: Number(form.duree.value) || null, note: form.note.value.trim(), ...match, modifie: Date.now() });
     dlg.close(); apres();
