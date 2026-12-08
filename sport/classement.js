@@ -75,7 +75,7 @@ export async function afficherClassement(conteneur, svg) {
 function ouvrirMatch(svg, matchs, apres) {
   const dlg=preparerFenetre('sp-dlg-classement');
   const joueurs=[...new Set(matchs.flatMap(m=>[...(m.equipeA||[]),...(m.equipeB||[])]))].sort((a,b)=>a.localeCompare(b,'fr'));
-  const champ=(label,name)=>`<label class="gr-champ">${label}<input name="${name}" list="cl-joueurs" autocomplete="off" required></label>`;
+  const champ=(label,name)=>`<label class="gr-champ">${label}<input name="${name}" list="cl-joueurs" autocomplete="off" required><small class="sp-elo-aide" data-elo-for="${name}"></small></label>`;
   dlg.innerHTML=`<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1>Nouveau match</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Date<input name="date" type="date" required value="${aujourdhui()}"></label>
@@ -86,6 +86,9 @@ function ouvrirMatch(svg, matchs, apres) {
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer le match</button></div>
   </form>`;
   const form=dlg.querySelector('form');
+  const eloActuels=new Map(calculer(matchs).map(p=>[p.nom.toLocaleLowerCase('fr'),Math.round(p.elo)]));
+  const actualiserElo=()=>dlg.querySelectorAll('[data-elo-for]').forEach(aide=>{const nom=form.elements.namedItem(aide.dataset.eloFor)?.value.trim();const elo=nom?eloActuels.get(nom.toLocaleLowerCase('fr')):null;aide.textContent=nom?'ELO · '+(elo??INITIAL):'';});
+  form.addEventListener('input',e=>{if(e.target.matches('input[list="cl-joueurs"]'))actualiserElo();});
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const A=[form.a1.value.trim(),form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
