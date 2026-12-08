@@ -885,3 +885,7 @@ ul.gr-rangee { border-radius: 16px; }
   color: var(--wine);
 }
 .lo-ouvrir:has(.sp-resultat) { gap: 10px; }
+
+/* Badminton — scores séparés et Elo discret à côté des prénoms */
+.sp-elo-aide { display: block; min-height: 1em; margin-top: 3px; color: var(--texte-secondaire, #777); font-size: .72rem; font-weight: 500; }
+.sp-scores .gr-champ { min-width: 0; }
