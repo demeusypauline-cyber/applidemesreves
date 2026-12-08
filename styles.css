@@ -1692,3 +1692,24 @@ p { text-wrap: pretty; }
 .sp-equipe-titre { margin:3px 0 -3px; color:var(--wine); font-size:.82rem; font-weight:700; }
 .sp-equipes[hidden] { display:none; }
 @media (max-width:360px) { .sp-sports { gap:8px; } .sp-sport-carte { padding:12px; min-height:120px; } }
+
+
+/* Badminton : saisie des matchs en double, lisible sur mobile */
+.sp-match-saisie { margin-top:10px; }
+.sp-match-saisie .sp-equipes { gap:12px; padding:12px; }
+.sp-match-saisie .sp-equipe { min-width:0; padding:11px; border:1px solid var(--trait); border-radius:14px; background:var(--surface); }
+.sp-match-saisie .sp-equipe-titre { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; color:var(--wine); font-size:.88rem; }
+.sp-match-saisie .sp-equipe-titre small { color:var(--texte-2); font-size:.7rem; font-weight:500; }
+.sp-match-saisie .sp-scores { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:8px; padding:10px; border-radius:14px; background:var(--surface-2); }
+.sp-match-saisie .sp-scores .gr-champ { min-width:0; text-align:center; font-size:.72rem; }
+.sp-match-saisie .sp-scores input { min-height:52px; padding:8px 4px; text-align:center; font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.sp-score-separateur { padding-bottom:14px; color:var(--texte-2); font-size:1.2rem; font-weight:700; }
+.sp-match-saisie .gr-champ input { width:100%; min-width:0; }
+.sp-match-saisie .gr-deux { gap:8px; }
+.sp-match-saisie .sp-elo-aide { display:block; min-height:1em; margin-top:3px; color:var(--texte-2); font-size:.68rem; }
+@media (max-width:380px) {
+  .sp-match-saisie .sp-equipes { padding:9px; gap:9px; }
+  .sp-match-saisie .sp-equipe { padding:9px; }
+  .sp-match-saisie .sp-scores { gap:5px; padding:8px; }
+  .sp-match-saisie .sp-scores .gr-champ { font-size:.66rem; }
+}
