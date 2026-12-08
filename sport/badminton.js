@@ -113,18 +113,19 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const joueurs = window.__revesBadmintonJoueurs ?? [];
   dlg.setAttribute('aria-labelledby', 'sp-titre-seance');
   const puces = (nom, liste, valeur) => `<div class="gr-puces">${liste.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${valeur === v ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
+  const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
       <label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label></div>
     ${s.type !== 'Match' ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, s.type)}</fieldset>` : ''}
-    <datalist id="sp-joueurs">${joueurs.map(n => `<option value="${echapper(n)}">`).join('')}</datalist>
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
       <div class="sp-match-saisie">
         <div class="sp-equipes">
           <section class="sp-equipe sp-equipe-a">
             <p class="sp-equipe-titre"><span>Équipe 1</span><small>Avec toi</small></p>
-            <label class="gr-champ">Ton/ta partenaire<input name="a2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Prénom du partenaire"><small class="sp-elo-aide" data-elo-for="a2"></small></label>
+            ${selectJoueur('a2', s.equipeA?.[1] ?? '', 'Ton/ta partenaire')}
             <input type="hidden" name="a1" value="${echapper(s.equipeA?.[0] ?? 'Moi')}">
           </section>
           <div class="sp-scores" aria-label="Score du match">
@@ -135,8 +136,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
           <section class="sp-equipe sp-equipe-b">
             <p class="sp-equipe-titre"><span>Équipe 2</span><small>Adversaires</small></p>
             <div class="gr-deux">
-              <label class="gr-champ">Joueur 1<input name="b1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Prénom"><small class="sp-elo-aide" data-elo-for="b1"></small></label>
-              <label class="gr-champ">Joueur 2<input name="b2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Prénom"><small class="sp-elo-aide" data-elo-for="b2"></small></label>
+              ${selectJoueur('b1', s.equipeB?.[0] ?? '', 'Joueur 1')}
+              ${selectJoueur('b2', s.equipeB?.[1] ?? '', 'Joueur 2')}
             </div>
           </section>
         </div>
@@ -153,7 +154,24 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     const elo = nom ? notesElo.get(nom.toLocaleLowerCase('fr')) : null;
     aide.textContent = nom ? (elo === undefined ? 'ELO · 1000' : 'ELO · ' + elo) : '';
   });
-  form.addEventListener('input', e => { if (e.target.matches('input[list="sp-joueurs"]')) actualiserElo(); });
+  form.addEventListener('change', e => {
+    const select=e.target.closest('select[data-joueur-select]');
+    if (!select) { actualiserElo(); return; }
+    if (select.value === '__nouveau__') {
+      const nom=prompt('Prénom du nouveau joueur :')?.trim();
+      if (!nom) { select.value=''; return; }
+      const existant=[...form.querySelectorAll('select[data-joueur-select] option')].find(o=>o.value.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'));
+      const valeur=existant?.value ?? nom;
+      form.querySelectorAll('select[data-joueur-select]').forEach(sel=>{
+        if (![...sel.options].some(o=>o.value===valeur)) {
+          const option=document.createElement('option'); option.value=valeur; option.textContent=nom;
+          sel.insertBefore(option,sel.querySelector('option[value="__nouveau__"]'));
+        }
+      });
+      select.value=valeur;
+    }
+    actualiserElo();
+  });
   actualiserElo();
   const blocMatch = dlg.querySelector('.sp-match');
   form.addEventListener('change', (e) => { if (e.target.name === 'type') blocMatch.hidden = e.target.value !== 'Match'; });
