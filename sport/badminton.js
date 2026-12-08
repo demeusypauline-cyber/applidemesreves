@@ -140,7 +140,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
             </div>
           </section>
         </div>
-      </div>    </div></div>
+      </div></div>
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
