@@ -14,7 +14,7 @@ function lireScore(m) {
   const match = String(m.score || '').match(/(\d+)\s*[-–:]\s*(\d+)/);
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
-function calculer(matchs) {
+export function calculer(matchs) {
   const notes = new Map();
   const stats = new Map();
   const note = nom => { if (!notes.has(nom)) notes.set(nom, INITIAL); if (!stats.has(nom)) stats.set(nom, { joues: 0, gagnes: 0, perdus: 0, marques: 0, encaisses: 0 }); };
