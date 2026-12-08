@@ -862,3 +862,26 @@ ul.gr-rangee { border-radius: 16px; }
 .re-legende { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .85rem; }
 .re-legende li { display: flex; align-items: center; gap: 6px; }
 .re-legende svg { width: 28px; height: 8px; }
+
+
+/* Badminton — résultat compact placé avant la date */
+.sp-resultat {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  line-height: 1;
+  font-weight: 750;
+}
+.sp-resultat-gagne {
+  background: var(--rose-doux);
+  color: var(--wine);
+}
+.sp-resultat-perdu {
+  background: var(--jaune-beurre);
+  color: var(--wine);
+}
+.lo-ouvrir:has(.sp-resultat) { gap: 10px; }
