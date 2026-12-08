@@ -20,15 +20,15 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok((await p.$eval('.marque', (e) => e.textContent)).includes('Mes Rêves') && (await p.$eval('#titre-accueil', (e) => e.textContent)).includes('Bienvenue'), 'En-tête « Mes Rêves » et « Bienvenue ! »');
   ok((await p.$eval('.accroche', (e) => e.textContent)) === 'Organise tes envies, vis tes rêves.', 'Accroche en italique');
   const noms = await p.$$eval('#zones .zone-nom', (z) => z.map((e) => e.textContent.trim()));
-  ok(noms.join(',') === 'Objectifs,Relations,Garde-robe,Beauté & Hygiène,Méthode des J,Sport,Loisir,Journal', 'Six cartes de sphère, dans l’ordre : ' + noms.join(', '));
+  ok(noms.join(',') === 'Objectifs,Relations,Garde-robe,Beauté & Hygiène,Méthode des J,Sport,Cinémathèque,Journal', 'Six cartes de sphère, dans l’ordre : ' + noms.join(', '));
   const cols = await p.$$eval('#zones > li', (l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().left))).size);
   ok(cols === 2, 'Deux colonnes sur téléphone');
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));
   ok(!fonds.includes('dégradé') && new Set(fonds).size >= 4, 'Cartes en aplats, au moins 4 couleurs de la palette');
   ok(await p.$eval('.zone[data-sphere="garde-robe"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
   ok(!(await p.$('#rappel')), 'Pas d’encadré « À ne pas oublier » (retiré le 5 décembre 2026)');
-  await ecrire(p, [{ id: 'h1', nature: 'hobby', nom: 'Piano', sessions: [] }]);
-  await p.goto(ADRESSE + '#/loisir/hobbies'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
+  await ecrire(p, [{ id: 'h1', nature: 'projet', nom: 'Piano', sessions: [] }]);
+  await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
   ok(await p.$eval('.pj-carte', (e) => getComputedStyle(e).boxShadow === 'none' && parseFloat(getComputedStyle(e).borderTopWidth) === 0 && getComputedStyle(e).backgroundColor !== getComputedStyle(document.body).backgroundColor), 'Style aplats : cartes blanches en aplat sur le fond gris, sans contour ni ombre');
   ok(await p.$$eval('.gr-titre-groupe', (l) => l.every((e) => getComputedStyle(e, '::after').content === 'none' && parseFloat(getComputedStyle(e).borderBottomWidth) === 0)), 'Aucun trait sous ou à côté des titres de groupe');
   ok(await p.$eval('#titre-sphere', (e) => Number(getComputedStyle(e).fontWeight) >= 800 && /Inter/.test(getComputedStyle(e).fontFamily)), 'Titre de sphère en Inter très gras');

@@ -179,7 +179,7 @@ h1,h2,h3 { text-wrap:balance; }
 #accueil .zone[data-sphere="relations"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="garde-robe"] { --z-fond: var(--framboise); --z-texte: #fff; }
 #accueil .zone[data-sphere="beaute"] { --z-fond: var(--z-rose); }
-#accueil .zone[data-sphere="loisir"] { --z-fond: var(--z-blush); }
+#accueil .zone[data-sphere="cinematheque"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="sport"] { --z-fond: var(--z-beurre); }
 #accueil .zone[data-sphere="journal"] { --z-fond: var(--framboise); --z-texte: #fff; }
 #accueil .zone[data-sphere="methode-des-j"] { --z-fond: var(--wine); --z-texte: #fff; }
@@ -492,7 +492,7 @@ body { font-family: var(--police); background: var(--fond); color: var(--texte);
 #accueil .zone[data-sphere="objectifs"] { --z-fond: var(--jaune-beurre); --z-texte: #000; }
 #accueil .zone[data-sphere="relations"] { --z-fond: var(--blush); --z-texte: #000; }
 #accueil .zone[data-sphere="beaute"] { --z-fond: var(--rose-doux); --z-texte: #000; }
-#accueil .zone[data-sphere="loisir"] { --z-fond: var(--blush); --z-texte: #000; }
+#accueil .zone[data-sphere="cinematheque"] { --z-fond: var(--blush); --z-texte: #000; }
 #accueil .zone[data-sphere="sport"] { --z-fond: var(--jaune-beurre); --z-texte: #000; }
 .rappel { background: var(--jaune-beurre) !important; color: #000 !important; }
 .rappel-texte h2 { font: 800 1.05rem var(--police) !important; color: #000 !important; }

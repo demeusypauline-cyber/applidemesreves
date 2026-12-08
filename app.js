@@ -45,7 +45,7 @@ export const spheres = [
   { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'sports', nom: 'Mes sports', icone: 'sport', vue: 'sports' },
   ] },
-  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--framboise)', onglets: [
+  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
@@ -68,7 +68,8 @@ const svg = (nom) => `<svg viewBox="0 0 24 24" aria-hidden="true">${icones[nom] 
 const $ = (sel) => document.querySelector(sel);
 
 function lireAdresse() {
-  const [, sphereId, ongletId] = location.hash.split('/');
+  const [, ancienId, ongletId] = location.hash.split('/');
+  const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId;   // ancienne adresse de la Cinémathèque
   const sphere = spheres.find((s) => s.id === sphereId);
   if (!sphere) return { sphere: null, onglet: null };
   const onglet = sphere.onglets.find((o) => o.id === ongletId) ?? sphere.onglets[0];
@@ -134,7 +135,7 @@ const VUES = {
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
   'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
-  // Loisir : livres, films et séries (même écran de collection) ; hobbies (même écran que les projets du Suivi)
+  // Cinémathèque : livres, films, séries et animés (même écran de collection)
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
   'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Film')),
   'series': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Série')),

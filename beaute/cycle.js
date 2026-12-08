@@ -142,7 +142,7 @@ export async function afficherCycle(conteneur, svg) {
       const existants = new Map(jours.map((j) => [j.date, j]));
       let ajoutes = 0, enrichis = 0;
       for (const source of donnees.jours) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(source.date) || (!source.regles && !source.humhum)) continue;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(source.date) || (!source.regles && !source.humhum)) continue;
         const ancien = existants.get(source.date);
         const nouveau = { id: 'cycle-' + source.date, nature: 'cycle', date: source.date, regles: !!(source.regles || ancien?.regles), ovulation: !!ancien?.ovulation, humhum: !!(source.humhum || ancien?.humhum), pleure: !!ancien?.pleure, humeur: ancien?.humeur ?? null, cree: ancien?.cree ?? Date.now(), modifie: Date.now() };
         if (!ancien || nouveau.regles !== !!ancien.regles || nouveau.humhum !== !!ancien.humhum) {

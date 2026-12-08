@@ -3,7 +3,7 @@
 // Chaque équipe reçoit une variation calculée à partir de la moyenne Elo de ses deux joueurs.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
-import { aujourdhui, importerMatchsDuRecapitulatif } from './badminton.js';
+import { aujourdhui, resultatPourMoi } from './badminton.js';
 
 const INITIAL = 1000;
 const K = 24;
@@ -49,7 +49,6 @@ function calculer(matchs) {
 }
 
 export async function afficherClassement(conteneur, svg) {
-  await importerMatchsDuRecapitulatif();
   let matchs = await visible();
   const dessiner = () => {
     const classement = calculer(matchs);
@@ -59,9 +58,8 @@ export async function afficherClassement(conteneur, svg) {
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('sport')}</span><h2>Matchs classés</h2><b>${joues}</b></div>
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('contacts')}</span><h2>Joueurs</h2><b>${classement.length}</b></div>
       </section>
-      <div class="sp-classement-entete"><div><h2>Classement</h2><p>Note de départ : ${INITIAL} points</p></div><button type="button" class="gr-pilule" id="cl-ajouter">${svg('plus')}<span>Ajouter un match</span></button></div>
+      <div class="sp-classement-entete"><div><h2>Classement</h2></div><button type="button" class="gr-pilule" id="cl-ajouter">${svg('plus')}<span>Ajouter un match</span></button></div>
       ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
-      <p class="sp-cl-note">Classement indicatif : les notes évoluent selon le niveau estimé des équipes et l’écart au score. Plus il y aura de matchs, plus il sera représentatif.</p>
       <h2 class="sp-mois">Historique des matchs <small>${joues}</small></h2>
       ${joues ? `<ul class="lo-cartes">${matchs.filter(m=>Array.isArray(m.equipeA)&&Array.isArray(m.equipeB)).sort((a,b)=>b.date.localeCompare(a.date)||(b.cree??0)-(a.cree??0)).map(m=>{const sc=lireScore(m)||[0,0];return `<li class="gr-stat lo-carte"><span class="lo-texte"><b>${echapper(m.date)} · ${sc[0]}–${sc[1]}</b><small>${m.equipeA.map(echapper).join(' & ')} <span aria-hidden="true">·</span> ${m.equipeB.map(echapper).join(' & ')}</small></span><button type="button" class="gr-icone gr-icone-discrete" data-supprimer="${m.id}" aria-label="Supprimer ce match">${svg('corbeille')}</button></li>`}).join('')}</ul>` : ''}
     </div>`;
@@ -95,7 +93,7 @@ function ouvrirMatch(svg, matchs, apres) {
     const a=Number(form.scoreA.value), b=Number(form.scoreB.value);
     if(a===b){alert('Le score doit désigner une équipe gagnante.');return;}
     const date=form.date.value;
-    await enregistrerObjet({id:nouvelId(),nature:'seance',type:'Match',format:'Double',date,duree:null,score:`${a}-${b}`,pointsA:a,pointsB:b,equipeA:A,equipeB:B,resultat:a>b?'Gagné':'Perdu',cree:Date.now(),modifie:Date.now()});
+    await enregistrerObjet({id:nouvelId(),nature:'seance',type:'Match',format:'Double',date,duree:null,score:`${a}-${b}`,pointsA:a,pointsB:b,equipeA:A,equipeB:B,resultat:resultatPourMoi(A,B,a,b),cree:Date.now(),modifie:Date.now()});
     dlg.close(); apres();
   });
   dlg.showModal();

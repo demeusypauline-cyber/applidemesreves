@@ -125,6 +125,16 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
   ok((await p.$$('.gr-carte')).length === 1, 'Garde-robe : les produits de beauté n’y apparaissent pas');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
+  // import d'un ancien calendrier (dates fictives)
+  await p.goto(ADRESSE + '#/beaute/cycle'); await p.reload(); await p.waitForSelector('#cy-import-fichier', { state: 'attached' });
+  const ancien = { format: 'cycle-import-1', jours: [{ date: '2020-03-02', regles: true }, { date: '2020-03-03', regles: true }, { date: '2020-03-15', humhum: true }] };
+  await p.setInputFiles('#cy-import-fichier', { name: 'cycle.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ancien)) });
+  await p.waitForTimeout(500);
+  const importes = (await p.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+  })).filter((o) => o.nature === 'cycle' && o.date.startsWith('2020-03'));
+  ok(importes.length === 3 && importes.filter((o) => o.regles).length === 2 && importes.some((o) => o.humhum), 'Import de l’ancien calendrier : 3 journées reprises');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

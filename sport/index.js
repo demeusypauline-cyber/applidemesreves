@@ -12,20 +12,20 @@ export async function afficherSports(conteneur, svg) {
   const dessiner = () => {
     if (actif) return dessinerSport(actif);
     conteneur.innerHTML = `<div class="sp sp-accueil">
-      <div class="sp-intro"><h2>Mes sports</h2><p>Retrouve tes activités et leur suivi au même endroit.</p></div>
+      
       <div class="sp-sports">${sports.map(s=>`<button type="button" class="sp-sport-carte" data-sport="${s.id}">
-        <span class="sp-sport-icone">${svg(s.icone||'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b><small>${s.integre?'Matchs · Classement':'Espace à configurer'}</small></span><span class="sp-sport-fleche">›</span>
+        <span class="sp-sport-icone">${svg(s.icone||'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b></span><span class="sp-sport-fleche">›</span>
       </button>`).join('')}
       <button type="button" class="sp-sport-ajouter" id="sp-ajouter-sport">${svg('plus')}<span>Ajouter un sport</span></button></div>
     </div>`;
   };
   function dessinerSport(s) {
     if (s.id !== 'sport-badminton') {
-      conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2><p>Ton espace ${echapper(s.nom)} pourra accueillir ses séances, performances et statistiques.</p></div><div class="gr-vide"><p>Ce sport est ajouté à ta liste. Son suivi est à construire.</p></div></div>`;
+      conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2></div></div>`;
       return;
     }
     conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
-      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2><p>Mes matchs et mon classement</p></div></div>
+      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2></div></div>
       <nav class="sp-sous-onglets" aria-label="Rubriques badminton">
         <button type="button" data-vue="matchs" class="actif">Matchs</button><button type="button" data-vue="classement">Classement</button>
       </nav><div id="sp-badminton-contenu"></div></div>`;

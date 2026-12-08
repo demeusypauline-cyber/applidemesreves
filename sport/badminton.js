@@ -19,33 +19,8 @@ const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', 
 export const duree = (min) => !min ? '' : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`;
 
 
-/**
- * Intègre une seule fois les six matchs du récapitulatif du 7 décembre 2026.
- * Les équipes restent dans l'ordre du tableau source ; « resultat » est calculé
- * du point de vue de Pauline (« Moi »), indépendamment de l'ordre des équipes.
- */
-export async function importerMatchsDuRecapitulatif() {
-  const idImport = 'badminton-recap-2026-12-07';
-  const objets = await tousLesObjets();
-  if (objets.some(o => o.id === idImport && !o.supprime)) return 0;
-  const matchs = [
-  ];
-  const date = '2026-12-07';
-  for (let i = 0; i < matchs.length; i++) {
-    const m = matchs[i];
-    const id = `badminton-recap-2026-12-07-${i + 1}`;
-    if (objets.some(o => o.id === id && !o.supprime)) continue;
-    await enregistrerObjet({
-      id, nature: 'seance', type: 'Match', format: 'Double', date, duree: null,
-      note: 'Importé automatiquement depuis le récapitulatif des matchs',
-      score: `${m.pointsA}-${m.pointsB}`, pointsA: m.pointsA, pointsB: m.pointsB,
-      equipeA: m.equipeA, equipeB: m.equipeB, resultat: m.resultat,
-      cree: Date.parse(`${date}T12:00:00`) + i, modifie: Date.now(),
-    });
-  }
-  await enregistrerObjet({ id: idImport, nature: 'import-sport', modifie: Date.now() });
-  return matchs.length;
-}
+// Résultat vu de mon côté : je suis « Moi » ; sans « Moi », l'équipe 1 est la mienne.
+export const resultatPourMoi = (A, B, a, b) => { const moi = (n) => String(n).trim().toLocaleLowerCase('fr') === 'moi'; const jeSuisB = B.some(moi) && !A.some(moi); return (a > b) !== jeSuisB ? 'Gagné' : 'Perdu'; };
 
 const seancesVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'seance');
 async function lireReglages() {
@@ -62,7 +37,6 @@ export function resume(seances, auj = aujourdhui()) {
 }
 
 export async function afficherSport(conteneur, svg, vue = 'seances') {
-  if (vue === 'matchs') await importerMatchsDuRecapitulatif();
   let seances = await seancesVisibles();
   let reglages = await lireReglages();
   const matchs = vue === 'matchs';
@@ -117,7 +91,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
           const match = {...m, score: `${Number(score[1])}-${Number(score[2])}`};
           const k = cle(match); if (existants.has(k)) continue;
           existants.add(k);
-          await enregistrerObjet({id:nouvelId(), nature:'seance', type:'Match', format:'Double', date:match.date, duree:null, note:'Importé depuis un récapitulatif', score:match.score, pointsA:Number(score[1]), pointsB:Number(score[2]), equipeA:match.equipeA.map(n=>n.trim()), equipeB:match.equipeB.map(n=>n.trim()), resultat:Number(score[1])>Number(score[2])?'Gagné':'Perdu', cree:Date.now()+ajoutes, modifie:Date.now()});
+          await enregistrerObjet({id:nouvelId(), nature:'seance', type:'Match', format:'Double', date:match.date, duree:null, note:'Importé depuis un récapitulatif', score:match.score, pointsA:Number(score[1]), pointsB:Number(score[2]), equipeA:match.equipeA.map(n=>n.trim()), equipeB:match.equipeB.map(n=>n.trim()), resultat:resultatPourMoi(match.equipeA, match.equipeB, Number(score[1]), Number(score[2])), cree:Date.now()+ajoutes, modifie:Date.now()});
           ajoutes++;
         }
         alert(ajoutes ? `${ajoutes} match${ajoutes>1?'s':''} importé${ajoutes>1?'s':''}.` : 'Ces matchs sont déjà présents.');
@@ -154,7 +128,6 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
         <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="a1" autocomplete="off" value="${echapper(s.equipeA?.[0] ?? '')}" placeholder="Ton prénom"></label><label class="gr-champ">Joueur 2<input name="a2" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Partenaire"></label></div>
         <p class="sp-equipe-titre">Équipe 2 · adversaires</p>
         <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="b1" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Adversaire"></label><label class="gr-champ">Joueur 2<input name="b2" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Adversaire"></label></div>
-        <small class="sp-cl-note">Les quatre noms alimentent le classement individuel Elo.</small>
       </div></div>
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
@@ -173,7 +146,7 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       match.equipeA=A; match.equipeB=B;
       const score=match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
       if (!score) { alert('Pour le classement, indique le score du match sous la forme 21-15.'); return; }
-      match.resultat=Number(score[1])>Number(score[2])?'Gagné':'Perdu';
+      match.resultat=resultatPourMoi(A, B, Number(score[1]), Number(score[2]));
     }
     await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: Number(form.duree.value) || null, note: form.note.value.trim(), ...match, modifie: Date.now() });
     dlg.close(); apres();

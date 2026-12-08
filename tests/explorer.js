@@ -1,4 +1,4 @@
-// Tests de Loisir › À explorer. Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/explorer.js
+// Tests de Journal › À explorer. Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/explorer.js
 const { chromium, devices } = require('playwright');
 const ADRESSE = 'http://localhost:8765/';
 let echecs = 0;
@@ -21,9 +21,9 @@ const tous = (p) => p.evaluate(async () => {
     const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
     await new Promise((r) => { t.oncomplete = r; }); db.close();
   });
-  await p.goto(ADRESSE + '#/loisir/explorer'); await p.reload(); await p.waitForSelector('.ex .lo-carte');
+  await p.goto(ADRESSE + '#/journal/explorer'); await p.reload(); await p.waitForSelector('.ex .lo-carte');
   ok((await p.$$('.ex .lo-carte')).length === 7, 'Les 7 sujets de départ sont là');
-  ok(await p.$('.onglet[aria-current="page"]:has-text("À explorer")'), 'Onglet « À explorer » dans Loisir');
+  ok(await p.$('.onglet[aria-current="page"]:has-text("À explorer")'), 'Onglet « À explorer » dans Journal');
 
   await p.click('[data-categorie="Musique"]'); await p.waitForTimeout(100);
   ok((await p.$$('.ex .lo-carte')).length === 2, 'Filtre par catégorie (Musique : 2)');
@@ -46,15 +46,15 @@ const tous = (p) => p.evaluate(async () => {
   await p.reload(); await p.waitForSelector('.ex .lo-carte');
   ok(!(await p.$eval('.ex', (e) => e.innerText)).includes('Big Ben'), 'Un sujet de départ supprimé ne revient pas');
 
-  await p.goto(ADRESSE + '#/loisir/films'); await p.reload(); await p.waitForSelector('.lo-carte');
+  await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   const films = await tous(p);
   const hobbit = films.find((x) => x.id === 'film-import-le-hobbit');
   ok(hobbit?.statut === 'À voir' && hobbit.genre === 'Fantastique' && !hobbit.etiquettes.length, 'Films : Le Hobbit « À voir », Fantastique, sans étiquette BL');
   ok(films.find((x) => x.id === 'film-import-the-big-bang-theory')?.type === 'Série', 'Films : The Big Bang Theory est une série');
-  await p.goto(ADRESSE + '#/loisir/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
+  await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
   ok((await tous(p)).find((x) => x.id === 'livre-obsidian-notre-dame-de-paris')?.statut === 'À lire', 'Livres : Notre-Dame de Paris « À lire »');
 
-  await p.goto(ADRESSE + '#/loisir/explorer'); await p.waitForSelector('.ex .lo-carte');
+  await p.goto(ADRESSE + '#/journal/explorer'); await p.waitForSelector('.ex .lo-carte');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement horizontal');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
