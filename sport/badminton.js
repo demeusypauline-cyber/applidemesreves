@@ -108,7 +108,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   dessiner();
 }
 
-function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
+async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const dlg = preparerFenetre('sp-dlg-seance');
   const s = seance ?? { id: nouvelId(), nature: 'seance', date: aujourdhui(), type, duree: 90, cree: Date.now() };
   const joueurs = window.__revesBadmintonJoueurs ?? [];
