@@ -39,6 +39,7 @@ export function resume(seances, auj = aujourdhui()) {
 export async function afficherSport(conteneur, svg, vue = 'seances') {
   let seances = await seancesVisibles();
   let reglages = await lireReglages();
+  window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || [])]).map(n => String(n).trim()).filter(Boolean))];
   const matchs = vue === 'matchs';
   conteneur.innerHTML = `<div class="gr sp"><section class="gr-tuiles" id="sp-resume"></section><div id="sp-liste"></div>
     ${matchs ? '<div class="sp-import-zone"><button type="button" class="gr-pilule" id="sp-importer">Importer des matchs</button><input id="sp-fichier-matchs" type="file" accept="application/json,.json" hidden></div>' : ''}
@@ -72,7 +73,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
     ecran.querySelector('#sp-liste').innerHTML = [...groupes].map(([m, l]) => `<h2 class="sp-mois">${MOIS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)} <small>${l.length}</small></h2><ul class="lo-cartes">${l.map(carte).join('')}</ul>`).join('');
   }
 
-  const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); dessiner(); };
+  const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
   if (matchs) {
     const fichier = ecran.querySelector('#sp-fichier-matchs');
     ecran.querySelector('#sp-importer')?.addEventListener('click', () => fichier.click());
@@ -111,6 +112,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
 function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const dlg = preparerFenetre('sp-dlg-seance');
   const s = seance ?? { id: nouvelId(), nature: 'seance', date: aujourdhui(), type, duree: 90, cree: Date.now() };
+  const joueurs = window.__revesBadmintonJoueurs ?? [];
   dlg.setAttribute('aria-labelledby', 'sp-titre-seance');
   const puces = (nom, liste, valeur) => `<div class="gr-puces">${liste.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${valeur === v ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
@@ -118,16 +120,16 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
       <label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label></div>
     <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, s.type)}</fieldset>
+    <datalist id="sp-joueurs">${joueurs.map(n => `<option value="${echapper(n)}">`).join('')}</datalist>
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
       <fieldset class="gr-groupe"><legend>Format</legend>${puces('format', FORMATS, s.format ?? 'Simple')}</fieldset>
-      <fieldset class="gr-groupe"><legend>Résultat</legend>${puces('resultat', ['Gagné', 'Perdu'], s.resultat)}</fieldset>
       <label class="gr-champ">Score<input name="score" autocomplete="off" placeholder="21-15" value="${echapper(s.score ?? '')}"></label>
-      <label class="gr-champ">Avec / contre<input name="avec" autocomplete="off" value="${echapper(s.avec ?? '')}" placeholder="Facultatif"></label>
+      <label class="gr-champ">Avec / contre<input name="avec" list="sp-joueurs" autocomplete="off" value="${echapper(s.avec ?? '')}" placeholder="Facultatif"></label>
       <div class="sp-equipes" ${['Double','Mixte'].includes(s.format) ? '' : 'hidden'}>
         <p class="sp-equipe-titre">Équipe 1 · moi et mon/ma partenaire</p>
-        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="a1" autocomplete="off" value="${echapper(s.equipeA?.[0] ?? '')}" placeholder="Ton prénom"></label><label class="gr-champ">Joueur 2<input name="a2" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Partenaire"></label></div>
+        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="a1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[0] ?? '')}" placeholder="Ton prénom"></label><label class="gr-champ">Joueur 2<input name="a2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeA?.[1] ?? '')}" placeholder="Partenaire"></label></div>
         <p class="sp-equipe-titre">Équipe 2 · adversaires</p>
-        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="b1" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Adversaire"></label><label class="gr-champ">Joueur 2<input name="b2" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Adversaire"></label></div>
+        <div class="gr-deux"><label class="gr-champ">Joueur 1<input name="b1" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[0] ?? '')}" placeholder="Adversaire"></label><label class="gr-champ">Joueur 2<input name="b2" list="sp-joueurs" autocomplete="off" value="${echapper(s.equipeB?.[1] ?? '')}" placeholder="Adversaire"></label></div>
       </div></div>
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
@@ -139,7 +141,7 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     e.preventDefault();
     if (!form.date.value) return;
     const t = form.type.value || 'Entraînement';
-    let match = t === 'Match' ? { format: form.format.value || 'Simple', resultat: form.resultat.value || null, score: form.score.value.trim(), avec: form.avec.value.trim(), equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
+    let match = t === 'Match' ? { format: form.format.value || 'Simple', resultat: null, score: form.score.value.trim(), avec: form.avec.value.trim(), equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
     if (t === 'Match' && ['Double','Mixte'].includes(match.format)) {
       const A=[form.a1.value.trim(),form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
       if ([...A,...B].some(x=>!x) || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==4) { alert('Renseigne quatre joueurs différents pour classer ce match.'); return; }
@@ -147,6 +149,11 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       const score=match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
       if (!score) { alert('Pour le classement, indique le score du match sous la forme 21-15.'); return; }
       match.resultat=resultatPourMoi(A, B, Number(score[1]), Number(score[2]));
+    } else if (t === 'Match') {
+      const score = match.score.match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/);
+      if (!score || Number(score[1]) === Number(score[2])) { alert('Indique un score valide sous la forme 21-15 pour déterminer automatiquement le résultat.'); return; }
+      if (!match.avec) { alert('Indique le nom de ton adversaire pour enregistrer le match.'); return; }
+      match.resultat = resultatPourMoi(['Moi'], [match.avec], Number(score[1]), Number(score[2]));
     }
     await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: Number(form.duree.value) || null, note: form.note.value.trim(), ...match, modifie: Date.now() });
     dlg.close(); apres();
