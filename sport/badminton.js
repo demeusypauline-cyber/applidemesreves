@@ -39,7 +39,7 @@ export function resume(seances, auj = aujourdhui()) {
 export async function afficherSport(conteneur, svg, vue = 'seances') {
   let seances = await seancesVisibles();
   let reglages = await lireReglages();
-  window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || [])]).map(n => String(n).trim()).filter(Boolean))];
+  window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))];
   const matchs = vue === 'matchs';
   conteneur.innerHTML = `<div class="gr sp"><section class="gr-tuiles" id="sp-resume"></section><div id="sp-liste"></div>
     ${matchs ? '<div class="sp-import-zone"><button type="button" class="gr-pilule" id="sp-importer">Importer des matchs</button><input id="sp-fichier-matchs" type="file" accept="application/json,.json" hidden></div>' : ''}
@@ -71,7 +71,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
     ecran.querySelector('#sp-liste').innerHTML = [...groupes].map(([m, l]) => `<h2 class="sp-mois">${MOIS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)} <small>${l.length}</small></h2><ul class="lo-cartes">${l.map(carte).join('')}</ul>`).join('');
   }
 
-  const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
+  const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
   if (matchs) {
     const fichier = ecran.querySelector('#sp-fichier-matchs');
     ecran.querySelector('#sp-importer')?.addEventListener('click', () => fichier.click());
@@ -145,10 +145,10 @@ function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       if ([...A,...B].some(x=>!x) || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==4) { alert('Renseigne quatre joueurs différents pour classer ce match.'); return; }
       match.equipeA=A; match.equipeB=B;
       const score=match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
-      if (!score) { alert('Pour le classement, indique le score du match sous la forme 21-15.'); return; }
+      if (!score || Number(score[1]) === Number(score[2])) { alert('Indique un score valide avec un gagnant, sous la forme 21-15.'); return; }
       match.resultat=resultatPourMoi(A, B, Number(score[1]), Number(score[2]));
     } else if (t === 'Match') {
-      const score = match.score.match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/);
+      const score = match.score.match(/^(\d+)\s*[-–:]\s*(\d+)$/);
       if (!score || Number(score[1]) === Number(score[2])) { alert('Indique un score valide sous la forme 21-15 pour déterminer automatiquement le résultat.'); return; }
       if (!match.avec) { alert('Indique le nom de ton adversaire pour enregistrer le match.'); return; }
       match.resultat = resultatPourMoi(['Moi'], [match.avec], Number(score[1]), Number(score[2]));
