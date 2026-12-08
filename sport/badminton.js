@@ -129,9 +129,9 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
             <input type="hidden" name="a1" value="${echapper(s.equipeA?.[0] ?? 'Moi')}">
           </section>
           <div class="sp-scores" aria-label="Score du match">
-            <label class="gr-champ"><span>Points équipe 1</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${s.pointsA ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[1] ?? '')}"></label>
+            <label class="gr-champ"><span>Points équipe 1</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${s.pointsA ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[1] ?? 21)}"></label>
             <span class="sp-score-separateur">–</span>
-            <label class="gr-champ"><span>Points équipe 2</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${s.pointsB ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[2] ?? '')}"></label>
+            <label class="gr-champ"><span>Points équipe 2</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${s.pointsB ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[2] ?? 21)}"></label>
           </div>
           <section class="sp-equipe sp-equipe-b">
             <p class="sp-equipe-titre"><span>Équipe 2</span><small>Adversaires</small></p>
