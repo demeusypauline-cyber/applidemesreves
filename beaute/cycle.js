@@ -15,7 +15,7 @@ const moyenne = (l, defaut) => (l.length ? Math.round(l.reduce((a, b) => a + b, 
 
 export const joursCycle = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'cycle');
 
-// Calcule les règles (suites de jours notés, un trou d'un jour est accepté), le cycle et la durée moyens
+// Calcule les règles (je note le premier et le dernier jour : tous les jours entre deux jours notés à 9 jours d'écart au plus se remplissent tout seuls), le cycle et la durée moyens
 // (6 derniers cycles, entre 15 et 60 jours), puis les prévisions.
 export function calculer(jours, fin = aujourdhui()) {
   const regles = jours.filter((j) => j.regles).map((j) => j.date).sort();
@@ -23,7 +23,7 @@ export function calculer(jours, fin = aujourdhui()) {
   const periodes = [];
   for (const d of regles) {
     const der = periodes.at(-1);
-    if (der && ecart(der.fin, d) <= 2) der.fin = d; else periodes.push({ debut: d, fin: d });
+    if (der && ecart(der.fin, d) <= 9) der.fin = d; else periodes.push({ debut: d, fin: d });
   }
   const longueurs = periodes.slice(1).map((p, i) => ecart(periodes[i].debut, p.debut)).filter((n) => n >= 15 && n <= 60).slice(-6);
   const cycle = moyenne(longueurs, 28);
@@ -58,6 +58,7 @@ export function calculer(jours, fin = aujourdhui()) {
   if (enDebut) for (let k = 1; k <= ecart(derniere.debut, fin) || k < duree; k++) { const d = plus(derniere.debut, k); marquer(d, d <= fin ? 'regles' : 'prevues'); }
   for (const d of ovulationsNotees) marquer(d, 'ovulation');
   for (const d of regles) marquer(d, 'regles');
+  for (const p of periodes) for (let k = 1; k < ecart(p.debut, p.fin); k++) marquer(plus(p.debut, k), 'regles');
   // où j'en suis aujourd'hui
   const enCours = periodes.find((p) => p.debut <= fin && ecart(p.fin, fin) <= 0);
   const dernier = debuts.filter((d) => d <= fin).at(-1);
@@ -126,11 +127,10 @@ export async function afficherCycle(conteneur, svg) {
   async function basculer(date) {
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
     // :) et :( : une seule humeur par jour ; toucher à nouveau la retire
-    // règles : un toucher = journée entière, puis le soir seulement, puis le matin seulement, puis rien
-    const SUITE = { jour: 'soir', soir: 'matin' };
+    // règles : un toucher = le matin, un deuxième = le soir, un troisième = rien (les jours entre le premier et le dernier jour noté se remplissent tout seuls)
     const n = mode === 'bonne' || mode === 'mauvaise' ? { ...j, humeur: j.humeur === mode ? null : mode, modifie: Date.now() }
-      : mode === 'regles' && j.regles ? (j.moment === 'matin' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: SUITE[j.moment ?? 'jour'], modifie: Date.now() })
-      : mode === 'regles' ? { ...j, regles: true, moment: null, modifie: Date.now() }
+      : mode === 'regles' && j.regles ? (j.moment === 'soir' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: 'soir', modifie: Date.now() })
+      : mode === 'regles' ? { ...j, regles: true, moment: 'matin', modifie: Date.now() }
       : { ...j, [mode]: !j[mode], modifie: Date.now() };
     if (n.regles || n.ovulation || n.humhum || n.pleure || n.humeur) { await enregistrerObjet(n); jours = [...jours.filter((x) => x.id !== n.id), n]; }
     else { await supprimerObjet(n.id); jours = jours.filter((x) => x.id !== n.id); }

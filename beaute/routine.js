@@ -93,43 +93,119 @@ export async function afficherRoutine(conteneur, svg) {
   };
   const forme = (m) => `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${FORMES[m]}</svg>`;
 
-  // Semaine : un agenda, une ligne par produit, une colonne par jour ; les formes disent le moment (soleil, lune, carré)
+  // Planning : 3 jours à la fois, on défile vers le futur ; matin, soir et corps en listes de produits par jour.
+  // Appui long puis glisser (ou simple toucher) pour déplacer un produit vers un autre jour : la routine se met à jour.
+  const NB_JOURS = 84;
   async function dessinerSemaine() {
-    const lundi = decaler(date, -jourSemaine(date));
-    const jours = Array.from({ length: 7 }, (_, i) => decaler(lundi, i));
-    const fin = decaler(lundi, 6), auj = aujourdhui();
-    const court = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
-    ecran.querySelector('#bt-date').textContent = `${court(lundi, { day: 'numeric', month: lundi.slice(5, 7) === fin.slice(5, 7) ? undefined : 'short' })} – ${court(fin, { day: 'numeric', month: 'short' })}`;
-    ecran.querySelector('[data-decaler="1"]').disabled = fin >= auj;
-    const faitsDe = new Map(journal.map((x) => [x.date, new Set(x.faits ?? [])]));
-    const lignes = new Map();   // clé produit (ou nom) -> { titre, produit, etapes }
-    for (const e of routine.etapes) {
-      const p = parId().get(e.produit); const cle = p ? 'p' + p.id : 'n' + e.nom.toLowerCase();
-      if (!lignes.has(cle)) lignes.set(cle, { titre: p ? p.nom : e.nom, produit: p, etapes: [] });
-      lignes.get(cle).etapes.push(e);
-    }
-    const extrasSemaine = journal.filter((x) => x.date >= lundi && x.date <= fin).flatMap((x) => (x.extras ?? []).map((e) => ({ ...e, date: x.date })));
-    for (const e of extrasSemaine) {
-      const p = parId().get(e.produit); const cle = p ? 'p' + p.id : 'n' + (e.nom ?? '').toLowerCase();
-      if (!lignes.has(cle)) lignes.set(cle, { titre: p ? p.nom : e.nom ?? 'Produit', produit: p, etapes: [], seulementExtras: true });
-    }
-    const ordre = (l) => l.seulementExtras ? 9 : Math.min(...l.etapes.map((e) => MOMENTS.indexOf(e.moment)));
-    const rangees = await Promise.all([...lignes.values()].sort((a, b) => ordre(a) - ordre(b)).map(async (l) => {
-      const u = l.produit ? await photo(l.produit.id) : '';
-      const cases = jours.map((d, i) => {
-        const ex = extrasSemaine.filter((e) => e.date === d && (l.produit ? e.produit === l.produit.id : (e.nom ?? '').toLowerCase() === l.titre.toLowerCase()));
-        const marques = MOMENTS.map((m) => [m, l.etapes.filter((e) => e.moment === m && e.jours?.includes(i))]).filter(([, es]) => es.length);
-        return `<span class="bt-case" data-aujourdhui="${d === auj}">${marques.map(([m, es]) => {
-          const ids = es.map((e) => e.id); const fait = ids.every((id) => faitsDe.get(d)?.has(id));
-          return `<button type="button" class="bt-marque" data-moment="${m}" data-fait="${fait}" data-etape="${ids.join(',')}" data-jour="${d}" ${d > auj ? 'disabled' : ''} aria-pressed="${fait}" aria-label="${echapper(l.titre)}, ${m.toLowerCase()}, ${dateLongue(d)}">${forme(m)}</button>`;
-        }).join('')}${ex.map((e) => `<span class="bt-marque bt-marque-extra" data-moment="${e.moment}" data-fait="true" title="Hors routine" aria-label="${echapper(l.titre)}, hors routine, ${e.moment.toLowerCase()}, ${dateLongue(d)}">${forme(e.moment)}</span>`).join('')}</span>`;
-      }).join('');
-      return `<div class="bt-rang"><span class="bt-rang-nom">${u ? `<span class="bt-mini"><img src="${u}" alt="" loading="lazy"></span>` : ''}<b>${echapper(l.titre)}</b></span><div class="bt-cases">${cases}</div></div>`;
+    const auj = aujourdhui();
+    const debut = decaler(auj, -jourSemaine(auj));   // lundi de cette semaine
+    const jours = Array.from({ length: NB_JOURS }, (_, i) => decaler(debut, i));
+    const zonePlan = ecran.querySelector('#bt-semaine');
+    const avant = zonePlan.querySelector('.bt-plan')?.scrollLeft ?? null;
+    const extras = new Map();
+    for (const x of journal) for (const e of x.extras ?? []) { if (!extras.has(x.date)) extras.set(x.date, []); extras.get(x.date).push(e); }
+    const mini = async (p) => { const u = p ? await photo(p.id) : ''; return `<span class="bt-mini">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('skincare')}</span>`; };
+    const cache = new Map();
+    const vignette = async (p) => { if (!p) return await mini(null); if (!cache.has(p.id)) cache.set(p.id, await mini(p)); return cache.get(p.id); };
+    const colonnes = await Promise.all(jours.map(async (d) => {
+      const jour = jourSemaine(d);
+      const blocs = await Promise.all(MOMENTS.map(async (m) => {
+        const groupes = new Map();
+        for (const e of routine.etapes.filter((x) => x.moment === m && x.jours?.includes(jour))) {
+          const cle = e.produit ?? 'n' + e.nom.toLowerCase();
+          if (!groupes.has(cle)) groupes.set(cle, []);
+          groupes.get(cle).push(e);
+        }
+        const lignes = await Promise.all([...groupes.values()].map(async (es) => {
+          const p = parId().get(es[0].produit);
+          return `<li class="bt-puce-plan" data-etapes="${es.map((e) => e.id).join(',')}" data-jour="${d}" data-moment="${m}" tabindex="0">${await vignette(p)}<b>${echapper(p ? p.nom : es[0].nom)}</b></li>`;
+        }));
+        const hors = await Promise.all((extras.get(d) ?? []).filter((e) => e.moment === m).map(async (e) => {
+          const p = parId().get(e.produit);
+          return `<li class="bt-puce-plan bt-puce-extra" data-moment="${m}" title="Hors routine">${await vignette(p)}<b>${echapper(p?.nom ?? e.nom ?? 'Produit')}</b></li>`;
+        }));
+        const tout = [...lignes, ...hors];
+        return tout.length ? `<section class="bt-plan-moment" data-moment="${m}"><h3 aria-label="${m}">${forme(m)}</h3><ul>${tout.join('')}</ul></section>` : '';
+      }));
+      return `<div class="bt-plan-jour" data-colonne="${d}" data-aujourdhui="${d === auj}">
+        <button type="button" class="bt-tete-jour" data-ouvrir="${d}" data-aujourdhui="${d === auj}" aria-label="${dateLongue(d)}"><span>${NOMS_JOURS[jour].slice(0, 3)}.</span><b>${Number(d.slice(8))}</b></button>
+        ${blocs.join('') || '<p class="bt-plan-vide" aria-hidden="true">·</p>'}</div>`;
     }));
-    ecran.querySelector('#bt-semaine').innerHTML = `
-      <div class="bt-rang-tete"><div class="bt-cases">${jours.map((d, i) => `<button type="button" class="bt-tete-jour" data-ouvrir="${d}" data-aujourdhui="${d === auj}" aria-label="${dateLongue(d)}"><span>${JOURS[i]}</span><b>${Number(d.slice(8))}</b></button>`).join('')}</div></div>
-      ${rangees.join('')}
-      <div class="bt-legende" aria-hidden="true">${MOMENTS.map((m) => `<span class="bt-marque" data-moment="${m}" data-fait="true">${forme(m)}</span><i>${m}</i>`).join('')}</div>`;
+    zonePlan.innerHTML = `<div class="bt-plan" tabindex="0" aria-label="Planning des produits">${colonnes.join('')}</div>`;
+    const plan = zonePlan.querySelector('.bt-plan');
+    const largeur = () => plan.firstElementChild.getBoundingClientRect().width + 8;
+    const titre = () => {
+      const i = Math.min(NB_JOURS - 1, Math.round(plan.scrollLeft / largeur()));
+      ecran.querySelector('#bt-date').textContent = new Date(jours[i] + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    };
+    plan.addEventListener('scroll', titre, { passive: true });
+    const aller = avant ?? (jours.indexOf(auj) * largeur());
+    plan.scrollLeft = aller; titre();
+    ecran.querySelector('[data-decaler="1"]').disabled = false;
+    brancherDeplacement(plan);
+  }
+
+  // déplacer un produit vers un autre jour = changer ses jours dans la routine
+  async function deplacer(etapes, de, vers) {
+    const src = jourSemaine(de), cible = jourSemaine(vers);
+    if (src === cible) return;
+    const ids = new Set(etapes);
+    routine = { ...routine, etapes: routine.etapes.map((e) => ids.has(e.id) ? { ...e, jours: [...new Set([...(e.jours ?? []).filter((x) => x !== src), cible])].sort() } : e), modifie: Date.now() };
+    await enregistrerObjet(routine); dessiner();
+  }
+  function brancherDeplacement(plan) {
+    let prise = null;
+    const colonneSous = (x) => [...plan.querySelectorAll('[data-colonne]')].find((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+    plan.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('.bt-puce-plan[data-etapes]'); if (!el) return;
+      const depart = { x: e.clientX, y: e.clientY };
+      prise = { el, minuteur: setTimeout(() => {
+        prise.actif = true; el.classList.add('bt-soulevee'); plan.classList.add('bt-deplace'); el.setPointerCapture?.(e.pointerId); navigator.vibrate?.(15);
+      }, 350), depart };
+    });
+    plan.addEventListener('pointermove', (e) => {
+      if (!prise) return;
+      if (!prise.actif) { if (Math.hypot(e.clientX - prise.depart.x, e.clientY - prise.depart.y) > 8) { clearTimeout(prise.minuteur); prise = null; } return; }
+      e.preventDefault();
+      prise.el.style.translate = `${e.clientX - prise.depart.x}px ${e.clientY - prise.depart.y}px`;
+      plan.querySelectorAll('.bt-cible').forEach((c) => c.classList.remove('bt-cible'));
+      colonneSous(e.clientX, e.clientY)?.classList.add('bt-cible');
+    });
+    const fin = async (e) => {
+      if (!prise) return; clearTimeout(prise.minuteur);
+      const { el, actif } = prise; prise = null;
+      el.style.translate = ''; el.classList.remove('bt-soulevee'); plan.classList.remove('bt-deplace');
+      plan.querySelectorAll('.bt-cible').forEach((c) => c.classList.remove('bt-cible'));
+      if (e.type === 'pointercancel') return;
+      if (actif) {
+        const col = colonneSous(e.clientX, e.clientY); el.dataset.glisse = '1';
+        if (col) await deplacer(el.dataset.etapes.split(','), el.dataset.jour, col.dataset.colonne);
+      }
+    };
+    plan.addEventListener('pointerup', fin); plan.addEventListener('pointercancel', fin);
+    plan.addEventListener('touchmove', (e) => { if (prise?.actif) e.preventDefault(); }, { passive: false });
+    plan.addEventListener('contextmenu', (e) => { if (e.target.closest('.bt-puce-plan')) e.preventDefault(); });
+    // simple toucher (ou Entrée) : choisir le jour d'arrivée
+    plan.addEventListener('click', (e) => {
+      const el = e.target.closest('.bt-puce-plan[data-etapes]'); if (!el) return;
+      if (el.dataset.glisse) { delete el.dataset.glisse; return; }
+      choisirJour(el.querySelector('b').textContent, el.dataset.etapes.split(','), el.dataset.jour);
+    });
+    plan.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.bt-puce-plan[data-etapes]')) e.target.click(); });
+  }
+  function choisirJour(nom, etapes, de) {
+    const dlg = preparerFenetre('bt-dlg-deplacer');
+    const src = jourSemaine(de);
+    dlg.setAttribute('aria-labelledby', 'bt-titre-deplacer');
+    dlg.innerHTML = `<form method="dialog" class="gr-form">
+      <div class="gr-entete"><h1 id="bt-titre-deplacer">${echapper(nom)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <p>Déplacer vers :</p>
+      <div class="gr-puces" role="group">${NOMS_JOURS.map((n, i) => `<button type="button" class="gr-puce" data-vers="${i}" ${i === src ? 'disabled' : ''}><span>${n}</span></button>`).join('')}</div></form>`;
+    dlg.onclick = async (e) => {
+      const b = e.target.closest('[data-vers]'); if (!b) return;
+      dlg.close(); await deplacer(etapes, de, decaler(de, Number(b.dataset.vers) - src));
+    };
+    dlg.showModal();
   }
 
   async function dessiner() {
@@ -197,12 +273,8 @@ export async function afficherRoutine(conteneur, svg) {
     if (e.target.closest('#bt-ajouter-extra')) return ouvrirExtra(svg, produits, FORMES, async (x) => { await garder({ extras: [...(fiche()?.extras ?? []), x] }); dessiner(); });
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }
     const o = e.target.closest('[data-ouvrir]'); if (o) { date = o.dataset.ouvrir; vue = 'jour'; return dessiner(); }
-    const m = e.target.closest('.bt-marque[data-etape]'); if (m) {
-      const f = new Set(journal.find((x) => x.date === m.dataset.jour)?.faits ?? []); const ids = m.dataset.etape.split(',');
-      if (ids.every((id) => f.has(id))) ids.forEach((id) => f.delete(id)); else ids.forEach((id) => f.add(id));
-      return garder({ faits: [...f] }, m.dataset.jour).then(dessiner);
-    }
-    const d = e.target.closest('[data-decaler]'); if (d) { date = decaler(date, Number(d.dataset.decaler) * (vue === 'semaine' ? 7 : 1)); return dessiner(); }
+    const d = e.target.closest('[data-decaler]'); if (d) { if (vue === 'semaine') { const pl = ecran.querySelector('.bt-plan'); pl?.scrollBy({ left: Number(d.dataset.decaler) * (pl.firstElementChild.getBoundingClientRect().width + 8) * 3, behavior: 'smooth' }); return; }
+      date = decaler(date, Number(d.dataset.decaler)); return dessiner(); }
     const l = e.target.closest('[data-date]'); if (l) { date = l.dataset.date; ecran.scrollIntoView({ block: 'start' }); return dessiner(); }
     if (e.target.closest('#bt-modifier-routine')) ouvrirEditeur(svg, routine, produits, async (r) => { routine = r; dessiner(); });
   });

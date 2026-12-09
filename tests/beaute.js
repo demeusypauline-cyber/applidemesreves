@@ -99,6 +99,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(calc.cycle === 30 && calc.duree === 5 && calc.jour === 11, `Cycle : moyenne 30 j, règles 5 j, jour 11 (${JSON.stringify(calc)})`);
   ok(calc.prochaines === '2026-11-30' && calc.e3 === 'prevues' && calc.ovu === '2026-11-16' && calc.e4 === 'ovulation-prevue', 'Cycle : prochaines règles et ovulation prévues (14 j avant)');
   ok(calc.e1 === 'ovulation' && calc.e2 === 'fertile', 'Cycle : ovulation notée gardée, période fertile autour');
+  // premier et dernier jour notés : les jours entre se remplissent tout seuls
+  const entre = await p.evaluate(async () => {
+    const { calculer } = await import('/beaute/cycle.js');
+    const c = calculer([{ date: '2026-03-02', regles: true, moment: 'soir' }, { date: '2026-03-07', regles: true, moment: 'matin' }], '2026-03-20');
+    return { jours: ['2026-03-02', '2026-03-04', '2026-03-05', '2026-03-07'].map((d) => c.etat.get(d)), duree: c.duree };
+  });
+  ok(entre.jours.every((e) => e === 'regles') && entre.duree === 5, `Cycle : jours entre le premier et le dernier jour notés remplis (${JSON.stringify(entre)})`);
   // premier jour de règles noté : les jours suivants sont prévus (rose clair) et les prévisions partent de ce jour
   const debut = await p.evaluate(async () => {
     const { calculer } = await import('/beaute/cycle.js');
@@ -115,14 +122,14 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'regles', 'Calendrier : un toucher note un jour de règles');
   ok((await p.$eval('#cy-resume', (e) => e.innerText)).includes('Jour 1'), 'Calendrier : résumé « Règles · Jour 1 »');
   ok(await p.$$eval('.cy-jour[data-t="prevues"]', (l) => l.length) >= 0 && (await tous(p)).some((o) => o.id === 'cycle-' + auj && o.regles), 'Calendrier : une fiche par jour noté');
-  // règles : un deuxième toucher = le soir seulement (case coupée en deux), un troisième = le matin seulement
+  // règles : 1er toucher = le matin (demi-case haute), 2e = le soir (demi-case basse), 3e = rien
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'matin', 'Calendrier : 1er toucher = règles le matin (demi-case)');
   await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
-  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'soir', 'Calendrier : 2e toucher = règles le soir (demi-case)');
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'soir', 'Calendrier : 2e toucher = règles le soir');
   await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
-  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'matin', 'Calendrier : 3e toucher = règles le matin');
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === '', 'Calendrier : 3e toucher = le jour est vidé');
   await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
-  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
-  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.click('[data-mode="regles"]'); for (let i = 0; i < 3; i++) await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.click('[data-mode="regles"]'); for (let i = 0; i < 2; i++) await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'ovulation', 'Calendrier : mode Ovulation, et retirer un jour de règles');
   await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(!(await tous(p)).find((o) => o.id === 'cycle-' + auj && !o.supprime), 'Calendrier : jour vidé = fiche supprimée');
@@ -150,18 +157,35 @@ const tous = (p) => p.evaluate(async () => {
   const optExtra = await p.$eval('#bt-dlg-extra [name=produit]', (s) => [...s.options].find((o) => o.value)?.value);
   await p.selectOption('#bt-dlg-extra [name=produit]', optExtra); await p.click('#bt-dlg-extra .gr-puce:has(input[value="Soir"])'); await p.click('#bt-dlg-extra [value=ajouter]'); await p.waitForTimeout(400);
   ok(await p.$$eval('#bt-extras .bt-extra', (l) => l.length) === 1 && (await tous(p)).some((o) => o.nature === 'beaute-jour' && !o.supprime && o.extras?.some((x) => x.produit === optExtra && x.moment === 'Soir')), 'Hors routine : produit ajouté pour le jour, dans le journal');
-  // semainier : une ligne par produit, une colonne par jour, cocher un jour passé le range au journal
+  // planning : 3 jours visibles, défilement, produits matin/soir par jour ; déplacer un produit change la routine
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
-  await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-rang .bt-marque');
-  ok(await p.$$eval('.bt-rang-tete .bt-tete-jour', (l) => l.length) === 7 && await p.$$eval('.bt-rang:not(.bt-rang-tete)', (l) => l.length) > 5, 'Semainier : 7 jours et une ligne par produit');
-  ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-marque[data-moment="Matin"]', (l) => l.length) > 0 && await p.$$eval('.bt-marque[data-moment="Soir"]', (l) => l.length) > 0, 'Semainier : formes soleil et lune');
-  ok(await p.$$eval('.bt-marque-extra', (l) => l.length) === 1, 'Semainier : le produit hors routine apparaît à sa date');
-  const libre = await p.$('.bt-marque[data-etape]:not([disabled])');
-  const [eid, ejour] = await libre.evaluate((e) => [e.dataset.etape.split(',')[0], e.dataset.jour]);
-  await libre.click(); await p.waitForTimeout(300);
-  ok((await tous(p)).some((o) => o.id === 'beaute-jour-' + ejour && !o.supprime && o.faits.includes(eid)), 'Semainier : toucher une case note l’étape à sa date dans le journal');
+  await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');
+  ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-plan-jour', (l) => l.length) >= 28 && await p.$$eval('.bt-plan-moment[data-moment="Matin"], .bt-plan-moment[data-moment="Soir"]', (l) => l.length) > 2, 'Planning : jours défilables, matin et soir par jour');
+  const largeurs = await p.$$eval('.bt-plan-jour', (l) => l.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().width)));
+  const zone = await p.$eval('.bt-plan', (e) => Math.round(e.getBoundingClientRect().width));
+  ok(Math.abs(largeurs[0] * 3 + 16 - zone) <= 3, `Planning : 3 jours visibles à la fois (${largeurs} / ${zone})`);
+  ok(await p.$$eval('.bt-puce-extra', (l) => l.length) === 1, 'Planning : le produit hors routine apparaît à sa date');
+  // toucher un produit : choisir un autre jour = la routine change
+  const cible = await p.$('.bt-plan-jour[data-aujourdhui="true"] .bt-puce-plan[data-etapes]');
+  const [ids, de] = await cible.evaluate((e) => [e.dataset.etapes.split(','), e.dataset.jour]);
+  const jourDe = await p.evaluate((d) => (new Date(d + 'T12:00:00').getDay() + 6) % 7, de);
+  const vers = (jourDe + 1) % 7;
+  const avant = (await tous(p)).find((o) => o.id === 'beaute-routine').etapes.find((e) => e.id === ids[0]).jours;
+  await cible.click(); await p.waitForSelector('#bt-dlg-deplacer[open]');
+  await p.click(`#bt-dlg-deplacer [data-vers="${vers}"]`); await p.waitForTimeout(500);
+  const apres = (await tous(p)).find((o) => o.id === 'beaute-routine').etapes.find((e) => e.id === ids[0]).jours;
+  ok(!apres.includes(jourDe) && apres.includes(vers) && avant.includes(jourDe), 'Planning : déplacer un produit change ses jours dans la routine');
+  // appui long puis glisser vers un autre jour
+  await p.waitForTimeout(600);
+  const prise = await p.$('.bt-plan-jour[data-aujourdhui="true"] .bt-puce-plan[data-etapes]');
+  const pb = await prise.boundingBox(); const idg = await prise.evaluate((e) => e.dataset.etapes.split(',')[0]);
+  const jg = await prise.evaluate((e) => (new Date(e.dataset.jour + 'T12:00:00').getDay() + 6) % 7);
+  const voisine = await p.$$eval('.bt-plan-jour', (l, x) => l.map((c) => c.getBoundingClientRect()).find((r) => r.left > x).left + 20, pb.x + pb.width);
+  await p.mouse.move(pb.x + 15, pb.y + 15); await p.mouse.down(); await p.waitForTimeout(450); await p.mouse.move(voisine, pb.y + 20, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(500);
+  const apresG = (await tous(p)).find((o) => o.id === 'beaute-routine').etapes.find((e) => e.id === idg).jours;
+  ok(!apresG.includes(jg), 'Planning : appui long puis glisser vers un autre jour');
   await p.click('.bt-tete-jour'); await p.waitForSelector('.bt-moment');
-  ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Semainier : toucher un jour ouvre la vue Jour');
+  ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Planning : toucher un jour ouvre la vue Jour');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
