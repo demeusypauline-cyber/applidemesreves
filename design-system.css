@@ -999,3 +999,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-choix .lo-cherche-champ { flex: 1 1 100%; order: -1; min-block-size: 40px; }
 .lo-choix .lo-cherche-champ .lo-cherche { min-block-size: 0; padding: 0; border: 0; border-radius: 0; background: transparent; order: 0; }
 .lo-etiquettes .lo-nouvelle { margin-block-start: 7px; }
+
+/* Cinémathèque : les pastilles de statut tiennent sur une seule ligne sur téléphone ; barre de l'objectif bien visible (jaune beurre sur la tuile framboise) */
+.lo-filtres, .lo-types { flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; }
+.lo-filtres::-webkit-scrollbar, .lo-types::-webkit-scrollbar { display: none; }
+.lo-filtres .gr-puce, .lo-types .gr-puce { flex: 0 0 auto; padding-inline: 10px !important; font-size: 0.86rem; white-space: nowrap; gap: 4px; }
+.lo-tuile-but .pj-barre { block-size: 8px; background: rgba(0, 0, 0, 0.28) !important; }
+.lo-tuile-but .pj-barre i { background: var(--jaune-beurre) !important; min-inline-size: 8px; }

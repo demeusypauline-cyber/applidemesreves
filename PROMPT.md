@@ -250,3 +250,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - 9 décembre 2026 — Webtoons : icône = logo Webtoon fourni par Pauline, redessiné en une seule couleur (`currentColor`, comme les autres icônes). Import automatique de ma liste de webtoons à la première ouverture de l'onglet (`reprendreWebtoons`, sans doublon) ; la liste sera retirée du code une fois l'import confirmé sur mon téléphone.
 - 9 décembre 2026 — Animés : icône = nuage japonais fourni par Pauline, tracé en une seule couleur (`currentColor`).
 - 9 décembre 2026 — Cinémathèque : l'icône de la sphère est une caméra de cinéma (`camera`) ; l'icône `film` reste celle de l'onglet Films.
+- 9 décembre 2026 — Cinémathèque : pastilles de statut (et de type) sur une seule ligne sur téléphone ; barre de l'objectif « Lus en … » en jaune beurre sur fond foncé, toujours visible même à 1/20.
