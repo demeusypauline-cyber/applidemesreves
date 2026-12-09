@@ -161,10 +161,31 @@ const DRESSING = [
   ok((await p.$eval('#gr-dlg-objet .gr-vie-tenues', (e) => e.innerText)).includes('Tenue cours'), 'Fiche de vie : tenues où la pièce est');
   await p.click('#gr-composer'); await p.waitForTimeout(800);
   ok(await p.evaluate(() => location.hash) === '#/garde-robe/tenues' && await p.evaluate(() => sessionStorage.getItem('reves-tenue-brouillon')) === null, 'Composer avec cette pièce : ouvre Tenues avec la pièce');
-  await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-dlg-tenues[open] .gr-carte');
-  const carteT = await p.$eval('#gr-dlg-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
-  ok(carteT.includes('1×') && await p.$('#gr-dlg-tenues .gr-incomplete') !== null, `Tenues : ports, dernière fois et signal « pièce plus au dressing » (${carteT})`);
-  await p.click('dialog[open] [data-fermer]');
+  await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
+  const carteT = await p.$eval('#gr-liste-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
+  ok(carteT.includes('1×') && await p.$('#gr-liste-tenues .gr-incomplete') !== null, `Tenues : ports, dernière fois et signal « pièce plus au dressing » (${carteT})`);
+  await p.click('#gr-retour-tenues'); await p.waitForSelector('.gr-compositeur');
+  // Tenues : plus de statut à choisir ; pièces à acheter ; accessoires filtrés ; collants proposés avec une jupe
+  {
+    const ENV = piece(90, { categorie: 'Jupe', statut: 'Shopping', intitule: 'Jupe envie' });
+    const COL = piece(91, { categorie: 'Collants', intitule: 'Collants noirs' });
+    const T2 = { id: 't-env', nature: 'tenue', intitule: 'Tenue envie', pieces: ['x-0', 'x-90'], saisons: ['Hiver'], occasions: ['Études'], modifie: 1, cree: 2 };
+    await semer(p, [...DRESSING, ENV, COL, T2], [], '#/garde-robe/tenues');
+    await p.waitForSelector('#gr-mes-tenues'); await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
+    const c2 = await p.$eval('#gr-liste-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
+    ok(/hiver/i.test(c2) && /études/i.test(c2) && !(await p.$('#gr-dlg-tenues')) && /à acheter/i.test(c2) && await p.$('#gr-liste-tenues .gr-incomplete') === null, `Tenue avec une envie : page « Mes tenues » : statut, saison et occasion visibles sans ouvrir, pas « incomplète » (${c2})`);
+    await p.click('#gr-liste-tenues .gr-carte'); await p.waitForTimeout(900);
+    ok(!(await p.$eval('.gr-compositeur', (e) => e.innerText)).includes('Pas commencée') && await p.$('.gr-compositeur input[name="statut"]') === null, 'Tenue : plus de champ Statut');
+    ok(await p.$('.gr-compo-rangee[data-role="bas"] .gr-a-acheter') !== null, 'Tenue : une pièce à acheter (envie) peut être choisie, avec son repère');
+    await p.waitForSelector('#gr-collants:not([hidden])');
+    ok((await p.$eval('#gr-collants', (e) => e.innerText)).includes('Collants noirs'), 'Tenue : avec une jupe en hiver, les collants sont proposés');
+    await p.click('#gr-collants [data-collant]'); await p.waitForTimeout(200);
+    ok((await p.$eval('#gr-pieces', (e) => e.innerText)).includes('Collants noirs') && await p.$('#gr-collants:not([hidden])') === null, 'Tenue : un toucher ajoute les collants aux accessoires');
+    await p.click('#gr-choisir'); await p.waitForSelector('#gr-dlg-pieces[open] .gr-carte-choix');
+    const choix = await p.$$eval('#gr-dlg-pieces .gr-carte-choix', (l) => l.map((e) => e.innerText.replace(/\n/g, ' ')));
+    ok(choix.length >= 2 && choix.every((t) => /Sac|Collants/.test(t)) && !choix.some((t) => /Pull|Jeans|T-shirt/.test(t)), `Accessoires : seulement sacs, bijoux, ceintures, collants (${choix.join(' | ')})`);
+    await p.click('dialog[open] [data-fermer]');
+  }
   // vendre : champs prix récupéré / date / plateforme, puis total Vendu réel
   await p.goto(ADRESSE + '#/garde-robe/vente'); await p.waitForSelector('.gr-ligne[data-id="x-6"]');
   await p.click('.gr-ligne[data-id="x-6"]'); await p.waitForSelector('#gr-dlg-objet[open]');

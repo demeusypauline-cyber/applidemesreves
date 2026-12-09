@@ -932,3 +932,30 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Saisons : coloriées partout (puces, filtres actifs avec ×, choix des stats), chaque saison dans sa couleur, choisie = anneau noir */
 .gr-puce[data-teinte], .gr-actif[data-teinte], .gr-puce-anneau[data-teinte] { background: var(--teinte) !important; color: #000 !important; border-color: transparent !important; box-shadow: none !important; }
 .gr-puce[data-teinte]:has(input:checked), .gr-actif[data-teinte], .gr-puce-anneau[data-teinte][aria-pressed="true"] { box-shadow: inset 0 0 0 2px #000 !important; font-weight: 600; }
+
+/* Pastilles : un seul aplat, sans double contour (demande de Pauline, 9 décembre 2026 : « effet flou un peu vieillot ») */
+.gr-puce, .gr-puce-anneau, .gr-filtre-marques .gr-puce { border: 0 !important; box-shadow: none !important; }
+.gr-puce[data-teinte]:has(input:checked), .gr-actif[data-teinte], .gr-puce-anneau[data-teinte][aria-pressed="true"] { box-shadow: inset 0 0 0 2px #000 !important; }
+
+/* Tenues : bouton rond pour les accessoires, envies à acheter, collants proposés */
+.gr-accessoires .gr-entete h2 { margin: 0; font: 600 1rem var(--police); }
+.gr-icone-ronde { inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--framboise); color: #fff; display: grid; place-items: center; border: 0; }
+.gr-icone-ronde svg { inline-size: 20px; block-size: 20px; }
+.gr-a-acheter { display: inline-flex; color: var(--framboise); }
+.gr-a-acheter svg { inline-size: 16px; block-size: 16px; }
+.gr-collants { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
+.gr-collants svg { inline-size: 16px; block-size: 16px; }
+
+/* Mes tenues : une page (fond de page, cartes blanches comme le Dressing) ; habits principaux tous de la même taille */
+.gr-sil-corps > .gr-sil-chaussures { inline-size: 100%; aspect-ratio: 1; }
+.gr-silhouette { background: transparent; }
+.gr-page-tenues .gr-grille { margin-block-start: 8px; }
+.gr-page-tenues .gr-carte { background: var(--surface); }
+.gr-pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin-block-start: 6px; }
+.gr-pastilles .gr-etiquette { margin: 0; }
+.gr-etiquette[data-teinte] { background: var(--teinte) !important; color: #000 !important; border-color: transparent !important; box-shadow: none !important; }
+/* texte noir sur les saisons coloriées, y compris en thème sombre (plus fort que la règle de texte clair) */
+:root:not([data-theme="clair"]) :is(.gr-puce, .gr-actif, .gr-puce-anneau, .gr-etiquette)[data-teinte] { color: #000 !important; }
+
+/* Semainier des tenues du jour : cintre fin (trait 1) quand une pièce n'a pas de photo */
+.gr-sem-piece svg { inline-size: 52%; block-size: 52%; stroke-width: 1; }

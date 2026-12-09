@@ -11,7 +11,7 @@ export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À ve
 
 export const CATEGORIES = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull',
   'Sweat', 'T-shirt côtelé', 'Top dos-nu', 'T-shirt', 'Robe', 'Pantalon', 'Pantalon fluide', 'Jeans', 'Jogging', 'Jupe', 'Jupe-short', 'Short',
-  'Legging', 'Maillot de bain', 'Short sport', 'Manteaux', 'Gilet', 'Cardigan', 'Vestes', 'Pyjama', 'Colliers', 'Ceintures', 'Chaussures', 'Sac',
+  'Legging', 'Maillot de bain', 'Short sport', 'Manteaux', 'Gilet', 'Cardigan', 'Vestes', 'Pyjama', 'Colliers', 'Ceintures', 'Chaussures', 'Sac', 'Collants',
   'Ongles', "Boucles d'oreilles", 'Accessoires de cheveux'];
 
 // nom -> couleur de la pastille
@@ -83,7 +83,14 @@ export const MARQUES = ['Adidas', 'Bershka', 'C&A', 'Cache cache', 'Calzedonia',
   'Pull&Bear', 'Roxy nails', 'Shein', 'Stradivarius', 'Tally Weijl', 'Tamaris', 'Tifai', 'Tommy Hilfiger', 'Undiz', 'Whoo', 'Zara'];
 
 // Tenues (comme dans Notion : Not started, In progress, Done)
-export const STATUTS_TENUE = ['Pas commencée', 'En cours', 'Faite'];
+// Statut d'une tenue : automatique (plus de statut à choisir). « À acheter » dès qu'une pièce est une envie (Shopping, Rupture), sinon « Dressing ».
+export const STATUTS_TENUE = ['À acheter', 'Dressing'];
+export const ENVIES = ['Shopping', 'Rupture'];
+export const statutTenue = (pieces) => (pieces.some((p) => ENVIES.includes(p.statut)) ? 'À acheter' : 'Dressing');
+// Accessoires d'une tenue : bijoux, ceintures, sacs, collants… (pas les vêtements de base)
+export const ACCESSOIRES = ['Colliers', 'Ceintures', 'Sac', "Boucles d'oreilles", 'Accessoires de cheveux', 'Collants'];
+export const estCollant = (o) => /collant/i.test(`${o.categorie ?? ''} ${o.intitule ?? ''}`);
+export const estAccessoire = (o) => o.type === 'Bijou' || ACCESSOIRES.includes(o.categorie) || estCollant(o);
 
 // Marques (comme dans Notion : Reco, In progress, 4 et 5 étoiles)
 export const STATUTS_MARQUE = ['Recommandée', 'En essai', '★★★★', '★★★★★'];
