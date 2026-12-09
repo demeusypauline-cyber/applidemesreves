@@ -52,10 +52,10 @@ export const spheres = [
   ] },
   { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
+    { id: 'webtoons', nom: 'Webtoons', icone: 'webtoon', vue: 'webtoons' },
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
     { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
-    { id: 'webtoons', nom: 'Webtoons', icone: 'webtoon', vue: 'webtoons' },
   ] },
   { id: 'voyages', nom: 'Voyages', icone: 'avion', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },

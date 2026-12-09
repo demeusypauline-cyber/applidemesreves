@@ -299,8 +299,9 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
 
   function carte(e) {
     const sousTitre = genre.types ? [e.type, e.genre, aEpisodes(e.type) && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : '', progression(e)].filter(Boolean).join(' · ')
-      : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', progression(e)].filter(Boolean).join(' · ');
+      : [e.auteur, genre.sansParties && e.episode ? `Ép. ${e.episode}` : '', genre.sansParties && e.dernierLu && e.statut === 'En cours' ? `lu le ${dateCourte(e.dernierLu)}` : '', e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', progression(e)].filter(Boolean).join(' · ');
     const geste = e.statut !== 'En cours' ? ''
+      : genre.sansParties ? `<button type="button" class="lo-geste" data-webtoon-ep="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
       : aEpisodes(e.type) ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
         : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('coche')}<span>${genre.fini}</span></button>`;
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${e.id}">
@@ -343,6 +344,8 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   ecran.addEventListener('click', async (ev) => {
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
+    const wep = ev.target.closest('[data-webtoon-ep]');
+    if (wep) { const e = elements.find((x) => x.id === wep.dataset.webtoonEp); return garder(e, { episode: (e.episode || 0) + 1, dernierLu: aujourdhui() }); }
     const ep = ev.target.closest('[data-episode]');
     if (ep) {
       const e = elements.find((x) => x.id === ep.dataset.episode);
@@ -384,7 +387,7 @@ function ouvrirElement(svg, genre, element, apres) {
       <label class="gr-champ lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span><input name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
-      : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
+      : `${genre.sansParties ? `<label class="gr-champ lo-dernier-ep">Dernier épisode lu<input name="dernierEp" type="number" min="0" inputmode="numeric" value="${e.episode ?? ''}"></label>` : ''}<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
       <label class="gr-champ">Pages totales<input name="pagesTotales" type="number" min="1" inputmode="numeric" value="${e.pagesTotales ?? ''}"></label></div>`}
     <div class="lo-grilles"></div>
     <div class="gr-deux lo-dates"><label class="gr-champ lo-debut">Commencé le<input name="debut" type="date" value="${e.debut ?? ''}"></label>
@@ -596,6 +599,7 @@ function ouvrirElement(svg, genre, element, apres) {
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,
+      ...(genre.sansParties ? { episode: form.dernierEp.value === '' ? null : Number(form.dernierEp.value), ...(Number(form.dernierEp.value) !== (e.episode ?? 0) ? { dernierLu: aujourdhui() } : {}) } : {}),
       ...(pochette === 'retirer' ? { photoMaj: null } : pochette ? { photoMaj: Date.now() } : {}) };
     await enregistrerObjet(n);
     if (pochette === 'retirer') await enregistrerPhoto(e.id, null); else if (pochette) await enregistrerPhoto(e.id, pochette);
