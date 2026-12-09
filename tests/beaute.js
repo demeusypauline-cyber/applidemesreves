@@ -135,6 +135,14 @@ const tous = (p) => p.evaluate(async () => {
     return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
   })).filter((o) => o.nature === 'cycle' && o.date.startsWith('2020-03'));
   ok(importes.length === 3 && importes.filter((o) => o.regles).length === 2 && importes.some((o) => o.humhum), 'Import de l’ancien calendrier : 3 journées reprises');
+  const fmt2 = { format: 'garde-robe-1', objets: [{ id: 'cycle-2020-05-04', nature: 'cycle', date: '2020-05-04', regles: true, humhum: false }, { id: 'cycle-2020-05-05', nature: 'cycle', date: '2020-05-05', regles: true, humhum: false }], photos: {} };
+  await p.setInputFiles('#cy-import-fichier', { name: 'cycle2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fmt2)) });
+  await p.waitForTimeout(500);
+  const importes2 = (await p.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+  })).filter((o) => o.nature === 'cycle' && o.date.startsWith('2020-05'));
+  ok(importes2.length === 2 && importes2.every((o) => o.regles), 'Import du fichier « garde-robe-1 » : 2 journées reprises');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

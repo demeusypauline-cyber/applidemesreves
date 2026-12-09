@@ -138,7 +138,9 @@ export async function afficherCycle(conteneur, svg) {
     const message = ecran.querySelector('#cy-import-message');
     try {
       const donnees = JSON.parse(await fichier.text());
-      if (donnees.format !== 'cycle-import-1' || !Array.isArray(donnees.jours)) throw new Error('Fichier de calendrier non reconnu.');
+      if (donnees.format === 'garde-robe-1' && Array.isArray(donnees.objets)) {
+        donnees.jours = donnees.objets.filter((o) => o && o.nature === 'cycle').map((o) => ({ date: o.date, regles: o.regles, humhum: o.humhum }));
+      } else if (donnees.format !== 'cycle-import-1' || !Array.isArray(donnees.jours)) throw new Error('Fichier de calendrier non reconnu.');
       const existants = new Map(jours.map((j) => [j.date, j]));
       let ajoutes = 0, enrichis = 0;
       for (const source of donnees.jours) {
