@@ -120,6 +120,16 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Sans date connue : champ vide, pas la date du jour');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === '2gether').fin === null, 'Enregistrer sans date : pas de date inventée');
+  // corbeille d'un volume : retirer depuis le volume ouvert, puis remettre
+  await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
+  await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Harry Potter' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  ok(!(await p.$('#lo-dlg [data-partie-moins]')), 'Plus de corbeille sous la liste des volumes');
+  await p.locator('#lo-dlg .lo-resume').nth(1).click(); await p.click('#lo-dlg [data-retirer-partie]'); await p.waitForTimeout(200);
+  ok((await p.$$('#lo-dlg [data-carte]')).length === 6 && await p.$('#lo-dlg [data-remettre]'), 'Volume retiré depuis sa fiche : 6 volumes, bouton Remettre');
+  await p.click('#lo-dlg [data-remettre]'); await p.waitForTimeout(200);
+  ok((await p.$$('#lo-dlg [data-carte]')).length === 7 && !(await p.$('#lo-dlg [data-remettre]')), 'Volume remis à sa place : 7 volumes');
+  await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(200);
+  await p.goto(ADRESSE + '#/cinematheque/series'); await p.reload(); await p.waitForSelector('.lo-carte');
   // abandonner un titre
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Breaking Bad' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   await p.locator('#lo-dlg .lo-resume:has(.lo-pastille[data-s="cours"])').first().click(); await p.locator('#lo-dlg .lo-encadre-ouvert .gr-puce:has(input[value="Abandonné"])').click(); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);

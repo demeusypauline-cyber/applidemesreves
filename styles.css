@@ -1903,3 +1903,7 @@ p { text-wrap: pretty; }
 .lo-titre-partie { border: 1.5px solid var(--rose-doux); border-radius: 12px; padding: 8px 12px; min-block-size: 40px; outline-offset: 2px; }
 /* un élément « hidden » ne doit jamais s'afficher (ex. la barre blanche vide de propositions du Dressing) */
 [hidden] { display: none !important; }
+
+/* corbeille des volumes / saisons retirés (7 jours) */
+.lo-corbeille { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.lo-corbeille > svg { inline-size: 20px; block-size: 20px; color: var(--texte); }

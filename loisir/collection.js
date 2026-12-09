@@ -348,6 +348,9 @@ function ouvrirElement(svg, genre, element, apres) {
   const form = dlg.querySelector('form');
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
   let volumes = e.volumes ?? 0, saisons = structuredClone(e.saisons ?? []), parties = structuredClone(e.parties ?? {}), ouverte = 0;
+  // corbeille : un volume ou une saison retiré reste récupérable 7 jours
+  const SEMAINE = 7 * 24 * 3600 * 1000;
+  let corbeille = (e.corbeille ?? []).filter((c) => Date.now() - c.le < SEMAINE);
   const zone = dlg.querySelector('.lo-grilles');
   const typeActuel = () => genre.types ? form.type.value : 'Livre';
   const classe = (st) => st === genre.fini ? 'fini' : st === 'En cours' ? 'cours' : st === 'Abandonné' ? 'abandon' : 'attente';
@@ -380,14 +383,15 @@ function ouvrirElement(svg, genre, element, apres) {
           ${serie && p.eps ? `<span class="lo-dates-mini"><i>${(p.vus ?? []).length} / ${p.eps} ép.</i></span>` : ''}</button></div>`;
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
-        <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button></div>
+        <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
         ${etoiles(p.note, 'pnote-' + n, p.note)}
         ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
     };
     zone.innerHTML = `${Array.from({ length: total }, (_, i) => carte(i + 1)).join('')}
-      <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${serie ? 'Saison' : 'Volume'}</span></button>${total ? `<button type="button" class="gr-icone gr-icone-discrete" data-partie-moins aria-label="Retirer le dernier">${svg('corbeille')}</button>` : ''}</div>`;
+      <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${serie ? 'Saison' : 'Volume'}</span></button></div>
+      ${corbeille.length ? `<div class="lo-corbeille">${svg('corbeille')}${corbeille.map((c, i) => `<button type="button" class="gr-pilule gr-pilule-claire" data-remettre="${i}"><span>Remettre ${echapper(c.partie.titre || `${c.saison ? 'Saison' : 'Volume'} ${c.numero}`)}</span></button>`).join('')}</div>` : ''}`;
     if (serie) for (let n = 1; n <= total; n++) eps(n);
   }
   // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)
@@ -410,11 +414,21 @@ function ouvrirElement(svg, genre, element, apres) {
       if (aEpisodes(typeActuel())) saisons.push({ eps: 0, statut: genre.attente, vus: [] }); else volumes++;
       ouverte = nbParties(); zoneGrilles(); deduireFiche(); return zone.querySelector(`[data-carte="${ouverte}"] [name=ptitre]`)?.focus();
     }
-    if (ev.target.closest('[data-partie-moins]')) {
-      const dernier = aEpisodes(typeActuel()) ? saisons[saisons.length - 1] : parties[volumes];
-      if (dernier && (dernier.titre || dernier.debut || dernier.fin || dernier.note || dernier.vus?.length || (dernier.statut && dernier.statut !== genre.attente)) && !confirm(`Retirer « ${dernier.titre || nomPartie(nbParties())} » ? Son titre, ses dates et sa note seront perdus.`)) return;
-      if (aEpisodes(typeActuel())) saisons.pop(); else { delete parties[volumes]; volumes = Math.max(0, volumes - 1); }
-      ouverte = Math.min(ouverte, nbParties()); zoneGrilles(); return deduireFiche();
+    if (ev.target.closest('[data-retirer-partie]')) {
+      const n = ouverte, serie = aEpisodes(typeActuel()), p = partieN(n);
+      if (!confirm(`Retirer « ${p.titre || nomPartie(n)} » ? Tu pourras le remettre pendant 7 jours.`)) return;
+      corbeille.push({ numero: n, saison: serie, partie: structuredClone(p), le: Date.now() });
+      if (serie) saisons.splice(n - 1, 1);
+      else { for (let k = n; k < volumes; k++) parties[k] = parties[k + 1]; delete parties[volumes]; volumes = Math.max(0, volumes - 1); }
+      ouverte = 0; zoneGrilles(); return deduireFiche();
+    }
+    const rem = ev.target.closest('[data-remettre]');
+    if (rem) {
+      const [c] = corbeille.splice(Number(rem.dataset.remettre), 1), serie = aEpisodes(typeActuel());
+      if (!!c.saison !== serie) { corbeille.push(c); return; }
+      if (serie) { saisons.splice(Math.min(c.numero, saisons.length + 1) - 1, 0, c.partie); ouverte = Math.min(c.numero, saisons.length); }
+      else { const n = Math.min(c.numero, volumes + 1); for (let k = volumes; k >= n; k--) parties[k + 1] = parties[k]; parties[n] = c.partie; volumes++; ouverte = n; }
+      zoneGrilles(); return deduireFiche();
     }
   });
   zone.addEventListener('change', (ev) => {
@@ -475,7 +489,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
       ...(genre.types ? { type: form.type.value, genre: form.genre.value || null, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
-      ...sauverGrilles(),
+      ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null };
     await enregistrerObjet(n); dlg.close(); apres(n);
