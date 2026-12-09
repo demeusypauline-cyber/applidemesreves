@@ -1048,3 +1048,13 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Cycle : jour de règles coupé en deux — le numéro est posé sur un disque crème (plus de halo noir flou) */
 .cy-jour[data-p] { text-shadow: none !important; color: #000 !important; }
 .cy-jour[data-p]::after { content: ''; position: absolute; inset: 20%; z-index: -1; border-radius: 50%; background: var(--creme); }
+
+/* Sommeil : boutons « Je me couche » / « Je me lève » et horaires par défaut */
+.so-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block-end: 12px; }
+.so-boutons .gr-pilule { justify-content: center; gap: 8px; min-block-size: 52px; }
+.so-boutons .gr-pilule svg { inline-size: 22px; block-size: 22px; flex: none; }
+.so-ligne-h { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; gap: 10px; }
+.so-ligne-h b { text-transform: capitalize; }
+.so-entete-h svg { inline-size: 22px; block-size: 22px; }
+.so-ligne-h input[type="time"] { min-block-size: 44px; }
+.so-ligne-h input[type="time"] { border: 2px solid var(--rose-doux) !important; border-radius: 12px; background: var(--surface) !important; color: var(--texte) !important; padding: 0 10px; font: inherit; }

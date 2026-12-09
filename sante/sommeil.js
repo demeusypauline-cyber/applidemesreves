@@ -10,6 +10,30 @@ const fr = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d })
 const dateCourte = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const moy = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 
+// Horaires : coucher et lever, réglés par jour de la semaine dans Paramètres › Sommeil (23 h / 7 h tant que je n'ai rien réglé).
+// Les boutons « Je me couche » et « Je me lève » notent l'heure réelle ; sinon l'heure par défaut du jour sert à calculer la nuit.
+export const JOURS_SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+export const HORAIRES_DEFAUT = { coucher: Array(7).fill('23:00'), lever: Array(7).fill('07:00') };
+export const jourSem = (date) => (new Date(date + 'T12:00:00').getDay() + 6) % 7;   // 0 = lundi
+const decaler = (date, n) => iso(new Date(new Date(date + 'T12:00:00').getTime() + n * 864e5));
+export const heure = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+// durée de la nuit en heures (arrondie au dixième), de l'heure de coucher à l'heure de lever, même après minuit
+export function duree(coucher, lever) {
+  if (!coucher || !lever) return null;
+  const m = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+  const min = (m(lever) - m(coucher) + 1440) % 1440;
+  return Math.round((min / 60) * 10) / 10;
+}
+// la nuit est rangée dans la fiche du jour où je me lève : couchée à partir de midi = fiche de demain
+export const jourDeLaNuit = (date, h) => (Number(h.slice(0, 2)) >= 12 ? decaler(date, 1) : date);
+export async function lireHoraires() {
+  const o = (await tousLesObjets()).find((x) => x.id === 'sante-horaires' && !x.supprime);
+  return { coucher: o?.coucher ?? HORAIRES_DEFAUT.coucher, lever: o?.lever ?? HORAIRES_DEFAUT.lever };
+}
+// heures par défaut pour la nuit qui finit le matin de « date » : coucher du soir d'avant, lever de ce matin
+export const parDefaut = (horaires, date) => ({ coucher: horaires.coucher[jourSem(decaler(date, -1))], lever: horaires.lever[jourSem(date)] });
+
+const SOLEIL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>';
 export const HUMEURS = ['Très mauvaise', 'Mauvaise', 'Moyenne', 'Bonne', 'Très bonne'];
 export const FORMES = ['Épuisée', 'Fatiguée', 'Moyenne', 'En forme', 'Très en forme'];
 const BOUCHES = ['M8 16.2 Q12 12 16 16.2', 'M8.5 15.6 Q12 13.4 15.5 15.6', 'M8.5 15 H15.5', 'M8.5 14 Q12 16.6 15.5 14', 'M8 13.4 Q12 18.4 16 13.4'];
@@ -45,17 +69,27 @@ export async function afficherSommeil(conteneur, svg) {
   let date = aujourdhui();
   async function dessiner() {
     const tous = await lire();
-    const jours = tous.filter((j) => j.sommeil || j.forme).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const jours = tous.filter((j) => j.sommeil || j.forme || j.coucher).sort((a, b) => (a.date < b.date ? 1 : -1));
     const du = tous.find((j) => j.date === date) ?? {};
+    const maintenant = new Date(), hh = heure(maintenant);
+    const nuit = tous.find((j) => j.date === jourDeLaNuit(aujourdhui(), hh)) ?? {}, matin = tous.find((j) => j.date === aujourdhui()) ?? {};
     const d = dose(jours);
     const depuis = (n) => jours.filter((j) => j.sommeil > 0 && j.date >= iso(new Date(Date.now() - n * 864e5)));
     const m7 = moy(depuis(7).map((j) => j.sommeil)), m30 = moy(depuis(30).map((j) => j.sommeil));
     const barres = d.parTranche.map((t) => `<li class="so-barre${d.ideale?.nom === t.nom ? ' so-ideale' : ''}"><span>${t.nom}</span><span class="so-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.forme ? fr(t.forme) + ' / 5' : '—'}</b><small>${t.n} jour${t.n > 1 ? 's' : ''}</small></li>`).join('');
     conteneur.innerHTML = `<div class="panneau so">
+      <div class="so-boutons">
+        <button type="button" class="gr-pilule" id="so-coucher">${svg('lune')}<span>${nuit.coucherReel ? 'Couchée à ' + nuit.coucher : 'Je me couche'}</span></button>
+        <button type="button" class="gr-pilule" id="so-lever">${SOLEIL}<span>${matin.leverReel ? 'Levée à ' + matin.lever : 'Je me lève'}</span></button>
+      </div>
       <form class="gr-pile" id="so-form">
         <div class="gr-deux">
           <label class="gr-champ">Jour<input type="date" name="date" value="${date}" max="${aujourdhui()}"></label>
           <label class="gr-champ">Sommeil (heures)<input name="sommeil" inputmode="decimal" autocomplete="off" placeholder="7,5" value="${du.sommeil ?? ''}"></label>
+        </div>
+        <div class="gr-deux">
+          <label class="gr-champ">Coucher<input type="time" name="coucher" value="${du.coucher ?? ''}"></label>
+          <label class="gr-champ">Lever<input type="time" name="lever" value="${du.lever ?? ''}"></label>
         </div>
         <fieldset class="gr-groupe"><legend>Ma forme aujourd’hui</legend>
           <div class="so-humeurs">${FORMES.map((h, i) => `<label class="so-humeur" title="${h}"><input type="radio" name="forme" value="${i + 1}" ${du.forme === i + 1 ? 'checked' : ''}><span class="sr">${h}</span>${batterie(i + 1)}</label>`).join('')}</div>
@@ -67,18 +101,55 @@ export async function afficherSommeil(conteneur, svg) {
         <ul class="so-barres">${barres}</ul>
         <p class="so-phrase" id="so-phrase">${d.ideale ? `Tu es le plus en forme avec ${d.ideale.nom.toLowerCase()} de sommeil.` : `Encore ${Math.max(0, 10 - d.complets)} jour${10 - d.complets > 1 ? 's' : ''} avec sommeil et forme pour trouver ta dose.`}</p>
       </section>
-      ${jours.length ? `<ul class="co-liste">${jours.slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}</span><span>${j.forme ? batterie(j.forme) : ''}</span></li>`).join('')}</ul>` : ''}
+      ${jours.length ? `<ul class="co-liste">${jours.slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher && j.lever ? ` · ${j.coucher}→${j.lever}` : ''}</span><span>${j.forme ? batterie(j.forme) : ''}</span></li>`).join('')}</ul>` : ''}
     </div>`;
     const f = conteneur.querySelector('#so-form');
+    // les boutons notent l'heure réelle ; ce qui manque (lever ou coucher) vient des heures par défaut du jour
+    async function noter(champ) {
+      const horaires = await lireHoraires(), t = Date.now(), h = heure(new Date(t));
+      const jour = champ === 'coucher' ? jourDeLaNuit(aujourdhui(), h) : aujourdhui();
+      const ancien = (await lire()).find((j) => j.date === jour) ?? {};
+      const defaut = parDefaut(horaires, jour);
+      const fiche = { ...ancien, [champ]: h, [champ + 'Reel']: true };
+      if (!fiche.coucher) fiche.coucher = defaut.coucher;
+      if (!fiche.lever) fiche.lever = defaut.lever;
+      if (ancien.sommeilAuto !== false || !ancien.sommeil) { fiche.sommeil = duree(fiche.coucher, fiche.lever); fiche.sommeilAuto = true; }
+      await enregistrerObjet({ ...fiche, id: 'sante-' + jour, nature: 'sante-jour', date: jour, cree: ancien.cree ?? t, modifie: t });
+      dessiner();
+    }
+    conteneur.querySelector('#so-coucher').addEventListener('click', () => noter('coucher'));
+    conteneur.querySelector('#so-lever').addEventListener('click', () => noter('lever'));
+    const majDuree = () => { const d = duree(f.coucher.value, f.lever.value); if (d) f.sommeil.value = String(d).replace('.', ','); };
+    f.coucher.addEventListener('change', majDuree); f.lever.addEventListener('change', majDuree);
     f.date.addEventListener('change', () => { date = f.date.value || aujourdhui(); dessiner(); });
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const h = Number(String(f.sommeil.value).replace(',', '.')), sommeil = f.sommeil.value !== '' && h > 0 && h <= 24 ? h : null;
       const forme = Number(f.forme.value) || null, t = Date.now();
-      if (!sommeil && !forme) return;
-      await enregistrerObjet({ ...du, id: 'sante-' + date, nature: 'sante-jour', date, sommeil, forme, cree: du.cree ?? t, modifie: t });
+      const coucher = f.coucher.value || null, lever = f.lever.value || null;
+      if (!sommeil && !forme && !coucher && !lever) return;
+      await enregistrerObjet({ ...du, id: 'sante-' + date, nature: 'sante-jour', date, sommeil, forme, coucher, lever, coucherReel: coucher ? (coucher === du.coucher ? du.coucherReel ?? false : true) : false, leverReel: lever ? (lever === du.lever ? du.leverReel ?? false : true) : false,
+        sommeilAuto: !!sommeil && sommeil === duree(coucher, lever), cree: du.cree ?? t, modifie: t });
       dessiner();
     });
   }
   await dessiner();
+}
+
+// Paramètres › Sommeil : heure de coucher et de lever par défaut, pour chaque jour de la semaine
+export async function afficherReglagesSommeil(conteneur, svg) {
+  const h = await lireHoraires();
+  conteneur.innerHTML = `<div class="panneau so so-reglages"><form class="gr-pile" id="so-horaires">
+    <div class="so-ligne-h so-entete-h"><span></span><span>${svg('lune')}<span class="sr">Coucher</span></span><span>${SOLEIL}<span class="sr">Lever</span></span></div>
+    ${JOURS_SEMAINE.map((j, i) => `<div class="so-ligne-h"><b>${j}</b>
+      <input type="time" name="coucher${i}" value="${h.coucher[i]}" aria-label="Coucher le ${j} soir"><input type="time" name="lever${i}" value="${h.lever[i]}" aria-label="Lever le ${j} matin"></div>`).join('')}
+    <div class="gr-actions"><span></span><button type="button" class="gr-pilule gr-pilule-claire" id="so-pareil">Même heure toute la semaine</button></div></form></div>`;
+  const f = conteneur.querySelector('#so-horaires');
+  const sauver = async () => {
+    const t = Date.now(), ancien = (await tousLesObjets()).find((o) => o.id === 'sante-horaires');
+    const lire7 = (n) => Array.from({ length: 7 }, (_, i) => f[n + i].value || HORAIRES_DEFAUT[n][i]);
+    await enregistrerObjet({ id: 'sante-horaires', nature: 'sante-reglage', coucher: lire7('coucher'), lever: lire7('lever'), cree: ancien?.cree ?? t, modifie: t });
+  };
+  f.addEventListener('change', sauver);
+  f.querySelector('#so-pareil').addEventListener('click', async () => { for (let i = 1; i < 7; i++) { f['coucher' + i].value = f.coucher0.value; f['lever' + i].value = f.lever0.value; } await sauver(); });
 }

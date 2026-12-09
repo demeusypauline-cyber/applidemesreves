@@ -70,6 +70,7 @@ export const spheres = [
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
+    { id: 'sommeil', nom: 'Sommeil', icone: 'lune', vue: 'parametres-sommeil' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
   ] },
 ];
@@ -139,6 +140,7 @@ const VUES = {
   'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
   'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
   'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
+  'parametres-sommeil': (c) => import('./sante/sommeil.js').then((m) => m.afficherReglagesSommeil(c, svg)),
   // Relations : une fiche d'identité par personne, rangées par tags
   'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
   'carte-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherCarteRelations(c, svg)),

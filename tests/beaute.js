@@ -235,6 +235,15 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/sante/sommeil'); await p.reload(); await p.waitForSelector('#so-form');
   await p.fill('#so-form [name=sommeil]', '7,5'); await p.click('#so-form .so-humeur:nth-child(4)'); await p.click('#so-form button[type=submit]'); await p.waitForSelector('#so-phrase');
   ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.sommeil === 7.5 && o.forme === 4), 'Santé › Sommeil : heures et forme enregistrées');
+  const hs = await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); return [m.duree('23:00', '07:00'), m.duree('00:30', '08:00'), m.jourDeLaNuit('2026-12-09', '23:10'), m.jourDeLaNuit('2026-12-09', '00:40')]; });
+  ok(hs[0] === 8 && hs[1] === 7.5 && hs[2] === '2026-12-10' && hs[3] === '2026-12-09', 'Sommeil : durée de la nuit (même après minuit) et jour où elle est rangée');
+  await p.click('#so-coucher'); await p.waitForSelector('#so-coucher:has-text("Couchée à")'); await p.click('#so-lever'); await p.waitForSelector('#so-lever:has-text("Levée à")');
+  const nuits = (await tous(p)).filter((o) => o.nature === 'sante-jour');
+  ok(nuits.some((o) => o.coucherReel && /^\d\d:\d\d$/.test(o.coucher)) && nuits.some((o) => o.leverReel && /^\d\d:\d\d$/.test(o.lever) && o.sommeil > 0), 'Sommeil : « Je me couche » et « Je me lève » notent l’heure (le reste vient des heures par défaut)');
+  await p.goto(ADRESSE + '#/parametres/sommeil'); await p.reload(); await p.waitForSelector('#so-horaires');
+  await p.fill('#so-horaires [name=coucher0]', '22:30'); await p.dispatchEvent('#so-horaires [name=coucher0]', 'change'); await p.waitForTimeout(300);
+  ok((await tous(p)).some((o) => o.id === 'sante-horaires' && o.coucher[0] === '22:30' && o.lever[0] === '07:00' && o.coucher.length === 7), 'Paramètres › Sommeil : heures par défaut de la semaine gardées');
+  await p.goto(ADRESSE + '#/sante/sommeil'); await p.reload(); await p.waitForSelector('#so-form');
   const doseTest = await p.evaluate(async () => {
     const { dose } = await import('/sante/sommeil.js');
     const j = [...Array(4)].map(() => ({ sommeil: 6.5, forme: 2 })).concat([...Array(4)].map(() => ({ sommeil: 7.5, forme: 5 })), [...Array(3)].map(() => ({ sommeil: 9.5, forme: 3 })));
