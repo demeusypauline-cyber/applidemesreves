@@ -15,6 +15,7 @@ export const ACTIFS = ['Niacinamide', 'Acide azélaïque', 'Rétinal', 'Rétinol
   'Vitamine C', 'Acide tranexamique', 'Acide hyaluronique', 'Centella', 'Zinc', 'Céramides', 'SPF'];
 export const ZONES = ['Visage', 'Corps'];
 export const ETATS = ['En cours', 'En réserve', 'Fini'];
+export const LIEUX = ['Chez moi', 'Trousse de voyage'];
 const TITRES = { 'Skin care': 'produit', 'Maquillage': 'produit', 'Parfum': 'parfum' };
 
 export const produitsVisibles = async (rayon) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && (!rayon || o.rayon === rayon));
@@ -56,13 +57,14 @@ export async function reprendreNotion() {
 export async function afficherInventaire(conteneur, svg, rayon) {
   if (rayon === 'Skin care') await reprendreNotion();
   let produits = await produitsVisibles(rayon);
-  let recherche = '';
+  let recherche = '', lieu = '';   // lieu : '' = tous, sinon « Chez moi » ou « Trousse de voyage »
   const { photo, vider } = cachePhotos();
   conteneur.innerHTML = `
     <div class="gr bt">
       <div class="gr-barre">
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="bt-recherche" aria-label="Rechercher" placeholder="Rechercher" enterkeyhint="search"></label>
       </div>
+      <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...LIEUX.map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${v}" aria-pressed="${v === lieu}"><span>${t}</span></button>`).join('')}</div>
       <ul class="gr-grille" id="bt-grille"></ul>
       <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un ${TITRES[rayon]}">${svg('plus')}</button>
     </div>`;
@@ -71,7 +73,8 @@ export async function afficherInventaire(conteneur, svg, rayon) {
   async function dessiner() {
     const grille = ecran.querySelector('#bt-grille');
     const f = recherche.toLowerCase();
-    const liste = produits.filter((o) => !f || [o.nom, o.marque, o.type, o.teinte, o.notes, ...(o.actifs ?? [])].join(' ').toLowerCase().includes(f))
+    ecran.querySelectorAll('[data-lieu]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lieu === lieu)));
+    const liste = produits.filter((o) => !lieu || (o.lieu ?? 'Chez moi') === lieu).filter((o) => !f || [o.nom, o.marque, o.type, o.teinte, o.notes, ...(o.actifs ?? [])].join(' ').toLowerCase().includes(f))
       .sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '', 'fr'));
     if (!produits.length) { grille.innerHTML = `<li class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ajouter</span></button></li>`; return; }
     if (!liste.length) { grille.innerHTML = '<li class="gr-vide"><p>Aucun résultat.</p></li>'; return; }
@@ -79,7 +82,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       const u = await photo(o.id);
       return `<li><button type="button" class="gr-carte" data-id="${o.id}">
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg(rayon === 'Parfum' ? 'beaute' : rayon === 'Maquillage' ? 'maquillage' : 'skincare')}</span>
-        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
+        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
       </button></li>`;
     };
     // une ligne qui défile par type, dans l'ordre de la liste ; les produits finis à la fin
@@ -96,6 +99,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
   const fiche = (o) => ouvrirFicheProduit({ svg, rayon, produits, photo }, o, recharger);
   ecran.querySelector('#bt-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessiner(); });
   ecran.addEventListener('click', (e) => {
+    const lx = e.target.closest('[data-lieu]'); if (lx) { lieu = lx.dataset.lieu; return dessiner(); }
     if (e.target.closest('#bt-ajouter, [data-ajouter]')) return fiche(null);
     const c = e.target.closest('.gr-carte'); if (c) fiche(produits.find((o) => o.id === c.dataset.id));
   });
@@ -127,6 +131,8 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
         <label class="gr-champ">Marque<input name="marque" list="bt-marques" autocomplete="off" value="${echapper(o.marque)}"></label>
         <label class="gr-champ">Type<select name="type"><option value=""></option>${types.map((t) => `<option ${o.type === t ? 'selected' : ''}>${echapper(t)}</option>`).join('')}</select></label>
       </div>
+      <fieldset class="gr-groupe"><legend>Rangé</legend>${puces('lieu', LIEUX, [o.lieu ?? 'Chez moi'], { type: 'radio' })}
+        <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="mini" value="1" ${o.mini ? 'checked' : ''}><span>Format voyage (mini)</span></label></div></fieldset>
       <fieldset class="gr-groupe"><legend>État</legend>${puces('etat', ETATS, [o.etat ?? 'En cours'], { type: 'radio' })}</fieldset>
       ${rayon === 'Skin care' ? `<fieldset class="gr-groupe"><legend>Actifs</legend>${puces('actifs', [...ACTIFS, ...(o.actifs ?? []).filter((a) => !ACTIFS.includes(a))], o.actifs ?? [])}</fieldset>
       <fieldset class="gr-groupe"><legend>Moment conseillé</legend><div class="gr-puces bt-moment-conseille" role="group">
@@ -165,7 +171,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     const d = new FormData(e.target);
     const texte = (k) => (d.get(k) ?? '').trim();
     const fiche = {
-      ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), etat: d.get('etat') ?? 'En cours',
+      ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), lieu: d.get('lieu') ?? 'Chez moi', mini: d.get('mini') === '1', etat: d.get('etat') ?? 'En cours',
       ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones'), moments: d.getAll('moments') } : {}),
       ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
       ouverture: d.get('ouverture') || null, prix: d.get('prix') === '' ? null : Number(d.get('prix')),

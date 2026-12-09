@@ -128,7 +128,12 @@ export async function afficherRoutine(conteneur, svg) {
         }
         const lignes = await Promise.all([...groupes.values()].map(async (es) => {
           const p = parId().get(es[0].produit);
-          return `<li class="bt-puce-plan" data-etapes="${es.map((e) => e.id).join(',')}" data-jour="${d}" data-moment="${m}" tabindex="0">${await vignette(p)}<b>${echapper(p ? p.nom : es[0].nom)}</b></li>`;
+          // moment conseillé du produit : soleil / lune ; un avertissement si je le place à l'autre moment
+          const conseil = (p?.moments ?? []).filter((x) => x === 'Matin' || x === 'Soir');
+          const alerte = (m === 'Matin' || m === 'Soir') && conseil.length && !conseil.includes(m);
+          const ico = conseil.length ? `<span class="bt-conseil" aria-hidden="true">${conseil.map(forme).join('')}</span>` : '';
+          const avert = alerte ? `<span class="bt-alerte" role="img" aria-label="Conseillé plutôt le ${conseil.join(' et le ').toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.1" stroke-linecap="round"/></svg></span>` : '';
+          return `<li class="bt-puce-plan" ${alerte ? 'data-alerte="true"' : ''} data-etapes="${es.map((e) => e.id).join(',')}" data-jour="${d}" data-moment="${m}" tabindex="0">${avert}${await vignette(p)}<b>${echapper(p ? p.nom : es[0].nom)}</b>${ico}</li>`;
         }));
         const hors = await Promise.all((extras.get(d) ?? []).filter((e) => e.moment === m).map(async (e) => {
           const p = parId().get(e.produit);

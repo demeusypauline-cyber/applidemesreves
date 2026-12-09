@@ -1844,3 +1844,13 @@ p { text-wrap: pretty; }
 .lo-encadre .gr-champ input { background: var(--creme); }
 .lo-grille-ep { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; margin-block: 4px; }
 .lo-ep { min-block-size: 30px; border-radius: 8px; font-size: .75rem; }
+
+/* Planning : moment conseillé (soleil / lune) et avertissement si le produit est placé à l'autre moment */
+.bt-puce-plan { position: relative; }
+.bt-conseil { display: inline-flex; gap: 3px; }
+.bt-conseil svg { inline-size: 14px; block-size: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.bt-puce-plan[data-alerte="true"] { box-shadow: inset 0 0 0 2.5px var(--texte); background: var(--jaune-beurre); }
+.bt-alerte { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; line-height: 0; color: var(--texte); }
+.bt-alerte svg { inline-size: 18px; block-size: 18px; fill: var(--jaune-beurre); stroke: currentColor; stroke-width: 2; }
+.bt-lieux { margin-block: 4px 8px; }
+.bt-lieux [aria-pressed="true"] { background: var(--framboise); color: #fff; }

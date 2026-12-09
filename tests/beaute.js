@@ -170,6 +170,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(await niv() === 0, 'Ma peau : 4e toucher = rien');
   await p.click('#bt-ajouter-symptome'); await p.waitForSelector('#bt-dlg-symptome[open]'); await p.fill('#bt-dlg-symptome [name=nom]', 'Menton · boutons'); await p.click('#bt-dlg-symptome [value=ajouter]'); await p.waitForTimeout(400);
   ok(await p.$$eval('.bt-symptome', (l) => l.length) === 8, 'Ma peau : symptôme ajouté à ma liste');
+  // rangement : chez moi / trousse de voyage
+  await p.goto(ADRESSE + '#/beaute/skincare'); await p.reload(); await p.waitForSelector('.gr-carte');
+  await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
+  await p.click('#bt-dlg-produit .gr-puce:has(input[value="Trousse de voyage"])'); await p.click('#bt-dlg-produit .gr-puce:has(input[name=mini])'); await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForTimeout(400);
+  ok((await tous(p)).some((o) => o.nature === 'beaute' && o.lieu === 'Trousse de voyage' && o.mini === true), 'Produit : rangé dans la trousse de voyage, format mini');
+  await p.click('[data-lieu="Trousse de voyage"]'); await p.waitForTimeout(300);
+  ok(await p.$$eval('.gr-carte', (l) => l.length) === 1, 'Filtre « Trousse de voyage » : un seul produit');
   // planning : 3 jours visibles, défilement, produits matin/soir par jour ; déplacer un produit change la routine
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
   await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');
@@ -188,6 +195,16 @@ const tous = (p) => p.evaluate(async () => {
   await p.click(`#bt-dlg-deplacer [data-vers="${vers}"]`); await p.waitForTimeout(500);
   const apres = (await tous(p)).find((o) => o.id === 'beaute-routine').etapes.find((e) => e.id === ids[0]).jours;
   ok(!apres.includes(jourDe) && apres.includes(vers) && avant.includes(jourDe), 'Planning : déplacer un produit change ses jours dans la routine');
+  // avertissement : un produit conseillé le matin placé le soir
+  await p.evaluate(async () => {
+    const { tousLesObjets, ecrireObjet } = await import('/garde-robe/donnees.js');
+    const tous = await tousLesObjets(); const r = tous.find((o) => o.id === 'beaute-routine');
+    const soir = r.etapes.find((e) => e.moment === 'Soir' && e.produit);
+    const prod = tous.find((o) => o.id === soir.produit);
+    await ecrireObjet({ ...prod, moments: ['Matin'], modifie: Date.now() });
+  });
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment'); await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');
+  ok(await p.$$eval('.bt-puce-plan[data-alerte="true"] .bt-alerte', (l) => l.length) > 0 && await p.$$eval('.bt-puce-plan .bt-conseil', (l) => l.length) > 0, 'Planning : soleil conseillé et avertissement si placé le soir');
   // appui long puis glisser vers un autre jour
   await p.waitForTimeout(600);
   const prise = await p.$('.bt-plan-jour[data-aujourdhui="true"] .bt-puce-plan[data-etapes]');
