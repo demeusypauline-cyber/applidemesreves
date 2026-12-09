@@ -1006,3 +1006,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-filtres .gr-puce, .lo-types .gr-puce { flex: 0 0 auto; padding-inline: 10px !important; font-size: 0.86rem; white-space: nowrap; gap: 4px; }
 .lo-tuile-but .pj-barre { block-size: 8px; background: var(--wine) !important; }
 .lo-tuile-but .pj-barre i { background: var(--jaune-beurre) !important; min-inline-size: 8px; }
+
+/* Routine, vue semaine : colonnes blanches ; le défilement vers le bas n'est plus gêné par la bande horizontale */
+.bt-plan { overflow-y: hidden !important; overscroll-behavior-x: auto; scroll-snap-type: x proximity; touch-action: pan-x pan-y; }
+.bt-plan.bt-deplace { touch-action: none; scroll-snap-type: none; }
+.bt-plan-jour { background: var(--surface) !important; }
