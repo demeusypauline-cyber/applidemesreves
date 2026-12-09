@@ -1738,7 +1738,9 @@ p { text-wrap: pretty; }
 
 /* Textes sur une seule ligne : titre de sphère long, étapes de routine, tuiles de chiffres à deux colonnes */
 #sphere #titre-sphere.titre-long { font-size: clamp(1.4rem, 6.3vw, 2rem) !important; white-space: nowrap; }
-.bt-etape .gr-infos > span, .bt-etape .gr-infos b { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+.bt-etape .gr-infos > span, .bt-etape .gr-infos b { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; }
+.bt-etape .gr-infos b { font-size: clamp(.82rem, 3.8vw, 1rem); line-height: 1.25; }
+.bt-etape .gr-infos > span { font-size: clamp(.74rem, 3.3vw, .88rem); line-height: 1.25; }
 #bt-date { white-space: nowrap; }
 .gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) { grid-template-columns: minmax(0, 1fr) !important; }
 .gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > .gr-tuile-icone { justify-self: center; }
@@ -1797,3 +1799,9 @@ p { text-wrap: pretty; }
 .bt-marque-extra { cursor: default; }
 .bt-marque-extra svg { stroke-dasharray: 2.5 2; }
 #bt-extras:empty { display: none; }
+.bt-etape .gr-infos > span { -webkit-line-clamp: 3; line-clamp: 3; }
+@media (max-width: 420px) {
+  .bt-photo { inline-size: 56px; block-size: 56px; border-radius: 12px; }
+  .bt-etape { gap: 8px; }
+  .bt-coche { inline-size: 26px; block-size: 26px; }
+}
