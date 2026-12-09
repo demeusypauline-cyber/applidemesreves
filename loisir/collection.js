@@ -132,6 +132,7 @@ const SAISONS = {
   'Squid Game': [9, 7, 6], 'Re:Zéro': [25, 25, 16], 'The Big Bang Theory': [17, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24],
   '2gether': [13], 'KinnPorshe': [14], 'My school president': [12], 'Secret crush on you': [14], 'Love by chance 2': [13],
   'My personal weatherman': [8], 'Naughty baby': [8], 'Middleman’s love': [8],
+  'Why R U': [13], 'I told the sunset about you': [5], 'Tokyo in April is…': [8], 'Cherry blossoms after winter': [8], 'Step by step': [12], 'Stay by my side': [10], 'HIStory 3 : Prisonnier': [20], 'Roommates of Poongduck 304': [8], 'Semantic error': [8], 'To my star': [9], 'The eighth sense': [10], 'At a distance, spring is green': [12], 'True beauty': [16], 'HIStory 3 : Make our days count': [20], 'Until we meet again': [17], 'Love by chance': [14], 'Not me': [14], 'Be my favorite': [12], 'Our dating sim': [8], 'Takara-kun & Amagi-kun': [8], 'Jack O’Frost': [6], 'To my star 2': [10], 'A Boss and a Babe': [12], 'Bed friends': [10], 'Love in the air': [13], 'Cutie Pie': [12], 'Cutie Pie 2': [4], 'Love syndrome': [12], 'The Eclipse': [12], 'A shoulder to cry on': [7], 'My only 12%': [14], 'Between us': [12], 'Tharntype': [12], 'Unintentional love story': [10], 'The end of the world with you': [8], 'Close friend saison 1': [6], 'Tharntype : 7 years of love': [12], 'Don’t say no': [12], 'My engineer': [14], 'The novelist': [6],
 };
 export function saisonsDepuis(eps, statut, saison, episode, debut = null) {
   const total = eps.reduce((a, n) => a + n, 0);
