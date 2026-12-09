@@ -188,3 +188,9 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 ## 9 décembre 2026 — Import du calendrier des règles
 - Le bouton « Importer mon ancien calendrier » (Beauté › Cycle) accepte aussi le fichier au format « garde-robe-1 » (celui de « Beauté - Cycle importé.json » sur le Drive) : seules les journées de nature cycle sont reprises. Test ajouté (dates fictives). sw v146.
+
+## 9 décembre 2026 — Volumes, saisons et épisodes (Cinémathèque)
+- Un film ou un livre peut avoir plusieurs volumes (champ « Nombre de volumes » → grille de numéros) ; une série ou un animé, plusieurs saisons (grille de saisons, puis grille d'épisodes à cocher). Chaque volume et chaque saison est indépendant : son statut et ses deux dates (début, fin). Une date de fin passe le statut à Vu / Lu toute seule (pour une partie comme pour le titre). Les deux dates sont toujours affichées.
+- Données : `volumes` + `parties` { n: { statut, debut, fin } } ; `saisons` [{ eps, statut, debut, fin, vus: [numéros] }]. « +1 ép. » coche le prochain épisode non vu ; `saison` et `episode` du titre = ce prochain épisode.
+- Reprise unique `reprendreSaisons` : nombre d'épisodes des séries connues (table SAISONS dans loisir/collection.js, chiffres sûrs seulement). Un ancien numéro d'épisode continu (ex. 33 en saison 1) est converti en saison + épisode.
+- Tests dans tests/loisir.js (titres fictifs). sw v147.

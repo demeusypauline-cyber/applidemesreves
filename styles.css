@@ -1722,3 +1722,16 @@ p { text-wrap: pretty; }
 .bt-photo { flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 12px; overflow: hidden; background: var(--surface-2); color: var(--texte-2); }
 .bt-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .bt-photo svg { inline-size: 1.3rem; block-size: 1.3rem; }
+
+/* Collections : grilles de volumes, de saisons et d'épisodes (chacun a son statut et ses dates) */
+.lo-grille-num { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-block: 10px; }
+.lo-grille-num:empty { display: none; }
+.lo-num { min-block-size: 44px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--texte); font: 500 0.95rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie), scale 150ms var(--sortie); }
+.lo-num[data-s="fini"] { background: var(--framboise); color: #fff; }
+.lo-num[data-s="cours"] { background: var(--p-blush); color: var(--framboise-profond); }
+.lo-num[data-s="abandon"] { background: var(--surface-2); color: var(--texte-2); text-decoration: line-through; }
+.lo-num[aria-pressed="true"]:not(.lo-ep) { box-shadow: inset 0 0 0 2px var(--texte); }
+.lo-num:active { scale: 0.94; }
+.lo-partie { display: grid; gap: 10px; }
+.lo-partie h2 { margin: 0; font-size: 1rem; }
+.lo-saisons-actions { justify-content: flex-start; gap: 8px; }

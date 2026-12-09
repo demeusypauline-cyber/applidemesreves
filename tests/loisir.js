@@ -135,6 +135,44 @@ const tous = (p) => p.evaluate(async () => {
   ok(fr.episode === 6 && fr.genre === 'Comédie', '+1 épisode, genre Comédie gardé');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
+  // saisons et épisodes : chaque saison a son statut et ses dates (titre fictif)
+  await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
+  await p.fill('#lo-dlg [name=titre]', 'Nova');
+  await p.click('#lo-dlg [data-saison-plus]'); await p.fill('#lo-dlg [name=nbEp]', '4');
+  await p.click('#lo-dlg [data-saison-plus]'); await p.fill('#lo-dlg [name=nbEp]', '3');
+  ok((await p.$$('#lo-dlg .lo-grille-num:not(.lo-grille-ep) .lo-num')).length === 2 && (await p.$$('#lo-dlg .lo-ep')).length === 3, 'Grilles : 2 saisons, 3 épisodes dans la saison 2');
+  await p.click('#lo-dlg .lo-grille-num:not(.lo-grille-ep) [data-num="1"]');
+  ok((await p.$$('#lo-dlg .lo-ep')).length === 4, 'Saison 1 : 4 épisodes');
+  await p.click('#lo-dlg [data-ep="1"]'); await p.click('#lo-dlg [data-ep="2"]');
+  await p.fill('#lo-dlg [name=pdebut]', '2026-01-02'); await p.fill('#lo-dlg [name=pfin]', '2026-01-10');
+  ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'Vu', 'Date de fin de saison : Vu tout seul');
+  ok(await p.$eval('#lo-dlg [name=pdebut]', (e) => e.value) === '2026-01-02' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '2026-01-10', 'Les deux dates restent affichées');
+  await p.click('#lo-dlg .lo-grille-num:not(.lo-grille-ep) [data-num="2"]');
+  ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'À voir' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '', 'Saison 2 indépendante : À voir, sans date');
+  await p.fill('#lo-dlg [name=fin]', '2026-02-01');
+  ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu', 'Date de fin du titre : Vu tout seul');
+  await p.click('#lo-dlg .gr-puce:has(input[name=statut][value="En cours"])');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  const nova = (await tous(p)).find((x) => x.titre === 'Nova');
+  ok(nova.saisons.length === 2 && nova.saisons[0].statut === 'Vu' && nova.saisons[0].fin === '2026-01-10' && nova.saisons[0].vus.join() === '1,2' && nova.saisons[1].statut === 'À voir' && nova.saisons[1].eps === 3, 'Saisons enregistrées, chacune avec son statut et ses dates');
+  ok(nova.saison === 1 && nova.episode === 3, 'Prochain épisode à voir : S1 · É3');
+  await p.locator('.lo-carte', { hasText: 'Nova' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
+  const nova2 = (await tous(p)).find((x) => x.titre === 'Nova');
+  ok(nova2.saisons[0].vus.join() === '1,2,3' && nova2.episode === 4, '+1 ép. : coche l’épisode suivant de la saison');
+  // volumes d'un film (titre fictif)
+  await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
+  await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
+  await p.fill('#lo-dlg [name=titre]', 'Saga fictive'); await p.fill('#lo-dlg [name=nbVol]', '3');
+  ok((await p.$$('#lo-dlg .lo-num')).length === 3, 'Film : grille de 3 volumes');
+  await p.click('#lo-dlg [data-num="2"]'); await p.fill('#lo-dlg [name=pfin]', '2026-03-03');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  const saga = (await tous(p)).find((x) => x.titre === 'Saga fictive');
+  ok(saga.volumes === 3 && saga.parties['2'].statut === 'Vu' && saga.parties['2'].fin === '2026-03-03', 'Volume 2 : Vu avec sa date, indépendant des autres');
+  // Re:Zéro : saisons reprises (S3 · É7 = 2 saisons vues + 6 épisodes)
+  const rz2 = (await tous(p)).find((x) => x.titre === 'Re:Zéro');
+  ok(rz2.saisons.length === 3 && rz2.saisons[0].statut === 'Vu' && rz2.saisons[2].statut === 'En cours' && rz2.saisons[2].vus.length === 6, 'Re:Zéro : saisons et épisodes mis à jour');
+  const snk = (await tous(p)).find((x) => x.titre === 'L’Attaque des Titans (SNK)');
+  ok(snk.saisons[0].statut === 'Vu' && snk.saisons[1].vus.length === 7 && snk.saison === 2 && snk.episode === 8, 'Numéro continu (33) converti : S2 · É8');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

@@ -123,6 +123,42 @@ export async function reprendreFilms() {
   }
 }
 
+// Nombre d'épisodes de chaque saison, pour les séries que je connais déjà (repris une seule fois, le 9 décembre 2026).
+// Seuls les chiffres sûrs : les autres se complètent dans la fiche. Pour une série « en cours », saison et épisode d'avant
+// sont lus soit comme saison + épisode, soit (saison 1 et épisode plus grand que la saison) comme un numéro continu.
+const SAISONS = {
+  'Hunter X Hunter': [148], 'Demon Slayer': [26, 11, 11, 8], 'L’Attaque des Titans (SNK)': [25, 12, 22, 30], 'Jujutsu Kaisen': [24, 23],
+  'Breaking Bad': [7, 13, 13, 13, 16], 'Arcane': [9, 9], 'Docteur Stone': [24, 11, 22], 'Spy X Family': [25, 12, 13],
+  'Squid Game': [9, 7, 6], 'Re:Zéro': [25, 25, 16], 'The Big Bang Theory': [17, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24],
+  '2gether': [13], 'KinnPorshe': [14],
+};
+export function saisonsDepuis(eps, statut, saison, episode, debut = null) {
+  const total = eps.reduce((a, n) => a + n, 0);
+  let vus = statut === 'Vu' ? total : 0;
+  if (statut === 'En cours') {
+    const avant = eps.slice(0, Math.max(0, (saison || 1) - 1)).reduce((a, n) => a + n, 0);
+    vus = (saison || 1) === 1 && (episode || 1) - 1 > eps[0] ? (episode || 1) - 1 : avant + (episode || 1) - 1;
+    vus = Math.min(vus, total);
+  }
+  let reste = vus;
+  return eps.map((n) => {
+    const faits = Math.min(reste, n); reste -= faits;
+    const fini = faits === n && n > 0;
+    return { eps: n, statut: fini ? 'Vu' : faits > 0 || (statut === 'En cours' && reste === 0 && faits === 0 && vus > 0 && false) ? 'En cours' : 'À voir',
+      debut: faits > 0 ? debut : null, fin: null, vus: Array.from({ length: faits }, (_, i) => i + 1) };
+  });
+}
+export async function reprendreSaisons() {
+  const t = Date.now();
+  for (const o of await tousLesObjets()) {
+    if (o.supprime || o.nature !== 'film' || 'saisons' in o || o.saisonsReprises) continue;
+    const eps = SAISONS[o.titre]; if (!eps || !aEpisodes(o.type)) continue;
+    const saisons = saisonsDepuis(eps, o.statut, o.saison, o.episode, o.debut ?? null);
+    const suite = prochainEpisode({ saisons });
+    await ecrireObjet({ ...o, saisons, saisonsReprises: true, ...(suite ? { saison: suite[0], episode: suite[1] } : {}), modifie: t });
+  }
+}
+
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
@@ -140,13 +176,27 @@ export const finisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0, 4
 
 let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
 const aEpisodes = (type) => type === 'Série' || type === 'Animé';
+// Chaque volume (film, livre) et chaque saison (série) est indépendant : son statut, ses dates.
+// « volumes » = leur nombre, « parties » = { numéro: { statut, debut, fin } } ; « saisons » = [{ eps, statut, debut, fin, vus: [numéros d'épisodes] }].
+export function prochainEpisode(e) {
+  for (let s = 0; s < (e.saisons?.length ?? 0); s++) {
+    const sa = e.saisons[s];
+    for (let n = 1; n <= sa.eps; n++) if (!sa.vus?.includes(n)) return [s + 1, n];
+  }
+  return null;
+}
+const progression = (e) => {
+  if (e.saisons?.length) { const t = e.saisons.reduce((a, x) => a + x.eps, 0); return t ? `${e.saisons.reduce((a, x) => a + (x.vus?.length ?? 0), 0)} / ${t} ép.` : ''; }
+  return e.volumes ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} vol.` : '';
+};
+const genreFini = (e) => (e.nature === 'livre' ? 'Lu' : 'Vu');
 const PLURIEL = { Film: 'Films', Série: 'Séries', Animé: 'Animés' };
 const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<span${i <= n ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>`;
 
 export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
   const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
   if (cle === 'livres') await reprendreBibliotheque();
-  if (cle === 'films') await reprendreFilms();
+  if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); }
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let typeFiltre = typeImpose;
   connues = [];   // Films, Séries ou Animés ; null = tout
@@ -156,8 +206,8 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const ecran = conteneur.querySelector('.lo');
 
   function carte(e) {
-    const sousTitre = genre.types ? [e.type, e.genre, aEpisodes(e.type) && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : ''].filter(Boolean).join(' · ')
-      : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : ''].filter(Boolean).join(' · ');
+    const sousTitre = genre.types ? [e.type, e.genre, aEpisodes(e.type) && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : '', progression(e)].filter(Boolean).join(' · ')
+      : [e.auteur, e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', progression(e)].filter(Boolean).join(' · ');
     const geste = e.statut !== 'En cours' ? ''
       : aEpisodes(e.type) ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
         : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('coche')}<span>${genre.fini}</span></button>`;
@@ -194,7 +244,14 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
     const ep = ev.target.closest('[data-episode]');
-    if (ep) { const e = elements.find((x) => x.id === ep.dataset.episode); return garder(e, { saison: e.saison || 1, episode: (e.episode || 1) + 1 }); }
+    if (ep) {
+      const e = elements.find((x) => x.id === ep.dataset.episode);
+      if (!e.saisons?.length) return garder(e, { saison: e.saison || 1, episode: (e.episode || 1) + 1 });
+      const p = prochainEpisode(e); if (!p) return;
+      const saisons = e.saisons.map((x, i) => i + 1 !== p[0] ? x : { ...x, vus: [...(x.vus ?? []), p[1]], ...(x.statut === genre.attente ? { statut: 'En cours', debut: aujourdhui() } : {}) });
+      const q = prochainEpisode({ ...e, saisons }) ?? p;
+      return garder(e, { saisons, saison: q[0], episode: q[1] });
+    }
     const fi = ev.target.closest('[data-fini]');
     if (fi) { const e = elements.find((x) => x.id === fi.dataset.fini); await garder(e, { statut: genre.fini, fin: aujourdhui() }); filtre = genre.fini; dessiner(); return ouvrirElement(svg, genre, elements.find((x) => x.id === e.id), recharger); }
     if (ev.target.closest('#lo-ajouter, [data-ajouter]')) return ouvrirElement(svg, genre, null, async (n) => { if (n) filtre = n.statut; await recharger(); });
@@ -225,6 +282,7 @@ function ouvrirElement(svg, genre, element, apres) {
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
       : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
       <label class="gr-champ">Pages totales<input name="pagesTotales" type="number" min="1" inputmode="numeric" value="${e.pagesTotales ?? ''}"></label></div>`}
+    <div class="lo-grilles"></div>
     <div class="gr-deux lo-dates"><label class="gr-champ lo-debut">Commencé le<input name="debut" type="date" value="${e.debut ?? ''}"></label>
       <label class="gr-champ lo-fin"><span>${genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="fin" type="date" value="${e.fin ?? ''}"></label></div>
     <fieldset class="gr-groupe"><legend>Ma note</legend><div class="lo-etoiles" data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
@@ -232,22 +290,91 @@ function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
   const form = dlg.querySelector('form');
+  // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
+  let volumes = e.volumes ?? 0, saisons = structuredClone(e.saisons ?? []), parties = structuredClone(e.parties ?? {}), ouverte = 1;
+  const zone = dlg.querySelector('.lo-grilles');
+  const typeActuel = () => genre.types ? form.type.value : 'Livre';
+  const classe = (st) => st === genre.fini ? 'fini' : st === 'En cours' ? 'cours' : st === 'Abandonné' ? 'abandon' : 'attente';
+  const partie = () => aEpisodes(typeActuel()) ? saisons[ouverte - 1] : (parties[ouverte] ??= { statut: genre.attente });
+  function grille() {
+    const g = zone.querySelector('.lo-grille-num'); if (!g) return;
+    const serie = aEpisodes(typeActuel());
+    g.innerHTML = Array.from({ length: serie ? saisons.length : volumes }, (_, i) => { const n = i + 1, st = serie ? saisons[i].statut : parties[n]?.statut ?? genre.attente;
+      return `<button type="button" class="lo-num" data-num="${n}" data-s="${classe(st)}" aria-pressed="${n === ouverte}" aria-label="${serie ? 'Saison' : 'Volume'} ${n} : ${st}">${n}</button>`; }).join('');
+  }
+  function eps() {
+    const g = zone.querySelector('.lo-grille-ep'); if (!g) return;
+    const sa = saisons[ouverte - 1];
+    g.innerHTML = Array.from({ length: sa.eps }, (_, i) => `<button type="button" class="lo-num lo-ep" data-ep="${i + 1}" data-s="${sa.vus?.includes(i + 1) ? 'fini' : 'attente'}" aria-pressed="${!!sa.vus?.includes(i + 1)}" aria-label="Épisode ${i + 1}">${i + 1}</button>`).join('');
+  }
+  function zoneGrilles() {
+    const serie = aEpisodes(typeActuel());
+    if (serie ? !saisons.length : !volumes) ouverte = 1; else ouverte = Math.min(Math.max(1, ouverte), serie ? saisons.length : volumes);
+    const p = serie ? saisons[ouverte - 1] : volumes ? partie() : null;
+    zone.innerHTML = `<fieldset class="gr-groupe"><legend>${serie ? 'Saisons' : 'Volumes'}</legend>
+      ${serie ? '' : `<label class="gr-champ">Nombre de volumes<input name="nbVol" type="number" min="0" max="500" inputmode="numeric" value="${volumes || ''}"></label>`}
+      <div class="lo-grille-num"></div>
+      ${serie ? `<div class="gr-actions lo-saisons-actions"><button type="button" class="gr-icone gr-icone-discrete" data-saison-plus aria-label="Ajouter une saison">${svg('plus')}</button>${saisons.length ? `<button type="button" class="gr-icone gr-icone-discrete" data-saison-moins aria-label="Retirer la dernière saison">${svg('corbeille')}</button>` : ''}</div>` : ''}
+      ${p ? `<div class="lo-partie"><h2>${serie ? 'Saison' : 'Volume'} ${ouverte}</h2>
+        <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
+        <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin">${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}<input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
+        ${serie ? `<label class="gr-champ">Épisodes<input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep"></div>` : ''}</div>` : ''}</fieldset>`;
+    grille(); eps();
+  }
+  zone.addEventListener('click', (ev) => {
+    const ep = ev.target.closest('[data-ep]');
+    if (ep) { const sa = saisons[ouverte - 1], n = Number(ep.dataset.ep); sa.vus = sa.vus?.includes(n) ? sa.vus.filter((x) => x !== n) : [...(sa.vus ?? []), n]; return eps(); }
+    const n = ev.target.closest('[data-num]'); if (n) { ouverte = Number(n.dataset.num); return zoneGrilles(); }
+    if (ev.target.closest('[data-saison-plus]')) { saisons.push({ eps: 0, statut: genre.attente, vus: [] }); ouverte = saisons.length; return zoneGrilles(); }
+    if (ev.target.closest('[data-saison-moins]')) { saisons.pop(); return zoneGrilles(); }
+  });
+  zone.addEventListener('change', (ev) => {
+    ev.stopPropagation();
+    const p = partie(); if (!p) return;
+    if (ev.target.name === 'pstatut') {
+      p.statut = ev.target.value;
+      if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
+      if ((p.statut === genre.fini || p.statut === 'Abandonné') && !p.fin) p.fin = aujourdhui();
+      return zoneGrilles();
+    }
+    if (ev.target.name === 'pdebut') p.debut = ev.target.value || null;
+    if (ev.target.name === 'pfin') {
+      p.fin = ev.target.value || null;
+      if (p.fin && p.statut !== genre.fini && p.statut !== 'Abandonné') { p.statut = genre.fini; zoneGrilles(); }   // une date de fin : Vu / Lu tout seul
+    }
+  });
+  zone.addEventListener('input', (ev) => {
+    const v = Math.max(0, Math.min(500, Math.floor(Number(ev.target.value) || 0)));
+    if (ev.target.name === 'nbEp') { saisons[ouverte - 1].eps = v; saisons[ouverte - 1].vus = (saisons[ouverte - 1].vus ?? []).filter((x) => x <= v); return eps(); }
+    if (ev.target.name === 'nbVol') { const avant = volumes; volumes = v; if (!avant !== !v) return zoneGrilles(); grille(); }
+  });
   // champs utiles seulement : dates selon le statut, saison et épisode pour une série
   const ajuster = (ev) => {
     const statut = form.statut.value, type = form.type?.value;
     // dates : début dès que commencé, fin si fini ou abandonné ; aujourd'hui proposé quand on change de statut
-    const avecFin = statut === genre.fini || statut === 'Abandonné', avecDebut = statut !== genre.attente;
-    dlg.querySelector('.lo-debut').hidden = !avecDebut; dlg.querySelector('.lo-fin').hidden = !avecFin;
-    dlg.querySelector('.lo-dates').hidden = !avecDebut && !avecFin;
+    const avecFin = statut === genre.fini || statut === 'Abandonné';
     dlg.querySelector('.lo-fin span').textContent = statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le';
+    if (ev?.target?.name === 'fin' && form.fin.value && statut !== genre.fini && statut !== 'Abandonné') {   // une date de fin : Vu / Lu tout seul
+      form.statut.value = genre.fini; return ajuster();
+    }
     if (ev?.target?.name === 'statut') {
       if (statut === 'En cours' && !form.debut.value) form.debut.value = aujourdhui();
       if (avecFin && !form.fin.value) form.fin.value = aujourdhui();
     }
-    const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours';
+    const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours' || saisons.length > 0;
+    if (ev?.target?.name === 'type') zoneGrilles();
     const pg = dlg.querySelector('.lo-pages'); if (pg) pg.hidden = statut !== 'En cours';
     dlg.querySelector('.lo-etoiles').dataset.n = form.note.value || 0;
   };
+  // ne garde que ce qui existe encore ; pour une série, saison et épisode = le prochain à voir
+  function sauverGrilles() {
+    if (aEpisodes(typeActuel())) {
+      const suite = prochainEpisode({ saisons });
+      return { saisons: saisons.length ? saisons : null, volumes: null, parties: null, ...(saisons.length ? { saison: (suite ?? [saisons.length, 1])[0], episode: (suite ?? [saisons.length, saisons[saisons.length - 1].eps || 1])[1] } : {}) };
+    }
+    const gardees = Object.fromEntries(Object.entries(parties).filter(([k]) => Number(k) >= 1 && Number(k) <= volumes));
+    return { volumes: volumes || null, parties: volumes ? gardees : null, saisons: null };
+  }
   form.addEventListener('change', ajuster);
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -255,12 +382,13 @@ function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
       ...(genre.types ? { type: form.type.value, genre: form.genre.value || null, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      ...sauverGrilles(),
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
-      debut: statut === genre.attente ? null : form.debut.value || null,
-      fin: statut === genre.fini || statut === 'Abandonné' ? form.fin.value || null : null };
+      debut: form.debut.value || null, fin: form.fin.value || null };
     await enregistrerObjet(n); dlg.close(); apres(n);
   });
   dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; await supprimerObjet(e.id); dlg.close(); apres(); });
+  zoneGrilles();
   ajuster();
   dlg.showModal();
   if (!element) form.titre.focus();
