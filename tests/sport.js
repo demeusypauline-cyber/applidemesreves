@@ -23,7 +23,7 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
     await new Promise((r) => { t.oncomplete = r; }); db.close();
   });
   await p.goto(ADRESSE + '#/sport'); await p.reload(); await p.waitForSelector('.sp-sport-carte');
-  ok(await p.$eval('#onglets', (e) => e.hidden), 'Sport : pas de barre d’onglets');
+  ok(await p.$eval('#onglets', (e) => getComputedStyle(e).display === 'none'), 'Sport : pas de barre de navigation en bas');
   ok((await texte(p, '.sp-sports')).includes('Badminton'), 'Mes sports : Badminton');
   // ajouter un sport
   await p.click('#sp-ajouter-sport'); await p.waitForSelector('#sp-dlg-ajout-sport[open]');

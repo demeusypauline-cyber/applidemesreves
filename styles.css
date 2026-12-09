@@ -1713,3 +1713,7 @@ p { text-wrap: pretty; }
   .sp-match-saisie .sp-scores { gap:5px; padding:8px; }
   .sp-match-saisie .sp-scores .gr-champ { font-size:.66rem; }
 }
+
+/* Sport : pas de barre de navigation en bas (Pauline, 9 décembre 2026) ; le bouton + et les marges descendent */
+.onglets[hidden] { display: none; }
+:root:has(#onglets[hidden]) { --barre: 0px; }
