@@ -30,9 +30,10 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
   // reprise unique de la bibliothèque Obsidian
   let repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
-  const hp = repris.find((x) => x.titre.startsWith('Harry Potter à'));
-  ok(repris.length === 9 && hp.statut === 'Lu' && hp.note === 4 && !hp.fin && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 9 livres, notes et pages');
-  ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('p. '), 'Livre en cours : pages lues / totales sur la carte');
+  const hp = (await tous(p)).find((x) => x.id === 'saga-harry-potter');
+  ok(repris.length === 9 && repris.filter((x) => x.supprime).length === 2 && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 9 livres, notes et pages');
+  ok(hp.volumes === 7 && hp.parties['1'].statut === 'Lu' && hp.parties['1'].note === 4 && hp.parties['4'].statut === 'Lu' && hp.parties['4'].note === 1 && !hp.parties['2'] && hp.statut === 'En cours', 'Harry Potter : une seule fiche à 7 volumes, statuts et notes repris');
+  ok((await p.locator('.lo-carte', { hasText: 'Dune' }).innerText()).includes('p. '), 'Livre en cours : pages lues / totales sur la carte');
   await p.click('[data-filtre="En cours"]'); await p.click('.lo-carte:has-text("Larousse") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
   repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
@@ -46,7 +47,7 @@ const tous = (p) => p.evaluate(async () => {
   };
   await ajouter({ titre: 'Le Petit Prince', auteur: 'Saint-Exupéry' }, 'En cours');
   await ajouter({ titre: 'Dune', auteur: 'Frank Herbert' });
-  let livres = (await tous(p)).filter((x) => x.nature === 'livre' && !x.id.startsWith('livre-obsidian-'));
+  let livres = (await tous(p)).filter((x) => x.nature === 'livre' && !x.id.startsWith('livre-obsidian-') && !x.id.startsWith('saga-'));
   ok(livres.length === 2 && livres.find((x) => x.titre === 'Dune').statut === 'À lire', 'Livres : ajoutés, « À lire » par défaut');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('0 / 20'), 'Objectif de l’année : 0 / 20 au départ');
   await p.click('[data-filtre="À lire"]');
@@ -71,9 +72,9 @@ const tous = (p) => p.evaluate(async () => {
   // reprise unique d'Obsidian et de Notion
   let films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
   const rz = films.find((x) => x.titre === 'Re:Zéro'), inc = films.find((x) => x.titre === 'Inception');
-  ok(films.length === 180 && films.filter((x) => x.statut === 'Vu').length === 49 && films.filter((x) => x.statut === 'En cours').length === 17
+  ok(films.length === 180 && films.filter((x) => x.statut === 'Vu').length === 48 && films.filter((x) => x.statut === 'En cours').length === 17
     && rz.type === 'Animé' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Films et séries repris : 180, statuts, notes, épisodes');
-  ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === '2gether').genre === 'Romance' && films.every((x) => x.genre), 'Chaque titre a un genre');
+  ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === '2gether').genre === 'Romance' && films.filter((x) => !x.supprime).every((x) => x.genre), 'Chaque titre a un genre');
   // un titre repris avant les genres reçoit son genre
   await p.evaluate(async () => {
     const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
@@ -87,7 +88,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.id === 'film-import-squid-game').genre === 'Thriller', 'Genre ajouté aux titres déjà repris');
   ok((await p.locator('.lo-carte', { hasText: 'Squid Game' }).innerText()).includes('Thriller'), 'Genre sur la carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
-  ok(films.filter((x) => x.type === 'Film').length === 23 && films.filter((x) => x.type === 'Animé').length === 8 && films.filter((x) => x.type === 'Série').length === 149, 'Films, séries et animés séparés : 23, 149, 8 (animés déjà repris corrigés)');
+  ok(films.filter((x) => x.type === 'Film').length === 18 && films.filter((x) => x.type === 'Animé').length === 8 && films.filter((x) => x.type === 'Série').length === 149, 'Films, séries et animés séparés : 18 (+ la saga Toy Story), 149, 8 (animés déjà repris corrigés)');
   // Onglets séparés : Films, Séries, Animés
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   ok(!(await p.$('.lo-types')) && (await p.$$eval('.lo-carte', (c) => c.map((x) => x.innerText))).every((t) => t.includes('Film')), 'Onglet Films : seulement les films, sans puces de type');
@@ -109,7 +110,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-import-'));
-  ok(films.length === 180 && films.filter((x) => x.supprime).length === 1, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
+  ok(films.length === 180 && films.filter((x) => x.supprime).length === 6, 'Reprise faite une seule fois : un titre supprimé ne revient pas');
   await p.goto(ADRESSE + '#/cinematheque/animes'); await p.reload(); await p.waitForSelector('.lo-carte');
   ok((await p.$$eval('#lo-liste .lo-filtres small', (l) => l.reduce((t, e) => t + Number(e.textContent), 0))) === 8, 'Onglet Animés : les 8 animés');
   await p.goto(ADRESSE + '#/cinematheque/series'); await p.reload(); await p.waitForSelector('.lo-carte');
@@ -176,6 +177,13 @@ const tous = (p) => p.evaluate(async () => {
   // Re:Zéro : saisons reprises (S3 · É7 = 2 saisons vues + 6 épisodes)
   const rz2 = (await tous(p)).find((x) => x.titre === 'Re:Zéro');
   ok(rz2.saisons.length === 3 && rz2.saisons[0].statut === 'Vu' && rz2.saisons[2].statut === 'En cours' && rz2.saisons[2].vus.length === 6, 'Re:Zéro : saisons et épisodes mis à jour');
+  const ts = (await tous(p)).find((x) => x.id === 'saga-toy-story');
+  ok(ts.volumes === 5 && ts.type === 'Film' && ts.parties['5'].statut === 'Vu' && ts.parties['5'].note === 4 && ts.parties['5'].fin === '2026-06-25' && ts.parties['1'].statut === 'À voir' && ts.statut === 'En cours', 'Toy Story : une seule fiche à 5 volumes, le 5 vu avec sa date et sa note');
+  await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
+  await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Toy Story' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
+  await p.click('#lo-dlg [data-num="1"]'); await p.click('#lo-dlg .lo-partie .lo-etoiles label:nth-child(3)');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  ok((await tous(p)).find((x) => x.id === 'saga-toy-story').parties['1'].note === 3, 'Note d’un volume');
   const snk = (await tous(p)).find((x) => x.titre === 'L’Attaque des Titans (SNK)');
   ok(snk.saisons[0].statut === 'Vu' && snk.saisons[1].vus.length === 7 && snk.saison === 2 && snk.episode === 8, 'Numéro continu (33) converti : S2 · É8');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
