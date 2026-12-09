@@ -1781,3 +1781,4 @@ p { text-wrap: pretty; }
 .bt-cases { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .bt-rang-nom b { font: 600 .85rem var(--police); }
 .bt-case { min-block-size: 28px; }
+.bt-moment-conseille .gr-puce svg { inline-size: 1.4rem; block-size: 1.4rem; display: block; }

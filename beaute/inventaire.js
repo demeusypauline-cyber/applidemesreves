@@ -129,6 +129,9 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
       </div>
       <fieldset class="gr-groupe"><legend>État</legend>${puces('etat', ETATS, [o.etat ?? 'En cours'], { type: 'radio' })}</fieldset>
       ${rayon === 'Skin care' ? `<fieldset class="gr-groupe"><legend>Actifs</legend>${puces('actifs', [...ACTIFS, ...(o.actifs ?? []).filter((a) => !ACTIFS.includes(a))], o.actifs ?? [])}</fieldset>
+      <fieldset class="gr-groupe"><legend>Moment conseillé</legend><div class="gr-puces bt-moment-conseille" role="group">
+        <label class="gr-puce" title="Matin"><input type="checkbox" name="moments" value="Matin" ${o.moments?.includes('Matin') ? 'checked' : ''}><span aria-label="Matin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></span></label>
+        <label class="gr-puce" title="Soir"><input type="checkbox" name="moments" value="Soir" ${o.moments?.includes('Soir') ? 'checked' : ''}><span aria-label="Soir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg></span></label></div></fieldset>
       <fieldset class="gr-groupe"><legend>Zone</legend>${puces('zones', ZONES, o.zones ?? [])}</fieldset>` : ''}
       ${rayon === 'Maquillage' ? `<label class="gr-champ">Teinte<input name="teinte" autocomplete="off" value="${echapper(o.teinte)}"></label>` : ''}
       <div class="gr-deux">
@@ -163,7 +166,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     const texte = (k) => (d.get(k) ?? '').trim();
     const fiche = {
       ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), etat: d.get('etat') ?? 'En cours',
-      ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones') } : {}),
+      ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones'), moments: d.getAll('moments') } : {}),
       ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
       ouverture: d.get('ouverture') || null, prix: d.get('prix') === '' ? null : Number(d.get('prix')),
       notes: texte('notes'), lien: texte('lien'), cree: o.cree ?? Date.now(), modifie: Date.now(),
