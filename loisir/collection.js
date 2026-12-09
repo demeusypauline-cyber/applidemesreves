@@ -517,8 +517,9 @@ function ouvrirElement(svg, genre, element, apres) {
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
-        ${etoiles(p.note, 'pnote-' + n, p.note)}
-        ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
+        <div class="lo-note-ep">${etoiles(p.note, 'pnote-' + n, p.note)}
+        ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label>` : ''}</div>
+        ${serie ? `<div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
     };
     zone.innerHTML = `${Array.from({ length: total }, (_, i) => carte(i + 1)).join('')}
       <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${serie ? 'Saison' : 'Volume'}</span></button></div>

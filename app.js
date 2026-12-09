@@ -172,7 +172,7 @@ const VUES = {
   'corps': (c) => import('./sante/corps.js').then((m) => m.afficherCorps(c, svg)),
   'sommeil': (c) => import('./sante/sommeil.js').then((m) => m.afficherSommeil(c, svg)),
   'humeur': (c) => import('./sante/humeur.js').then((m) => m.afficherHumeur(c, svg)),
-  'parfums': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Parfum')),
+  'parfums': (c) => import('./beaute/parfums.js').then((m) => m.afficherParfums(c, svg)),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
 // dessine dans un cadre déjà retiré de la page et ne remplace pas l'onglet affiché.

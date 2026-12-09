@@ -55,12 +55,25 @@ const tous = (p) => p.evaluate(async () => {
   const m = objets.find((o) => o.nom === 'Mascara volume');
   ok(m && m.rayon === 'Maquillage' && m.teinte === 'Noir' && m.type === 'Mascara', 'Maquillage : produit ajouté avec type et teinte');
 
-  // Parfums : onglet présent
+  // Parfums : fiche avec notes de tête, de cœur et de fond, note, tenue ; « Mes odeurs » retrouve ce que j'aime
   await p.goto(ADRESSE + '#/beaute/parfums'); await p.reload(); await p.waitForSelector('#bt-ajouter');
-  await p.click('#bt-ajouter'); await p.waitForSelector('#bt-dlg-produit[open]');
-  await p.fill('[name=nom]', 'Fleur'); await p.click('#bt-dlg-produit .gr-puce:has(input[value="En réserve"])');
-  await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForSelector('.gr-carte');
-  ok((await p.$eval('.gr-carte', (e) => e.innerText.toLowerCase())).includes('en réserve'), 'Parfums : ajout et étiquette « En réserve »');
+  const parfum = async (nom, tete, coeur, fond, note, tenue) => {
+    await p.click('#bt-ajouter'); await p.waitForSelector('#pf-dlg[open]');
+    await p.fill('#pf-dlg [name=nom]', nom); await p.fill('#pf-dlg [name=tenue]', tenue);
+    for (const [niv, liste] of [['tete', tete], ['coeur', coeur], ['fond', fond]]) for (const n of liste) { await p.fill(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, n); await p.press(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, 'Enter'); }
+    await p.click(`#pf-dlg .lo-etoiles label:nth-child(${note})`); await p.click('#pf-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#pf-dlg[open]'));
+  };
+  await parfum('Fleur', ['Bergamote'], ['Rose'], ['Vanille'], 5, 'Robe noire');
+  await parfum('Nuit', ['Poivre rose'], ['Rose'], ['Oud'], 2, 'Tailleur');
+  await parfum('Soleil', ['Citron'], ['Jasmin'], ['Vanille'], 4, 'Jean blanc');
+  ok(await p.$$eval('.lo-carte', (l) => l.length) === 3 && (await p.$eval('.lo-carte', (e) => e.innerText)).includes('Fleur'), 'Parfums : trois parfums, le mieux noté en premier');
+  const niveaux = await p.$$eval('#pf-odeurs .pf-niv', (l) => l.map((n) => n.querySelector('h3').textContent + ':' + [...n.querySelectorAll('[data-odeur]')].map((b) => b.dataset.odeur).join('+')));
+  ok(niveaux.some((n) => n.startsWith('fond:') && n.includes('Vanille')) && niveaux.some((n) => n.startsWith('tête:') && n.includes('Bergamote')), 'Mes odeurs : séparées par tête, cœur et fond (' + niveaux.join(' / ') + ')');
+  await p.click('#pf-odeurs [data-odeur="Vanille"]');
+  ok(await p.$$eval('.lo-carte', (l) => l.length) === 2, 'Mes odeurs : toucher une note ne garde que les parfums qui la contiennent');
+  await p.click('.lo-carte .lo-ouvrir'); await p.waitForSelector('#pf-dlg[open]');
+  ok((await p.inputValue('#pf-dlg [name=tenue]')) === 'Robe noire' && await p.$$eval('#pf-dlg [name=fond]:checked', (l) => l.map((c) => c.value).join()) === 'Vanille', 'Parfums : notes de fond et tenue gardées');
+  await p.click('#pf-dlg [data-fermer]');
 
   // Routines : routine de départ (Notion), étapes du jour à cocher, remarque, journal, modifier
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
