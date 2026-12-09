@@ -15,15 +15,15 @@ export function carnetHtml(v) {
 <body><h1>${echapper(v.destination)}</h1><p class="dates">${v.debut ? `${echapper(dateCourte(v.debut))}${v.fin ? ' → ' + echapper(dateCourte(v.fin)) : ''}` : ''}</p>${v.notes ? `<p>${echapper(v.notes)}</p>` : ''}${corps}</body></html>`;
 }
 
-export async function afficherJournal(conteneur, svg) {
-  let choix = voyageActifId();
+export async function afficherJournal(conteneur, svg, { voyageId = null } = {}) {
+  let choix = voyageId ?? voyageActifId();
   async function dessiner() {
     const liste = await voyages();
     if (!liste.length) { conteneur.innerHTML = vide('Ajoute d’abord un voyage dans l’onglet Voyages.'); return; }
-    const v = liste.find((x) => x.id === choix) ?? liste[0]; choix = v.id;
+    const v = liste.find((x) => x.id === choix) ?? (voyageId ? null : liste[0]); if (!v) { conteneur.innerHTML = vide('Voyage introuvable.'); return; } choix = v.id;
     const auj = aujourdhui();
     const jours = nbJours(v) ? Array.from({ length: nbJours(v) }, (_, i) => plus(v.debut, i)).filter((d) => d <= auj) : [];
-    conteneur.innerHTML = `<div class="panneau vg">${choixVoyage(liste, v)}
+    conteneur.innerHTML = `<div class="panneau vg">${voyageId ? '' : choixVoyage(liste, v)}
       <div class="gr-actions"><span></span><button type="button" class="gr-pilule" id="vg-telecharger">${svg('exporter')}<span>Télécharger le carnet</span></button></div>
       ${jours.length ? jours.slice().reverse().map((d) => `<label class="gr-champ vg-jour-j">${echapper(dateLongue(d))}<textarea rows="3" data-jour="${d}" placeholder="Ce que j’ai fait aujourd’hui">${echapper(v.journal?.[d] ?? '')}</textarea></label>`).join('')
         : '<p class="vide">Le journal s’ouvre dès le premier jour du voyage (dates à fixer dans l’onglet Voyages).</p>'}</div>`;

@@ -1,14 +1,14 @@
 // Voyages › Planning : tout ce qui est prévu, jour par jour (une heure facultative, un texte, une case « fait »).
 import { echapper, voyages, enregistrer, nouvelId, dateLongue, plus, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide } from './commun.js';
 
-export async function afficherPlanning(conteneur, svg) {
-  let choix = voyageActifId();
+export async function afficherPlanning(conteneur, svg, { voyageId = null } = {}) {
+  let choix = voyageId ?? voyageActifId();
   async function dessiner() {
     const liste = await voyages();
     if (!liste.length) { conteneur.innerHTML = vide('Ajoute d’abord un voyage dans l’onglet Voyages.'); return; }
-    const v = liste.find((x) => x.id === choix) ?? liste[0]; choix = v.id;
+    const v = liste.find((x) => x.id === choix) ?? (voyageId ? null : liste[0]); if (!v) { conteneur.innerHTML = vide('Voyage introuvable.'); return; } choix = v.id;
     const jours = nbJours(v) ? Array.from({ length: Math.min(nbJours(v), 120) }, (_, i) => plus(v.debut, i)) : [];
-    conteneur.innerHTML = `<div class="panneau vg">${choixVoyage(liste, v)}
+    conteneur.innerHTML = `<div class="panneau vg">${voyageId ? '' : choixVoyage(liste, v)}
       ${jours.length ? jours.map((d, i) => {
         const l = [...(v.planning?.[d] ?? [])].sort((a, b) => (a.heure || '99') < (b.heure || '99') ? -1 : 1);
         return `<section class="vg-jour" data-jour="${d}"><h2 class="vg-titre">Jour ${i + 1} · ${dateLongue(d)}</h2>

@@ -3,12 +3,14 @@
 import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesObjets, nouvelId, quantite, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide, CATEGORIES, SUR_PLACE } from './commun.js';
 import { preparerFenetre } from '../garde-robe/commun.js';
 
-export async function afficherValise(conteneur, svg) {
-  let choix = voyageActifId();   // id d'un voyage ou « type »
+// options : { voyageId } = la valise de ce voyage (page d'un voyage) ; { type: true } = la valise-type seule (onglet Valise-type)
+export async function afficherValise(conteneur, svg, { voyageId = null, type: seulementType = false } = {}) {
+  const verrou = seulementType || !!voyageId;
+  let choix = seulementType ? 'type' : voyageId ?? voyageActifId();   // id d'un voyage ou « type »
   let controle = 'depart';
   async function dessiner() {
     const liste = await voyages(), type = await valiseType();
-    if (choix !== 'type' && !liste.some((v) => v.id === choix)) choix = liste[0]?.id ?? 'type';
+    if (!verrou && choix !== 'type' && !liste.some((v) => v.id === choix)) choix = liste[0]?.id ?? 'type';
     const v = choix === 'type' ? null : liste.find((x) => x.id === choix);
     if (v && !v.controles.some((c) => c.id === controle)) controle = v.controles[0].id;
     const items = v ? v.valise : type.items;
@@ -17,9 +19,9 @@ export async function afficherValise(conteneur, svg) {
     const faits = v ? visibles.filter((i) => i.coches?.[controle]).length : 0;
     const parCat = CATEGORIES.map((c) => [c, visibles.filter((i) => (i.categorie ?? 'Autre') === c)]).filter(([, l]) => l.length);
     conteneur.innerHTML = `<div class="panneau vg">
-      <div class="gr-puces vg-choix" role="radiogroup" aria-label="Valise">
+      ${verrou ? '' : `<div class="gr-puces vg-choix" role="radiogroup" aria-label="Valise">
         <label class="gr-puce"><input type="radio" name="vg-valise" value="type" ${!v ? 'checked' : ''}>Valise-type</label>
-        ${liste.map((x) => `<label class="gr-puce"><input type="radio" name="vg-valise" value="${x.id}" ${v?.id === x.id ? 'checked' : ''}>${echapper(x.destination || 'Sans nom')}</label>`).join('')}</div>
+        ${liste.map((x) => `<label class="gr-puce"><input type="radio" name="vg-valise" value="${x.id}" ${v?.id === x.id ? 'checked' : ''}>${echapper(x.destination || 'Sans nom')}</label>`).join('')}</div>`}
       ${v ? `<p class="vg-info">${nbJours(v) ? `${nbJours(v)} jours` : 'Dates pas encore fixées'}${v.surPlace?.lavelinge ? ' · lave-linge' : ''} · les quantités s’ajustent</p>
         <div class="gr-puces vg-controles" role="radiogroup" aria-label="Contrôle">${v.controles.map((c) => `<label class="gr-puce"><input type="radio" name="vg-controle" value="${c.id}" ${c.id === controle ? 'checked' : ''}>${echapper(c.nom)}</label>`).join('')}</div>
         <form class="vg-ajout-controle" id="vg-ctrl"><label class="sr" for="vg-ctrl-nom">Nouveau contrôle</label><input id="vg-ctrl-nom" name="nom" placeholder="Hôtel 2…" autocomplete="off"><button type="submit" class="gr-icone gr-icone-discrete" aria-label="Ajouter un contrôle">${svg('plus')}</button></form>

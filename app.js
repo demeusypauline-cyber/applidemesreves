@@ -57,11 +57,9 @@ export const spheres = [
     { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
     { id: 'webtoons', nom: 'Webtoons', icone: 'livre', vue: 'webtoons' },
   ] },
-  { id: 'voyages', nom: 'Voyages', icone: 'valise', couleur: 'var(--jaune-beurre)', onglets: [
+  { id: 'voyages', nom: 'Voyages', icone: 'avion', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },
-    { id: 'valise', nom: 'Valise', icone: 'valise', vue: 'valise' },
-    { id: 'planning', nom: 'Planning', icone: 'planning', vue: 'voyage-planning' },
-    { id: 'carnet', nom: 'Journal', icone: 'journal', vue: 'voyage-journal' },
+    { id: 'valise-type', nom: 'Valise-type', icone: 'valise', vue: 'valise-type' },
   ] },
   { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--framboise)', onglets: [
     { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
@@ -170,9 +168,7 @@ const VUES = {
   'routines': (c) => import('./beaute/routine.js').then((m) => m.afficherRoutine(c, svg)),
   'cycle': (c) => import('./beaute/cycle.js').then((m) => m.afficherCycle(c, svg)),
   'voyages': (c) => import('./voyages/voyages.js').then((m) => m.afficherVoyages(c, svg)),
-  'valise': (c) => import('./voyages/valise.js').then((m) => m.afficherValise(c, svg)),
-  'voyage-planning': (c) => import('./voyages/planning.js').then((m) => m.afficherPlanning(c, svg)),
-  'voyage-journal': (c) => import('./voyages/journal.js').then((m) => m.afficherJournal(c, svg)),
+  'valise-type': (c) => import('./voyages/valise.js').then((m) => m.afficherValise(c, svg, { type: true })),
   'corps': (c) => import('./sante/corps.js').then((m) => m.afficherCorps(c, svg)),
   'sommeil': (c) => import('./sante/sommeil.js').then((m) => m.afficherSommeil(c, svg)),
   'humeur': (c) => import('./sante/humeur.js').then((m) => m.afficherHumeur(c, svg)),

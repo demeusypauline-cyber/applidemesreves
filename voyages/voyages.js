@@ -1,5 +1,6 @@
-// Voyages › Voyages : mes voyages à venir et passés ; une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
-import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, nbJours, SUR_PLACE } from './commun.js';
+// Voyages : mon accueil des voyages (en cours en grand, à venir, ceux que j'aimerais faire, déjà faits) et la page d'un voyage
+// (sa valise, son planning, son carnet). Une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
+import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, ecart, nbJours, SUR_PLACE } from './commun.js';
 import { preparerFenetre } from '../garde-robe/commun.js';
 
 // Une seule fois : le Japon, déjà dans mes projets (sans date), est proposé comme premier voyage
@@ -11,24 +12,63 @@ async function proposerJapon() {
   await enregistrerObjet({ id: 'voyage-reglage', nature: 'voyage-reglage', cree: t, modifie: t });
 }
 
+// Où en est un voyage : en cours (aujourd'hui entre le départ et le retour), à venir, fait, ou une envie (pas encore de date)
+export const etat = (v, auj = aujourdhui()) => (!v.debut ? 'envie' : (v.fin ?? v.debut) < auj ? 'fait' : v.debut > auj ? 'avenir' : 'cours');
+
 export async function afficherVoyages(conteneur, svg) {
   await proposerJapon();
+  let ouvert = null;   // id du voyage dont je vois la page
+  let vue = 'valise';
+  const dates = (v) => (v.debut ? `${dateCourte(v.debut)}${v.fin ? ' → ' + dateCourte(v.fin) : ''}${nbJours(v) ? ` · ${nbJours(v)} jour${nbJours(v) > 1 ? 's' : ''}` : ''}` : 'Dates pas encore fixées');
+
   async function dessiner() {
+    if (ouvert) return dessinerVoyage();
     const liste = await voyages(), auj = aujourdhui();
-    const groupe = (titre, l) => l.length ? `<h2 class="vg-titre">${titre}</h2><ul class="vg-liste">${l.map(carte).join('')}</ul>` : '';
-    const carte = (v) => `<li><button type="button" class="vg-carte" data-ouvrir="${v.id}"><b>${echapper(v.destination || 'Sans nom')}</b>
-      <span>${v.debut ? `${dateCourte(v.debut)}${v.fin ? ' → ' + dateCourte(v.fin) : ''}${nbJours(v) ? ` · ${nbJours(v)} jour${nbJours(v) > 1 ? 's' : ''}` : ''}` : 'Dates pas encore fixées'}</span>${v.budget ? `<span>Budget ${v.budget.toLocaleString('fr-FR')} €</span>` : ''}</button></li>`;
+    const de = (e) => liste.filter((v) => etat(v, auj) === e);
+    const carte = (v, e) => `<li><button type="button" class="vg-carte" data-ouvrir="${v.id}"><span class="vg-rond">${svg('avion')}</span>
+      <span class="vg-texte"><b>${echapper(v.destination || 'Sans nom')}</b><span>${dates(v)}</span>${v.budget ? `<span>Budget ${v.budget.toLocaleString('fr-FR')} €</span>` : ''}</span>
+      ${e === 'avenir' ? `<span class="vg-quand">dans ${ecart(auj, v.debut)} j</span>` : ''}</button></li>`;
+    const groupe = (titre, e) => de(e).length ? `<h2 class="vg-titre">${titre}</h2><ul class="vg-liste">${de(e).map((v) => carte(v, e)).join('')}</ul>` : '';
+    const grand = (v) => {
+      const total = nbJours(v), jour = ecart(v.debut, auj) + 1;
+      return `<button type="button" class="vg-grand" data-ouvrir="${v.id}"><span class="vg-rond">${svg('avion')}</span>
+        <b>${echapper(v.destination || 'Sans nom')}</b><span>${dates(v)}</span>
+        ${total ? `<span class="vg-jauge" aria-hidden="true"><i style="inline-size:${Math.min(100, (jour / total) * 100)}%"></i></span><span>Jour ${jour} sur ${total}</span>` : ''}</button>`;
+    };
     conteneur.innerHTML = `<div class="panneau vg">
-      <div class="gr-actions"><span></span><button type="button" class="gr-pilule" id="vg-ajouter">${svg('plus')}<span>Voyage</span></button></div>
-      ${groupe('À venir', liste.filter((v) => v.debut && (v.fin ?? v.debut) >= auj))}
-      ${groupe('Pas encore fixés', liste.filter((v) => !v.debut))}
-      ${groupe('Passés', liste.filter((v) => v.debut && (v.fin ?? v.debut) < auj).reverse())}
-      ${liste.length ? '' : '<p class="vide">Aucun voyage pour l’instant.</p>'}</div>`;
+      ${de('cours').map(grand).join('')}
+      ${groupe('À venir', 'avenir')}${groupe('J’aimerais bien', 'envie')}${groupe('Déjà faits', 'fait')}
+      ${liste.length ? '' : '<p class="vide">Aucun voyage pour l’instant.</p>'}
+      <button type="button" class="gr-plus" id="vg-ajouter" aria-label="Nouveau voyage">${svg('plus')}</button></div>`;
   }
+
+  // La page d'un voyage : en-tête, puis sa valise, son planning ou son carnet
+  async function dessinerVoyage() {
+    const v = (await voyages()).find((x) => x.id === ouvert);
+    if (!v) { ouvert = null; return dessiner(); }
+    conteneur.innerHTML = `<div class="panneau vg">
+      <div class="gr-entete"><button type="button" class="gr-icone gr-icone-discrete" id="vg-retour" aria-label="Tous les voyages">${svg('tableau')}</button><h1>${echapper(v.destination || 'Voyage')}</h1><span></span>
+        <button type="button" class="gr-icone gr-icone-discrete" id="vg-modifier" aria-label="Modifier le voyage">${svg('crayon')}</button></div>
+      <p class="vg-dates">${dates(v)}${v.budget ? ` · ${v.budget.toLocaleString('fr-FR')} €` : ''}</p>
+      <div class="gr-puces vg-vues" role="group" aria-label="Voyage">${[['valise', 'valise', 'Valise'], ['planning', 'planning', 'Planning'], ['carnet', 'journal', 'Carnet']].map(([k, i, nom]) =>
+        `<button type="button" class="gr-puce" data-vue="${k}" aria-pressed="${k === vue}">${svg(i)}<span>${nom}</span></button>`).join('')}</div>
+      <div id="vg-contenu"></div></div>`;
+    const sous = document.createElement('div');   // un conteneur neuf à chaque fois : les écrans y posent leurs propres écouteurs
+    conteneur.querySelector('#vg-contenu').replaceChildren(sous);
+    const options = { voyageId: v.id };
+    if (vue === 'valise') (await import('./valise.js')).afficherValise(sous, svg, options);
+    else if (vue === 'planning') (await import('./planning.js')).afficherPlanning(sous, svg, options);
+    else (await import('./journal.js')).afficherJournal(sous, svg, options);
+  }
+
   conteneur.addEventListener('click', async (ev) => {
     if (ev.target.closest('#vg-ajouter')) return ouvrir(await nouveauVoyage(), false);
-    const o = ev.target.closest('[data-ouvrir]'); if (o) ouvrir((await voyages()).find((v) => v.id === o.dataset.ouvrir), true);
+    if (ev.target.closest('#vg-retour')) { ouvert = null; return dessiner(); }
+    if (ev.target.closest('#vg-modifier')) return ouvrir((await voyages()).find((v) => v.id === ouvert), true);
+    const vu = ev.target.closest('[data-vue]'); if (vu) { vue = vu.dataset.vue; return dessinerVoyage(); }
+    const o = ev.target.closest('[data-ouvrir]'); if (o) { ouvert = o.dataset.ouvrir; vue = 'valise'; dessiner(); }
   });
+
   function ouvrir(v, existe) {
     const dlg = preparerFenetre('vg-dlg');
     dlg.setAttribute('aria-labelledby', 'vg-titre-dlg');
@@ -50,7 +90,7 @@ export async function afficherVoyages(conteneur, svg) {
     });
     dlg.querySelector('#vg-supprimer')?.addEventListener('click', async () => {
       if (!confirm(`Supprimer « ${v.destination || 'ce voyage'} » avec sa valise, son planning et son journal ?`)) return;
-      await supprimerObjet(v.id); dlg.close(); dessiner();
+      await supprimerObjet(v.id); dlg.close(); ouvert = null; dessiner();
     });
     dlg.showModal();
   }

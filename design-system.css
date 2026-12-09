@@ -971,3 +971,17 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Mes tenues : les cartes blanches ressortent du fond par un seul trait rose doux (pas de double contour) et plus d'air */
 .gr-page-tenues .gr-grille { gap: 12px; }
 .gr-page-tenues .gr-carte { box-shadow: inset 0 0 0 1.5px var(--rose-doux) !important; background: #fff; border-radius: 18px; }
+
+/* Voyages : le voyage en cours en grand (jaune beurre), cartes avec un rond d'avion, page d'un voyage */
+.vg-grand { display: grid; gap: 6px; inline-size: 100%; padding: 20px; margin-block-end: 8px; text-align: start; font: inherit; color: #000; background: var(--jaune-beurre); border: 0; border-radius: 24px; cursor: pointer; }
+.vg-grand b { font: 400 1.7rem/1.1 var(--serif, Georgia, serif); }
+.vg-grand .vg-rond { background: #fff; }
+.vg-jauge { display: block; block-size: 8px; border-radius: 999px; background: #fff; overflow: hidden; }
+.vg-jauge i { display: block; block-size: 100%; background: var(--framboise); }
+.vg-rond { display: grid; place-items: center; flex: none; inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--blush); color: var(--wine); }
+.vg-rond svg { inline-size: 20px; block-size: 20px; }
+.vg-carte { display: flex; align-items: center; gap: 12px; }
+.vg-texte { display: grid; gap: 2px; flex: 1; min-inline-size: 0; }
+.vg-quand { font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+.vg-dates { margin: 0 0 12px; }
+.vg-vues { margin-block-end: 12px; }

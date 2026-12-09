@@ -29,44 +29,50 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300);
   let v = (await tous(p)).find((o) => o.destination === 'Lisbonne');
   ok(v && v.budget === 800 && v.valise.length === 17 && v.controles.length === 2, 'Voyage créé avec une copie de la valise-type et deux contrôles (départ, retour)');
-  // valise : quantités selon la durée
-  await p.goto(ADRESSE + '#/voyages/valise'); await p.reload(); await p.waitForSelector('.vg-item');
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Lisbonne' }).click(); await p.waitForTimeout(300);
+  const ouvrirV = async (nom) => { await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-carte, .vg-grand'); await p.locator('[data-ouvrir]', { hasText: nom }).first().click(); await p.waitForSelector('#vg-retour'); };
   const qte = async (nom) => p.locator('.vg-item', { hasText: nom }).first().locator('.vg-qte').innerText();
+  const modifier = async (fn) => { await p.click('#vg-modifier'); await p.waitForSelector('#vg-dlg[open]'); await fn(); await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300); };
+  // la page d'un voyage montre sa valise : quantités selon la durée
+  await ouvrirV('Lisbonne'); await p.waitForSelector('.vg-item');
   ok(await qte('Culottes') === '× 9', '7 jours : 9 culottes (1 par jour + 2)');
+  ok(await p.$('.vg-choix') === null, 'Page d’un voyage : pas de choix d’un autre voyage');
   // 40 jours, avec lave-linge : plafonné à une semaine
-  await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-carte');
-  await p.locator('.vg-carte', { hasText: 'Lisbonne' }).click(); await p.waitForSelector('#vg-dlg[open]');
-  await p.fill('#vg-dlg [name=fin]', '2027-04-09'); await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300);
-  await p.goto(ADRESSE + '#/voyages/valise'); await p.reload(); await p.waitForSelector('.vg-item');
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Lisbonne' }).click(); await p.waitForTimeout(300);
+  await modifier(() => p.fill('#vg-dlg [name=fin]', '2027-04-09'));
+  await p.waitForSelector('.vg-item');
   ok(await qte('Culottes') === '× 42', '40 jours : 42 culottes');
-  await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-carte');
-  await p.locator('.vg-carte', { hasText: 'Lisbonne' }).click(); await p.waitForSelector('#vg-dlg[open]');
-  await p.click('#vg-dlg .gr-puce:has(input[value="lavelinge"])'); await p.click('#vg-dlg .gr-puce:has(input[value="draps"])'); await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300);
-  await p.goto(ADRESSE + '#/voyages/valise'); await p.reload(); await p.waitForSelector('.vg-item');
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Lisbonne' }).click(); await p.waitForTimeout(300);
+  await modifier(async () => { await p.click('#vg-dlg .gr-puce:has(input[value="lavelinge"])'); await p.click('#vg-dlg .gr-puce:has(input[value="draps"])'); });
+  await p.waitForSelector('.vg-item');
   ok(await qte('Culottes') === '× 9' && (await p.locator('.vg-item', { hasText: 'Draps' }).count()) === 0, 'Avec lave-linge : 9 culottes ; draps fournis : retirés de la valise');
   // cocher au départ puis au retour
   await p.locator('.vg-item', { hasText: 'Pyjama' }).locator('input').check(); await p.waitForTimeout(300);
   await p.locator('.vg-controles .gr-puce', { hasText: 'Retour' }).click(); await p.waitForTimeout(300);
   ok(!(await p.locator('.vg-item', { hasText: 'Pyjama' }).locator('input').isChecked()), 'Contrôle « Retour » : la case du départ n’est pas cochée');
   await p.fill('#vg-ctrl-nom', 'Hôtel 2'); await p.click('#vg-ctrl button[type=submit]'); await p.waitForTimeout(300);
-  ok((await tous(p)).find((o) => o.destination === 'Lisbonne').controles.length === 3 && (await tous(p)).find((o) => o.destination === 'Lisbonne').valise.find((i) => i.nom === 'Pyjama').coches.depart === true, 'Contrôle ajouté (Hôtel 2) ; Pyjama coché au départ');
+  ok((await tous(p)).find((o) => o.destination === 'Lisbonne').controles.length === 3 && (await tous(p)).find((o) => o.destination === 'Lisbonne').valise.find((i) => i.nom === 'Pyjama').coches.depart === true, 'Contrôle ajouté (Hôtel 2), cases du départ gardées');
   // modifier la valise du voyage ne touche pas la valise-type
   await p.locator('.vg-item', { hasText: 'Pull' }).locator('[data-modifier]').click(); await p.waitForSelector('#vg-dlg-objet[open]');
   await p.fill('#vg-dlg-objet [name=n]', '5'); await p.click('#vg-dlg-objet button[type=submit]'); await p.waitForTimeout(300);
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Valise-type' }).click(); await p.waitForTimeout(300);
+  await p.goto(ADRESSE + '#/voyages/valise-type'); await p.reload(); await p.waitForSelector('.vg-item');
   ok((await p.locator('.vg-item', { hasText: 'Pull' }).locator('small').innerText()).includes('× 2'), 'Valise du voyage changée (5 pulls) : la valise-type garde ses 2 pulls');
-  // planning et journal
-  await p.goto(ADRESSE + '#/voyages/planning'); await p.reload(); await p.waitForSelector('.vg-choix');
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Lisbonne' }).click(); await p.waitForSelector('.vg-jour');
+  // planning et carnet dans la page du voyage
+  await ouvrirV('Lisbonne'); await p.click('[data-vue="planning"]'); await p.waitForSelector('.vg-jour');
   await p.fill('[data-ajout="2027-03-01"] [name=texte]', 'Visite du château'); await p.fill('[data-ajout="2027-03-01"] [name=heure]', '10:30'); await p.click('[data-ajout="2027-03-01"] button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((o) => o.destination === 'Lisbonne').planning['2027-03-01']?.[0].texte === 'Visite du château', 'Planning : une activité prévue le 1er jour');
-  await p.goto(ADRESSE + '#/voyages/carnet'); await p.reload(); await p.waitForSelector('.vg-choix');
-  await p.locator('.vg-choix .gr-puce', { hasText: 'Lisbonne' }).click(); await p.waitForTimeout(300);
+  await p.click('[data-vue="carnet"]'); await p.waitForSelector('#vg-telecharger');
   const { carnetHtml } = await p.evaluate(async () => { const m = await import('/voyages/journal.js'); const v = (await (await import('/voyages/commun.js')).voyages()).find((x) => x.destination === 'Lisbonne'); v.journal = { '2027-03-01': 'Très beau <jour>' }; return { carnetHtml: m.carnetHtml(v) }; });
   ok(carnetHtml.includes('Visite du château') && carnetHtml.includes('Très beau &lt;jour&gt;') && carnetHtml.includes('Lisbonne'), 'Carnet de voyage : planning et journal, texte protégé');
+  // l'accueil des voyages : en cours en grand, à venir, j'aimerais bien, déjà faits
+  const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  await p.evaluate(async ([a, b, c, d]) => {
+    const { nouveauVoyage, enregistrer } = await import('/voyages/commun.js');
+    for (const [nom, deb, fin] of [['Rome', a, b], ['Oslo', c, d], ['Vienne', '2024-05-01', '2024-05-04']]) await enregistrer({ ...(await nouveauVoyage()), destination: nom, debut: deb, fin });
+  }, [iso(-2), iso(2), iso(30), iso(36)]);
+  await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-grand');
+  const accueil = await p.$eval('.vg', (e) => e.innerText);
+  ok(await p.$$eval('.vg-grand', (l) => l.length) === 1 && (await p.$eval('.vg-grand', (e) => e.innerText)).includes('Rome') && (await p.$eval('.vg-grand', (e) => e.innerText)).includes('Jour 3 sur 5'), 'Voyage en cours : en grand, avec le jour (Jour 3 sur 5)');
+  ok(/À venir[\s\S]*Oslo/.test(accueil) && /J’aimerais bien[\s\S]*Japon/.test(accueil) && /Déjà faits[\s\S]*Vienne/.test(accueil), 'Accueil : à venir, j’aimerais bien (sans date), déjà faits');
+  await p.locator('[data-ouvrir]', { hasText: 'Vienne' }).click(); await p.waitForSelector('#vg-retour'); await p.click('#vg-retour'); await p.waitForSelector('.vg-grand');
+  ok(true, 'Retour de la page d’un voyage à l’accueil');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
