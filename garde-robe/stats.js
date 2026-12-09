@@ -19,13 +19,6 @@ function compterPorts(journal, depuis = '') {
 }
 
 
-// Date lisible : Aujourd'hui, Hier, Demain, sinon « jeu. 3 déc. »
-function quand(iso) {
-  const j = aujourdhui(), d = new Date(iso + 'T12:00'), ecart = Math.round((d - new Date(j + 'T12:00')) / 864e5);
-  if (ecart === 0) return 'Aujourd’hui'; if (ecart === -1) return 'Hier'; if (ecart === 1) return 'Demain';
-  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
-}
-
 // Liste en barres (une seule teinte, longueur = valeur ; valeur écrite à droite)
 function barres(lignes, max) {
   return `<ul class="gr-barres">${lignes.map((l) => `<li><span class="gr-barre-nom">${l.pastille ? `<i class="gr-pastille" style="--c:${l.pastille}"></i>` : ''}${echapper(l.nom)}</span>
@@ -196,32 +189,6 @@ export async function afficherStats(conteneur, svg) {
   // les marques sont une carte de Stats (plus d'onglet Marques)
   import('./marques.js').then((m) => m.afficherMarques(conteneur.querySelector('#gr-marques'), svg));
   const { photo, vider } = cachePhotos();
-  // Journal : un semainier, du lundi au dimanche de gauche à droite ; dans chaque jour les pièces en carrés, de haut en bas :
-  // accessoires, haut, bas, chaussures. Un toucher sur un jour rouvre sa fenêtre. Les flèches changent de semaine.
-  let decalageSemaine = 0, donneesJournal = null;
-  const ORDRE_JOUR = ['accessoire', 'haut', 'bas', 'chaussures'];
-  const isoLocal = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
-  async function journalHtml(journal, parId) {
-    if (!journal.length) return '';   // rien à montrer : pas de barre blanche vide (la tuile « Tenue du jour » suffit)
-    const auj = aujourdhui(), lundi = new Date(auj + 'T12:00:00');
-    lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7) + decalageSemaine * 7);
-    const jours = Array.from({ length: 7 }, (_, i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); return isoLocal(d); });
-    const colonne = async (date, i) => {
-      const j = journal.find((x) => x.date === date);
-      const pieces = (j?.pieces ?? []).map((id) => parId.get(id)).filter(Boolean).sort((a, b) => ORDRE_JOUR.indexOf(role(a.categorie)) - ORDRE_JOUR.indexOf(role(b.categorie)));
-      const carres = await Promise.all(pieces.map(async (p) => { const u = await photo(p.id); return `<span class="gr-sem-piece" title="${echapper(p.intitule ?? '')}">${u ? `<img src="${u}" alt="${echapper(p.intitule ?? '')}" loading="lazy">` : svg('garderobe')}</span>`; }));
-      const d = new Date(date + 'T12:00:00');
-      return `<button type="button" class="gr-sem-jour${date === auj ? ' gr-sem-auj' : ''}" data-date="${date}" aria-label="${echapper(quand(date))}${pieces.length ? ` : ${pieces.length} pièce${pieces.length > 1 ? 's' : ''}` : ' : rien de noté'}">
-        <b>${'LMMJVSD'[i]}</b><i>${d.getDate()}</i>${carres.join('') || '<span class="gr-sem-piece gr-sem-vide"></span>'}</button>`;
-    };
-    const debut = new Date(jours[0] + 'T12:00:00'), fin = new Date(jours[6] + 'T12:00:00');
-    const titre = `${debut.getDate()} ${debut.getMonth() === fin.getMonth() ? '' : debut.toLocaleDateString('fr-FR', { month: 'short' }) + ' '}– ${fin.getDate()} ${fin.toLocaleDateString('fr-FR', { month: 'short' })}`;
-    return `<section class="gr-stat gr-journal"><div class="gr-marques-tete"><h2>Tenues du jour</h2>
-        <button type="button" class="gr-icone gr-icone-discrete" id="gr-noter-jour" aria-label="Tenue du jour">${svg('jour')}</button></div>
-      <div class="gr-sem-nav"><button type="button" class="gr-icone gr-icone-discrete" data-semaine="-1" aria-label="Semaine précédente">${svg('monter')}</button><span>${titre}</span><button type="button" class="gr-icone gr-icone-discrete" data-semaine="1" aria-label="Semaine suivante">${svg('monter')}</button></div>
-      <div class="gr-semainier">${(await Promise.all(jours.map(colonne))).join('')}</div>
-    </section>`;
-  }
   let listesAFaire = {}, objetsCourants = [];
   ecran.addEventListener('click', (e) => {
     const a = e.target.closest('[data-afaire]'); if (!a) return;
@@ -231,18 +198,6 @@ export async function afficherStats(conteneur, svg) {
     else if (cle === 'linge') ouvrirLinge({ svg, photo });
     else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
   });
-  ecran.addEventListener('click', async (e) => {
-    const sem = e.target.closest('[data-semaine]'); if (!sem || !donneesJournal) return;
-    decalageSemaine += Number(sem.dataset.semaine);
-    const html = await journalHtml(donneesJournal.journal, donneesJournal.parId);
-    const tpl = document.createElement('template'); tpl.innerHTML = html;
-    ecran.querySelector('.gr-journal')?.replaceWith(tpl.content);
-  });
-  ecran.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-date], #gr-noter-jour'); if (!b) return;
-    ouvrirTenueDuJour(svg, b.dataset.date ? { date: b.dataset.date } : {});
-  });
-
   async function dessiner() {
     vider();
     const { COULEURS, FAMILLES, familleDe, SAISONS, OCCASIONS } = await import('./listes.js');
@@ -251,8 +206,6 @@ export async function afficherStats(conteneur, svg) {
     const dressingVu = objets.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut));
     const afaire = aFaire({ dressing: dressingVu, journal, photos, objets, svg });
     listesAFaire = afaire.listes; objetsCourants = objets;
-    donneesJournal = { journal, parId: new Map(objets.map((o) => [o.id, o])) };
-    const journalCarte = await journalHtml(journal, donneesJournal.parId);
     // Comme les statistiques Notion (Pauline, 6 décembre 2026 : « sers-toi de Notion ») : vêtements seulement,
     // et « dressing » = groupe En cours de Notion, donc Dressing + À rajuster
     const dressing = objets.filter((o) => (o.type ?? 'Vêtement') === 'Vêtement' && ['Dressing', 'À rajuster'].includes(o.statut));
@@ -320,7 +273,7 @@ export async function afficherStats(conteneur, svg) {
     const anneauCat = cats.length ? carte('Par catégorie', pagesAnneau(anneauZoom(typesAnneau, dressing.filter((o) => o.categorie).length, { label: 'Types du dressing' }), detailAnneau(typesAnneau, 6, { teintes: TEINTES_DETAIL }), dressing.filter((o) => o.categorie).length, 'Catégories du dressing')) : '';
     const anneauCoul = familles.length ? carte('Par couleur', pagesAnneau(anneauZoom(familles, dressing.filter((o) => o.couleurs?.length).length, { label: 'Couleurs du dressing' }), detailAnneau(familles, 11, { autres: '#A7A0A3' }), dressing.filter((o) => o.couleurs?.length).length, 'Couleurs précises du dressing')) : '';
     ecran.innerHTML = `
-      ${bloc('jour', 'Chaque jour', `${afaire.jour}${journalCarte}`)}
+      ${bloc('jour', 'Chaque jour', afaire.jour)}
       ${bloc('semaine', 'Chaque semaine', `
         ${rangees.plus ? carte('Les plus portées', rangees.plus) : ''}
         ${rangees.moins ? carte('Les moins portées', rangees.moins) : ''}

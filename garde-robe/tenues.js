@@ -5,6 +5,8 @@ import { saisonDuJour } from './propositions.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
 import { lireVie, dateCourte, PRESENTE } from './vie.js';
+import { creerSemainier } from './semainier.js';
+import { journalVisible } from './donnees.js';
 import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces } from './pieces.js';
 
 const CLE_FILTRES = 'reves-tenues-filtres';
@@ -22,6 +24,7 @@ export async function afficherTenues(conteneur, svg) {
   const zone = ecran.querySelector('#gr-compositeur');
   const dlgListe = zone;   // « Mes tenues » est une page : elle remplace le compositeur dans la zone
   const dlgFiltres = preparerFenetre('gr-dlg-filtres');
+  const semainier = creerSemainier({ svg, photo: (id) => photo(id), ecran });
 
   const { photo, vider } = cachePhotos();
   const ctx = () => ({ objets, photo, svg });
@@ -109,8 +112,10 @@ export async function afficherTenues(conteneur, svg) {
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
         <div class="gr-actions"><span></span><button type="submit" class="gr-pilule">Valider</button></div>
-      </form>`;
+      </form>
+      <div id="gr-semainier-tenues"></div>`;
     const form = zone.querySelector('form');
+    montrerSemainier();
     // une ligne par habit principal : pièces au Dressing (plus celle déjà choisie) ; Bas et Chaussures commencent par « Aucun »
     const choisis = {};
     for (const [r] of ROLES) {
@@ -189,6 +194,14 @@ export async function afficherTenues(conteneur, svg) {
       const bouton = zone.querySelector('#gr-mes-tenues'); bouton.classList.add('gr-pulse'); setTimeout(() => bouton.classList.remove('gr-pulse'), 600);
     });
   }
+
+  // Tenues du jour : le semainier de la semaine, sous le compositeur (il se remet à jour dès que le journal change)
+  async function montrerSemainier() {
+    const cible = zone.querySelector('#gr-semainier-tenues'); if (!cible) return;
+    const html = await semainier(await journalVisible(), parId);
+    if (cible.isConnected) cible.innerHTML = html;
+  }
+  window.addEventListener('gr-modifie', () => { if (!ecran.isConnected) return; clearTimeout(montrerSemainier.t); montrerSemainier.t = setTimeout(montrerSemainier, 200); });
 
   // ---------- filtres ----------
   function ouvrirFiltres() {

@@ -170,8 +170,12 @@ const DRESSING = [
     const ENV = piece(90, { categorie: 'Jupe', statut: 'Shopping', intitule: 'Jupe envie' });
     const COL = piece(91, { categorie: 'Collants', intitule: 'Collants noirs' });
     const T2 = { id: 't-env', nature: 'tenue', intitule: 'Tenue envie', pieces: ['x-0', 'x-90'], saisons: ['Hiver'], occasions: ['Études'], modifie: 1, cree: 2 };
-    await semer(p, [...DRESSING, ENV, COL, T2], [], '#/garde-robe/tenues');
-    await p.waitForSelector('#gr-mes-tenues'); await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
+    await semer(p, [...DRESSING.filter((o) => o.id !== 'port-' + jour(0)), ENV, COL, T2, { id: 'port-' + jour(0), nature: 'port', date: jour(0), pieces: ['x-0', 'x-1'], modifie: 1, cree: 1 }], [], '#/garde-robe/tenues');
+    await p.waitForSelector('#gr-mes-tenues'); await p.waitForSelector('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece');
+    ok(await p.$$eval('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece', (l) => l.length) === 2, 'Tenues : le semainier des tenues du jour est dans l’onglet Tenues');
+    await p.goto(ADRESSE + '#/garde-robe/stats'); await p.reload(); await p.waitForSelector('.gr-stat'); await p.waitForTimeout(600);
+    ok(await p.$('.gr-journal') === null, 'Stats : plus de semainier (il est dans Tenues)');
+    await p.goto(ADRESSE + '#/garde-robe/tenues'); await p.reload(); await p.waitForSelector('#gr-mes-tenues'); await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
     const c2 = await p.$eval('#gr-liste-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
     ok(/hiver/i.test(c2) && /études/i.test(c2) && !(await p.$('#gr-dlg-tenues')) && /à acheter/i.test(c2) && await p.$('#gr-liste-tenues .gr-incomplete') === null, `Tenue avec une envie : page « Mes tenues » : statut, saison et occasion visibles sans ouvrir, pas « incomplète » (${c2})`);
     await p.click('#gr-liste-tenues .gr-carte'); await p.waitForTimeout(900);
