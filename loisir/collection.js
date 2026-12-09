@@ -33,6 +33,47 @@ export async function reprendreBibliotheque() {
   }
 }
 
+// Mes webtoons (captures de mon application Webtoon, 9 décembre 2026), repris une seule fois, sans doublon.
+// [titre, auteur, statut, dernier épisode lu, date de cette lecture]. « À lire » pour mes abonnements : à corriger si besoin.
+const WEBTOONS = [
+  ['Mez et les filles de Sar', '', 'En cours', 82, '2023-09-17'],
+  ['Jackson\'s Diary', '', 'En cours', 107, '2023-08-30'],
+  ['Just Friends', '', 'En cours', 74, '2026-11-11'],
+  ['La Servante Secrète', '', 'En cours', 1, '2026-07-15'],
+  ['Remora', '', 'En cours', 31, '2026-11-15'],
+  ['La guerre des boutons', '', 'En cours', 6, '2026-12-04'],
+  ['Osora', '', 'En cours', 107, '2026-12-04'],
+  ['Mon Premier Rôle', '', 'En cours', 40, '2026-12-04'],
+  ['Notre Relation', '', 'En cours', 72, '2026-12-03'],
+  ['Tromper n\'est pas un crime', '', 'En cours', 56, '2026-12-08'],
+  ['SubZero', 'Junepurrr', 'À lire', null, null],
+  ['Leçons de natation pour une sirène', 'YongChan', 'À lire', null, null],
+  ['Quelqu\'un de mieux', '', 'À lire', null, null],
+  ['Sweet Dreams', '', 'À lire', null, null],
+  ['Forbidden Pleasure', '', 'À lire', null, null],
+  ['Maybe Meant to Be', '', 'À lire', null, null],
+  ['Satisfaction', '', 'À lire', null, null],
+  ['Trauma Center', '', 'À lire', null, null],
+  ['Salad Days', '', 'À lire', null, null],
+  ['Cursed Princess Club', '', 'À lire', null, null],
+  ['The kiss bet', '', 'À lire', null, null],
+  ['Eleceed', '', 'À lire', null, null],
+  ['My Fake Crush', '', 'À lire', null, null],
+  ['Ex-Love Review', '', 'À lire', null, null],
+  ['Pleure pour cette fleur', '', 'À lire', null, null],
+  ['Love Bites', '', 'À lire', null, null],
+  ['High School Mercenary', '', 'À lire', null, null],
+];
+export async function reprendreWebtoons() {
+  const deja = new Set((await tousLesObjets()).map((o) => o.id));
+  const t = Date.now();
+  for (const [titre, auteur, statut, episode, dernierLu] of WEBTOONS) {
+    const id = 'webtoon-import-' + simple(titre);
+    if (deja.has(id)) continue;
+    await ecrireObjet({ id, nature: 'webtoon', titre, auteur, statut, ...(episode ? { episode, dernierLu } : {}), debut: null, fin: null, cree: t, modifie: t });
+  }
+}
+
 // Mes films et séries d'Obsidian (coffre, dossier « Films et séries ») et de Notion (base « Films & séries »),
 // repris une seule fois le 5 décembre 2026, sans doublon. Les dramas sont des séries ; les animés (et Arcane) des animés.
 // [titre, type, statut, note, saison, épisode, vu le, commencé le]. Vu sans date : ne compte pas dans l'année.
@@ -293,6 +334,7 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
   const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
   if (cle === 'livres') { await reprendreBibliotheque(); await regrouperSagas(); await titrerSagas(); await reprendreGuerreDesClans(); }
+  if (cle === 'webtoons') await reprendreWebtoons();
   if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); await regrouperSagas(); await titrerSagas(); }
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let typeFiltre = typeImpose;
