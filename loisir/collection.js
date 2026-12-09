@@ -411,6 +411,8 @@ function ouvrirElement(svg, genre, element, apres) {
       ouverte = nbParties(); zoneGrilles(); deduireFiche(); return zone.querySelector(`[data-carte="${ouverte}"] [name=ptitre]`)?.focus();
     }
     if (ev.target.closest('[data-partie-moins]')) {
+      const dernier = aEpisodes(typeActuel()) ? saisons[saisons.length - 1] : parties[volumes];
+      if (dernier && (dernier.titre || dernier.debut || dernier.fin || dernier.note || dernier.vus?.length || (dernier.statut && dernier.statut !== genre.attente)) && !confirm(`Retirer « ${dernier.titre || nomPartie(nbParties())} » ? Son titre, ses dates et sa note seront perdus.`)) return;
       if (aEpisodes(typeActuel())) saisons.pop(); else { delete parties[volumes]; volumes = Math.max(0, volumes - 1); }
       ouverte = Math.min(ouverte, nbParties()); zoneGrilles(); return deduireFiche();
     }

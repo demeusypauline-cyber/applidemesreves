@@ -1901,3 +1901,5 @@ p { text-wrap: pretty; }
 .gr-groupe:not(.lo-encadre) > * + * { margin-block-start: 10px; }
 .lo-etiquettes .gr-puces { margin-block-end: 6px; }
 .lo-titre-partie { border: 1.5px solid var(--rose-doux); border-radius: 12px; padding: 8px 12px; min-block-size: 40px; outline-offset: 2px; }
+/* un élément « hidden » ne doit jamais s'afficher (ex. la barre blanche vide de propositions du Dressing) */
+[hidden] { display: none !important; }

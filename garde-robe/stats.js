@@ -209,6 +209,7 @@ export async function afficherStats(conteneur, svg) {
         <span class="gr-infos"><b>${quand(j.date)}</b><span>${[nom, `${pieces.length} pièce${pieces.length > 1 ? 's' : ''}`].filter(Boolean).map(echapper).join(' · ')}</span></span>
         <span class="gr-ronds">${ronds.join('')}${pieces.length > 5 ? `<span class="gr-rond gr-rond-plus">+${pieces.length - 5}</span>` : ''}</span></button></li>`;
     };
+    if (!prevues.length && !passees.length) return '';   // rien à montrer : pas de barre blanche vide (la tuile « Tenue du jour » suffit)
     return `<section class="gr-stat gr-journal"><div class="gr-marques-tete"><h2>Tenues du jour</h2>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-noter-jour" aria-label="Tenue du jour">${svg('jour')}</button></div>
       ${prevues.length ? `<h3 class="gr-jour-titre">Prévues</h3><ul class="gr-liste">${(await Promise.all(prevues.map(ligne))).join('')}</ul>` : ''}
