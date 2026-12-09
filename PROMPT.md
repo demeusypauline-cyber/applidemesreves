@@ -249,3 +249,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - 9 décembre 2026 — Cinémathèque : la loupe n'ouvre plus une case cachée, c'est un vrai champ de recherche toujours visible (genre et étiquettes ; taper filtre, Entrée ajoute une étiquette). Objectif annuel des livres : un volume lu = un livre lu (`nbFinisCetteAnnee`).
 - 9 décembre 2026 — Webtoons : icône = logo Webtoon fourni par Pauline, redessiné en une seule couleur (`currentColor`, comme les autres icônes). Import automatique de ma liste de webtoons à la première ouverture de l'onglet (`reprendreWebtoons`, sans doublon) ; la liste sera retirée du code une fois l'import confirmé sur mon téléphone.
 - 9 décembre 2026 — Animés : icône = nuage japonais fourni par Pauline, tracé en une seule couleur (`currentColor`).
+- 9 décembre 2026 — Cinémathèque : l'icône de la sphère est une caméra de cinéma (`camera`) ; l'icône `film` reste celle de l'onglet Films.

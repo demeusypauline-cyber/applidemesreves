@@ -50,7 +50,7 @@ export const spheres = [
   { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'sports', nom: 'Mes sports', icone: 'sport', vue: 'sports' },
   ] },
-  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'film', couleur: 'var(--blush)', onglets: [
+  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'camera', couleur: 'var(--blush)', onglets: [
     { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
     { id: 'webtoons', nom: 'Webtoons', icone: 'webtoon', vue: 'webtoons' },
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
