@@ -6,7 +6,7 @@ const sportsVisibles = async () => (await tousLesObjets()).filter(o => !o.suppri
 export async function afficherSports(conteneur, svg) {
   let sports = await sportsVisibles();
   if (!sports.some(s => s.id === 'sport-badminton')) {
-    sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'sport',integre:true});
+    sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});
   }
   // Conserver l'écran Sport courant après un actualisation (état propre à cet onglet du navigateur).
   const CLE_NAVIGATION = 'reves-sport-navigation';
@@ -39,7 +39,7 @@ export async function afficherSports(conteneur, svg) {
       return;
     }
     conteneur.innerHTML = `<div class="sp sp-badminton"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
-      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('sport')}</span><div><h2>Badminton</h2></div></div>
+      <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('badminton')}</span><div><h2>Badminton</h2></div></div>
       <nav class="sp-sous-onglets" aria-label="Rubriques badminton">
         <button type="button" data-vue="matchs" class="actif">Matchs</button><button type="button" data-vue="classement">Classement</button>
       </nav><div id="sp-badminton-contenu"></div></div>`;
@@ -65,7 +65,7 @@ export async function afficherSports(conteneur, svg) {
   function ouvrirAjout() {
     const dlg=preparerFenetre('sp-dlg-ajout-sport');
     dlg.innerHTML=`<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Ajouter un sport</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Nom du sport<input name="nom" required maxlength="50" placeholder="Ex. Tennis"></label><div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter</button></div></form>`;
-    dlg.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const nom=e.target.nom.value.trim();if(!nom)return;if(sports.some(s=>s.nom.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'))){alert('Ce sport est déjà dans ta liste.');return;}const s={id:nouvelId(),nature:'sport-perso',nom,icone:'sport',cree:Date.now()};await enregistrerObjet(s);sports=await sportsVisibles();sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'sport',integre:true});dlg.close();dessiner();});
+    dlg.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const nom=e.target.nom.value.trim();if(!nom)return;if(sports.some(s=>s.nom.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'))){alert('Ce sport est déjà dans ta liste.');return;}const s={id:nouvelId(),nature:'sport-perso',nom,icone:'sport',cree:Date.now()};await enregistrerObjet(s);sports=await sportsVisibles();sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});dlg.close();dessiner();});
     dlg.showModal();
   }
   dessiner();

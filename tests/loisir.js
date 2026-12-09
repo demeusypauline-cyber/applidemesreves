@@ -32,7 +32,7 @@ const tous = (p) => p.evaluate(async () => {
   let repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
   const hp = (await tous(p)).find((x) => x.id === 'saga-harry-potter');
   ok(repris.length === 9 && repris.filter((x) => x.supprime).length === 2 && repris.find((x) => x.titre === 'Dune - Livre 1').pagesTotales === 853, 'Bibliothèque Obsidian reprise : 9 livres, notes et pages');
-  ok(hp.volumes === 7 && hp.parties['1'].statut === 'Lu' && hp.parties['1'].note === 4 && hp.parties['4'].statut === 'Lu' && hp.parties['4'].note === 1 && !hp.parties['2'] && hp.statut === 'En cours', 'Harry Potter : une seule fiche à 7 volumes, statuts et notes repris');
+  ok(hp.volumes === 7 && hp.parties['1'].statut === 'Lu' && hp.parties['1'].note === 4 && hp.parties['4'].statut === 'Lu' && hp.parties['4'].note === 1 && hp.parties['2'].statut === 'À lire' && hp.parties['2'].titre.includes('Chambre') && hp.statut === 'En cours', 'Harry Potter : une seule fiche à 7 volumes, statuts et notes repris');
   ok((await p.locator('.lo-carte', { hasText: 'Dune' }).innerText()).includes('p. '), 'Livre en cours : pages lues / totales sur la carte');
   await p.click('[data-filtre="En cours"]'); await p.click('.lo-carte:has-text("Larousse") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
@@ -122,7 +122,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.titre === '2gether').fin === null, 'Enregistrer sans date : pas de date inventée');
   // abandonner un titre
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Breaking Bad' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
-  await p.click('#lo-dlg .gr-puce:has(input[value="Abandonné"])'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  await p.locator('#lo-dlg [data-carte]:has(input[value="En cours"]:checked) .gr-puce:has(input[value="Abandonné"])').first().click(); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   await p.click('[data-filtre="Abandonné"]');
   ok((await tous(p)).find((x) => x.titre === 'Breaking Bad').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Breaking Bad'), 'Catégorie Abandonné');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
@@ -139,28 +139,24 @@ const tous = (p) => p.evaluate(async () => {
   // saisons et épisodes : chaque saison a son statut et ses dates (titre fictif)
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   await p.fill('#lo-dlg [name=titre]', 'Nova');
-  await p.click('#lo-dlg [data-saison-plus]'); await p.fill('#lo-dlg [name=nbEp]', '4');
-  await p.click('#lo-dlg [data-saison-plus]'); await p.fill('#lo-dlg [name=nbEp]', '3');
-  ok((await p.$$('#lo-dlg .lo-grille-num:not(.lo-grille-ep) .lo-num')).length === 2 && (await p.$$('#lo-dlg .lo-ep')).length === 3, 'Grilles : 2 saisons, 3 épisodes dans la saison 2');
-  await p.click('#lo-dlg .lo-grille-num:not(.lo-grille-ep) [data-num="1"]');
-  ok((await p.$$('#lo-dlg .lo-ep')).length === 4, 'Saison 1 : 4 épisodes');
-  await p.click('#lo-dlg [data-ep="1"]'); await p.click('#lo-dlg [data-ep="2"]');
-  await p.fill('#lo-dlg [name=pdebut]', '2026-01-02'); await p.fill('#lo-dlg [name=pfin]', '2026-01-10');
-  ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'Vu', 'Date de fin de saison : Vu tout seul');
-  ok(await p.$eval('#lo-dlg [name=pdebut]', (e) => e.value) === '2026-01-02' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '2026-01-10', 'Les deux dates restent affichées');
+  await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '4');
+  await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="2"] [name=nbEp]', '3');
+  ok((await p.$$('#lo-dlg [data-carte]')).length === 2 && (await p.$$('#lo-dlg [data-carte="2"] .lo-ep')).length === 3, 'Encadrés : 2 saisons, 3 épisodes dans la saison 2');
+  ok((await p.$$('#lo-dlg [data-carte="1"] .lo-ep')).length === 4, 'Saison 1 : 4 épisodes');
+  await p.fill('#lo-dlg [data-carte="1"] [name=ptitre]', 'Premier arc'); await p.click('#lo-dlg [data-carte="1"] [data-ep="1"]'); await p.click('#lo-dlg [data-carte="1"] [data-ep="2"]');
+  await p.fill('#lo-dlg [data-carte="1"] [name=pdebut]', '2026-01-02'); await p.fill('#lo-dlg [data-carte="1"] [name=pfin]', '2026-01-10');
+  ok(await p.$eval('#lo-dlg [data-carte="1"] [name=pstatut-1]:checked', (e) => e.value) === 'Vu', 'Date de fin de saison : Vu tout seul');
+  ok(await p.$eval('#lo-dlg [data-carte="1"] [name=pdebut]', (e) => e.value) === '2026-01-02' && await p.$eval('#lo-dlg [data-carte="1"] [name=pfin]', (e) => e.value) === '2026-01-10', 'Les deux dates restent affichées');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-01-02', 'Titre : En cours tant que tout n’est pas vu, début = celui de la saison 1');
-  await p.click('#lo-dlg .lo-grille-num:not(.lo-grille-ep) [data-num="2"]');
-  await p.click('#lo-dlg .gr-puce:has(input[name=pstatut][value="Vu"])');
+  await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="Vu"])');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) !== '', 'Toutes les saisons vues : le titre passe à Vu avec sa date de fin');
-  await p.click('#lo-dlg .gr-puce:has(input[name=pstatut][value="À voir"])');
+  await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="À voir"])');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Une saison repasse à voir : le titre redevient En cours');
-  ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'À voir' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '', 'Saison 2 indépendante : À voir, sans date');
-  await p.fill('#lo-dlg [name=fin]', '2026-02-01');
-  ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu', 'Date de fin du titre : Vu tout seul');
-  await p.click('#lo-dlg .gr-puce:has(input[name=statut][value="En cours"])');
+  ok(await p.$eval('#lo-dlg [data-carte="2"] [name=pstatut-2]:checked', (e) => e.value) === 'À voir' && await p.$eval('#lo-dlg [data-carte="2"] [name=pfin]', (e) => e.value) === '', 'Saison 2 indépendante : À voir, sans date');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   const nova = (await tous(p)).find((x) => x.titre === 'Nova');
   ok(nova.saisons.length === 2 && nova.saisons[0].statut === 'Vu' && nova.saisons[0].fin === '2026-01-10' && nova.saisons[0].vus.join() === '1,2' && nova.saisons[1].statut === 'À voir' && nova.saisons[1].eps === 3, 'Saisons enregistrées, chacune avec son statut et ses dates');
+  ok(nova.saisons[0].titre === 'Premier arc', 'Titre d’une saison enregistré');
   ok(nova.saison === 1 && nova.episode === 3, 'Prochain épisode à voir : S1 · É3');
   await p.locator('.lo-carte', { hasText: 'Nova' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
   const nova2 = (await tous(p)).find((x) => x.titre === 'Nova');
@@ -168,12 +164,13 @@ const tous = (p) => p.evaluate(async () => {
   // volumes d'un film (titre fictif)
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
-  await p.fill('#lo-dlg [name=titre]', 'Saga fictive'); await p.fill('#lo-dlg [name=nbVol]', '3');
-  ok((await p.$$('#lo-dlg .lo-num')).length === 3, 'Film : grille de 3 volumes');
-  await p.click('#lo-dlg [data-num="2"]'); await p.fill('#lo-dlg [name=pfin]', '2026-03-03');
+  await p.fill('#lo-dlg [name=titre]', 'Saga fictive');
+  for (let i = 0; i < 3; i++) await p.click('#lo-dlg [data-partie-plus]');
+  ok((await p.$$('#lo-dlg [data-carte]')).length === 3 && await p.$eval('#lo-dlg form', (f) => f.classList.contains('lo-decoupe')), 'Film : 3 encadrés de volumes, statut du titre masqué');
+  await p.fill('#lo-dlg [data-carte="2"] [name=ptitre]', 'Deuxième film'); await p.fill('#lo-dlg [data-carte="2"] [name=pfin]', '2026-03-03');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   const saga = (await tous(p)).find((x) => x.titre === 'Saga fictive');
-  ok(saga.volumes === 3 && saga.parties['2'].statut === 'Vu' && saga.parties['2'].fin === '2026-03-03', 'Volume 2 : Vu avec sa date, indépendant des autres');
+  ok(saga.volumes === 3 && saga.parties['2'].statut === 'Vu' && saga.parties['2'].fin === '2026-03-03' && saga.parties['2'].titre === 'Deuxième film', 'Volume 2 : titre, Vu avec sa date, indépendant des autres');
   // Re:Zéro : saisons reprises (S3 · É7 = 2 saisons vues + 6 épisodes)
   const rz2 = (await tous(p)).find((x) => x.titre === 'Re:Zéro');
   ok(rz2.saisons.length === 3 && rz2.saisons[0].statut === 'Vu' && rz2.saisons[2].statut === 'En cours' && rz2.saisons[2].vus.length === 6, 'Re:Zéro : saisons et épisodes mis à jour');
@@ -181,7 +178,8 @@ const tous = (p) => p.evaluate(async () => {
   ok(ts.volumes === 5 && ts.type === 'Film' && ts.parties['5'].statut === 'Vu' && ts.parties['5'].note === 4 && ts.parties['5'].fin === '2026-06-25' && ts.parties['1'].statut === 'À voir' && ts.statut === 'En cours', 'Toy Story : une seule fiche à 5 volumes, le 5 vu avec sa date et sa note');
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Toy Story' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
-  await p.click('#lo-dlg [data-num="1"]'); await p.click('#lo-dlg .lo-partie .lo-etoiles label:nth-child(3)');
+  ok(await p.$eval('#lo-dlg [data-carte="2"] [name=ptitre]', (e) => e.value) === 'Toy Story 2', 'Toy Story : titres des films remplis');
+  await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(3)');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.id === 'saga-toy-story').parties['1'].note === 3, 'Note d’un volume');
   const msp = (await tous(p)).find((x) => x.titre === 'My school president');

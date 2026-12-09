@@ -190,6 +190,21 @@ export async function regrouperSagas() {
   }
 }
 
+// Titres des volumes des sagas (10 décembre 2026) : remplis une seule fois, ensuite c'est à moi de les changer.
+const TITRES_VOLUMES = {
+  'saga-toy-story': ['Toy Story', 'Toy Story 2', 'Toy Story 3', 'Toy Story 4', 'Toy Story 5'],
+  'saga-harry-potter': ['Harry Potter à l’école des sorciers', 'Harry Potter et la Chambre des secrets', 'Harry Potter et le Prisonnier d’Azkaban', 'Harry Potter et la Coupe de feu', 'Harry Potter et l’Ordre du Phénix', 'Harry Potter et le Prince de sang-mêlé', 'Harry Potter et les Reliques de la Mort'],
+};
+export async function titrerSagas() {
+  const tous = await tousLesObjets(); const t = Date.now();
+  for (const [id, titres] of Object.entries(TITRES_VOLUMES)) {
+    const o = tous.find((x) => x.id === id); if (!o || o.supprime || o.titresReprises || !o.volumes) continue;
+    const parties = { ...(o.parties ?? {}) };
+    titres.forEach((titre, i) => { if (i < o.volumes) parties[i + 1] = { statut: o.statut === 'Lu' ? 'Lu' : 'À lire', ...(parties[i + 1] ?? {}), titre: parties[i + 1]?.titre || titre }; });
+    await ecrireObjet({ ...o, parties, titresReprises: true, modifie: t });
+  }
+}
+
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
@@ -224,8 +239,8 @@ const progression = (e) => {
 // Dates : début = la plus ancienne, fin = la plus récente quand tout est fait.
 export function deduire(parties, fini, attente) {
   if (!parties.length) return null;
-  const tout = parties.every((x) => x.statut === fini), actif = parties.some((x) => x.statut === fini || x.statut === 'En cours');
-  const statut = tout ? fini : actif ? 'En cours' : parties.some((x) => x.statut === 'Abandonné') ? 'Abandonné' : attente;
+  const tout = parties.every((x) => x.statut === fini);
+  const statut = tout ? fini : parties.some((x) => x.statut === 'En cours') ? 'En cours' : parties.some((x) => x.statut === 'Abandonné') ? 'Abandonné' : parties.some((x) => x.statut === fini) ? 'En cours' : attente;
   const debuts = parties.map((x) => x.debut).filter(Boolean).sort(), fins = parties.map((x) => x.fin).filter(Boolean).sort();
   return { statut, debut: debuts[0] ?? null, fin: tout ? fins[fins.length - 1] ?? null : null };
 }
@@ -235,8 +250,8 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 
 export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
   const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
-  if (cle === 'livres') { await reprendreBibliotheque(); await regrouperSagas(); }
-  if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); await regrouperSagas(); }
+  if (cle === 'livres') { await reprendreBibliotheque(); await regrouperSagas(); await titrerSagas(); }
+  if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); await regrouperSagas(); await titrerSagas(); }
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let typeFiltre = typeImpose;
   connues = [];   // Films, Séries ou Animés ; null = tout
@@ -316,7 +331,7 @@ function ouvrirElement(svg, genre, element, apres) {
     ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>
       <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
-    <fieldset class="gr-groupe"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
+    <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-champ"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette (ex. BL)"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
@@ -326,7 +341,7 @@ function ouvrirElement(svg, genre, element, apres) {
     <div class="lo-grilles"></div>
     <div class="gr-deux lo-dates"><label class="gr-champ lo-debut">Commencé le<input name="debut" type="date" value="${e.debut ?? ''}"></label>
       <label class="gr-champ lo-fin"><span>${genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="fin" type="date" value="${e.fin ?? ''}"></label></div>
-    <fieldset class="gr-groupe"><legend>Ma note</legend><div class="lo-etoiles" data-principal data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe lo-note-globale"><legend>Ma note</legend><div class="lo-etoiles" data-principal data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(e.avis ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
@@ -337,58 +352,67 @@ function ouvrirElement(svg, genre, element, apres) {
   const typeActuel = () => genre.types ? form.type.value : 'Livre';
   const classe = (st) => st === genre.fini ? 'fini' : st === 'En cours' ? 'cours' : st === 'Abandonné' ? 'abandon' : 'attente';
   const partie = () => aEpisodes(typeActuel()) ? saisons[ouverte - 1] : (parties[ouverte] ??= { statut: genre.attente });
-  function grille() {
-    const g = zone.querySelector('.lo-grille-num'); if (!g) return;
-    const serie = aEpisodes(typeActuel());
-    g.innerHTML = Array.from({ length: serie ? saisons.length : volumes }, (_, i) => { const n = i + 1, st = serie ? saisons[i].statut : parties[n]?.statut ?? genre.attente;
-      return `<button type="button" class="lo-num" data-num="${n}" data-s="${classe(st)}" aria-pressed="${n === ouverte}" aria-label="${serie ? 'Saison' : 'Volume'} ${n} : ${st}">${n}</button>`; }).join('');
-  }
-  function eps() {
-    const g = zone.querySelector('.lo-grille-ep'); if (!g) return;
-    const sa = saisons[ouverte - 1];
+  const nbParties = () => aEpisodes(typeActuel()) ? saisons.length : volumes;
+  const nomPartie = (n) => `${aEpisodes(typeActuel()) ? 'Saison' : 'Volume'} ${n}`;
+  const etoiles = (n, nom, valeur) => `<div class="lo-etoiles" data-n="${valeur ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="${nom}" value="${i}" ${valeur === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>`;
+  function eps(n) {
+    const g = zone.querySelector(`.lo-grille-ep[data-n="${n}"]`); if (!g) return;
+    const sa = saisons[n - 1];
     g.innerHTML = Array.from({ length: sa.eps }, (_, i) => `<button type="button" class="lo-num lo-ep" data-ep="${i + 1}" data-s="${sa.vus?.includes(i + 1) ? 'fini' : 'attente'}" aria-pressed="${!!sa.vus?.includes(i + 1)}" aria-label="Épisode ${i + 1}">${i + 1}</button>`).join('');
   }
+  // un encadré par saison (série) ou par volume (film, livre) : titre, statut, dates, note, et la grille des épisodes
   function zoneGrilles() {
     const serie = aEpisodes(typeActuel());
-    if (serie ? !saisons.length : !volumes) ouverte = 1; else ouverte = Math.min(Math.max(1, ouverte), serie ? saisons.length : volumes);
-    const p = serie ? saisons[ouverte - 1] : volumes ? partie() : null;
-    zone.innerHTML = `<fieldset class="gr-groupe"><legend>${serie ? 'Saisons' : 'Volumes'}</legend>
-      ${serie ? '' : `<label class="gr-champ">Nombre de volumes<input name="nbVol" type="number" min="0" max="500" inputmode="numeric" value="${volumes || ''}"></label>`}
-      <div class="lo-grille-num"></div>
-      ${serie ? `<div class="gr-actions lo-saisons-actions"><button type="button" class="gr-icone gr-icone-discrete" data-saison-plus aria-label="Ajouter une saison">${svg('plus')}</button>${saisons.length ? `<button type="button" class="gr-icone gr-icone-discrete" data-saison-moins aria-label="Retirer la dernière saison">${svg('corbeille')}</button>` : ''}</div>` : ''}
-      ${p ? `<div class="lo-partie"><h2>${serie ? 'Saison' : 'Volume'} ${ouverte}</h2>
-        <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
-        <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin">${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}<input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
-        <div class="lo-etoiles" data-n="${p.note ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="pnote" value="${i}" ${p.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>
-        ${serie ? `<label class="gr-champ">Épisodes<input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep"></div>` : ''}</div>` : ''}</fieldset>`;
-    grille(); eps();
+    const total = nbParties();
+    form.classList.toggle('lo-decoupe', total > 0);
+    const carte = (n) => {
+      const p = serie ? saisons[n - 1] : (parties[n] ??= { statut: genre.attente });
+      return `<fieldset class="gr-groupe lo-encadre" data-carte="${n}"><h2 class="lo-encadre-titre">${nomPartie(n)}</h2>
+        <label class="gr-champ">Titre<input name="ptitre" autocomplete="off" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"></label>
+        <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
+        <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
+        ${etoiles(p.note, 'pnote-' + n, p.note)}
+        ${serie ? `<label class="gr-champ">Épisodes<input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</fieldset>`;
+    };
+    zone.innerHTML = `${Array.from({ length: total }, (_, i) => carte(i + 1)).join('')}
+      <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${serie ? 'Saison' : 'Volume'}</span></button>${total ? `<button type="button" class="gr-icone gr-icone-discrete" data-partie-moins aria-label="Retirer le dernier">${svg('corbeille')}</button>` : ''}</div>`;
+    if (serie) for (let n = 1; n <= total; n++) eps(n);
   }
   // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)
   function deduireFiche() {
     const liste = aEpisodes(typeActuel()) ? saisons : Array.from({ length: volumes }, (_, i) => parties[i + 1] ?? { statut: genre.attente });
     const d = deduire(liste, genre.fini, genre.attente);
-    if (!d || form.statut.value === 'Abandonné') return;
+    if (!d) return;
     form.statut.value = d.statut; form.debut.value = d.debut ?? ''; form.fin.value = d.fin ?? '';
     ajuster();
   }
+  const carteDe = (ev) => { const c = ev.target.closest('[data-carte]'); return c ? Number(c.dataset.carte) : null; };
+  const partieN = (n) => aEpisodes(typeActuel()) ? saisons[n - 1] : (parties[n] ??= { statut: genre.attente });
   zone.addEventListener('click', (ev) => {
+    const n = carteDe(ev);
     const ep = ev.target.closest('[data-ep]');
-    if (ep) { const sa = saisons[ouverte - 1], n = Number(ep.dataset.ep); sa.vus = sa.vus?.includes(n) ? sa.vus.filter((x) => x !== n) : [...(sa.vus ?? []), n]; return eps(); }
-    const n = ev.target.closest('[data-num]'); if (n) { ouverte = Number(n.dataset.num); return zoneGrilles(); }
-    if (ev.target.closest('[data-saison-plus]')) { saisons.push({ eps: 0, statut: genre.attente, vus: [] }); ouverte = saisons.length; zoneGrilles(); return deduireFiche(); }
-    if (ev.target.closest('[data-saison-moins]')) { saisons.pop(); zoneGrilles(); return deduireFiche(); }
+    if (ep && n) { const sa = saisons[n - 1], k = Number(ep.dataset.ep); sa.vus = sa.vus?.includes(k) ? sa.vus.filter((x) => x !== k) : [...(sa.vus ?? []), k]; return eps(n); }
+    if (ev.target.closest('[data-partie-plus]')) {
+      if (aEpisodes(typeActuel())) saisons.push({ eps: 0, statut: genre.attente, vus: [] }); else volumes++;
+      zoneGrilles(); deduireFiche(); return zone.querySelector(`[data-carte="${nbParties()}"] [name=ptitre]`)?.focus();
+    }
+    if (ev.target.closest('[data-partie-moins]')) {
+      if (aEpisodes(typeActuel())) saisons.pop(); else { delete parties[volumes]; volumes = Math.max(0, volumes - 1); }
+      zoneGrilles(); return deduireFiche();
+    }
   });
   zone.addEventListener('change', (ev) => {
     ev.stopPropagation();
-    const p = partie(); if (!p) return;
-    if (ev.target.name === 'pstatut') {
+    const n = carteDe(ev); if (!n) return;
+    const p = partieN(n); if (!p) return;
+    if (ev.target.name?.startsWith('pstatut')) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
       if ((p.statut === genre.fini || p.statut === 'Abandonné') && !p.fin) p.fin = aujourdhui();
       if (p.statut === 'En cours' || p.statut === genre.attente) p.fin = null;   // pas de date de fin tant que ce n'est pas fini
       zoneGrilles(); return deduireFiche();
     }
-    if (ev.target.name === 'pnote') { p.note = Number(ev.target.value) || null; ev.target.closest('.lo-etoiles').dataset.n = p.note ?? 0; return; }
+    if (ev.target.name?.startsWith('pnote')) { p.note = Number(ev.target.value) || null; ev.target.closest('.lo-etoiles').dataset.n = p.note ?? 0; return; }
     if (ev.target.name === 'pdebut') { p.debut = ev.target.value || null; deduireFiche(); }
     if (ev.target.name === 'pfin') {
       p.fin = ev.target.value || null;
@@ -397,9 +421,9 @@ function ouvrirElement(svg, genre, element, apres) {
     }
   });
   zone.addEventListener('input', (ev) => {
-    const v = Math.max(0, Math.min(500, Math.floor(Number(ev.target.value) || 0)));
-    if (ev.target.name === 'nbEp') { saisons[ouverte - 1].eps = v; saisons[ouverte - 1].vus = (saisons[ouverte - 1].vus ?? []).filter((x) => x <= v); return eps(); }
-    if (ev.target.name === 'nbVol') { const avant = volumes; volumes = v; if (!avant !== !v) return zoneGrilles(); grille(); }
+    const n = carteDe(ev); if (!n) return;
+    if (ev.target.name === 'ptitre') { partieN(n).titre = ev.target.value.trim() || null; return; }
+    if (ev.target.name === 'nbEp') { const v = Math.max(0, Math.min(500, Math.floor(Number(ev.target.value) || 0))); saisons[n - 1].eps = v; saisons[n - 1].vus = (saisons[n - 1].vus ?? []).filter((x) => x <= v); return eps(n); }
   });
   // champs utiles seulement : dates selon le statut, saison et épisode pour une série
   const ajuster = (ev) => {

@@ -1837,3 +1837,10 @@ p { text-wrap: pretty; }
 .bt-symptome:not([data-niveau="0"]) { background: var(--p-rose); }
 .bt-symptome:active { scale: .98; }
 #bt-ajouter-symptome, #bt-ajouter-extra { color: var(--texte); box-shadow: inset 0 0 0 1.5px var(--texte); }
+/* Livres, films, séries : un encadré par saison ou volume (titre, statut, dates, note, épisodes) */
+.lo-decoupe .lo-statut-global, .lo-decoupe .lo-episodes, .lo-decoupe .lo-pages, .lo-decoupe .lo-dates, .lo-decoupe .lo-note-globale { display: none; }
+.lo-encadre { display: grid; gap: 10px; background: var(--surface-2); border-radius: 16px; padding: 12px; box-shadow: inset 0 0 0 1.5px var(--texte); }
+.lo-encadre-titre { margin: 0; font: 700 1rem var(--police); }
+.lo-encadre .gr-champ input { background: var(--creme); }
+.lo-grille-ep { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; margin-block: 4px; }
+.lo-ep { min-block-size: 30px; border-radius: 8px; font-size: .75rem; }
