@@ -198,3 +198,9 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Sagas regroupées (`regrouperSagas`, une seule fois) : Toy Story 1 à 5 → une fiche à 5 volumes ; les deux Harry Potter → une fiche à 7 volumes (tomes 1 et 4 repris). Statut, dates et note de chaque ancienne fiche deviennent ceux du volume ; l'ancienne fiche est supprimée. Chaque volume ou saison a aussi sa note (étoiles). sw v149.
 - Épisodes des dramas en cours ajoutés à SAISONS (recherche web du 9 décembre 2026) : My school president 12, Secret crush on you 14, Love by chance 2 13, My personal weatherman 8, Naughty baby (Naughty Babe) 8, Middleman's love 8. sw v150.
 - Épisodes des dramas déjà vus ajoutés à SAISONS (recherche web du 9 décembre 2026, MyDramaList et autres) : 40 titres, une saison chacun ; tout est marqué vu. Laissés de côté (titre ambigu) : Stay with me, Eternal yesterday, Still together. sw v151.
+
+## 9 décembre 2026 — Textes sur une seule ligne (téléphone)
+- Titre de sphère long (« Beauté & Hygiène », plus de 13 caractères) : classe `titre-long`, taille réduite, sur une ligne.
+- Routines : la date de la barre est courte (« Aujourd’hui · mer. 9 déc. ») ; produit et étape sur une ligne chacun (points de suspension) ; l'étape n'est pas répétée quand elle porte le même nom que le produit.
+- Tuiles de chiffres à deux colonnes (Stats de la Garde-robe) : icône au-dessus, titre sur une ligne. La tuile « Tenue du jour » ne change pas.
+- Les noms de produits des cartes restent sur 2 lignes au plus (règle existante du design). Vérifié à 412 px et 360 px de large avec un script qui repère les textes sur plusieurs lignes. sw v152.

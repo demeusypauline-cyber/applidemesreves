@@ -1735,3 +1735,11 @@ p { text-wrap: pretty; }
 .lo-partie { display: grid; gap: 10px; }
 .lo-partie h2 { margin: 0; font-size: 1rem; }
 .lo-saisons-actions { justify-content: flex-start; gap: 8px; }
+
+/* Textes sur une seule ligne : titre de sphère long, étapes de routine, tuiles de chiffres à deux colonnes */
+#sphere #titre-sphere.titre-long { font-size: clamp(1.4rem, 6.3vw, 2rem) !important; white-space: nowrap; }
+.bt-etape .gr-infos > span, .bt-etape .gr-infos b { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+#bt-date { white-space: nowrap; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) { grid-template-columns: minmax(0, 1fr) !important; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > .gr-tuile-icone { justify-self: center; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > h2 { font-size: 0.85rem !important; white-space: nowrap; }

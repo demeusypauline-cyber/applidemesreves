@@ -93,6 +93,7 @@ function dessinerSphere(sphere, onglet) {
   const vue = $('#sphere');
   vue.style.setProperty('--couleur', sphere.couleur);
   $('#titre-sphere').textContent = sphere.nom;
+  $('#titre-sphere').classList.toggle('titre-long', sphere.nom.length > 13);   // « Beauté & Hygiène » tient sur une ligne
   $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
   $('#onglets').hidden = sphere.id === 'sport';
   $('#onglets').innerHTML = sphere.onglets.map((o) => `

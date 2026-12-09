@@ -15,6 +15,7 @@ const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getT
 export const aujourdhui = () => iso(new Date());
 const decaler = (date, n) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
 export const jourSemaine = (date) => (new Date(date + 'T12:00:00').getDay() + 6) % 7;   // 0 = lundi
+const dateBarre = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const dateLongue = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // Ma routine idéale de la page Skincare de Notion (visage matin et soir, corps zone par zone)
@@ -81,7 +82,7 @@ export async function afficherRoutine(conteneur, svg) {
   async function dessiner() {
     const j = fiche(); const faits = new Set(j?.faits ?? []);
     const jour = jourSemaine(date);
-    ecran.querySelector('#bt-date').textContent = date === aujourdhui() ? `Aujourd’hui · ${dateLongue(date)}` : dateLongue(date);
+    ecran.querySelector('#bt-date').textContent = date === aujourdhui() ? `Aujourd’hui · ${dateBarre(date)}` : dateBarre(date);
     ecran.querySelector('[data-decaler="1"]').disabled = date >= aujourdhui();
     const pid = parId();
     const blocs = await Promise.all(MOMENTS.map(async (m) => {
@@ -89,7 +90,7 @@ export async function afficherRoutine(conteneur, svg) {
       if (!etapes.length) return '';
       const lignes = await Promise.all(etapes.map(async (e) => {
         const p = pid.get(e.produit); const u = p ? await photo(p.id) : '';
-        const titre = p ? p.nom : e.nom, sous = p ? [e.nom, p.marque].filter(Boolean).join(' · ') : '';
+        const titre = p ? p.nom : e.nom, sous = p ? [e.nom.toLowerCase() === p.nom.toLowerCase() ? '' : e.nom, p.marque].filter(Boolean).join(' · ') : '';
         return `<li><label class="bt-etape"><input type="checkbox" value="${e.id}" ${faits.has(e.id) ? 'checked' : ''}>
           <span class="bt-photo" aria-hidden="true">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('skincare')}</span>
           <span class="gr-infos"><b>${echapper(titre)}</b>${sous ? `<span>${echapper(sous)}</span>` : ''}</span>
