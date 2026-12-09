@@ -1790,3 +1790,10 @@ p { text-wrap: pretty; }
 .cy-jour[data-p="matin"]::before { clip-path: inset(0 0 50% 0); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; } }
 :root[data-theme="dark"] .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; }
+.bt-puce-moment svg { inline-size: 1.2rem; block-size: 1.2rem; vertical-align: -0.25em; margin-inline-end: 4px; }
+.bt-moment-ico { display: inline-flex; align-items: center; gap: 4px; }
+.bt-moment-ico svg { inline-size: 1rem; block-size: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bt-extra { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+.bt-marque-extra { cursor: default; }
+.bt-marque-extra svg { stroke-dasharray: 2.5 2; }
+#bt-extras:empty { display: none; }

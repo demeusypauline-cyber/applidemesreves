@@ -78,6 +78,7 @@ export async function afficherRoutine(conteneur, svg) {
       </div>
       <div id="bt-semaine" class="bt-semaine" hidden></div>
       <div id="bt-moments" class="bt-moments"></div>
+      <section class="gr-stat bt-bas" id="bt-extras-bloc"><div class="gr-titre-groupe"><h2>Hors routine</h2><button type="button" class="gr-icone" id="bt-ajouter-extra" aria-label="Ajouter un produit hors routine">${svg('plus')}</button></div><ul class="bt-etapes" id="bt-extras"></ul></section>
       <section class="gr-stat bt-bas"><label class="gr-champ bt-remarque">Remarque<textarea id="bt-remarque" rows="3"></textarea></label></section>
       <section class="gr-stat bt-bas"><h2 class="bt-titre">Journal</h2><ul class="gr-liste" id="bt-journal"></ul></section>
     </div>`;
@@ -107,15 +108,21 @@ export async function afficherRoutine(conteneur, svg) {
       if (!lignes.has(cle)) lignes.set(cle, { titre: p ? p.nom : e.nom, produit: p, etapes: [] });
       lignes.get(cle).etapes.push(e);
     }
-    const ordre = (l) => Math.min(...l.etapes.map((e) => MOMENTS.indexOf(e.moment)));
+    const extrasSemaine = journal.filter((x) => x.date >= lundi && x.date <= fin).flatMap((x) => (x.extras ?? []).map((e) => ({ ...e, date: x.date })));
+    for (const e of extrasSemaine) {
+      const p = parId().get(e.produit); const cle = p ? 'p' + p.id : 'n' + (e.nom ?? '').toLowerCase();
+      if (!lignes.has(cle)) lignes.set(cle, { titre: p ? p.nom : e.nom ?? 'Produit', produit: p, etapes: [], seulementExtras: true });
+    }
+    const ordre = (l) => l.seulementExtras ? 9 : Math.min(...l.etapes.map((e) => MOMENTS.indexOf(e.moment)));
     const rangees = await Promise.all([...lignes.values()].sort((a, b) => ordre(a) - ordre(b)).map(async (l) => {
       const u = l.produit ? await photo(l.produit.id) : '';
       const cases = jours.map((d, i) => {
+        const ex = extrasSemaine.filter((e) => e.date === d && (l.produit ? e.produit === l.produit.id : (e.nom ?? '').toLowerCase() === l.titre.toLowerCase()));
         const marques = MOMENTS.map((m) => [m, l.etapes.filter((e) => e.moment === m && e.jours?.includes(i))]).filter(([, es]) => es.length);
         return `<span class="bt-case" data-aujourdhui="${d === auj}">${marques.map(([m, es]) => {
           const ids = es.map((e) => e.id); const fait = ids.every((id) => faitsDe.get(d)?.has(id));
           return `<button type="button" class="bt-marque" data-moment="${m}" data-fait="${fait}" data-etape="${ids.join(',')}" data-jour="${d}" ${d > auj ? 'disabled' : ''} aria-pressed="${fait}" aria-label="${echapper(l.titre)}, ${m.toLowerCase()}, ${dateLongue(d)}">${forme(m)}</button>`;
-        }).join('')}</span>`;
+        }).join('')}${ex.map((e) => `<span class="bt-marque bt-marque-extra" data-moment="${e.moment}" data-fait="true" title="Hors routine" aria-label="${echapper(l.titre)}, hors routine, ${e.moment.toLowerCase()}, ${dateLongue(d)}">${forme(e.moment)}</span>`).join('')}</span>`;
       }).join('');
       return `<div class="bt-rang"><span class="bt-rang-nom">${u ? `<span class="bt-mini"><img src="${u}" alt="" loading="lazy"></span>` : ''}<b>${echapper(l.titre)}</b></span><div class="bt-cases">${cases}</div></div>`;
     }));
@@ -151,6 +158,13 @@ export async function afficherRoutine(conteneur, svg) {
       return `<section class="gr-stat bt-moment" data-moment="${m}"><div class="gr-titre-groupe"><h2>${m}</h2><span>${n}/${etapes.length}</span></div><ul class="bt-etapes">${lignes.join('')}</ul></section>`;
     }));
     ecran.querySelector('#bt-moments').innerHTML = blocs.join('') || '<p class="gr-vide">Aucune étape ce jour-là.</p>';
+    const extras = j?.extras ?? [];
+    ecran.querySelector('#bt-extras').innerHTML = (await Promise.all(extras.map(async (x) => {
+      const p = parId().get(x.produit); const u = p ? await photo(p.id) : '';
+      return `<li class="bt-etape bt-extra"><span class="bt-photo" aria-hidden="true">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('skincare')}</span>
+        <span class="gr-infos"><b>${echapper(p?.nom ?? x.nom ?? 'Produit')}</b><span class="bt-moment-ico" aria-label="${x.moment}">${forme(x.moment)} ${x.moment}</span></span>
+        <button type="button" class="gr-icone gr-icone-discrete" data-retirer-extra="${x.id}" aria-label="Retirer">${svg('corbeille')}</button></li>`;
+    }))).join('') || '';
     const zone = ecran.querySelector('#bt-remarque');
     if (document.activeElement !== zone) zone.value = j?.remarque ?? '';
     // journal : les jours notés (étapes faites ou remarque), du plus récent au plus ancien
@@ -179,6 +193,8 @@ export async function afficherRoutine(conteneur, svg) {
     attente = setTimeout(async () => { if (pour === date) { await garder({ remarque: texte.trim() }); dessiner(); } }, 600);
   });
   ecran.addEventListener('click', (e) => {
+    const rx = e.target.closest('[data-retirer-extra]'); if (rx) return garder({ extras: (fiche()?.extras ?? []).filter((x) => x.id !== rx.dataset.retirerExtra) }).then(dessiner);
+    if (e.target.closest('#bt-ajouter-extra')) return ouvrirExtra(svg, produits, FORMES, async (x) => { await garder({ extras: [...(fiche()?.extras ?? []), x] }); dessiner(); });
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }
     const o = e.target.closest('[data-ouvrir]'); if (o) { date = o.dataset.ouvrir; vue = 'jour'; return dessiner(); }
     const m = e.target.closest('.bt-marque[data-etape]'); if (m) {
@@ -196,6 +212,29 @@ export async function afficherRoutine(conteneur, svg) {
   };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessiner();
+}
+
+// Hors routine : un produit utilisé un jour sans être dans ma routine (produit + moment), rangé dans le journal du jour.
+function ouvrirExtra(svg, produits, FORMES, apres) {
+  const dlg = preparerFenetre('bt-dlg-extra');
+  const liste = produits.filter((p) => p.etat !== 'Fini').sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '', 'fr'));
+  dlg.setAttribute('aria-labelledby', 'bt-titre-extra');
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="bt-titre-extra">Hors routine</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Produit<select name="produit" required><option value="">Choisir…</option>${liste.map((p) => `<option value="${p.id}">${echapper([p.nom, p.marque].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
+    <fieldset class="gr-groupe"><legend>Moment</legend><div class="gr-puces" role="group">${MOMENTS.map((m, i) => `<label class="gr-puce bt-puce-moment"><input type="radio" name="moment" value="${m}" ${i === 0 ? 'checked' : ''}><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMES[m]}</svg>${m}</span></label>`).join('')}</div></fieldset>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="ajouter">Ajouter</button></div></form>`;
+  // le moment conseillé du produit est proposé d'office
+  dlg.querySelector('[name=produit]').onchange = (e) => {
+    const m = liste.find((p) => p.id === e.target.value)?.moments?.[0];
+    if (m) dlg.querySelector(`[name=moment][value="${m}"]`).checked = true;
+  };
+  dlg.onsubmit = (e) => {
+    e.preventDefault(); const d = new FormData(dlg.querySelector('form'));
+    if (!d.get('produit')) return;
+    dlg.close(); apres({ id: nouvelId(), produit: d.get('produit'), moment: d.get('moment') });
+  };
+  dlg.showModal();
 }
 
 // Modifier ma routine : par moment, une ligne par étape (nom, produit, jours, monter, supprimer) et une ligne d'ajout.

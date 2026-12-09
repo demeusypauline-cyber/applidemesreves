@@ -144,11 +144,18 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
   ok((await p.$$('.gr-carte')).length === 1, 'Garde-robe : les produits de beauté n’y apparaissent pas');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
+  // produit hors routine : ajouté depuis la vue Jour, rangé dans le journal du jour, visible dans le semainier
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
+  await p.click('#bt-ajouter-extra'); await p.waitForSelector('#bt-dlg-extra[open]');
+  const optExtra = await p.$eval('#bt-dlg-extra [name=produit]', (s) => [...s.options].find((o) => o.value)?.value);
+  await p.selectOption('#bt-dlg-extra [name=produit]', optExtra); await p.click('#bt-dlg-extra .gr-puce:has(input[value="Soir"])'); await p.click('#bt-dlg-extra [value=ajouter]'); await p.waitForTimeout(400);
+  ok(await p.$$eval('#bt-extras .bt-extra', (l) => l.length) === 1 && (await tous(p)).some((o) => o.nature === 'beaute-jour' && !o.supprime && o.extras?.some((x) => x.produit === optExtra && x.moment === 'Soir')), 'Hors routine : produit ajouté pour le jour, dans le journal');
   // semainier : une ligne par produit, une colonne par jour, cocher un jour passé le range au journal
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
   await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-rang .bt-marque');
   ok(await p.$$eval('.bt-rang-tete .bt-tete-jour', (l) => l.length) === 7 && await p.$$eval('.bt-rang:not(.bt-rang-tete)', (l) => l.length) > 5, 'Semainier : 7 jours et une ligne par produit');
   ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-marque[data-moment="Matin"]', (l) => l.length) > 0 && await p.$$eval('.bt-marque[data-moment="Soir"]', (l) => l.length) > 0, 'Semainier : formes soleil et lune');
+  ok(await p.$$eval('.bt-marque-extra', (l) => l.length) === 1, 'Semainier : le produit hors routine apparaît à sa date');
   const libre = await p.$('.bt-marque[data-etape]:not([disabled])');
   const [eid, ejour] = await libre.evaluate((e) => [e.dataset.etape.split(',')[0], e.dataset.jour]);
   await libre.click(); await p.waitForTimeout(300);
