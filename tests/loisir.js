@@ -42,7 +42,10 @@ const tous = (p) => p.evaluate(async () => {
   const ajouter = async (champs, statut) => {
     await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
     for (const [k, v] of Object.entries(champs)) await p.fill(`#lo-dlg [name=${k}]`, v);
-    if (statut) await p.click(`#lo-dlg .gr-puce:has(input[name=statut][value="${statut}"])`);
+    if (statut) {   // un livre ou un film seul a un volume 1 : le statut se règle dedans
+      const v = p.locator('#lo-dlg [data-carte="1"] .gr-puce', { has: p.locator(`input[value="${statut}"]`) });
+      if (await v.count()) await v.first().click(); else await p.click(`#lo-dlg .gr-puce:has(input[name=statut][value="${statut}"])`);
+    }
     await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   };
   await ajouter({ titre: 'Le Petit Prince', auteur: 'Saint-Exupéry' }, 'En cours');
@@ -55,7 +58,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-filtre="En cours"]');
   // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
   await p.click('.lo-carte:has-text("Le Petit Prince") [data-fini]'); await p.waitForSelector('#lo-dlg[open]');
-  await p.click('#lo-dlg .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Très beau');
+  await p.click('#lo-dlg [data-ouvrir-partie="1"]'); await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Très beau');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   const prince = (await tous(p)).find((x) => x.titre === 'Le Petit Prince');
   ok(prince.statut === 'Lu' && prince.fin && prince.note === 4 && prince.avis === 'Très beau', 'Fini : Lu, date de fin, note 4, avis');
@@ -106,7 +109,8 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('En cours ' + filmsEnCours) || (await p.$eval('#lo-resume', (e) => e.innerText)).includes(String(filmsEnCours)), 'Résumé : seulement les films en cours (' + filmsEnCours + ')');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=type][value="Film"]', (e) => e.checked) && await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Nouveau dans Films : type Film, pas de saison ni d’épisode');
-  await p.click('#lo-dlg .lo-statut-global .gr-puce:has(input[value="Vu"])'); await p.fill('#lo-dlg [name=fin]', '2026-11-20'); await p.dispatchEvent('#lo-dlg [name=fin]', 'change');
+  ok(await p.$$eval('#lo-dlg [data-carte]', (l) => l.length) === 1, 'Un film seul a déjà son volume 1, ouvert');
+  await p.click('#lo-dlg [data-carte="1"] .gr-puce:has(input[value="Vu"])'); await p.fill('#lo-dlg [data-carte="1"] [name=pfin]', '2026-11-20'); await p.dispatchEvent('#lo-dlg [data-carte="1"] [name=pfin]', 'change');
   ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-11-20', 'Vu sans date de début : la date de début prend celle de fin');
   ok(!(await p.$eval('#lo-dlg .lo-etiquettes .gr-puce:not(:has(input:checked))', (e) => e.offsetParent !== null).catch(() => false)), 'Étiquettes : seules celles choisies sont visibles, la liste se déplie avec Choisir');
   await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(200);
@@ -189,7 +193,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   await p.fill('#lo-dlg [name=titre]', 'Saga fictive');
-  for (let i = 0; i < 3; i++) await p.click('#lo-dlg [data-partie-plus]');
+  for (let i = 0; i < 2; i++) await p.click('#lo-dlg [data-partie-plus]');   // le volume 1 existe déjà
   ok((await p.$$('#lo-dlg [data-carte]')).length === 3 && await p.$eval('#lo-dlg form', (f) => f.classList.contains('lo-decoupe')), 'Film : 3 encadrés de volumes, statut du titre masqué');
   await ouvrir(2); await p.fill('#lo-dlg [data-carte="2"] [name=ptitre]', 'Deuxième film'); await p.fill('#lo-dlg [data-carte="2"] [name=pfin]', '2026-03-03');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);

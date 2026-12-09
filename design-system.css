@@ -1044,3 +1044,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-filtres, .lo-types { overflow: visible !important; }
 .lo-filtres .gr-puce, .lo-types .gr-puce { flex: 1 1 auto !important; min-inline-size: 0; justify-content: center; font-size: clamp(0.68rem, 3.3vw, 0.86rem) !important; padding-inline: clamp(5px, 1.8vw, 10px) !important; gap: 3px; }
 .lo-filtres .gr-puce small { font-size: 0.85em; }
+
+/* Cycle : jour de règles coupé en deux — le numéro est posé sur un disque crème (plus de halo noir flou) */
+.cy-jour[data-p] { text-shadow: none !important; color: #000 !important; }
+.cy-jour[data-p]::after { content: ''; position: absolute; inset: 20%; z-index: -1; border-radius: 50%; background: var(--creme); }

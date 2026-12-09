@@ -323,7 +323,7 @@ export function prochainEpisode(e) {
 }
 const progression = (e) => {
   if (e.saisons?.length) { const t = e.saisons.reduce((a, x) => a + x.eps, 0); return t ? `${e.saisons.reduce((a, x) => a + (x.vus?.length ?? 0), 0)} / ${t} ép.` : ''; }
-  return e.volumes ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} vol.` : '';
+  return e.volumes > 1 ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} vol.` : '';
 };
 // Statut du titre déduit de ses parties : Vu / Lu quand tout est fait, En cours dès que quelque chose est commencé.
 // Dates : début = la plus ancienne, fin = la plus récente quand tout est fait.
@@ -412,7 +412,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       return garder(e, { saisons, saison: q[0], episode: q[1], ...(d ? { statut: d.statut, debut: d.debut ?? e.debut ?? null, fin: d.fin ?? (d.statut === genre.fini ? e.fin ?? null : null) } : {}) });
     }
     const fi = ev.target.closest('[data-fini]');
-    if (fi) { const e = elements.find((x) => x.id === fi.dataset.fini); await garder(e, { statut: genre.fini, fin: aujourdhui() }); filtre = genre.fini; dessiner(); return ouvrirElement(svg, genre, elements.find((x) => x.id === e.id), recharger); }
+    if (fi) { const e = elements.find((x) => x.id === fi.dataset.fini); await garder(e, { statut: genre.fini, fin: aujourdhui(), ...(e.volumes === 1 && e.parties?.[1] ? { parties: { ...e.parties, 1: { ...e.parties[1], statut: genre.fini, fin: aujourdhui(), debut: e.parties[1].debut ?? aujourdhui() } } } : {}) }); filtre = genre.fini; dessiner(); return ouvrirElement(svg, genre, elements.find((x) => x.id === e.id), recharger); }
     if (ev.target.closest('#lo-ajouter, [data-ajouter]')) return ouvrirElement(svg, genre, null, async (n) => { if (n) filtre = n.statut; await recharger(); });
     if (ev.target.closest('#lo-but')) return ouvrirBut(svg, genre, reglages, recharger);
     const o = ev.target.closest('[data-ouvrir]'); if (o) ouvrirElement(svg, genre, elements.find((x) => x.id === o.dataset.ouvrir), recharger);
@@ -504,6 +504,12 @@ function ouvrirElement(svg, genre, element, apres) {
     g.innerHTML = Array.from({ length: sa.eps }, (_, i) => `<button type="button" class="lo-num lo-ep" data-ep="${i + 1}" data-s="${sa.vus?.includes(i + 1) ? 'fini' : 'attente'}" aria-pressed="${!!sa.vus?.includes(i + 1)}" aria-label="Épisode ${i + 1}">${i + 1}</button>`).join('');
   }
   // un encadré par saison (série) ou par volume (film, livre) : titre, statut, dates, note, et la grille des épisodes
+  // un film ou un livre seul a toujours un volume 1 : c'est là que se règlent son statut, ses dates et sa note
+  function assurerVolume() {
+    if (genre.sansParties || volumes || aEpisodes(typeActuel()) || saisons.length) return;
+    volumes = 1;
+    parties[1] = { statut: form.statut.value, ...(form.debut.value ? { debut: form.debut.value } : {}), ...(form.fin.value ? { fin: form.fin.value } : {}), ...(Number(form.note.value) ? { note: Number(form.note.value) } : {}) };
+  }
   function zoneGrilles() {
     const serie = aEpisodes(typeActuel());
     const total = nbParties();
@@ -593,8 +599,8 @@ function ouvrirElement(svg, genre, element, apres) {
     if (ev.target.name?.startsWith('pnote')) { p.note = Number(ev.target.value) || null; ev.target.closest('.lo-etoiles').dataset.n = p.note ?? 0; return; }
     if (ev.target.name === 'pdebut') { p.debut = ev.target.value || null; deduireFiche(); }
     if (ev.target.name === 'pfin') {
-      p.fin = ev.target.value || null;
-      if (p.fin && !p.debut) p.debut = p.fin;   // pas de date de début : même jour que la fin
+      const avant = p.fin; p.fin = ev.target.value || null;
+      if (p.fin && (!p.debut || p.debut === avant)) p.debut = p.fin;   // pas de date de début, ou début qui suivait la fin : même jour que la fin
       if (p.fin && p.statut !== genre.fini && p.statut !== 'Abandonné') { p.statut = genre.fini; zoneGrilles(); }   // une date de fin : Vu / Lu tout seul
       deduireFiche();
     }
@@ -618,7 +624,7 @@ function ouvrirElement(svg, genre, element, apres) {
       if (avecFin && !form.fin.value) form.fin.value = aujourdhui();
     }
     const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours' || saisons.length > 0;
-    if (ev?.target?.name === 'type') zoneGrilles();
+    if (ev?.target?.name === 'type') { assurerVolume(); zoneGrilles(); }
     const pg = dlg.querySelector('.lo-pages'); if (pg) pg.hidden = statut !== 'En cours';
     // vu sans date de début : même jour que la fin (et il suit la fin tant qu'on n'a pas choisi un autre début)
     const f = form.fin.value;
@@ -649,7 +655,8 @@ function ouvrirElement(svg, genre, element, apres) {
     ev.preventDefault();
     const titre = form.titre.value.trim(); if (!titre) return;
     const statut = form.statut.value;
-    const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
+    const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
+    const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
       genre: form.genre.value || null, ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
@@ -661,6 +668,7 @@ function ouvrirElement(svg, genre, element, apres) {
     dlg.close(); apres(n);
   });
   dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; await supprimerObjet(e.id); dlg.close(); apres(); });
+  assurerVolume(); if (volumes === 1 && !element) ouverte = 1;
   zoneGrilles();
   ajuster();
   dlg.showModal();
