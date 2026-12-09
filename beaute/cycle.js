@@ -5,6 +5,7 @@
 // Une fiche par jour noté (id « cycle-AAAA-MM-JJ », nature « cycle »), rangée avec les objets de la garde-robe :
 // synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs.
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
+import { reprendreHumeurs } from '../sante/sommeil.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -68,6 +69,7 @@ export function calculer(jours, fin = aujourdhui()) {
 }
 
 export async function afficherCycle(conteneur, svg) {
+  await reprendreHumeurs();   // l'humeur est passée dans Santé › Sommeil
   let jours = await joursCycle();
   let mois = aujourdhui().slice(0, 7);
   let mode = 'regles';
@@ -86,8 +88,7 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-puce" data-mode="ovulation" aria-pressed="false"><i class="cy-pastille" data-t="ovulation"></i>Ovulation</button>
           <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false" aria-label="Humhum"><i class="cy-coeur" aria-hidden="true">♥</i></button>
           <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false"><span class="cy-larme">${svg('larme')}</span>Pleuré</button>
-          <button type="button" class="gr-puce cy-humeur" data-mode="bonne" aria-pressed="false" aria-label="Bonne journée">:)</button>
-          <button type="button" class="gr-puce cy-humeur" data-mode="mauvaise" aria-pressed="false" aria-label="Mauvaise journée">:(</button>
+          <button type="button" class="gr-puce" data-mode="mal" aria-pressed="false"><span class="cy-mal">${svg('eclair')}</span>Douleur</button>
         </div>
       </section>
     </div>`;
@@ -116,8 +117,8 @@ export async function afficherCycle(conteneur, svg) {
       const t = c.etat.get(d) ?? '';
       const nom = { regles: 'règles', prevues: 'règles prévues', ovulation: 'ovulation', 'ovulation-prevue': 'ovulation prévue', fertile: 'période fertile' }[t];
       const x = parDate.get(d) ?? {};
-      const marques = [x.humhum && '<i class="cy-coeur">♥</i>', x.pleure && `<i class="cy-larme">${svg('larme')}</i>`, x.humeur && `<i class="cy-h" data-humeur="${x.humeur}">${x.humeur === 'bonne' ? ':)' : ':('}</i>`].filter(Boolean);
-      const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.humeur && (x.humeur === 'bonne' ? 'bonne journée' : 'mauvaise journée')].filter(Boolean);
+      const marques = [x.humhum && '<i class="cy-coeur">♥</i>', x.pleure && `<i class="cy-larme">${svg('larme')}</i>`, x.mal && `<i class="cy-mal">${svg('eclair')}</i>`].filter(Boolean);
+      const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur'].filter(Boolean);
       cases.push(`<button type="button" class="cy-jour" data-date="${d}" data-t="${t}" ${t === 'regles' && x.regles && x.moment ? `data-p="${x.moment}"` : ''} ${x.humhum ? 'data-h' : ''} ${d === auj ? 'aria-current="date"' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}">${j}${marques.length ? `<span class="cy-marques" aria-hidden="true">${marques.join('')}</span>` : ''}</button>`);
     }
     ecran.querySelector('#cy-jours').innerHTML = cases.join('');
@@ -126,13 +127,11 @@ export async function afficherCycle(conteneur, svg) {
 
   async function basculer(date) {
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
-    // :) et :( : une seule humeur par jour ; toucher à nouveau la retire
     // règles : un toucher = le matin, un deuxième = le soir, un troisième = rien (les jours entre le premier et le dernier jour noté se remplissent tout seuls)
-    const n = mode === 'bonne' || mode === 'mauvaise' ? { ...j, humeur: j.humeur === mode ? null : mode, modifie: Date.now() }
-      : mode === 'regles' && j.regles ? (j.moment === 'soir' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: 'soir', modifie: Date.now() })
+    const n = mode === 'regles' && j.regles ? (j.moment === 'soir' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: 'soir', modifie: Date.now() })
       : mode === 'regles' ? { ...j, regles: true, moment: 'matin', modifie: Date.now() }
       : { ...j, [mode]: !j[mode], modifie: Date.now() };
-    if (n.regles || n.ovulation || n.humhum || n.pleure || n.humeur) { await enregistrerObjet(n); jours = [...jours.filter((x) => x.id !== n.id), n]; }
+    if (n.regles || n.ovulation || n.humhum || n.pleure || n.mal) { await enregistrerObjet(n); jours = [...jours.filter((x) => x.id !== n.id), n]; }
     else { await supprimerObjet(n.id); jours = jours.filter((x) => x.id !== n.id); }
     dessiner();
   }

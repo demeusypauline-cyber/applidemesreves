@@ -4,7 +4,7 @@
 const { chromium, devices } = require('playwright');
 const ADRESSE = 'http://localhost:8765/';
 const PAGES = ['', 'objectifs/objectifs', 'objectifs/planning', 'objectifs/suivi', 'relations/contacts', 'garde-robe/dressing', 'garde-robe/tenues', 'garde-robe/stats',
-  'garde-robe/wishlist', 'garde-robe/vente', 'beaute/skin-care', 'beaute/maquillage', 'beaute/routines', 'sante/cycle', 'sante/corps', 'loisir/livres', 'loisir/films', 'loisir/hobbies',
+  'garde-robe/wishlist', 'garde-robe/vente', 'beaute/skin-care', 'beaute/maquillage', 'beaute/routines', 'sante/cycle', 'sante/corps', 'sante/sommeil', 'sante/humeur', 'loisir/livres', 'loisir/films', 'loisir/hobbies',
   'parametres/general', 'parametres/garde-robe', 'parametres/methode-des-j', 'methode-des-j/tableau-de-bord', 'methode-des-j/a-faire', 'methode-des-j/exos', 'methode-des-j/matieres', 'relations/tags', 'beaute/parfums'];
 let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };

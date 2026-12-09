@@ -37,6 +37,8 @@ export const spheres = [
   { id: 'sante', nom: 'Santé', couleur: 'var(--blush)', onglets: [
     { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
     { id: 'corps', nom: 'Corps', icone: 'sante', vue: 'corps' },
+    { id: 'sommeil', nom: 'Sommeil', icone: 'lune', vue: 'sommeil' },
+    { id: 'humeur', nom: 'Humeur', icone: 'humeur', vue: 'humeur' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
@@ -160,6 +162,8 @@ const VUES = {
   'routines': (c) => import('./beaute/routine.js').then((m) => m.afficherRoutine(c, svg)),
   'cycle': (c) => import('./beaute/cycle.js').then((m) => m.afficherCycle(c, svg)),
   'corps': (c) => import('./sante/corps.js').then((m) => m.afficherCorps(c, svg)),
+  'sommeil': (c) => import('./sante/sommeil.js').then((m) => m.afficherSommeil(c, svg)),
+  'humeur': (c) => import('./sante/humeur.js').then((m) => m.afficherHumeur(c, svg)),
   'parfums': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Parfum')),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
