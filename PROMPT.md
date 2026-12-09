@@ -194,3 +194,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Données : `volumes` + `parties` { n: { statut, debut, fin } } ; `saisons` [{ eps, statut, debut, fin, vus: [numéros] }]. « +1 ép. » coche le prochain épisode non vu ; `saison` et `episode` du titre = ce prochain épisode.
 - Reprise unique `reprendreSaisons` : nombre d'épisodes des séries connues (table SAISONS dans loisir/collection.js, chiffres sûrs seulement). Un ancien numéro d'épisode continu (ex. 33 en saison 1) est converti en saison + épisode.
 - Tests dans tests/loisir.js (titres fictifs). sw v147.
+- Statut du titre déduit de ses parties (fonction `deduire`) : Vu / Lu quand tout est fait (date de fin = la plus récente), En cours dès qu'une partie est commencée, début = le plus ancien. Appliqué dans la fiche et par « +1 ép. ». « Abandonné » reste un choix à la main. sw v148.

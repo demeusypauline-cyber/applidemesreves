@@ -147,7 +147,12 @@ const tous = (p) => p.evaluate(async () => {
   await p.fill('#lo-dlg [name=pdebut]', '2026-01-02'); await p.fill('#lo-dlg [name=pfin]', '2026-01-10');
   ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'Vu', 'Date de fin de saison : Vu tout seul');
   ok(await p.$eval('#lo-dlg [name=pdebut]', (e) => e.value) === '2026-01-02' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '2026-01-10', 'Les deux dates restent affichées');
+  ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-01-02', 'Titre : En cours tant que tout n’est pas vu, début = celui de la saison 1');
   await p.click('#lo-dlg .lo-grille-num:not(.lo-grille-ep) [data-num="2"]');
+  await p.click('#lo-dlg .gr-puce:has(input[name=pstatut][value="Vu"])');
+  ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) !== '', 'Toutes les saisons vues : le titre passe à Vu avec sa date de fin');
+  await p.click('#lo-dlg .gr-puce:has(input[name=pstatut][value="À voir"])');
+  ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Une saison repasse à voir : le titre redevient En cours');
   ok(await p.$eval('#lo-dlg [name=pstatut]:checked', (e) => e.value) === 'À voir' && await p.$eval('#lo-dlg [name=pfin]', (e) => e.value) === '', 'Saison 2 indépendante : À voir, sans date');
   await p.fill('#lo-dlg [name=fin]', '2026-02-01');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu', 'Date de fin du titre : Vu tout seul');

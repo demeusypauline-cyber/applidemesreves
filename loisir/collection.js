@@ -189,6 +189,15 @@ const progression = (e) => {
   if (e.saisons?.length) { const t = e.saisons.reduce((a, x) => a + x.eps, 0); return t ? `${e.saisons.reduce((a, x) => a + (x.vus?.length ?? 0), 0)} / ${t} ép.` : ''; }
   return e.volumes ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} vol.` : '';
 };
+// Statut du titre déduit de ses parties : Vu / Lu quand tout est fait, En cours dès que quelque chose est commencé.
+// Dates : début = la plus ancienne, fin = la plus récente quand tout est fait.
+export function deduire(parties, fini, attente) {
+  if (!parties.length) return null;
+  const tout = parties.every((x) => x.statut === fini), actif = parties.some((x) => x.statut === fini || x.statut === 'En cours');
+  const statut = tout ? fini : actif ? 'En cours' : parties.some((x) => x.statut === 'Abandonné') ? 'Abandonné' : attente;
+  const debuts = parties.map((x) => x.debut).filter(Boolean).sort(), fins = parties.map((x) => x.fin).filter(Boolean).sort();
+  return { statut, debut: debuts[0] ?? null, fin: tout ? fins[fins.length - 1] ?? null : null };
+}
 const genreFini = (e) => (e.nature === 'livre' ? 'Lu' : 'Vu');
 const PLURIEL = { Film: 'Films', Série: 'Séries', Animé: 'Animés' };
 const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<span${i <= n ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>`;
@@ -250,7 +259,8 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       const p = prochainEpisode(e); if (!p) return;
       const saisons = e.saisons.map((x, i) => i + 1 !== p[0] ? x : { ...x, vus: [...(x.vus ?? []), p[1]], ...(x.statut === genre.attente ? { statut: 'En cours', debut: aujourdhui() } : {}) });
       const q = prochainEpisode({ ...e, saisons }) ?? p;
-      return garder(e, { saisons, saison: q[0], episode: q[1] });
+      const d = e.statut === 'Abandonné' ? null : deduire(saisons, genre.fini, genre.attente);
+      return garder(e, { saisons, saison: q[0], episode: q[1], ...(d ? { statut: d.statut, debut: d.debut ?? e.debut ?? null, fin: d.fin ?? (d.statut === genre.fini ? e.fin ?? null : null) } : {}) });
     }
     const fi = ev.target.closest('[data-fini]');
     if (fi) { const e = elements.find((x) => x.id === fi.dataset.fini); await garder(e, { statut: genre.fini, fin: aujourdhui() }); filtre = genre.fini; dessiner(); return ouvrirElement(svg, genre, elements.find((x) => x.id === e.id), recharger); }
@@ -321,12 +331,20 @@ function ouvrirElement(svg, genre, element, apres) {
         ${serie ? `<label class="gr-champ">Épisodes<input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep"></div>` : ''}</div>` : ''}</fieldset>`;
     grille(); eps();
   }
+  // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)
+  function deduireFiche() {
+    const liste = aEpisodes(typeActuel()) ? saisons : Array.from({ length: volumes }, (_, i) => parties[i + 1] ?? { statut: genre.attente });
+    const d = deduire(liste, genre.fini, genre.attente);
+    if (!d || form.statut.value === 'Abandonné') return;
+    form.statut.value = d.statut; form.debut.value = d.debut ?? ''; form.fin.value = d.fin ?? '';
+    ajuster();
+  }
   zone.addEventListener('click', (ev) => {
     const ep = ev.target.closest('[data-ep]');
     if (ep) { const sa = saisons[ouverte - 1], n = Number(ep.dataset.ep); sa.vus = sa.vus?.includes(n) ? sa.vus.filter((x) => x !== n) : [...(sa.vus ?? []), n]; return eps(); }
     const n = ev.target.closest('[data-num]'); if (n) { ouverte = Number(n.dataset.num); return zoneGrilles(); }
-    if (ev.target.closest('[data-saison-plus]')) { saisons.push({ eps: 0, statut: genre.attente, vus: [] }); ouverte = saisons.length; return zoneGrilles(); }
-    if (ev.target.closest('[data-saison-moins]')) { saisons.pop(); return zoneGrilles(); }
+    if (ev.target.closest('[data-saison-plus]')) { saisons.push({ eps: 0, statut: genre.attente, vus: [] }); ouverte = saisons.length; zoneGrilles(); return deduireFiche(); }
+    if (ev.target.closest('[data-saison-moins]')) { saisons.pop(); zoneGrilles(); return deduireFiche(); }
   });
   zone.addEventListener('change', (ev) => {
     ev.stopPropagation();
@@ -335,12 +353,14 @@ function ouvrirElement(svg, genre, element, apres) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
       if ((p.statut === genre.fini || p.statut === 'Abandonné') && !p.fin) p.fin = aujourdhui();
-      return zoneGrilles();
+      if (p.statut === 'En cours' || p.statut === genre.attente) p.fin = null;   // pas de date de fin tant que ce n'est pas fini
+      zoneGrilles(); return deduireFiche();
     }
-    if (ev.target.name === 'pdebut') p.debut = ev.target.value || null;
+    if (ev.target.name === 'pdebut') { p.debut = ev.target.value || null; deduireFiche(); }
     if (ev.target.name === 'pfin') {
       p.fin = ev.target.value || null;
       if (p.fin && p.statut !== genre.fini && p.statut !== 'Abandonné') { p.statut = genre.fini; zoneGrilles(); }   // une date de fin : Vu / Lu tout seul
+      deduireFiche();
     }
   });
   zone.addEventListener('input', (ev) => {
