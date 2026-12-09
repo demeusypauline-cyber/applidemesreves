@@ -928,3 +928,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 #accueil .zones > li:nth-child(5n + 3) .zone { --z-fond: var(--framboise); --z-texte: #fff; }
 #accueil .zones > li:nth-child(5n + 4) .zone { --z-fond: var(--rose-doux); --z-texte: #000; }
 #accueil .zones > li:nth-child(5n) .zone { --z-fond: var(--wine); --z-texte: #fff; }
+
+/* Saisons : coloriées partout (puces, filtres actifs avec ×, choix des stats), chaque saison dans sa couleur, choisie = anneau noir */
+.gr-puce[data-teinte], .gr-actif[data-teinte], .gr-puce-anneau[data-teinte] { background: var(--teinte) !important; color: #000 !important; border-color: transparent !important; box-shadow: none !important; }
+.gr-puce[data-teinte]:has(input:checked), .gr-actif[data-teinte], .gr-puce-anneau[data-teinte][aria-pressed="true"] { box-shadow: inset 0 0 0 2px #000 !important; font-weight: 600; }

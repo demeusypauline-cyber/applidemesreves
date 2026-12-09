@@ -1,7 +1,7 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 // N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
 const AU_DRESSING = ['Dressing', 'À rajuster'];
-import { TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
+import { TEINTES_SAISON, TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
 import { proposer } from './propositions.js';
@@ -115,7 +115,7 @@ export async function afficherDressing(conteneur, svg) {
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
     conteneur.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
     conteneur.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
-      `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}" aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
+      `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}"${cle === 'saisons' && TEINTES_SAISON[v] ? ` data-teinte style="--teinte:${TEINTES_SAISON[v]}"` : ''} aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
   }
 
   // ---------- fiche d'un objet ----------

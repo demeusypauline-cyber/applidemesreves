@@ -2,7 +2,7 @@
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
-import { pieceMaison, role, REGLAGES, HORS_STATS } from './listes.js';
+import { TEINTES_SAISON, pieceMaison, role, REGLAGES, HORS_STATS } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
@@ -94,7 +94,7 @@ const barresPossedePorte = (o) => {
 function choixBarres(lignes, defaut) {
   const choisi = lignes.some((l) => l.nom === defaut) ? defaut : lignes[0].nom;
   return `<div class="gr-choix-barres gr-vue-barres">
-    <div class="gr-puces-anneau">${lignes.map((l) => `<button type="button" class="gr-puce-anneau" data-choix="${echapper(l.nom)}" aria-pressed="${l.nom === choisi}">${echapper(l.nom)}</button>`).join('')}</div>
+    <div class="gr-puces-anneau">${lignes.map((l) => `<button type="button" class="gr-puce-anneau"${TEINTES_SAISON[l.nom] ? ` data-teinte style="--teinte:${TEINTES_SAISON[l.nom]}"` : ''} data-choix="${echapper(l.nom)}" aria-pressed="${l.nom === choisi}">${echapper(l.nom)}</button>`).join('')}</div>
     ${lignes.map((l) => `<div data-ligne="${echapper(l.nom)}" ${l.nom === choisi ? '' : 'hidden'}>${barresPossedePorte(l)}</div>`).join('')}</div>`;
 }
 const saisonDuJour = () => ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];

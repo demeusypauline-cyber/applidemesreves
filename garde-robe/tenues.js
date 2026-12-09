@@ -1,6 +1,6 @@
 // Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons, ses occasions et un statut.
 // L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
-import { SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role, TYPE_DE } from './listes.js';
+import { TEINTES_SAISON, SAISONS, OCCASIONS, STATUTS_TENUE, ROLES, role, TYPE_DE } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
 import { lireVie, dateCourte, PRESENTE } from './vie.js';
@@ -86,7 +86,7 @@ export async function afficherTenues(conteneur, svg) {
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
     dlgListe.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
     dlgListe.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
-      `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}" aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
+      `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}"${cle === 'saisons' && TEINTES_SAISON[v] ? ` data-teinte style="--teinte:${TEINTES_SAISON[v]}"` : ''} aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
   }
 
   // ---------- compositeur, directement sur l'écran : trois lignes qui défilent (haut, bas, chaussures), puis les accessoires ----------
