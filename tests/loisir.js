@@ -100,7 +100,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.locator('.lo-carte', { hasText: 'Inception' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$('#lo-dlg [name=etiquette][value="BL"]:not(:checked)'), 'Fiche : étiquettes déjà utilisées proposées');
   ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-09-26' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '2026-09-27', 'Fiche : commencé le et vu le (dates de Notion)');
-  await p.click('#lo-dlg .lo-etiquettes [data-choix-bouton]'); await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .lo-etiquettes [data-choix-bouton]'); await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.press('#lo-dlg [name=nouvelleEtiquette]', 'Enter'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Inception').etiquettes.join() === 'Nolan', 'Nouvelle étiquette ajoutée');
   const filmsEnCours = films.filter((x) => x.type === 'Film' && x.statut === 'En cours').length;
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('En cours ' + filmsEnCours) || (await p.$eval('#lo-resume', (e) => e.innerText)).includes(String(filmsEnCours)), 'Résumé : seulement les films en cours (' + filmsEnCours + ')');

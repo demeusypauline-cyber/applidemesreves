@@ -86,6 +86,8 @@ const FILMS = [
     'The day I loved you', 'My beautiful man 1', 'My beautiful man 2', 'Our dining table', 'Moonlight chicken'].map((t) => [t, S, A]),
 ];
 // Genre de chaque titre : Romance par défaut (les dramas), sinon d'après Obsidian, Notion ou le titre.
+const GENRES_COULEURS = { Romance: 0, Drame: 1, 'Comédie': 2, Aventure: 3, Fantastique: 4, 'Science-fiction': 5, Action: 6, Thriller: 7, Horreur: 8 };
+const teinteTag = (v) => GENRES_COULEURS[v] ?? [...String(v)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9, 3);
 export const GENRES_FILMS = ['Romance', 'Drame', 'Comédie', 'Aventure', 'Fantastique', 'Science-fiction', 'Action', 'Thriller', 'Horreur'];
 const GENRE_DE = {
   'Disclosure Day': 'Science-fiction', 'Inception': 'Science-fiction', 'Re:Zéro': 'Fantastique',
@@ -301,7 +303,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       : aEpisodes(e.type) ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
         : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('coche')}<span>${genre.fini}</span></button>`;
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${e.id}">
-        <span class="lo-icone">${svg(aEpisodes(e.type) ? 'serie' : genre.icone)}</span>
+        <span class="lo-icone">${svg(e.type === 'Animé' ? 'anime' : aEpisodes(e.type) ? 'serie' : genre.icone)}</span>
         <span class="lo-texte"><b>${echapper(e.titre)}</b>${sousTitre ? `<small>${echapper(sousTitre)}</small>` : ''}${e.note || e.etiquettes?.length ? `<span class="lo-ligne">${e.note ? etoiles(svg, e.note) : ''}${(e.etiquettes ?? []).map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</span>` : ''}</span></button>${geste}</li>`;
   }
 
@@ -358,7 +360,7 @@ function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
-  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<button type="button" class="gr-pilule gr-pilule-claire lo-choix-bouton" data-choix-bouton aria-expanded="false"><span class="lo-choix-plus">${svg('plus')}</span><span class="lo-choix-texte">Choisir</span></button>` : ''}</div>`;
+  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"><button type="button" class="gr-icone lo-choix-bouton" data-choix-bouton aria-expanded="false" aria-label="Chercher">${svg('recherche')}</button>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
@@ -366,8 +368,8 @@ function ouvrirElement(svg, genre, element, apres) {
       <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre, true)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}<button type="button" class="gr-pilule gr-pilule-claire lo-choix-bouton" data-choix-bouton aria-expanded="false"><span class="lo-choix-plus">${svg('plus')}</span><span class="lo-choix-texte">Choisir</span></button></div>
-      <label class="gr-champ lo-nouvelle"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette"></label></fieldset>
+    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}<button type="button" class="gr-icone lo-choix-bouton" data-choix-bouton aria-expanded="false" aria-label="Chercher">${svg('recherche')}</button></div>
+      <label class="gr-champ lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span><input name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
       : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
@@ -384,10 +386,30 @@ function ouvrirElement(svg, genre, element, apres) {
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
     const b = c.querySelector('[data-choix-bouton]');
-    b.setAttribute('aria-expanded', ouvert); b.querySelector('.lo-choix-texte').textContent = ouvert ? 'Terminé' : n ? 'Modifier' : 'Choisir';
+    b.setAttribute('aria-expanded', ouvert); b.setAttribute('aria-label', ouvert ? 'Fermer la recherche' : 'Chercher');
     c.closest('fieldset')?.classList.toggle('ouvert', ouvert);
   };
+  // la loupe ouvre la liste : on tape pour filtrer, Entrée ajoute une étiquette qui n'existe pas encore
+  const filtrer = (c, q) => {
+    const m = q.trim().toLowerCase();
+    c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); });
+  };
   form.querySelectorAll('.lo-choix').forEach((c) => {
+    const champ = c.querySelector('[data-cherche]') ?? c.closest('fieldset')?.querySelector('[data-cherche]');
+    champ?.addEventListener('input', () => filtrer(c, champ.value));
+    champ?.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const nom = champ.value.trim(); if (!nom || c.querySelector('input[type=radio]')) return;
+      const deja = [...c.querySelectorAll('.gr-puce')].find((l) => l.textContent.trim().toLowerCase() === nom.toLowerCase());
+      if (deja) deja.querySelector('input').checked = true;
+      else {
+        const l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(nom);
+        l.innerHTML = '<input type="checkbox" name="etiquette" checked>'; l.querySelector('input').value = nom; l.append(nom);
+        c.querySelector('[data-choix-bouton]').before(l);
+      }
+      champ.value = ''; filtrer(c, ''); rafraichirChoix(c);
+    });
     rafraichirChoix(c);
     c.addEventListener('click', (ev) => { if (!ev.target.closest('[data-choix-bouton]')) return; c.classList.toggle('ouvert'); rafraichirChoix(c); });
     c.addEventListener('change', () => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); rafraichirChoix(c); });
@@ -409,6 +431,7 @@ function ouvrirElement(svg, genre, element, apres) {
   function eps(n) {
     const g = zone.querySelector(`.lo-grille-ep[data-n="${n}"]`); if (!g) return;
     const sa = saisons[n - 1];
+    const cpt = zone.querySelector(`.lo-compteur[data-n="${n}"]`); if (cpt) cpt.textContent = `${(sa.vus ?? []).length} / ${sa.eps} ép.`;
     g.innerHTML = Array.from({ length: sa.eps }, (_, i) => `<button type="button" class="lo-num lo-ep" data-ep="${i + 1}" data-s="${sa.vus?.includes(i + 1) ? 'fini' : 'attente'}" aria-pressed="${!!sa.vus?.includes(i + 1)}" aria-label="Épisode ${i + 1}">${i + 1}</button>`).join('');
   }
   // un encadré par saison (série) ou par volume (film, livre) : titre, statut, dates, note, et la grille des épisodes
@@ -426,7 +449,8 @@ function ouvrirElement(svg, genre, element, apres) {
           <span class="gr-puce lo-pastille" data-s="${classe(p.statut)}" aria-hidden="true"><input type="checkbox" checked disabled tabindex="-1">${p.statut}</span>
           ${p.debut || p.fin ? `<span class="lo-dates-mini">${p.debut ? `<i>${dateCourte(p.debut)}</i>` : ''}${p.fin ? `<i>${fin} ${dateCourte(p.fin)}</i>` : ''}</span>` : ''}
           <span class="lo-note-mini" role="img" aria-label="${p.note ? p.note + ' sur 5' : 'pas de note'}">${etoiles(p.note, null, p.note)}</span>
-          ${serie && p.eps ? `<span class="lo-dates-mini"><i>${(p.vus ?? []).length} / ${p.eps} ép.</i></span>` : ''}</button></div>`;
+          </button>
+          ${serie && p.eps ? `<div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
@@ -450,6 +474,13 @@ function ouvrirElement(svg, genre, element, apres) {
   }
   const carteDe = (ev) => { const c = ev.target.closest('[data-carte]'); return c ? Number(c.dataset.carte) : null; };
   const partieN = (n) => aEpisodes(typeActuel()) ? saisons[n - 1] : (parties[n] ??= { statut: genre.attente });
+  form.addEventListener('click', (ev) => {   // un deuxième clic sur l'étoile choisie remet la note à 0
+    const i = ev.target.closest('.lo-etoiles input'); if (!i) return;
+    const bloc = i.closest('.lo-etoiles');
+    if (i.value !== bloc.dataset.n) return;
+    i.checked = false; bloc.dataset.n = 0;
+    if (i.name.startsWith('pnote')) { const c = i.closest('[data-carte]'); const p = c && partieN(Number(c.dataset.carte)); if (p) p.note = null; }
+  });
   zone.addEventListener('click', (ev) => {
     const n = carteDe(ev);
     const ep = ev.target.closest('[data-ep]');

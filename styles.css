@@ -1970,3 +1970,45 @@ p { text-wrap: pretty; }
 .so-humeur { background: var(--surface); }
 .co-liste li { background: var(--surface); }
 .so .gr-champ input, .co .gr-champ input { color: var(--texte) !important; background: var(--surface) !important; }
+
+/* Voyages */
+.vg-titre { margin: 18px 0 6px; font: 700 0.95rem var(--police); }
+.vg-liste, .vg-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vg-carte { display: grid; gap: 2px; inline-size: 100%; padding: 12px 14px; text-align: start; font: inherit; color: var(--texte); background: var(--surface); border: 2px solid var(--jaune-beurre); border-radius: 14px; cursor: pointer; }
+.vg-carte span { font-size: 0.85rem; color: var(--texte-2); }
+.vg-choix { margin-block-end: 12px; }
+.vg-info { margin: 4px 0 10px; font-size: 0.85rem; color: var(--texte-2); }
+.vg-controles { margin-block-end: 8px; }
+.vg-ajout-controle, .vg-ajout { display: flex; gap: 8px; align-items: center; margin-block: 6px 10px; }
+.vg-ajout-controle input, .vg-ajout input { min-inline-size: 0; flex: 1; padding: 8px 12px; border: 2px solid var(--blush); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; }
+.vg-ajout input[type="time"] { flex: none; inline-size: 7rem; }
+.vg-progres { margin: 6px 0 4px; }
+.vg-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; }
+.vg-item label { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; }
+.vg-item input[type="checkbox"] { inline-size: 22px; block-size: 22px; accent-color: var(--framboise); flex: none; }
+.vg-nom { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.vg-item small { color: var(--texte-2); }
+.vg-qte { font-weight: 700; }
+.vg-jour-j { margin-block-start: 10px; }
+
+/* grille des épisodes visible dans chaque saison, en petit ; vu = framboise */
+.lo-encadre .lo-grille-ep { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; margin-block: 8px 2px; }
+.lo-encadre .lo-ep { min-block-size: 30px; border-radius: 7px; font-size: .72rem; }
+/* genres et étiquettes choisis : pastels variés (le type reste en bordeaux) */
+.lo-choix .gr-puce[data-c]:has(input:checked) { color: #3A2A30; }
+.lo-choix .gr-puce[data-c="0"]:has(input:checked) { background: #F4B6B6; }
+.lo-choix .gr-puce[data-c="1"]:has(input:checked) { background: #C9B8E8; }
+.lo-choix .gr-puce[data-c="2"]:has(input:checked) { background: #FBE6A2; }
+.lo-choix .gr-puce[data-c="3"]:has(input:checked) { background: #BFE3C8; }
+.lo-choix .gr-puce[data-c="4"]:has(input:checked) { background: #B9D7F0; }
+.lo-choix .gr-puce[data-c="5"]:has(input:checked) { background: #B8E6E3; }
+.lo-choix .gr-puce[data-c="6"]:has(input:checked) { background: #F9CFA6; }
+.lo-choix .gr-puce[data-c="7"]:has(input:checked) { background: #D3D3E6; }
+.lo-choix .gr-puce[data-c="8"]:has(input:checked) { background: #E6B8D4; }
+
+/* loupe : bouton rond sans texte ; le champ de recherche n'apparaît que liste ouverte */
+.lo-choix-bouton { inline-size: 36px; block-size: 36px; border-radius: 999px; background: var(--surface-2); }
+.lo-choix-bouton svg { inline-size: 18px; block-size: 18px; }
+.lo-choix:not(.ouvert) .lo-cherche { display: none; }
+.lo-cherche { flex: 1 1 100%; min-block-size: 40px; padding: 0 12px; border: 1px solid var(--texte-2); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; order: -1; }
+.lo-choix .gr-puce[hidden] { display: none; }
