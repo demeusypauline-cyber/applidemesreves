@@ -113,7 +113,14 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const joueurs = window.__revesBadmintonJoueurs ?? [];
   dlg.setAttribute('aria-labelledby', 'sp-titre-seance');
   const puces = (nom, liste, valeur) => `<div class="gr-puces">${liste.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${valeur === v ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
-  // « Moi » n'est pas un joueur : l'emplacement du joueur principal en équipe 1 est aussi un sélecteur.\n  const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
+  // Un match s'affiche toujours avec moi dans l'équipe 1 : si « Moi » est dans l'équipe 2 (match importé), on inverse équipes et points.
+  const estMoi = (n) => String(n ?? '').trim().toLocaleLowerCase('fr') === 'moi';
+  const lu = String(s.score ?? '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+  let A = s.equipeA ?? [], B = s.equipeB ?? [], pA = s.pointsA ?? (lu ? Number(lu[1]) : 21), pB = s.pointsB ?? (lu ? Number(lu[2]) : 21);
+  if (B.some(estMoi) && !A.some(estMoi)) [A, B, pA, pB] = [B, A, pB, pA];
+  const partenaire = A.find((n) => !estMoi(n)) ?? '';
+  // « Moi » n'est pas dans la liste des joueurs.
+  const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -125,19 +132,18 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
         <div class="sp-equipes">
           <section class="sp-equipe sp-equipe-a">
             <p class="sp-equipe-titre"><span>Équipe 1</span><small>Avec toi</small></p>
-            ${selectJoueur('a2', s.equipeA?.[1] ?? '', 'Ton/ta partenaire')}
-            <input type="hidden" name="a1" value="${echapper(s.equipeA?.[0] ?? 'Moi')}">
+            ${selectJoueur('a2', partenaire, 'Ton/ta partenaire')}
           </section>
           <div class="sp-scores" aria-label="Score du match">
-            <label class="gr-champ"><span>Points équipe 1</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${s.pointsA ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[1] ?? 21)}"></label>
+            <label class="gr-champ"><span>Points équipe 1</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${pA}"></label>
             <span class="sp-score-separateur">–</span>
-            <label class="gr-champ"><span>Points équipe 2</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${s.pointsB ?? (String(s.score ?? '').match(/^(\\d+)\\s*[-–:]\\s*(\\d+)$/)?.[2] ?? 21)}"></label>
+            <label class="gr-champ"><span>Points équipe 2</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${pB}"></label>
           </div>
           <section class="sp-equipe sp-equipe-b">
             <p class="sp-equipe-titre"><span>Équipe 2</span><small>Adversaires</small></p>
             <div class="gr-deux">
-              ${selectJoueur('b1', s.equipeB?.[0] ?? '', 'Joueur 1')}
-              ${selectJoueur('b2', s.equipeB?.[1] ?? '', 'Joueur 2')}
+              ${selectJoueur('b1', B[0] ?? '', 'Joueur 1')}
+              ${selectJoueur('b2', B[1] ?? '', 'Joueur 2')}
             </div>
           </section>
         </div>
