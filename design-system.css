@@ -921,3 +921,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-grilles { gap: 16px !important; }
 .lo-etiquettes.gr-groupe .gr-puces { margin-block-end: 0 !important; }
 .lo-etiquettes.gr-groupe > .lo-nouvelle { margin-block-start: 7px !important; }
+
+/* ===== Accueil : les couleurs suivent toujours le même rythme, par position (jaune beurre, blush, framboise, rose doux, bordeaux), quel que soit le nombre de sphères ===== */
+#accueil .zones > li:nth-child(5n + 1) .zone { --z-fond: var(--jaune-beurre); --z-texte: #000; }
+#accueil .zones > li:nth-child(5n + 2) .zone { --z-fond: var(--blush); --z-texte: #000; }
+#accueil .zones > li:nth-child(5n + 3) .zone { --z-fond: var(--framboise); --z-texte: #fff; }
+#accueil .zones > li:nth-child(5n + 4) .zone { --z-fond: var(--rose-doux); --z-texte: #000; }
+#accueil .zones > li:nth-child(5n) .zone { --z-fond: var(--wine); --z-texte: #fff; }
