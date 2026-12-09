@@ -122,7 +122,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.titre === '2gether').fin === null, 'Enregistrer sans date : pas de date inventée');
   // abandonner un titre
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Breaking Bad' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
-  await p.locator('#lo-dlg [data-carte]:has(input[value="En cours"]:checked) .gr-puce:has(input[value="Abandonné"])').first().click(); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  await p.locator('#lo-dlg .lo-resume:has(.lo-pastille[data-s="cours"])').first().click(); await p.locator('#lo-dlg .lo-encadre-ouvert .gr-puce:has(input[value="Abandonné"])').click(); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   await p.click('[data-filtre="Abandonné"]');
   ok((await tous(p)).find((x) => x.titre === 'Breaking Bad').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Breaking Bad'), 'Catégorie Abandonné');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
@@ -136,19 +136,21 @@ const tous = (p) => p.evaluate(async () => {
   ok(fr.episode === 6 && fr.genre === 'Comédie', '+1 épisode, genre Comédie gardé');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
+  const ouvrir = async (n) => { const r = await p.$(`#lo-dlg [data-carte="${n}"] .lo-resume`); if (r) await r.click(); };
   // saisons et épisodes : chaque saison a son statut et ses dates (titre fictif)
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   await p.fill('#lo-dlg [name=titre]', 'Nova');
   await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '4');
   await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="2"] [name=nbEp]', '3');
   ok((await p.$$('#lo-dlg [data-carte]')).length === 2 && (await p.$$('#lo-dlg [data-carte="2"] .lo-ep')).length === 3, 'Encadrés : 2 saisons, 3 épisodes dans la saison 2');
+  await ouvrir(1);
   ok((await p.$$('#lo-dlg [data-carte="1"] .lo-ep')).length === 4, 'Saison 1 : 4 épisodes');
   await p.fill('#lo-dlg [data-carte="1"] [name=ptitre]', 'Premier arc'); await p.click('#lo-dlg [data-carte="1"] [data-ep="1"]'); await p.click('#lo-dlg [data-carte="1"] [data-ep="2"]');
   await p.fill('#lo-dlg [data-carte="1"] [name=pdebut]', '2026-01-02'); await p.fill('#lo-dlg [data-carte="1"] [name=pfin]', '2026-01-10');
   ok(await p.$eval('#lo-dlg [data-carte="1"] [name=pstatut-1]:checked', (e) => e.value) === 'Vu', 'Date de fin de saison : Vu tout seul');
   ok(await p.$eval('#lo-dlg [data-carte="1"] [name=pdebut]', (e) => e.value) === '2026-01-02' && await p.$eval('#lo-dlg [data-carte="1"] [name=pfin]', (e) => e.value) === '2026-01-10', 'Les deux dates restent affichées');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-01-02', 'Titre : En cours tant que tout n’est pas vu, début = celui de la saison 1');
-  await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="Vu"])');
+  await ouvrir(2); await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="Vu"])');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'Vu' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) !== '', 'Toutes les saisons vues : le titre passe à Vu avec sa date de fin');
   await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="À voir"])');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Une saison repasse à voir : le titre redevient En cours');
@@ -167,7 +169,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.fill('#lo-dlg [name=titre]', 'Saga fictive');
   for (let i = 0; i < 3; i++) await p.click('#lo-dlg [data-partie-plus]');
   ok((await p.$$('#lo-dlg [data-carte]')).length === 3 && await p.$eval('#lo-dlg form', (f) => f.classList.contains('lo-decoupe')), 'Film : 3 encadrés de volumes, statut du titre masqué');
-  await p.fill('#lo-dlg [data-carte="2"] [name=ptitre]', 'Deuxième film'); await p.fill('#lo-dlg [data-carte="2"] [name=pfin]', '2026-03-03');
+  await ouvrir(2); await p.fill('#lo-dlg [data-carte="2"] [name=ptitre]', 'Deuxième film'); await p.fill('#lo-dlg [data-carte="2"] [name=pfin]', '2026-03-03');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   const saga = (await tous(p)).find((x) => x.titre === 'Saga fictive');
   ok(saga.volumes === 3 && saga.parties['2'].statut === 'Vu' && saga.parties['2'].fin === '2026-03-03' && saga.parties['2'].titre === 'Deuxième film', 'Volume 2 : titre, Vu avec sa date, indépendant des autres');
@@ -178,7 +180,8 @@ const tous = (p) => p.evaluate(async () => {
   ok(ts.volumes === 5 && ts.type === 'Film' && ts.parties['5'].statut === 'Vu' && ts.parties['5'].note === 4 && ts.parties['5'].fin === '2026-06-25' && ts.parties['1'].statut === 'À voir' && ts.statut === 'En cours', 'Toy Story : une seule fiche à 5 volumes, le 5 vu avec sa date et sa note');
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Toy Story' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
-  ok(await p.$eval('#lo-dlg [data-carte="2"] [name=ptitre]', (e) => e.value) === 'Toy Story 2', 'Toy Story : titres des films remplis');
+  ok((await p.$eval('#lo-dlg [data-carte="2"] .lo-resume b', (e) => e.textContent)) === 'Toy Story 2', 'Toy Story : titres des films remplis (encadrés fermés)');
+  await ouvrir(1);
   await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(3)');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.id === 'saga-toy-story').parties['1'].note === 3, 'Note d’un volume');
