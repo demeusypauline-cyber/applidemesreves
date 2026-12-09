@@ -55,6 +55,7 @@ export const spheres = [
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
     { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
+    { id: 'webtoons', nom: 'Webtoons', icone: 'livre', vue: 'webtoons' },
   ] },
   { id: 'voyages', nom: 'Voyages', icone: 'valise', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },
@@ -151,6 +152,7 @@ const VUES = {
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
   'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Film')),
   'series': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Série')),
+  'webtoons': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'webtoons')),
   'animes': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Animé')),
   // Journal : mon bullet journal
   'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),

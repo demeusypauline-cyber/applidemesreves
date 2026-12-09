@@ -38,7 +38,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.reload(); await p.waitForSelector('.lo-carte');
   repris = (await tous(p)).filter((x) => x.id.startsWith('livre-obsidian-'));
   ok(repris.length === 9 && repris.find((x) => x.id === 'livre-obsidian-le-grand-larousse-du-cerveau').supprime, 'Reprise faite une seule fois : un livre supprimé ne revient pas'); 
-  ok((await p.$$eval('#onglets .onglet', (l) => l.map((e) => e.innerText.trim()))).join() === 'Livres,Films,Séries,Animés', 'Onglets : Livres, Films, Séries, Animés (plus de Hobbies)');
+  ok((await p.$$eval('#onglets .onglet', (l) => l.map((e) => e.innerText.trim()))).join() === 'Livres,Films,Séries,Animés,Webtoons', 'Onglets : Livres, Films, Séries, Animés, Webtoons (plus de Hobbies)');
   const ajouter = async (champs, statut) => {
     await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
     for (const [k, v] of Object.entries(champs)) await p.fill(`#lo-dlg [name=${k}]`, v);
@@ -204,6 +204,18 @@ const tous = (p) => p.evaluate(async () => {
   ok(msp.saisons.length === 1 && msp.saisons[0].eps === 12 && msp.saisons[0].vus.length === 8 && msp.saison === 1 && msp.episode === 9, 'Drama en cours : 12 épisodes, 8 vus, prochain = É9');
   const snk = (await tous(p)).find((x) => x.titre === 'L’Attaque des Titans (SNK)');
   ok(snk.saisons[0].statut === 'Vu' && snk.saisons[1].vus.length === 7 && snk.saison === 2 && snk.episode === 8, 'Numéro continu (33) converti : S2 · É8');
+  // Webtoons : titre, auteur, statut, dates, note, avis — ni pages, ni volumes, ni épisodes
+  await p.goto(ADRESSE + '#/cinematheque/webtoons'); await p.reload(); await p.waitForSelector('#lo-ajouter');
+  await p.click('#lo-ajouter, [data-ajouter]'); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$eval('#lo-dlg .lo-pages', (e) => getComputedStyle(e).display) === 'none' && await p.$eval('#lo-dlg .lo-grilles', (e) => getComputedStyle(e).display) === 'none', 'Webtoon : pas de pages, de volumes ni d’épisodes');
+  await p.fill('#lo-dlg [name=titre]', 'Tower of Test'); await p.fill('#lo-dlg [name=auteur]', 'Auteur Un');
+  await p.click('#lo-dlg .gr-puce:has(input[name=statut][value="Lu"])');
+  await p.fill('#lo-dlg [name=debut]', '2026-01-05'); await p.fill('#lo-dlg [name=fin]', '2026-02-10');
+  await p.click('#lo-dlg .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Super');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  const wt = (await tous(p)).find((x) => x.titre === 'Tower of Test');
+  ok(wt && wt.nature === 'webtoon' && wt.auteur === 'Auteur Un' && wt.statut === 'Lu' && wt.debut === '2026-01-05' && wt.fin === '2026-02-10' && wt.note === 4 && wt.avis === 'Super' && !wt.volumes && !wt.saisons, 'Webtoon enregistré : auteur, début, fin, note, avis');
+  ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('Tower of Test'), 'Onglet Webtoons : la carte apparaît');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

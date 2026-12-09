@@ -100,6 +100,7 @@ export async function afficherTenues(conteneur, svg) {
     const nouvelle = !tenue;
     const { principaux, accessoires } = ranger((t.pieces ?? []).map((id) => parId.get(id)).filter(Boolean));
     zone.innerHTML = `
+      <div id="gr-semainier-tenues"></div>
       <form class="gr-form gr-compositeur">
         <div class="gr-entete"><h1 id="gr-titre-tenue">${nouvelle ? 'Nouvelle tenue' : echapper(t.intitule || 'Tenue')}</h1><span></span>
           ${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-planifier" aria-label="Planifier">${svg('planning')}</button>
@@ -112,8 +113,7 @@ export async function afficherTenues(conteneur, svg) {
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
         <div class="gr-actions"><span></span><button type="submit" class="gr-pilule">Valider</button></div>
-      </form>
-      <div id="gr-semainier-tenues"></div>`;
+      </form>`;
     const form = zone.querySelector('form');
     montrerSemainier();
     // une ligne par habit principal : pièces au Dressing (plus celle déjà choisie) ; Bas et Chaussures commencent par « Aucun »

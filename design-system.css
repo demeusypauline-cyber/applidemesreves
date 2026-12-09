@@ -959,3 +959,15 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Semainier des tenues du jour : cintre fin (trait 1) quand une pièce n'a pas de photo */
 .gr-sem-piece svg { inline-size: 52%; block-size: 52%; stroke-width: 1; }
+
+/* Webtoons : ni pages, ni volumes, ni épisodes (titre, auteur, statut, dates, note, avis) */
+.lo-sans-parties .lo-pages, .lo-sans-parties .lo-grilles { display: none; }
+
+/* Nouvelle tenue plus compacte : cartes des lignes Haut, Bas, Chaussures plus petites */
+.gr-ecran-tenue .gr-carrousel { --case: clamp(5.5rem, 28vw, 7.5rem); padding-block: 4px 8px; }
+.gr-ecran-tenue .gr-case b { font-size: 0.75rem; }
+.gr-ecran-tenue .gr-compo { gap: 4px; }
+
+/* Mes tenues : les cartes blanches ressortent du fond par un seul trait rose doux (pas de double contour) et plus d'air */
+.gr-page-tenues .gr-grille { gap: 12px; }
+.gr-page-tenues .gr-carte { box-shadow: inset 0 0 0 1.5px var(--rose-doux) !important; background: #fff; border-radius: 18px; }
