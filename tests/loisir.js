@@ -216,6 +216,13 @@ const tous = (p) => p.evaluate(async () => {
   const wt = (await tous(p)).find((x) => x.titre === 'Tower of Test');
   ok(wt && wt.nature === 'webtoon' && wt.auteur === 'Auteur Un' && wt.statut === 'Lu' && wt.debut === '2026-01-05' && wt.fin === '2026-02-10' && wt.note === 4 && wt.avis === 'Super' && !wt.volumes && !wt.saisons, 'Webtoon enregistré : auteur, début, fin, note, avis');
   ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('Tower of Test'), 'Onglet Webtoons : la carte apparaît');
+  // pochette : une image choisie remplace l'icône
+  await p.click('.lo-carte:has-text("Tower of Test") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await p.setInputFiles('#lo-fichier', { name: 'pochette.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#lo-apercu img');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(500);
+  const wt2 = (await tous(p)).find((x) => x.titre === 'Tower of Test');
+  ok(wt2.photoMaj > 0 && await p.$('.lo-carte [data-couv] img') !== null, 'Webtoon : la pochette remplace l’icône sur la carte');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

@@ -985,3 +985,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .vg-quand { font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
 .vg-dates { margin: 0 0 12px; }
 .vg-vues { margin-block-end: 12px; }
+
+/* Webtoons : la pochette (image) remplace l'icône ronde */
+.lo-icone.lo-couv, .lo-couv { border-radius: 10px; overflow: hidden; }
+.lo-icone.lo-couv { inline-size: 48px; block-size: 64px; flex: none; }
+.lo-couv img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.lo-zone-photo { display: flex; align-items: center; gap: 12px; }
+.lo-apercu { display: grid; place-items: center; inline-size: 72px; block-size: 96px; background: var(--blush); border-radius: 12px; overflow: hidden; }
+.lo-apercu svg { inline-size: 28px; block-size: 28px; }
+.lo-ajout-photo { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--framboise); color: #fff; cursor: pointer; }

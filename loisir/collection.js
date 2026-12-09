@@ -5,7 +5,7 @@
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
 // Ma bibliothèque Obsidian (coffre, Jardin/Livres), reprise une seule fois le 4 décembre 2026, telle quelle.
 // [titre, auteur, statut, note, pages lues, pages totales]. Lu sans date de fin : ne compte pas dans l'année.
@@ -243,7 +243,7 @@ export async function reprendreGuerreDesClans() {
 
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
-  webtoons: { nature: 'webtoon', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'webtoon', nouveau: 'Nouveau webtoon', premier: 'Mon premier webtoon', finis: 'Lus', objectif: 'webtoonsParAn', objectifDepart: null, sansParties: true },
+  webtoons: { nature: 'webtoon', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'webtoon', photo: true, un: 'webtoon', nouveau: 'Nouveau webtoon', premier: 'Mon premier webtoon', finis: 'Lus', objectif: 'webtoonsParAn', objectifDepart: null, sansParties: true },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
 };
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -304,7 +304,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       : aEpisodes(e.type) ? `<button type="button" class="lo-geste" data-episode="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
         : `<button type="button" class="lo-geste" data-fini="${e.id}" aria-label="${genre.fini} : ${echapper(e.titre)}">${svg('coche')}<span>${genre.fini}</span></button>`;
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${e.id}">
-        <span class="lo-icone">${svg(e.type === 'Animé' ? 'anime' : aEpisodes(e.type) ? 'serie' : genre.icone)}</span>
+        <span class="lo-icone${genre.photo && e.photoMaj ? ' lo-couv' : ''}"${genre.photo && e.photoMaj ? ` data-couv="${e.id}"` : ''}>${svg(e.type === 'Animé' ? 'anime' : aEpisodes(e.type) ? 'serie' : genre.icone)}</span>
         <span class="lo-texte"><b>${echapper(e.titre)}</b>${sousTitre ? `<small>${echapper(sousTitre)}</small>` : ''}${e.note || e.etiquettes?.length ? `<span class="lo-ligne">${e.note ? etoiles(svg, e.note) : ''}${(e.etiquettes ?? []).map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</span>` : ''}</span></button>${geste}</li>`;
   }
 
@@ -328,6 +328,14 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       : `${genre.types && !typeImpose ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
          <div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div>
          <ul class="lo-cartes">${[...liste].sort(tri).map(carte).join('')}</ul>`;
+    chargerPochettes();
+  }
+  // la pochette (image) d'un webtoon remplace l'icône ; elle reste sur l'appareil et mon Drive
+  async function chargerPochettes() {
+    for (const s of ecran.querySelectorAll('[data-couv]')) {
+      const blob = await lirePhoto(s.dataset.couv).catch(() => null);
+      if (blob && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
+    }
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); dessiner(); };
@@ -365,6 +373,9 @@ function ouvrirElement(svg, genre, element, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
+    ${genre.photo ? `<div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="lo-apercu">${svg(genre.icone)}</span>
+      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la pochette">${svg('photo')}<input type="file" accept="image/*" id="lo-fichier" hidden></label>
+      <button type="button" class="gr-icone gr-icone-discrete" id="lo-retirer-photo" aria-label="Retirer la pochette" hidden>${svg('corbeille')}</button></div>` : ''}
     ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>
       <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre, true)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
@@ -567,6 +578,15 @@ function ouvrirElement(svg, genre, element, apres) {
     return { volumes: volumes || null, parties: volumes ? gardees : null, saisons: null };
   }
   form.addEventListener('change', ajuster);
+  // pochette : choisie dans mes photos, réduite, gardée avec le titre
+  let pochette = null;   // nouvelle image (Blob), ou 'retirer'
+  if (genre.photo) {
+    const apercu = form.querySelector('#lo-apercu'), retirer = form.querySelector('#lo-retirer-photo');
+    const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg(genre.icone); retirer.hidden = !url; };
+    if (e.photoMaj) lirePhoto(e.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
+    form.querySelector('#lo-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; pochette = await reduirePhoto(f, 600); montrer(URL.createObjectURL(pochette)); });
+    retirer.addEventListener('click', () => { pochette = 'retirer'; montrer(''); });
+  }
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const titre = form.titre.value.trim(); if (!titre) return;
@@ -575,8 +595,11 @@ function ouvrirElement(svg, genre, element, apres) {
       ...(genre.types ? { type: form.type.value, genre: form.genre.value || null, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
-      debut: form.debut.value || null, fin: form.fin.value || null };
-    await enregistrerObjet(n); dlg.close(); apres(n);
+      debut: form.debut.value || null, fin: form.fin.value || null,
+      ...(pochette === 'retirer' ? { photoMaj: null } : pochette ? { photoMaj: Date.now() } : {}) };
+    await enregistrerObjet(n);
+    if (pochette === 'retirer') await enregistrerPhoto(e.id, null); else if (pochette) await enregistrerPhoto(e.id, pochette);
+    dlg.close(); apres(n);
   });
   dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; await supprimerObjet(e.id); dlg.close(); apres(); });
   zoneGrilles();

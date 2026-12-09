@@ -55,7 +55,7 @@ export const spheres = [
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
     { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
-    { id: 'webtoons', nom: 'Webtoons', icone: 'livre', vue: 'webtoons' },
+    { id: 'webtoons', nom: 'Webtoons', icone: 'webtoon', vue: 'webtoons' },
   ] },
   { id: 'voyages', nom: 'Voyages', icone: 'avion', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },
