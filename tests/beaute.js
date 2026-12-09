@@ -97,6 +97,16 @@ const tous = (p) => p.evaluate(async () => {
   ok(calc.cycle === 30 && calc.duree === 5 && calc.jour === 11, `Cycle : moyenne 30 j, règles 5 j, jour 11 (${JSON.stringify(calc)})`);
   ok(calc.prochaines === '2026-11-30' && calc.e3 === 'prevues' && calc.ovu === '2026-11-16' && calc.e4 === 'ovulation-prevue', 'Cycle : prochaines règles et ovulation prévues (14 j avant)');
   ok(calc.e1 === 'ovulation' && calc.e2 === 'fertile', 'Cycle : ovulation notée gardée, période fertile autour');
+  // premier jour de règles noté : les jours suivants sont prévus (rose clair) et les prévisions partent de ce jour
+  const debut = await p.evaluate(async () => {
+    const { calculer } = await import('/beaute/cycle.js');
+    const jours = ['2026-08-01', '2026-08-29', '2026-09-26'].flatMap((d0) => [0, 1, 2, 3].map((k) => { const d = new Date(d0 + 'T12:00:00'); d.setDate(d.getDate() + k); return { date: d.toISOString().slice(0, 10), regles: true }; }));
+    jours.push({ date: '2026-10-24', regles: true });
+    const c = calculer(jours, '2026-10-26');
+    return { duree: c.duree, e: ['2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28'].map((d) => c.etat.get(d)), prochaines: c.prochainesRegles };
+  });
+  ok(debut.duree === 4 && debut.e.slice(0, 4).join() === 'regles,regles,regles,prevues', `Cycle : jours écoulés depuis le 1er jour noté = règles, demain = prévues (${JSON.stringify(debut)})`);
+  ok(debut.prochaines === '2026-11-21', 'Cycle : prévisions recalées sur le premier jour noté');
   await p.goto(ADRESSE + '#/beaute/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
   const auj = await p.evaluate(() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); });
   await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
@@ -125,24 +135,17 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300);
   ok((await p.$$('.gr-carte')).length === 1, 'Garde-robe : les produits de beauté n’y apparaissent pas');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
-  // import d'un ancien calendrier (dates fictives)
-  await p.goto(ADRESSE + '#/beaute/cycle'); await p.reload(); await p.waitForSelector('#cy-import-fichier', { state: 'attached' });
-  const ancien = { format: 'cycle-import-1', jours: [{ date: '2020-03-02', regles: true }, { date: '2020-03-03', regles: true }, { date: '2020-03-15', humhum: true }] };
-  await p.setInputFiles('#cy-import-fichier', { name: 'cycle.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ancien)) });
-  await p.waitForTimeout(500);
-  const importes = (await p.evaluate(async () => {
-    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
-    return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
-  })).filter((o) => o.nature === 'cycle' && o.date.startsWith('2020-03'));
-  ok(importes.length === 3 && importes.filter((o) => o.regles).length === 2 && importes.some((o) => o.humhum), 'Import de l’ancien calendrier : 3 journées reprises');
-  const fmt2 = { format: 'garde-robe-1', objets: [{ id: 'cycle-2020-05-04', nature: 'cycle', date: '2020-05-04', regles: true, humhum: false }, { id: 'cycle-2020-05-05', nature: 'cycle', date: '2020-05-05', regles: true, humhum: false }], photos: {} };
-  await p.setInputFiles('#cy-import-fichier', { name: 'cycle2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fmt2)) });
-  await p.waitForTimeout(500);
-  const importes2 = (await p.evaluate(async () => {
-    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
-    return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
-  })).filter((o) => o.nature === 'cycle' && o.date.startsWith('2020-05'));
-  ok(importes2.length === 2 && importes2.every((o) => o.regles), 'Import du fichier « garde-robe-1 » : 2 journées reprises');
+  // semainier : une ligne par produit, une colonne par jour, cocher un jour passé le range au journal
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
+  await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-rang .bt-marque');
+  ok(await p.$$eval('.bt-rang-tete .bt-tete-jour', (l) => l.length) === 7 && await p.$$eval('.bt-rang:not(.bt-rang-tete)', (l) => l.length) > 5, 'Semainier : 7 jours et une ligne par produit');
+  ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-marque[data-moment="Matin"]', (l) => l.length) > 0 && await p.$$eval('.bt-marque[data-moment="Soir"]', (l) => l.length) > 0, 'Semainier : formes soleil et lune');
+  const libre = await p.$('.bt-marque[data-etape]:not([disabled])');
+  const [eid, ejour] = await libre.evaluate((e) => [e.dataset.etape.split(',')[0], e.dataset.jour]);
+  await libre.click(); await p.waitForTimeout(300);
+  ok((await tous(p)).some((o) => o.id === 'beaute-jour-' + ejour && !o.supprime && o.faits.includes(eid)), 'Semainier : toucher une case note l’étape à sa date dans le journal');
+  await p.click('.bt-tete-jour'); await p.waitForSelector('.bt-moment');
+  ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Semainier : toucher un jour ouvre la vue Jour');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

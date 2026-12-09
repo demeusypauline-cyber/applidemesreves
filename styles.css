@@ -754,8 +754,8 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 .bt-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .bt-etape { position: relative; display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 6px 0; cursor: pointer; }
 .bt-etape input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
-.bt-coche { flex: none; inline-size: 24px; block-size: 24px; border-radius: 999px; box-shadow:inset 0 0 0 2px var(--p-rose); transition: background-color 150ms var(--sortie); }
-.bt-etape input:checked ~ .bt-coche { background: var(--rose-doux) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l9 -9'/%3E%3C/svg%3E") center / 16px no-repeat; box-shadow: none; }
+.bt-coche { flex: none; inline-size: 28px; block-size: 28px; border-radius: 999px; box-shadow: inset 0 0 0 2.5px var(--texte); background: var(--blanc, #fff); transition: background-color 150ms var(--sortie); }
+.bt-etape input:checked ~ .bt-coche { background: var(--framboise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l9 -9'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: inset 0 0 0 2.5px var(--texte); }
 .bt-etape input:focus-visible ~ .bt-coche { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bt-etape input:checked ~ .gr-infos b { color: var(--texte-2); text-decoration: line-through; }
 .bt-etape .gr-infos { flex: 1; min-inline-size: 0; }
@@ -1719,9 +1719,9 @@ p { text-wrap: pretty; }
 :root:has(#onglets[hidden]) { --barre: 0px; }
 
 /* Routine skin care : photo carrée arrondie, puis le nom du produit, la coche à droite (Pauline, 9 décembre 2026) */
-.bt-photo { flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 12px; overflow: hidden; background: var(--surface-2); color: var(--texte-2); }
+.bt-photo { flex: none; display: grid; place-items: center; inline-size: 68px; block-size: 68px; border-radius: 14px; overflow: hidden; background: var(--blanc, #fff); color: var(--framboise); box-shadow: inset 0 0 0 1.5px var(--texte); }
 .bt-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-.bt-photo svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.bt-photo svg { inline-size: 1.7rem; block-size: 1.7rem; }
 
 /* Collections : grilles de volumes, de saisons et d'épisodes (chacun a son statut et ses dates) */
 .lo-grille-num { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-block: 10px; }
@@ -1743,3 +1743,41 @@ p { text-wrap: pretty; }
 .gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) { grid-template-columns: minmax(0, 1fr) !important; }
 .gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > .gr-tuile-icone { justify-self: center; }
 .gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > h2 { font-size: 0.85rem !important; white-space: nowrap; }
+
+/* Noms de produits et de pièces sur les cartes : une seule ligne */
+.gr-carte .gr-infos b { display: block !important; -webkit-line-clamp: unset !important; white-space: nowrap !important; text-overflow: ellipsis; overflow: hidden !important; }
+@media (max-width: 400px) { .gr-carte .gr-infos { padding-inline: 10px; } .gr-carte .gr-infos b { font-size: 0.82rem; } }
+
+/* Beauté › Routines : bascule Jour / Semaine et semainier (une ligne par produit, une colonne par jour) */
+.bt-vues { display: flex; justify-content: center; gap: 8px; }
+.bt-vues [aria-pressed="true"] { background: var(--framboise); color: #fff; }
+.bt-vues svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.bt-semaine { display: grid; gap: 2px; min-inline-size: 0; }
+.bt-semaine[hidden], .bt-bas[hidden], .bt-moments[hidden] { display: none; }
+.bt-rang { display: grid; gap: 2px; padding-block: 6px; border-block-end: 1px solid color-mix(in srgb, var(--texte) 14%, transparent); }
+.bt-rang-nom { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.bt-rang-nom b { font: 600 .78rem var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-mini { flex: none; inline-size: 30px; block-size: 30px; border-radius: 8px; overflow: hidden; background: var(--blanc, #fff); box-shadow: inset 0 0 0 1.5px var(--texte); }
+.bt-mini img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bt-rang-tete { position: sticky; top: 0; background: var(--creme); z-index: 1; }
+.bt-tete-jour { display: grid; justify-items: center; gap: 1px; padding: 3px 0; border: 0; border-radius: 10px; background: none; color: var(--texte); font: inherit; cursor: pointer; }
+.bt-tete-jour span { font: 600 .7rem var(--police); }
+.bt-tete-jour b { font: 700 .9rem var(--police); }
+.bt-tete-jour[data-aujourdhui="true"] { background: var(--framboise); color: #fff; }
+.bt-case { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; min-block-size: 30px; align-content: center; border-radius: 8px; }
+.bt-case[data-aujourdhui="true"] { background: var(--p-blush); }
+.bt-marque { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; background: none; color: var(--texte); cursor: pointer; }
+.bt-marque svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bt-marque[data-fait="true"][data-moment="Matin"] svg { fill: var(--jaune-beurre); }
+.bt-marque[data-fait="true"][data-moment="Soir"] svg { fill: var(--framboise); }
+.bt-marque[data-fait="true"][data-moment="Corps"] svg { fill: var(--rose-doux); }
+.bt-marque[data-fait="false"] svg { opacity: .8; }
+.bt-marque[disabled] { cursor: default; }
+.bt-marque[disabled] svg { opacity: .35; }
+.bt-legende { display: flex; justify-content: center; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding-block: 10px; }
+.bt-legende i { font: normal .8rem var(--police); margin-inline-end: 6px; }
+.bt-jour [data-mois="-1"] svg { rotate: -90deg; }
+.bt-jour [data-mois="1"] svg { rotate: 90deg; }
+.bt-cases { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.bt-rang-nom b { font: 600 .85rem var(--police); }
+.bt-case { min-block-size: 28px; }

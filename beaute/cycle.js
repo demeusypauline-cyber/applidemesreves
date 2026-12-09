@@ -27,7 +27,12 @@ export function calculer(jours, fin = aujourdhui()) {
   }
   const longueurs = periodes.slice(1).map((p, i) => ecart(periodes[i].debut, p.debut)).filter((n) => n >= 15 && n <= 60).slice(-6);
   const cycle = moyenne(longueurs, 28);
-  const duree = moyenne(periodes.slice(-6).map((p) => ecart(p.debut, p.fin) + 1), 5);
+  // une règle qui vient de commencer n'est pas finie : sa durée ne compte pas encore dans la moyenne
+  const dureeMoy = (l) => moyenne(l.map((p) => ecart(p.debut, p.fin) + 1), 5);
+  const derniere = periodes.at(-1);
+  const sansEnCours = periodes.slice(0, -1).slice(-6);
+  const enDebut = !!derniere && ecart(derniere.debut, fin) >= 0 && ecart(derniere.debut, fin) < Math.max(dureeMoy(sansEnCours), 5) + 2;
+  const duree = dureeMoy(enDebut ? sansEnCours : periodes.slice(-6));
   const etat = new Map();   // date -> 'regles' | 'prevues' | 'ovulation' | 'ovulation-prevue' | 'fertile'
   const RANG = { fertile: 1, 'ovulation-prevue': 2, prevues: 3, ovulation: 4, regles: 5 };   // ce qui l'emporte sur un même jour
   const marquer = (d, t) => { if ((RANG[etat.get(d)] ?? 0) < RANG[t]) etat.set(d, t); };
@@ -45,6 +50,9 @@ export function calculer(jours, fin = aujourdhui()) {
     if (!notee) marquer(ovu, 'ovulation-prevue');
   });
   for (const d of futurs) for (let k = 0; k < duree; k++) marquer(plus(d, k), 'prevues');
+  // règles en cours : les jours qui suivent ceux que j'ai notés sont prévus (rose clair) jusqu'à la durée habituelle
+  // jusqu'à aujourd'hui : mêmes couleurs que les règles notées (pas besoin de les saisir) ; après : prévues
+  if (enDebut) for (let k = 1; k <= ecart(derniere.debut, fin) || k < duree; k++) { const d = plus(derniere.debut, k); marquer(d, d <= fin ? 'regles' : 'prevues'); }
   for (const d of ovulationsNotees) marquer(d, 'ovulation');
   for (const d of regles) marquer(d, 'regles');
   // où j'en suis aujourd'hui
@@ -52,7 +60,7 @@ export function calculer(jours, fin = aujourdhui()) {
   const dernier = debuts.filter((d) => d <= fin).at(-1);
   const prochainesRegles = futurs.find((d) => d > fin) ?? null;
   const prochaineOvulation = [...etat].filter(([d, t]) => d >= fin && (t === 'ovulation' || t === 'ovulation-prevue')).map(([d]) => d).sort()[0] ?? null;
-  return { periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours, prochainesRegles, prochaineOvulation, connus: longueurs.length };
+  return { periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours || enDebut, prochainesRegles, prochaineOvulation, connus: longueurs.length };
 }
 
 export async function afficherCycle(conteneur, svg) {
@@ -76,11 +84,6 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false"><span class="cy-larme">${svg('larme')}</span>Pleuré</button>
           <button type="button" class="gr-puce cy-humeur" data-mode="bonne" aria-pressed="false" aria-label="Bonne journée">:)</button>
           <button type="button" class="gr-puce cy-humeur" data-mode="mauvaise" aria-pressed="false" aria-label="Mauvaise journée">:(</button>
-        </div>
-        <div class="cy-legende"><span><i class="cy-pastille" data-t="prevues"></i>Prévues</span><span><i class="cy-pastille" data-t="fertile"></i>Fertile</span><span><i class="cy-pastille" data-t="ovulation-prevue"></i>Ovulation prévue</span></div>
-        <div class="cy-import">
-          <label class="gr-pilule gr-pilule-claire"><span>Importer mon ancien calendrier</span><input id="cy-import-fichier" type="file" accept=".json,application/json" hidden></label>
-          <p class="gr-message" id="cy-import-message" role="status"></p>
         </div>
       </section>
     </div>`;
@@ -131,32 +134,6 @@ export async function afficherCycle(conteneur, svg) {
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
     const md = e.target.closest('[data-mode]'); if (md) { mode = md.dataset.mode; return dessiner(); }
     const j = e.target.closest('.cy-jour'); if (j) basculer(j.dataset.date);
-  });
-  ecran.querySelector('#cy-import-fichier').addEventListener('change', async (e) => {
-    const fichier = e.target.files[0]; e.target.value = '';
-    if (!fichier) return;
-    const message = ecran.querySelector('#cy-import-message');
-    try {
-      const donnees = JSON.parse(await fichier.text());
-      if (donnees.format === 'garde-robe-1' && Array.isArray(donnees.objets)) {
-        donnees.jours = donnees.objets.filter((o) => o && o.nature === 'cycle').map((o) => ({ date: o.date, regles: o.regles, humhum: o.humhum }));
-      } else if (donnees.format !== 'cycle-import-1' || !Array.isArray(donnees.jours)) throw new Error('Fichier de calendrier non reconnu.');
-      const existants = new Map(jours.map((j) => [j.date, j]));
-      let ajoutes = 0, enrichis = 0;
-      for (const source of donnees.jours) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(source.date) || (!source.regles && !source.humhum)) continue;
-        const ancien = existants.get(source.date);
-        const nouveau = { id: 'cycle-' + source.date, nature: 'cycle', date: source.date, regles: !!(source.regles || ancien?.regles), ovulation: !!ancien?.ovulation, humhum: !!(source.humhum || ancien?.humhum), pleure: !!ancien?.pleure, humeur: ancien?.humeur ?? null, cree: ancien?.cree ?? Date.now(), modifie: Date.now() };
-        if (!ancien || nouveau.regles !== !!ancien.regles || nouveau.humhum !== !!ancien.humhum) {
-          await enregistrerObjet(nouveau);
-          existants.set(source.date, nouveau);
-          if (ancien) enrichis++; else ajoutes++;
-        }
-      }
-      jours = [...existants.values()].sort((a, b) => a.date.localeCompare(b.date));
-      dessiner();
-      message.textContent = ajoutes + enrichis ? (ajoutes + enrichis) + ' journées importées ou complétées.' : 'Aucune nouvelle donnée à importer.';
-    } catch (err) { message.textContent = err.message || 'Import impossible.'; }
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); dessiner(); };
   window.addEventListener('gr-synchronise', rafraichir);

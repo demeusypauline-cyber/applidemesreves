@@ -60,6 +60,7 @@ export const journalBeaute = async () => (await tousLesObjets()).filter((o) => !
 
 export async function afficherRoutine(conteneur, svg) {
   let date = aujourdhui();
+  let vue = 'jour';
   await reprendreNotion();   // les étapes de départ renvoient vers les produits repris de Notion
   let [routine, journal, produits] = await Promise.all([lireRoutine(), journalBeaute(), produitsVisibles('Skin care')]);
   const { photo } = cachePhotos();
@@ -71,15 +72,65 @@ export async function afficherRoutine(conteneur, svg) {
         <button type="button" class="gr-icone gr-icone-discrete" data-decaler="1" aria-label="Jour suivant">${svg('monter')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" id="bt-modifier-routine" aria-label="Modifier ma routine">${svg('crayon')}</button>
       </div>
+      <div class="bt-vues" role="group" aria-label="Affichage">
+        <button type="button" class="gr-icone" data-vue="jour" aria-pressed="true" aria-label="Jour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 10h6M9 14h4"/></svg></button>
+        <button type="button" class="gr-icone" data-vue="semaine" aria-pressed="false" aria-label="Semaine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.2 5v14M14.8 5v14M3.5 12h17"/></svg></button>
+      </div>
+      <div id="bt-semaine" class="bt-semaine" hidden></div>
       <div id="bt-moments" class="bt-moments"></div>
-      <section class="gr-stat"><label class="gr-champ bt-remarque">Remarque<textarea id="bt-remarque" rows="3"></textarea></label></section>
-      <section class="gr-stat"><h2 class="bt-titre">Journal</h2><ul class="gr-liste" id="bt-journal"></ul></section>
+      <section class="gr-stat bt-bas"><label class="gr-champ bt-remarque">Remarque<textarea id="bt-remarque" rows="3"></textarea></label></section>
+      <section class="gr-stat bt-bas"><h2 class="bt-titre">Journal</h2><ul class="gr-liste" id="bt-journal"></ul></section>
     </div>`;
   const ecran = conteneur.querySelector('.gr');
   const parId = () => new Map(produits.map((p) => [p.id, p]));
   const fiche = () => journal.find((j) => j.date === date);
 
+  const FORMES = {
+    Matin: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
+    Soir: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+    Corps: '<rect x="4.5" y="4.5" width="15" height="15" rx="4"/>',
+  };
+  const forme = (m) => `<svg viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${FORMES[m]}</svg>`;
+
+  // Semaine : un agenda, une ligne par produit, une colonne par jour ; les formes disent le moment (soleil, lune, carré)
+  async function dessinerSemaine() {
+    const lundi = decaler(date, -jourSemaine(date));
+    const jours = Array.from({ length: 7 }, (_, i) => decaler(lundi, i));
+    const fin = decaler(lundi, 6), auj = aujourdhui();
+    const court = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o);
+    ecran.querySelector('#bt-date').textContent = `${court(lundi, { day: 'numeric', month: lundi.slice(5, 7) === fin.slice(5, 7) ? undefined : 'short' })} – ${court(fin, { day: 'numeric', month: 'short' })}`;
+    ecran.querySelector('[data-decaler="1"]').disabled = fin >= auj;
+    const faitsDe = new Map(journal.map((x) => [x.date, new Set(x.faits ?? [])]));
+    const lignes = new Map();   // clé produit (ou nom) -> { titre, produit, etapes }
+    for (const e of routine.etapes) {
+      const p = parId().get(e.produit); const cle = p ? 'p' + p.id : 'n' + e.nom.toLowerCase();
+      if (!lignes.has(cle)) lignes.set(cle, { titre: p ? p.nom : e.nom, produit: p, etapes: [] });
+      lignes.get(cle).etapes.push(e);
+    }
+    const ordre = (l) => Math.min(...l.etapes.map((e) => MOMENTS.indexOf(e.moment)));
+    const rangees = await Promise.all([...lignes.values()].sort((a, b) => ordre(a) - ordre(b)).map(async (l) => {
+      const u = l.produit ? await photo(l.produit.id) : '';
+      const cases = jours.map((d, i) => {
+        const marques = MOMENTS.map((m) => [m, l.etapes.filter((e) => e.moment === m && e.jours?.includes(i))]).filter(([, es]) => es.length);
+        return `<span class="bt-case" data-aujourdhui="${d === auj}">${marques.map(([m, es]) => {
+          const ids = es.map((e) => e.id); const fait = ids.every((id) => faitsDe.get(d)?.has(id));
+          return `<button type="button" class="bt-marque" data-moment="${m}" data-fait="${fait}" data-etape="${ids.join(',')}" data-jour="${d}" ${d > auj ? 'disabled' : ''} aria-pressed="${fait}" aria-label="${echapper(l.titre)}, ${m.toLowerCase()}, ${dateLongue(d)}">${forme(m)}</button>`;
+        }).join('')}</span>`;
+      }).join('');
+      return `<div class="bt-rang"><span class="bt-rang-nom">${u ? `<span class="bt-mini"><img src="${u}" alt="" loading="lazy"></span>` : ''}<b>${echapper(l.titre)}</b></span><div class="bt-cases">${cases}</div></div>`;
+    }));
+    ecran.querySelector('#bt-semaine').innerHTML = `
+      <div class="bt-rang-tete"><div class="bt-cases">${jours.map((d, i) => `<button type="button" class="bt-tete-jour" data-ouvrir="${d}" data-aujourdhui="${d === auj}" aria-label="${dateLongue(d)}"><span>${JOURS[i]}</span><b>${Number(d.slice(8))}</b></button>`).join('')}</div></div>
+      ${rangees.join('')}
+      <div class="bt-legende" aria-hidden="true">${MOMENTS.map((m) => `<span class="bt-marque" data-moment="${m}" data-fait="true">${forme(m)}</span><i>${m}</i>`).join('')}</div>`;
+  }
+
   async function dessiner() {
+    ecran.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));
+    ecran.querySelector('#bt-semaine').hidden = vue !== 'semaine';
+    ecran.querySelector('#bt-moments').hidden = vue !== 'jour';
+    ecran.querySelectorAll('.bt-bas').forEach((x) => { x.hidden = vue !== 'jour'; });
+    if (vue === 'semaine') return dessinerSemaine();
     const j = fiche(); const faits = new Set(j?.faits ?? []);
     const jour = jourSemaine(date);
     ecran.querySelector('#bt-date').textContent = date === aujourdhui() ? `Aujourd’hui · ${dateBarre(date)}` : dateBarre(date);
@@ -92,9 +143,9 @@ export async function afficherRoutine(conteneur, svg) {
         const p = pid.get(e.produit); const u = p ? await photo(p.id) : '';
         const titre = p ? p.nom : e.nom, sous = p ? [e.nom.toLowerCase() === p.nom.toLowerCase() ? '' : e.nom, p.marque].filter(Boolean).join(' · ') : '';
         return `<li><label class="bt-etape"><input type="checkbox" value="${e.id}" ${faits.has(e.id) ? 'checked' : ''}>
+          <span class="bt-coche" aria-hidden="true"></span>
           <span class="bt-photo" aria-hidden="true">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('skincare')}</span>
-          <span class="gr-infos"><b>${echapper(titre)}</b>${sous ? `<span>${echapper(sous)}</span>` : ''}</span>
-          <span class="bt-coche" aria-hidden="true"></span></label></li>`;
+          <span class="gr-infos"><b>${echapper(titre)}</b>${sous ? `<span>${echapper(sous)}</span>` : ''}</span></label></li>`;
       }));
       const n = etapes.filter((e) => faits.has(e.id)).length;
       return `<section class="gr-stat bt-moment" data-moment="${m}"><div class="gr-titre-groupe"><h2>${m}</h2><span>${n}/${etapes.length}</span></div><ul class="bt-etapes">${lignes.join('')}</ul></section>`;
@@ -109,8 +160,8 @@ export async function afficherRoutine(conteneur, svg) {
       <span class="gr-compte">${x.faits?.length ?? 0}</span></button></li>`).join('') : '<li class="gr-vide"><p>Rien de noté.</p></li>';
   }
 
-  async function garder(changement) {
-    const j = fiche() ?? { id: 'beaute-jour-' + date, nature: 'beaute-jour', date, faits: [], remarque: '', cree: Date.now() };
+  async function garder(changement, pour = date) {
+    const j = journal.find((x) => x.date === pour) ?? { id: 'beaute-jour-' + pour, nature: 'beaute-jour', date: pour, faits: [], remarque: '', cree: Date.now() };
     const nouvelle = { ...j, ...changement, modifie: Date.now() };
     await enregistrerObjet(nouvelle);
     journal = [...journal.filter((x) => x.id !== nouvelle.id), nouvelle];
@@ -128,7 +179,14 @@ export async function afficherRoutine(conteneur, svg) {
     attente = setTimeout(async () => { if (pour === date) { await garder({ remarque: texte.trim() }); dessiner(); } }, 600);
   });
   ecran.addEventListener('click', (e) => {
-    const d = e.target.closest('[data-decaler]'); if (d) { date = decaler(date, Number(d.dataset.decaler)); return dessiner(); }
+    const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }
+    const o = e.target.closest('[data-ouvrir]'); if (o) { date = o.dataset.ouvrir; vue = 'jour'; return dessiner(); }
+    const m = e.target.closest('.bt-marque[data-etape]'); if (m) {
+      const f = new Set(journal.find((x) => x.date === m.dataset.jour)?.faits ?? []); const ids = m.dataset.etape.split(',');
+      if (ids.every((id) => f.has(id))) ids.forEach((id) => f.delete(id)); else ids.forEach((id) => f.add(id));
+      return garder({ faits: [...f] }, m.dataset.jour).then(dessiner);
+    }
+    const d = e.target.closest('[data-decaler]'); if (d) { date = decaler(date, Number(d.dataset.decaler) * (vue === 'semaine' ? 7 : 1)); return dessiner(); }
     const l = e.target.closest('[data-date]'); if (l) { date = l.dataset.date; ecran.scrollIntoView({ block: 'start' }); return dessiner(); }
     if (e.target.closest('#bt-modifier-routine')) ouvrirEditeur(svg, routine, produits, async (r) => { routine = r; dessiner(); });
   });

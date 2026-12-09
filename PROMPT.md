@@ -204,3 +204,10 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Routines : la date de la barre est courte (« Aujourd’hui · mer. 9 déc. ») ; produit et étape sur une ligne chacun (points de suspension) ; l'étape n'est pas répétée quand elle porte le même nom que le produit.
 - Tuiles de chiffres à deux colonnes (Stats de la Garde-robe) : icône au-dessus, titre sur une ligne. La tuile « Tenue du jour » ne change pas.
 - Les noms de produits des cartes restent sur 2 lignes au plus (règle existante du design). Vérifié à 412 px et 360 px de large avec un script qui repère les textes sur plusieurs lignes. sw v152.
+
+## 9 décembre 2026 — Routines : photos, semainier ; Cycle
+- Noms de produits des cartes sur une seule ligne (corrige l'entrée précédente), police réduite sous 400 px.
+- Routines : photos de produit 68 px (fond blanc, icône framboise, contour noir), coche à GAUCHE de la photo (28 px, contour noir, remplie framboise).
+- Semainier (bascule Jour/Semaine par icônes) : une ligne par produit (photo + nom), 7 colonnes L–D ; formes soleil (matin), lune (soir), carré (corps) ; plein = fait. Toucher une forme d'un jour passé coche l'étape à cette date dans le journal (`beaute-jour-AAAA-MM-JJ`). Toucher un en-tête de jour ouvre la vue Jour. Flèches : semaine précédente/suivante.
+- Cycle : premier jour de règles noté → les jours écoulés jusqu'à aujourd'hui prennent la couleur des règles, les jours suivants sont « prévues » (rose clair) jusqu'à la durée habituelle ; la règle en cours ne compte pas dans la durée moyenne. Prévisions recalées sur ce jour.
+- Cycle : bouton d'import et légende supprimés ; flèches de mois gauche/droite. sw v154.
