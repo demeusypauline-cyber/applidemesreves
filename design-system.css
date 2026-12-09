@@ -1039,3 +1039,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-note-ep .lo-boite { margin: 0; }
 .pf-odeurs .pf-niv { display: grid; gap: 4px; }
 .pf-odeurs h3 { margin: 0; font: 600 0.9rem var(--police); text-transform: capitalize; }
+
+/* Pastilles de statut : toujours visibles en entier sur une ligne, quelle que soit la largeur ou la taille de police du téléphone */
+.lo-filtres, .lo-types { overflow: visible !important; }
+.lo-filtres .gr-puce, .lo-types .gr-puce { flex: 1 1 auto !important; min-inline-size: 0; justify-content: center; font-size: clamp(0.68rem, 3.3vw, 0.86rem) !important; padding-inline: clamp(5px, 1.8vw, 10px) !important; gap: 3px; }
+.lo-filtres .gr-puce small { font-size: 0.85em; }
