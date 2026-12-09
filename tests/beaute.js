@@ -157,6 +157,19 @@ const tous = (p) => p.evaluate(async () => {
   const optExtra = await p.$eval('#bt-dlg-extra [name=produit]', (s) => [...s.options].find((o) => o.value)?.value);
   await p.selectOption('#bt-dlg-extra [name=produit]', optExtra); await p.click('#bt-dlg-extra .gr-puce:has(input[value="Soir"])'); await p.click('#bt-dlg-extra [value=ajouter]'); await p.waitForTimeout(400);
   ok(await p.$$eval('#bt-extras .bt-extra', (l) => l.length) === 1 && (await tous(p)).some((o) => o.nature === 'beaute-jour' && !o.supprime && o.extras?.some((x) => x.produit === optExtra && x.moment === 'Soir')), 'Hors routine : produit ajouté pour le jour, dans le journal');
+  // ma peau : un toucher = léger, puis moyen, puis fort, puis rien ; symptôme ajouté à ma liste
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-symptome');
+  ok(await p.$$eval('.bt-symptome', (l) => l.length) === 7, 'Ma peau : 7 symptômes de départ');
+  const niv = async () => Number(await p.$eval('.bt-symptome[data-symptome="front-mini"]', (e) => e.dataset.niveau));
+  const lu = async () => (await tous(p)).find((o) => o.nature === 'beaute-jour' && !o.supprime && o.peau && o.date === new Date().toISOString().slice(0, 10))?.peau?.['front-mini'];
+  await p.click('.bt-symptome[data-symptome="front-mini"]'); await p.waitForTimeout(250);
+  const n1 = await niv(); await p.click('.bt-symptome[data-symptome="front-mini"]'); await p.waitForTimeout(250); const n2 = await niv();
+  await p.click('.bt-symptome[data-symptome="front-mini"]'); await p.waitForTimeout(250); const n3 = await niv();
+  ok(n1 === 1 && n2 === 2 && n3 === 3, `Ma peau : niveaux léger, moyen, fort (${n1}${n2}${n3})`);
+  await p.click('.bt-symptome[data-symptome="front-mini"]'); await p.waitForTimeout(250);
+  ok(await niv() === 0, 'Ma peau : 4e toucher = rien');
+  await p.click('#bt-ajouter-symptome'); await p.waitForSelector('#bt-dlg-symptome[open]'); await p.fill('#bt-dlg-symptome [name=nom]', 'Menton · boutons'); await p.click('#bt-dlg-symptome [value=ajouter]'); await p.waitForTimeout(400);
+  ok(await p.$$eval('.bt-symptome', (l) => l.length) === 8, 'Ma peau : symptôme ajouté à ma liste');
   // planning : 3 jours visibles, défilement, produits matin/soir par jour ; déplacer un produit change la routine
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
   await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');

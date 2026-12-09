@@ -47,6 +47,14 @@ const DEPART = [
   ['Corps', 'Aisselles : niacinamide', N('niacinamide-the-ordinary'), TOUS],
 ];
 
+// Ma peau : symptômes notés chaque jour sur 3 niveaux (léger, moyen, fort), rangés dans le journal du jour (`peau: {symptôme: 1|2|3}`).
+export const SYMPTOMES = [['front-mini', 'Front · mini boutons'], ['joues-gros', 'Joues · gros boutons'], ['nez-noirs', 'Nez · points noirs'], ['cicatrices', 'Cicatrices de boutons'], ['ride-matin', 'Ride du matin'], ['grasse', 'Peau grasse'], ['rougeurs', 'Rougeurs']].map(([id, nom]) => ({ id, nom }));
+export const NIVEAUX = ['', 'léger', 'moyen', 'fort'];
+export async function lireSymptomes() {
+  const c = (await tousLesObjets()).find((o) => o.id === 'beaute-peau-config');
+  return c && !c.supprime && Array.isArray(c.symptomes) ? c.symptomes : SYMPTOMES;
+}
+
 export async function lireRoutine() {
   const tous = await tousLesObjets();
   const r = tous.find((o) => o.id === 'beaute-routine');
@@ -63,6 +71,7 @@ export async function afficherRoutine(conteneur, svg) {
   let vue = 'jour';
   await reprendreNotion();   // les étapes de départ renvoient vers les produits repris de Notion
   let [routine, journal, produits] = await Promise.all([lireRoutine(), journalBeaute(), produitsVisibles('Skin care')]);
+  let symptomes = await lireSymptomes();
   const { photo } = cachePhotos();
   conteneur.innerHTML = `
     <div class="gr bt-routine">
@@ -79,6 +88,7 @@ export async function afficherRoutine(conteneur, svg) {
       <div id="bt-semaine" class="bt-semaine" hidden></div>
       <div id="bt-moments" class="bt-moments"></div>
       <section class="gr-stat bt-bas" id="bt-extras-bloc"><div class="gr-titre-groupe"><h2>Hors routine</h2><button type="button" class="gr-icone" id="bt-ajouter-extra" aria-label="Ajouter un produit hors routine">${svg('plus')}</button></div><ul class="bt-etapes" id="bt-extras"></ul></section>
+      <section class="gr-stat bt-bas" id="bt-peau-bloc"><div class="gr-titre-groupe"><h2>Ma peau</h2><button type="button" class="gr-icone" id="bt-ajouter-symptome" aria-label="Ajouter un symptôme">${svg('plus')}</button></div><ul class="bt-peau" id="bt-peau"></ul></section>
       <section class="gr-stat bt-bas"><label class="gr-champ bt-remarque">Remarque<textarea id="bt-remarque" rows="3"></textarea></label></section>
       <section class="gr-stat bt-bas"><h2 class="bt-titre">Journal</h2><ul class="gr-liste" id="bt-journal"></ul></section>
     </div>`;
@@ -241,6 +251,9 @@ export async function afficherRoutine(conteneur, svg) {
         <span class="gr-infos"><b>${echapper(p?.nom ?? x.nom ?? 'Produit')}</b><span class="bt-moment-ico" aria-label="${x.moment}">${forme(x.moment)} ${x.moment}</span></span>
         <button type="button" class="gr-icone gr-icone-discrete" data-retirer-extra="${x.id}" aria-label="Retirer">${svg('corbeille')}</button></li>`;
     }))).join('') || '';
+    const peau = j?.peau ?? {};
+    ecran.querySelector('#bt-peau').innerHTML = symptomes.map((x) => { const n = peau[x.id] ?? 0; return `<li><button type="button" class="bt-symptome" data-symptome="${x.id}" data-niveau="${n}" aria-label="${echapper(x.nom)}${n ? ', ' + NIVEAUX[n] : ', rien'}">
+      <b>${echapper(x.nom)}</b><span class="bt-niveau" aria-hidden="true"><i></i><i></i><i></i></span></button></li>`; }).join('');
     const zone = ecran.querySelector('#bt-remarque');
     if (document.activeElement !== zone) zone.value = j?.remarque ?? '';
     // journal : les jours notés (étapes faites ou remarque), du plus récent au plus ancien
@@ -269,6 +282,12 @@ export async function afficherRoutine(conteneur, svg) {
     attente = setTimeout(async () => { if (pour === date) { await garder({ remarque: texte.trim() }); dessiner(); } }, 600);
   });
   ecran.addEventListener('click', (e) => {
+    const sy = e.target.closest('[data-symptome]'); if (sy) {
+      const peau = { ...(fiche()?.peau ?? {}) }; const n = ((peau[sy.dataset.symptome] ?? 0) + 1) % 4;
+      if (n) peau[sy.dataset.symptome] = n; else delete peau[sy.dataset.symptome];
+      return garder({ peau }).then(dessiner);
+    }
+    if (e.target.closest('#bt-ajouter-symptome')) return ouvrirSymptome(svg, symptomes, async (liste) => { symptomes = liste; dessiner(); });
     const rx = e.target.closest('[data-retirer-extra]'); if (rx) return garder({ extras: (fiche()?.extras ?? []).filter((x) => x.id !== rx.dataset.retirerExtra) }).then(dessiner);
     if (e.target.closest('#bt-ajouter-extra')) return ouvrirExtra(svg, produits, FORMES, async (x) => { await garder({ extras: [...(fiche()?.extras ?? []), x] }); dessiner(); });
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }
@@ -280,10 +299,29 @@ export async function afficherRoutine(conteneur, svg) {
   });
   const rafraichir = async () => {
     if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
-    [routine, journal, produits] = await Promise.all([lireRoutine(), journalBeaute(), produitsVisibles('Skin care')]); dessiner();
+    [routine, journal, produits, symptomes] = await Promise.all([lireRoutine(), journalBeaute(), produitsVisibles('Skin care'), lireSymptomes()]); dessiner();
   };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessiner();
+}
+
+// Ajouter un symptôme à ma liste (la liste est rangée avec le reste, synchronisée par le Drive).
+function ouvrirSymptome(svg, symptomes, apres) {
+  const dlg = preparerFenetre('bt-dlg-symptome');
+  dlg.setAttribute('aria-labelledby', 'bt-titre-symptome');
+  dlg.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1 id="bt-titre-symptome">Nouveau symptôme</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Nom<input name="nom" required autocomplete="off" placeholder="Menton · boutons"></label>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="ajouter">Ajouter</button></div></form>`;
+  dlg.onsubmit = async (e) => {
+    e.preventDefault(); const nom = new FormData(dlg.querySelector('form')).get('nom').trim(); if (!nom) return;
+    if (symptomes.some((x) => x.nom.toLowerCase() === nom.toLowerCase())) { dlg.close(); return; }
+    const liste = [...symptomes, { id: nouvelId(), nom }];
+    const t = Date.now(); const ancien = (await tousLesObjets()).find((o) => o.id === 'beaute-peau-config');
+    await enregistrerObjet({ id: 'beaute-peau-config', nature: 'beaute-peau-config', symptomes: liste, cree: ancien?.cree ?? t, modifie: t });
+    dlg.close(); apres(liste);
+  };
+  dlg.showModal();
 }
 
 // Hors routine : un produit utilisé un jour sans être dans ma routine (produit + moment), rangé dans le journal du jour.
