@@ -34,7 +34,7 @@ export async function reprendreBibliotheque() {
 }
 
 // Mes webtoons (captures de mon application Webtoon, 9 décembre 2026), repris une seule fois, sans doublon.
-// [titre, auteur, statut, dernier épisode lu, date de cette lecture]. « À lire » pour mes abonnements : à corriger si besoin.
+// [titre, auteur, statut, dernier épisode lu, date de cette lecture, date de sortie]. « À lire » pour mes abonnements : à corriger si besoin.
 const WEBTOONS = [
   ['Mez et les filles de Sar', '', 'En cours', 82, '2023-09-17'],
   ['Jackson\'s Diary', '', 'En cours', 107, '2023-08-30'],
@@ -55,7 +55,7 @@ const WEBTOONS = [
   ['Satisfaction', '', 'À lire', null, null],
   ['Trauma Center', '', 'À lire', null, null],
   ['Salad Days', '', 'À lire', null, null],
-  ['Cursed Princess Club', '', 'À lire', null, null],
+  ['Cursed Princess Club', '', 'À lire', null, null, '2019-02-24'],
   ['The kiss bet', '', 'À lire', null, null],
   ['Eleceed', '', 'À lire', null, null],
   ['My Fake Crush', '', 'À lire', null, null],
@@ -67,10 +67,10 @@ const WEBTOONS = [
 export async function reprendreWebtoons() {
   const deja = new Set((await tousLesObjets()).map((o) => o.id));
   const t = Date.now();
-  for (const [titre, auteur, statut, episode, dernierLu] of WEBTOONS) {
+  for (const [titre, auteur, statut, episode, dernierLu, sortie = null] of WEBTOONS) {
     const id = 'webtoon-import-' + simple(titre);
     if (deja.has(id)) continue;
-    await ecrireObjet({ id, nature: 'webtoon', titre, auteur, statut, ...(episode ? { episode, dernierLu } : {}), debut: null, fin: null, cree: t, modifie: t });
+    await ecrireObjet({ id, nature: 'webtoon', titre, auteur, statut, ...(episode ? { episode, dernierLu } : {}), debut: sortie, fin: null, cree: t, modifie: t });
   }
 }
 
