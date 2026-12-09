@@ -255,6 +255,11 @@ async function lireReglages() {
   return (await tousLesObjets()).find((o) => o.id === 'loisir-reglages' && !o.supprime) ?? { id: 'loisir-reglages', nature: 'reglages-loisir' };
 }
 // Finis cette année (date de fin dans l'année en cours)
+// Pour les livres, un volume lu = un livre lu : une saga compte autant de livres que de volumes lus cette année.
+export const nbFinisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0, 4)) => elements.reduce((n, e) => {
+  if (genre.nature === 'livre' && e.volumes) return n + Object.values(e.parties ?? {}).filter((p) => p.statut === genre.fini && (p.fin ?? e.fin ?? '').startsWith(annee)).length;
+  return n + (e.statut === genre.fini && (e.fin ?? '').startsWith(annee) ? 1 : 0);
+}, 0);
 export const finisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0, 4)) => elements.filter((e) => e.statut === genre.fini && (e.fin ?? '').startsWith(annee));
 
 let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
@@ -315,7 +320,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
     const enCours = visibles.filter((e) => e.statut === 'En cours').length;
     if (!filtre || !genre.statuts.includes(filtre)) filtre = genre.statuts.find((s) => parStatut.get(s).length) ?? genre.statuts[0];
-    const finis = finisCetteAnnee(visibles, genre).length;
+    const finis = nbFinisCetteAnnee(visibles, genre);
     const but = reglages[genre.objectif] ?? genre.objectifDepart;
     const annee = aujourdhui().slice(0, 4);
     ecran.querySelector('#lo-resume').innerHTML = elements.length ? `
@@ -372,7 +377,7 @@ function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
-  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"><button type="button" class="gr-icone lo-choix-bouton" data-choix-bouton aria-expanded="false" aria-label="Chercher">${svg('recherche')}</button>` : ''}</div>`;
+  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"></label>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
@@ -383,8 +388,8 @@ function ouvrirElement(svg, genre, element, apres) {
       <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre, true)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}<button type="button" class="gr-icone lo-choix-bouton" data-choix-bouton aria-expanded="false" aria-label="Chercher">${svg('recherche')}</button></div>
-      <label class="gr-champ lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span><input name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
+    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
+      <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
       : `${genre.sansParties ? `<label class="gr-champ lo-dernier-ep">Dernier épisode lu<input name="dernierEp" type="number" min="0" inputmode="numeric" value="${e.episode ?? ''}"></label>` : ''}<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
@@ -400,8 +405,6 @@ function ouvrirElement(svg, genre, element, apres) {
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
-    const b = c.querySelector('[data-choix-bouton]');
-    b.setAttribute('aria-expanded', ouvert); b.setAttribute('aria-label', ouvert ? 'Fermer la recherche' : 'Chercher');
     c.closest('fieldset')?.classList.toggle('ouvert', ouvert);
   };
   // la loupe ouvre la liste : on tape pour filtrer, Entrée ajoute une étiquette qui n'existe pas encore
@@ -411,7 +414,9 @@ function ouvrirElement(svg, genre, element, apres) {
   };
   form.querySelectorAll('.lo-choix').forEach((c) => {
     const champ = c.querySelector('[data-cherche]') ?? c.closest('fieldset')?.querySelector('[data-cherche]');
-    champ?.addEventListener('input', () => filtrer(c, champ.value));
+    champ?.addEventListener('input', () => { filtrer(c, champ.value); c.classList.toggle('ouvert', !!champ.value.trim() || document.activeElement === champ); rafraichirChoix(c); });
+    champ?.addEventListener('focus', () => { c.classList.add('ouvert'); rafraichirChoix(c); });
+    champ?.addEventListener('blur', () => setTimeout(() => { if (!champ.value.trim() && !c.contains(document.activeElement)) { c.classList.remove('ouvert'); rafraichirChoix(c); } }, 150));
     champ?.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
@@ -421,12 +426,11 @@ function ouvrirElement(svg, genre, element, apres) {
       else {
         const l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(nom);
         l.innerHTML = '<input type="checkbox" name="etiquette" checked>'; l.querySelector('input').value = nom; l.append(nom);
-        c.querySelector('[data-choix-bouton]').before(l);
+        c.append(l);
       }
       champ.value = ''; filtrer(c, ''); rafraichirChoix(c);
     });
     rafraichirChoix(c);
-    c.addEventListener('click', (ev) => { if (!ev.target.closest('[data-choix-bouton]')) return; c.classList.toggle('ouvert'); rafraichirChoix(c); });
     c.addEventListener('change', () => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); rafraichirChoix(c); });
   });
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates

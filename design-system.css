@@ -994,3 +994,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-apercu { display: grid; place-items: center; inline-size: 72px; block-size: 96px; background: var(--blush); border-radius: 12px; overflow: hidden; }
 .lo-apercu svg { inline-size: 28px; block-size: 28px; }
 .lo-ajout-photo { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--framboise); color: #fff; cursor: pointer; }
+
+/* Cinémathèque : la loupe est un vrai champ de recherche, toujours visible (plus de bouton qui fait apparaître une case) */
+.lo-choix .lo-cherche-champ { flex: 1 1 100%; order: -1; min-block-size: 40px; }
+.lo-choix .lo-cherche-champ .lo-cherche { min-block-size: 0; padding: 0; border: 0; border-radius: 0; background: transparent; order: 0; }
+.lo-etiquettes .lo-nouvelle { margin-block-start: 7px; }

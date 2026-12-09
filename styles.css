@@ -1922,7 +1922,6 @@ p { text-wrap: pretty; }
 .lo-choix-bouton { gap: 6px; }
 .lo-choix-plus svg { inline-size: 16px; block-size: 16px; }
 .lo-choix.ouvert .lo-choix-plus { display: none; }
-.lo-etiquettes:not(.ouvert) .lo-nouvelle { display: none; }
 .lo-etiquettes.ouvert .lo-nouvelle { margin-block-start: 12px; }
 
 /* Tenues du jour : semainier du lundi au dimanche, les pièces en carrés de haut en bas (accessoires, haut, bas, chaussures) */
@@ -2009,6 +2008,5 @@ p { text-wrap: pretty; }
 /* loupe : bouton rond sans texte ; le champ de recherche n'apparaît que liste ouverte */
 .lo-choix-bouton { inline-size: 36px; block-size: 36px; border-radius: 999px; background: var(--surface-2); }
 .lo-choix-bouton svg { inline-size: 18px; block-size: 18px; }
-.lo-choix:not(.ouvert) .lo-cherche { display: none; }
 .lo-cherche { flex: 1 1 100%; min-block-size: 40px; padding: 0 12px; border: 1px solid var(--texte-2); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; order: -1; }
 .lo-choix .gr-puce[hidden] { display: none; }
