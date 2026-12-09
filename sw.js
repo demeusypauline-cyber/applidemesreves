@@ -1,6 +1,6 @@
 // Hors ligne : les fichiers de l'appli sont gardés sur l'appareil.
 // Changer VERSION à chaque mise à jour pour renouveler le cache.
-const VERSION = 'v215';
+const VERSION = 'v216';
 const FICHIERS = ['./', 'index.html', 'styles.css', 'design-system.css', 'app.js', 'icones.js', 'garde-robe/dressing.js', 'garde-robe/tenues.js', 'garde-robe/commun.js', 'garde-robe/pieces.js', 'garde-robe/stats.js', 'garde-robe/wishlist.js', 'garde-robe/marques.js', 'garde-robe/vente.js', 'garde-robe/couleurs.js', 'garde-robe/reglages.js', 'garde-robe/mes-listes.js', 'garde-robe/vie.js', 'garde-robe/linge.js', 'garde-robe/propositions.js', 'beaute/inventaire.js', 'beaute/parfums.js', 'beaute/routine.js', 'beaute/cycle.js', 'sante/corps.js', 'sante/sommeil.js', 'sante/humeur.js', 'voyages/commun.js', 'voyages/voyages.js', 'voyages/valise.js', 'voyages/planning.js', 'voyages/journal.js', 'objectifs/objectifs.js', 'objectifs/vie.js', 'objectifs/suivi.js', 'objectifs/projets.js', 'loisir/collection.js', 'loisir/explorer.js', 'sport/index.js', 'sport/badminton.js', 'sport/classement.js', 'journal/journal.js', 'relations/contacts.js', 'relations/liens.js', 'garde-robe/tenue-du-jour.js', 'garde-robe/fiche-objet.js', 'garde-robe/donnees.js', 'garde-robe/listes.js', 'garde-robe/synchro.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/inter-variable-latin.woff2'];
 
 self.addEventListener('install', (e) => {

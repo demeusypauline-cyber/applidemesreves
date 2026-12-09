@@ -304,6 +304,13 @@ export const nbFinisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0,
 export const finisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0, 4)) => elements.filter((e) => e.statut === genre.fini && (e.fin ?? '').startsWith(annee));
 
 let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
+// Étiquettes et genres sont les mêmes dans toute la Cinémathèque (livres, webtoons, films, séries, animés).
+let partage = { etiquettes: [], genres: [...GENRES_FILMS] };
+async function chargerPartage() {
+  const tous = (await tousLesObjets()).filter((o) => !o.supprime && ['livre', 'webtoon', 'film'].includes(o.nature));
+  const tri = (l) => [...new Set(l)].sort((x, y) => x.localeCompare(y, 'fr'));
+  partage = { etiquettes: tri(tous.flatMap((o) => o.etiquettes ?? [])), genres: [...GENRES_FILMS, ...tri(tous.map((o) => o.genre).filter((g) => g && !GENRES_FILMS.includes(g)))] };
+}
 const aEpisodes = (type) => type === 'Série' || type === 'Animé';
 // Chaque volume (film, livre) et chaque saison (série) est indépendant : son statut, ses dates.
 // « volumes » = leur nombre, « parties » = { numéro: { statut, debut, fin } } ; « saisons » = [{ eps, statut, debut, fin, vus: [numéros d'épisodes] }].
@@ -337,6 +344,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   if (cle === 'webtoons') await reprendreWebtoons();
   if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); await regrouperSagas(); await titrerSagas(); }
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
+  await chargerPartage();
   let typeFiltre = typeImpose;
   connues = [];   // Films, Séries ou Animés ; null = tout
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
@@ -357,7 +365,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   }
 
   function dessiner() {
-    connues = [...new Set(elements.flatMap((e) => e.etiquettes ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
+    connues = partage.etiquettes;
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
     const enCours = visibles.filter((e) => e.statut === 'En cours').length;
@@ -386,7 +394,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     }
   }
 
-  const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); dessiner(); };
+  const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); await chargerPartage(); dessiner(); };
   const garder = async (e, changement) => { await enregistrerObjet({ ...e, ...changement, modifie: Date.now() }); await recharger(); };
   ecran.addEventListener('click', async (ev) => {
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
@@ -426,9 +434,9 @@ function ouvrirElement(svg, genre, element, apres) {
     ${genre.photo ? `<div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="lo-apercu">${svg(genre.icone)}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la pochette">${svg('photo')}<input type="file" accept="image/*" id="lo-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="lo-retirer-photo" aria-label="Retirer la pochette" hidden>${svg('corbeille')}</button></div>` : ''}
-    ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>
-      <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre, true)}</fieldset>`
+    ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
+    <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', [...new Set([...partage.genres, ...(e.genre ? [e.genre] : [])])], e.genre, true)}</fieldset>
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
@@ -642,7 +650,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const titre = form.titre.value.trim(); if (!titre) return;
     const statut = form.statut.value;
     const n = { ...e, titre, statut, note: Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
-      ...(genre.types ? { type: form.type.value, genre: form.genre.value || null, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,
