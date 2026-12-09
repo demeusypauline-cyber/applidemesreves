@@ -205,6 +205,40 @@ export async function titrerSagas() {
   }
 }
 
+// La Guerre des clans (10 décembre 2026) : les 42 volumes en poche, tous lus ; dates choisies au hasard entre fin 2016 et mi 2023,
+// à peu près au rythme des sorties. Les titres que je n'ai pas pu vérifier sont « Cycle V · tome 1 » etc. : à renommer dans la fiche.
+const GUERRE_DES_CLANS = [
+  'Retour à l’état sauvage', 'À feu et à sang', 'Les Mystères de la forêt', 'Avant la tempête', 'Sur le sentier de la guerre', 'Une sombre prophétie',
+  'Minuit', 'Clair de lune', 'Aurore', 'Nuit étoilée', 'Crépuscule', 'Coucher de soleil',
+  'Vision', 'Rivière noire', 'Exil', 'Éclipse', 'Pénombre', 'Soleil levant',
+  'La quatrième apprentie', 'Un écho lointain', 'Des murmures dans la nuit', 'L’empreinte de la lune', 'La guerrière oubliée', 'Le dernier espoir',
+  'Cycle V · tome 1', 'Coup de tonnerre', 'La première bataille', 'L’étoile flamboyante', 'Une forêt divisée', 'Le sentier des étoiles',
+  'La quête de l’apprenti', 'Ombre et tonnerre', 'Éclats de ciel', 'Péril nocturne', 'La rivière de feu', 'Au cœur de la tourmente',
+  'Étoiles perdues', 'Cycle VII · tome 2', 'Cycle VII · tome 3', 'Cycle VII · tome 4', 'Cycle VII · tome 5', 'Une lueur dans la brume',
+];
+export async function reprendreGuerreDesClans() {
+  const tous = await tousLesObjets(), t = Date.now();
+  if (!tous.some((o) => o.id === 'saga-guerre-des-clans')) {   // une seule fois : même supprimée, elle ne revient pas
+    const depart = new Date('2016-12-09T12:00:00'), arrivee = new Date('2023-06-01T12:00:00');
+    const parties = {};
+    GUERRE_DES_CLANS.forEach((titre, i) => {
+      const d = new Date(depart.getTime() + ((arrivee - depart) * i) / (GUERRE_DES_CLANS.length - 1)), f = new Date(d.getTime() + 7 * 864e5);
+      parties[i + 1] = { statut: 'Lu', titre, debut: iso(d), fin: iso(f), note: null };
+    });
+    await ecrireObjet({ id: 'saga-guerre-des-clans', nature: 'livre', titre: 'La Guerre des clans', auteur: 'Erin Hunter', etiquettes: [], volumes: GUERRE_DES_CLANS.length, parties,
+      statut: 'Lu', debut: parties[1].debut, fin: parties[GUERRE_DES_CLANS.length].fin, note: null, titresReprises: true, cree: t, modifie: t });
+  }
+  // Harry Potter : le 7e volume, retiré sans faire exprès, est remis une seule fois
+  const hp = tous.find((o) => o.id === 'saga-harry-potter');
+  if (hp && !hp.supprime && !hp.hp7Remis) {
+    if ((hp.volumes ?? 0) === 6) {
+      const parties = { ...(hp.parties ?? {}), 7: { statut: 'À lire', titre: 'Harry Potter et les Reliques de la Mort' } };
+      const d = deduire(Array.from({ length: 7 }, (_, i) => parties[i + 1] ?? { statut: 'À lire' }), 'Lu', 'À lire');
+      await ecrireObjet({ ...hp, volumes: 7, parties, statut: d.statut, debut: d.debut, fin: d.fin, hp7Remis: true, modifie: t });
+    } else await ecrireObjet({ ...hp, hp7Remis: true });
+  }
+}
+
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
@@ -250,7 +284,7 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 
 export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
   const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
-  if (cle === 'livres') { await reprendreBibliotheque(); await regrouperSagas(); await titrerSagas(); }
+  if (cle === 'livres') { await reprendreBibliotheque(); await regrouperSagas(); await titrerSagas(); await reprendreGuerreDesClans(); }
   if (cle === 'films') { await reprendreFilms(); await reprendreSaisons(); await regrouperSagas(); await titrerSagas(); }
   let elements = await elementsVisibles(genre), reglages = await lireReglages();
   let typeFiltre = typeImpose;

@@ -910,3 +910,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-ecran-tenue .gr-carrousel > li[aria-current="true"] .gr-case { scale: 1; opacity: 1; }
 .gr-ecran-tenue .gr-case b { font-size: 0.85rem; }
 #sphere:has(.gr-ecran-tenue) { background: var(--surface); }
+
+/* ===== Cinémathèque : contours et ombres en rose doux au lieu du noir ; les titres restent noirs (demande de Pauline) ===== */
+.lo-encadre { box-shadow: 0 0 0 2px var(--rose-doux), 0 4px 0 var(--rose-doux) !important; }
+.lo-dates-mini i, .lo-boite { box-shadow: inset 0 0 0 2px var(--rose-doux) !important; }
+.lo-choix.ouvert { border: 2px solid var(--rose-doux); box-shadow: 3px 3px 0 var(--rose-doux); }
+.lo-corbeille > svg { color: var(--rose-doux); }
+
+/* Volumes un peu plus espacés ; « Nouvelle étiquette » plus près de « Étiquettes » (même écart que Auteur et son champ) */
+.lo-grilles { gap: 16px !important; }
+.lo-etiquettes.gr-groupe .gr-puces { margin-block-end: 0 !important; }
+.lo-etiquettes.gr-groupe > .lo-nouvelle { margin-block-start: 7px !important; }

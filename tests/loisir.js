@@ -123,6 +123,8 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Sans date connue : champ vide, pas la date du jour');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === '2gether').fin === null, 'Enregistrer sans date : pas de date inventée');
+  const gdc = (await tous(p)).find((x) => x.id === 'saga-guerre-des-clans');
+  ok(gdc && gdc.volumes === 42 && gdc.statut === 'Lu' && gdc.parties['1'].titre === 'Retour à l’état sauvage' && gdc.parties['1'].debut.startsWith('2016') && gdc.parties['42'].fin.startsWith('2023'), 'La Guerre des clans : 42 volumes lus, dates entre 2016 et 2023');
   // corbeille d'un volume : retirer depuis le volume ouvert, puis remettre
   await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Harry Potter' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
