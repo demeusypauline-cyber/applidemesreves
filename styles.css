@@ -1782,3 +1782,11 @@ p { text-wrap: pretty; }
 .bt-rang-nom b { font: 600 .85rem var(--police); }
 .bt-case { min-block-size: 28px; }
 .bt-moment-conseille .gr-puce svg { inline-size: 1.4rem; block-size: 1.4rem; display: block; }
+/* Cycle : un jour de règles commencé le soir ou fini le matin = case coupée en deux (haut matin, bas soir) */
+.cy-jour { position: relative; isolation: isolate; }
+.cy-jour[data-p] { background: var(--surface-2); color: var(--texte); font-weight: 700; box-shadow: inset 0 0 0 2px var(--rose-sphere); }
+.cy-jour[data-p]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--rose-sphere); }
+.cy-jour[data-p="soir"]::before { clip-path: inset(50% 0 0 0); }
+.cy-jour[data-p="matin"]::before { clip-path: inset(0 0 50% 0); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; } }
+:root[data-theme="dark"] .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; }

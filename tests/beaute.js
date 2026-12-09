@@ -115,7 +115,14 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'regles', 'Calendrier : un toucher note un jour de règles');
   ok((await p.$eval('#cy-resume', (e) => e.innerText)).includes('Jour 1'), 'Calendrier : résumé « Règles · Jour 1 »');
   ok(await p.$$eval('.cy-jour[data-t="prevues"]', (l) => l.length) >= 0 && (await tous(p)).some((o) => o.id === 'cycle-' + auj && o.regles), 'Calendrier : une fiche par jour noté');
-  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.click('[data-mode="regles"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
+  // règles : un deuxième toucher = le soir seulement (case coupée en deux), un troisième = le matin seulement
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'soir', 'Calendrier : 2e toucher = règles le soir (demi-case)');
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
+  ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.p) === 'matin', 'Calendrier : 3e toucher = règles le matin');
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
+  await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(250);
+  await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.click('[data-mode="regles"]'); for (let i = 0; i < 3; i++) await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'ovulation', 'Calendrier : mode Ovulation, et retirer un jour de règles');
   await p.click('[data-mode="ovulation"]'); await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(!(await tous(p)).find((o) => o.id === 'cycle-' + auj && !o.supprime), 'Calendrier : jour vidé = fiche supprimée');
