@@ -179,6 +179,7 @@ h1,h2,h3 { text-wrap:balance; }
 #accueil .zone[data-sphere="relations"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="garde-robe"] { --z-fond: var(--framboise); --z-texte: #fff; }
 #accueil .zone[data-sphere="beaute"] { --z-fond: var(--z-rose); }
+#accueil .zone[data-sphere="sante"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="cinematheque"] { --z-fond: var(--z-blush); }
 #accueil .zone[data-sphere="sport"] { --z-fond: var(--z-beurre); }
 #accueil .zone[data-sphere="journal"] { --z-fond: var(--framboise); --z-texte: #fff; }
@@ -492,6 +493,7 @@ body { font-family: var(--police); background: var(--fond); color: var(--texte);
 #accueil .zone[data-sphere="objectifs"] { --z-fond: var(--jaune-beurre); --z-texte: #000; }
 #accueil .zone[data-sphere="relations"] { --z-fond: var(--blush); --z-texte: #000; }
 #accueil .zone[data-sphere="beaute"] { --z-fond: var(--rose-doux); --z-texte: #000; }
+#accueil .zone[data-sphere="sante"] { --z-fond: var(--blush); --z-texte: #000; }
 #accueil .zone[data-sphere="cinematheque"] { --z-fond: var(--blush); --z-texte: #000; }
 #accueil .zone[data-sphere="sport"] { --z-fond: var(--jaune-beurre); --z-texte: #000; }
 .rappel { background: var(--jaune-beurre) !important; color: #000 !important; }
@@ -889,3 +891,22 @@ ul.gr-rangee { border-radius: 16px; }
 /* Badminton — scores séparés et Elo discret à côté des prénoms */
 .sp-elo-aide { display: block; min-height: 1em; margin-top: 3px; color: var(--texte-secondaire, #777); font-size: .72rem; font-weight: 500; }
 .sp-scores .gr-champ { min-width: 0; }
+
+/* ===== Tuiles de chiffres : les 5 couleurs en alternance (9 décembre 2026, demande de Pauline) ===== */
+.gr-tuile:nth-child(5n + 1) { background: var(--framboise) !important; color: #fff !important; }
+.gr-tuile:nth-child(5n + 2) { background: var(--jaune-beurre) !important; color: #000 !important; }
+.gr-tuile:nth-child(5n + 3) { background: var(--rose-doux) !important; color: #000 !important; }
+.gr-tuile:nth-child(5n + 4) { background: var(--wine) !important; color: #fff !important; }
+.gr-tuile:nth-child(5n) { background: var(--blush) !important; color: #000 !important; }
+
+/* Couleurs des saisons : seule exception à la palette (demande de Pauline) ; texte noir dessus */
+:root { --saison-printemps: #CFE8C4; --saison-automne: #F0C29A; --saison-hiver: #BEDDF4; }
+
+/* ===== Onglet Tenues : page blanche comme l'accueil, grandes photos, la pièce d'avant et celle d'après restent visibles (9 décembre 2026) ===== */
+html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface); }
+.gr-ecran-tenue .gr-carrousel { --case: clamp(9rem, 46vw, 13rem); gap: 6px; padding-block: 6px 12px; }
+.gr-ecran-tenue .gr-case { scale: 0.86; opacity: 0.5; }
+.gr-ecran-tenue .gr-carrousel > li[aria-current="true"] .gr-photo { box-shadow: 0 0 0 2px var(--texte), 4px 4px 0 var(--texte); }
+.gr-ecran-tenue .gr-carrousel > li[aria-current="true"] .gr-case { scale: 1; opacity: 1; }
+.gr-ecran-tenue .gr-case b { font-size: 0.85rem; }
+#sphere:has(.gr-ecran-tenue) { background: var(--surface); }

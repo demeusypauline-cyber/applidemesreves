@@ -1907,3 +1907,20 @@ p { text-wrap: pretty; }
 /* corbeille des volumes / saisons retirés (7 jours) */
 .lo-corbeille { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .lo-corbeille > svg { inline-size: 20px; block-size: 20px; color: var(--texte); }
+
+/* Santé › Corps */
+.co-carte { display: flex; align-items: baseline; gap: 12px; margin-top: 16px; }
+.co-carte b { font-size: 1.6rem; }
+.co-courbe { inline-size: 100%; block-size: auto; color: var(--texte); margin-top: 8px; }
+.co-liste { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.co-liste li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 10px 12px; background: var(--blanc); border: 1px solid var(--texte); border-radius: 12px; }
+
+/* Genre et étiquettes : seulement les choix faits ; « Choisir » déplie la liste dans l'esthétique de l'appli */
+.lo-choix { align-items: center; }
+.lo-choix:not(.ouvert) .gr-puce:not(:has(input:checked)) { display: none; }
+.lo-choix.ouvert { padding: 12px; background: var(--blanc); border: 1px solid #000; border-radius: 14px; box-shadow: 3px 3px 0 #000; }
+.lo-choix-bouton { gap: 6px; }
+.lo-choix-plus svg { inline-size: 16px; block-size: 16px; }
+.lo-choix.ouvert .lo-choix-plus { display: none; }
+.lo-etiquettes:not(.ouvert) .lo-nouvelle { display: none; }
+.lo-etiquettes.ouvert .lo-nouvelle { margin-block-start: 12px; }

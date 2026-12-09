@@ -100,12 +100,15 @@ const tous = (p) => p.evaluate(async () => {
   await p.locator('.lo-carte', { hasText: 'Inception' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$('#lo-dlg [name=etiquette][value="BL"]:not(:checked)'), 'Fiche : étiquettes déjà utilisées proposées');
   ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-09-26' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '2026-09-27', 'Fiche : commencé le et vu le (dates de Notion)');
-  await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .lo-etiquettes [data-choix-bouton]'); await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Inception').etiquettes.join() === 'Nolan', 'Nouvelle étiquette ajoutée');
   const filmsEnCours = films.filter((x) => x.type === 'Film' && x.statut === 'En cours').length;
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('En cours ' + filmsEnCours) || (await p.$eval('#lo-resume', (e) => e.innerText)).includes(String(filmsEnCours)), 'Résumé : seulement les films en cours (' + filmsEnCours + ')');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=type][value="Film"]', (e) => e.checked) && await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden), 'Nouveau dans Films : type Film, pas de saison ni d’épisode');
+  await p.click('#lo-dlg .lo-statut-global .gr-puce:has(input[value="Vu"])'); await p.fill('#lo-dlg [name=fin]', '2026-11-20'); await p.dispatchEvent('#lo-dlg [name=fin]', 'change');
+  ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-11-20', 'Vu sans date de début : la date de début prend celle de fin');
+  ok(!(await p.$eval('#lo-dlg .lo-etiquettes .gr-puce:not(:has(input:checked))', (e) => e.offsetParent !== null).catch(() => false)), 'Étiquettes : seules celles choisies sont visibles, la liste se déplie avec Choisir');
   await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(200);
   await p.click('[data-filtre="À voir"]'); await p.click('[data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-supprimer'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForSelector('.lo-carte');
@@ -137,7 +140,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.titre === 'Breaking Bad').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Breaking Bad'), 'Catégorie Abandonné');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=type][value="Série"]', (e) => e.checked), 'Nouveau dans Séries : type Série');
-  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
+  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg fieldset:has([name=genre]) [data-choix-bouton]'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
   ok(!(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden)), 'Série en cours : saison et épisode');
   await p.fill('#lo-dlg [name=saison]', '2'); await p.fill('#lo-dlg [name=episode]', '5'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S2 · É5'), 'Carte : S2 · É5');

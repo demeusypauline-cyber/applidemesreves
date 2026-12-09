@@ -324,16 +324,16 @@ function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
-  const puces = (nom, valeurs, choisie) => `<div class="gr-puces">${valeurs.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}</div>`;
+  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<button type="button" class="gr-pilule gr-pilule-claire lo-choix-bouton" data-choix-bouton aria-expanded="false"><span class="lo-choix-plus">${svg('plus')}</span><span class="lo-choix-texte">Choisir</span></button>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
     ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>
-      <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre)}</fieldset>`
+      <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', GENRES_FILMS, e.genre, true)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
-      <label class="gr-champ"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette"></label></fieldset>
+    <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}<button type="button" class="gr-pilule gr-pilule-claire lo-choix-bouton" data-choix-bouton aria-expanded="false"><span class="lo-choix-plus">${svg('plus')}</span><span class="lo-choix-texte">Choisir</span></button></div>
+      <label class="gr-champ lo-nouvelle"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
       : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
@@ -346,6 +346,18 @@ function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
   const form = dlg.querySelector('form');
+  // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
+  const rafraichirChoix = (c) => {
+    const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
+    const b = c.querySelector('[data-choix-bouton]');
+    b.setAttribute('aria-expanded', ouvert); b.querySelector('.lo-choix-texte').textContent = ouvert ? 'Terminé' : n ? 'Modifier' : 'Choisir';
+    c.closest('fieldset')?.classList.toggle('ouvert', ouvert);
+  };
+  form.querySelectorAll('.lo-choix').forEach((c) => {
+    rafraichirChoix(c);
+    c.addEventListener('click', (ev) => { if (!ev.target.closest('[data-choix-bouton]')) return; c.classList.toggle('ouvert'); rafraichirChoix(c); });
+    c.addEventListener('change', () => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); rafraichirChoix(c); });
+  });
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
   let volumes = e.volumes ?? 0, saisons = structuredClone(e.saisons ?? []), parties = structuredClone(e.parties ?? {}), ouverte = 0;
   // corbeille : un volume ou une saison retiré reste récupérable 7 jours
@@ -439,6 +451,7 @@ function ouvrirElement(svg, genre, element, apres) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
       if ((p.statut === genre.fini || p.statut === 'Abandonné') && !p.fin) p.fin = aujourdhui();
+      if (p.fin && !p.debut) p.debut = p.fin;   // vu sans date de début : même jour que la fin
       if (p.statut === 'En cours' || p.statut === genre.attente) p.fin = null;   // pas de date de fin tant que ce n'est pas fini
       zoneGrilles(); return deduireFiche();
     }
@@ -446,6 +459,7 @@ function ouvrirElement(svg, genre, element, apres) {
     if (ev.target.name === 'pdebut') { p.debut = ev.target.value || null; deduireFiche(); }
     if (ev.target.name === 'pfin') {
       p.fin = ev.target.value || null;
+      if (p.fin && !p.debut) p.debut = p.fin;   // pas de date de début : même jour que la fin
       if (p.fin && p.statut !== genre.fini && p.statut !== 'Abandonné') { p.statut = genre.fini; zoneGrilles(); }   // une date de fin : Vu / Lu tout seul
       deduireFiche();
     }
@@ -471,6 +485,10 @@ function ouvrirElement(svg, genre, element, apres) {
     const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours' || saisons.length > 0;
     if (ev?.target?.name === 'type') zoneGrilles();
     const pg = dlg.querySelector('.lo-pages'); if (pg) pg.hidden = statut !== 'En cours';
+    // vu sans date de début : même jour que la fin (et il suit la fin tant qu'on n'a pas choisi un autre début)
+    const f = form.fin.value;
+    if (f && (!form.debut.value || form.debut.value === form.fin.dataset.avant)) form.debut.value = f;
+    form.fin.dataset.avant = f;
     dlg.querySelector('[data-principal]').dataset.n = form.note.value || 0;
   };
   // ne garde que ce qui existe encore ; pour une série, saison et épisode = le prochain à voir

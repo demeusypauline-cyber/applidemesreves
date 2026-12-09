@@ -101,7 +101,7 @@ export async function afficherTenues(conteneur, svg) {
           ${nouvelle ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-planifier" aria-label="Planifier">${svg('planning')}</button>
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-nouvelle" aria-label="Nouvelle tenue">${svg('plus')}</button>`}
-          <button type="button" class="gr-bouton-filtres" id="gr-mes-tenues" aria-label="Mes tenues" title="Mes tenues">${svg('tableau')}<b>${tenues.length || ''}</b></button></div>
+          <button type="button" class="gr-bouton-filtres" id="gr-mes-tenues" aria-label="Mes tenues" title="Mes tenues">${svg('armoire')}<b>${tenues.length || ''}</b></button></div>
         <div class="gr-compo">${ROLES.map(([r, nom]) => `<section class="gr-compo-rangee" data-role="${r}" aria-label="${nom}"><h2>${nom}</h2><ul class="gr-carrousel"></ul></section>`).join('')}</div>
         ${htmlChampPieces(svg, 'Accessoires')}
         <label class="gr-champ">Nom<input name="intitule" autocomplete="off" value="${echapper(t.intitule)}" placeholder="Tenue ${tenues.length + (nouvelle ? 1 : 0)}"></label>

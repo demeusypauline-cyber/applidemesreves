@@ -28,12 +28,15 @@ export const spheres = [
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'wishlist' },
     { id: 'vente', nom: 'Vente', icone: 'vente', vue: 'vente' },
   ] },
-  { id: 'beaute', nom: 'Beauté & Hygiène', couleur: 'var(--rose-doux)', onglets: [
+  { id: 'beaute', nom: 'Beauté', couleur: 'var(--rose-doux)', onglets: [
     { id: 'skin-care', nom: 'Skin care', icone: 'skincare', vue: 'skin-care' },
     { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage', vue: 'maquillage' },
     { id: 'parfums', nom: 'Parfums', icone: 'beaute', vue: 'parfums' },
     { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
+  ] },
+  { id: 'sante', nom: 'Santé', couleur: 'var(--blush)', onglets: [
     { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
+    { id: 'corps', nom: 'Corps', icone: 'sante', vue: 'corps' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
@@ -69,7 +72,7 @@ const $ = (sel) => document.querySelector(sel);
 
 function lireAdresse() {
   const [, ancienId, ongletId] = location.hash.split('/');
-  const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId;   // ancienne adresse de la Cinémathèque
+  const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId === 'beaute' && ongletId === 'cycle' ? 'sante' : ancienId;   // anciennes adresses : Cinémathèque, Cycle
   const sphere = spheres.find((s) => s.id === sphereId);
   if (!sphere) return { sphere: null, onglet: null };
   const onglet = sphere.onglets.find((o) => o.id === ongletId) ?? sphere.onglets[0];
@@ -93,7 +96,7 @@ function dessinerSphere(sphere, onglet) {
   const vue = $('#sphere');
   vue.style.setProperty('--couleur', sphere.couleur);
   $('#titre-sphere').textContent = sphere.nom;
-  $('#titre-sphere').classList.toggle('titre-long', sphere.nom.length > 13);   // « Beauté & Hygiène » tient sur une ligne
+  $('#titre-sphere').classList.toggle('titre-long', sphere.nom.length > 13);   // un nom long tient sur une ligne
   $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
   $('#onglets').hidden = sphere.id === 'sport';
   $('#onglets').innerHTML = sphere.onglets.map((o) => `
@@ -156,6 +159,7 @@ const VUES = {
   'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
   'routines': (c) => import('./beaute/routine.js').then((m) => m.afficherRoutine(c, svg)),
   'cycle': (c) => import('./beaute/cycle.js').then((m) => m.afficherCycle(c, svg)),
+  'corps': (c) => import('./sante/corps.js').then((m) => m.afficherCorps(c, svg)),
   'parfums': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Parfum')),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard

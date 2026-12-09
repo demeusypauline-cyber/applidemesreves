@@ -116,7 +116,7 @@ const tous = (p) => p.evaluate(async () => {
   });
   ok(debut.duree === 4 && debut.e.slice(0, 4).join() === 'regles,regles,regles,prevues', `Cycle : jours écoulés depuis le 1er jour noté = règles, demain = prévues (${JSON.stringify(debut)})`);
   ok(debut.prochaines === '2026-11-21', 'Cycle : prévisions recalées sur le premier jour noté');
-  await p.goto(ADRESSE + '#/beaute/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
+  await p.goto(ADRESSE + '#/sante/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
   const auj = await p.evaluate(() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); });
   await p.click(`.cy-jour[data-date="${auj}"]`); await p.waitForTimeout(300);
   ok(await p.$eval(`.cy-jour[data-date="${auj}"]`, (e) => e.dataset.t) === 'regles', 'Calendrier : un toucher note un jour de règles');
@@ -216,6 +216,12 @@ const tous = (p) => p.evaluate(async () => {
   ok(!apresG.includes(jg), 'Planning : appui long puis glisser vers un autre jour');
   await p.click('.bt-tete-jour'); await p.waitForSelector('.bt-moment');
   ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Planning : toucher un jour ouvre la vue Jour');
+  // Santé › Corps : poids, taille, pas
+  await p.goto(ADRESSE + '#/sante/corps'); await p.reload(); await p.waitForSelector('#co-form');
+  await p.fill('#co-form [name=poids]', '60,5'); await p.fill('#co-form [name=pas]', '8000'); await p.fill('#co-form [name=taille]', '165'); await p.click('#co-form button[type=submit]'); await p.waitForSelector('.co-carte');
+  const corps = (await tous(p)).filter((o) => o.nature === 'corps');
+  ok(corps.some((o) => o.poids === 60.5 && o.pas === 8000) && corps.some((o) => o.taille === 165), 'Santé › Corps : poids, pas et taille enregistrés');
+  ok((await p.$eval('.co-carte', (e) => e.innerText)).includes('IMC 22'), 'Santé › Corps : IMC calculé');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

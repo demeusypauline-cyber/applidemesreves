@@ -4,7 +4,7 @@
 const { chromium, devices } = require('playwright');
 const ADRESSE = 'http://localhost:8765/';
 const PAGES = ['', 'objectifs/objectifs', 'objectifs/planning', 'objectifs/suivi', 'relations/contacts', 'garde-robe/dressing', 'garde-robe/tenues', 'garde-robe/stats',
-  'garde-robe/wishlist', 'garde-robe/vente', 'beaute/skin-care', 'beaute/maquillage', 'beaute/routines', 'beaute/cycle', 'loisir/livres', 'loisir/films', 'loisir/hobbies',
+  'garde-robe/wishlist', 'garde-robe/vente', 'beaute/skin-care', 'beaute/maquillage', 'beaute/routines', 'sante/cycle', 'sante/corps', 'loisir/livres', 'loisir/films', 'loisir/hobbies',
   'parametres/general', 'parametres/garde-robe', 'parametres/methode-des-j', 'methode-des-j/tableau-de-bord', 'methode-des-j/a-faire', 'methode-des-j/exos', 'methode-des-j/matieres', 'relations/tags', 'beaute/parfums'];
 let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
@@ -16,7 +16,7 @@ const DONNEES = [piece(0, { couleurs: ['Rose'] }), piece(1, { categorie: 'Jeans'
 const releve = (theme) => {
   // Les graphiques (canvas, calendrier .habit, légende .gbar) ont droit au dégradé : non vérifiés.
   // Clair : fond gris, plus de crème. Sombre : crème pour le texte, pas de gris.
-  const permis = new Set([theme === 'clair' ? '240,237,238' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '0,0,0', '255,255,255']);
+  const permis = new Set([theme === 'clair' ? '240,237,238' : '255,248,244', '248,216,230', '213,48,109', '114,38,61', '239,146,193', '245,232,170', '207,232,196', '240,194,154', '190,221,244', '0,0,0', '255,255,255']);
   const fautes = new Map();
   const docs = [document]; document.querySelectorAll('iframe').forEach((f) => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* autre origine */ } });
   const verifier = (el, ps, prop, v) => {

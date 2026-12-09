@@ -228,3 +228,9 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Garde-robe : plus de barre blanche vide : (1) l'attribut `hidden` cache toujours l'élément (règle globale `[hidden]`, le bloc de propositions du Dressing gardait sa barre) ; (2) Stats : la section « Tenues du jour » n'apparaît que s'il y a des tenues. Retirer un volume ou une saison qui contient déjà des infos demande confirmation. Méthode des J : cases de la grille du temps de révision encadrées de gris ; « Prochains examens » en encadrés blancs (noirs en sombre). sw v174.
 
 - Cinémathèque : la corbeille d'un volume ou d'une saison est dans son encadré ouvert (plus de corbeille « dernier volume » sous la liste). Un retrait demande confirmation, renumérote les suivants, et reste récupérable 7 jours par « Remettre » (champ `corbeille` de la fiche). sw v175.
+
+- Santé : nouvelle sphère « Santé » (Cycle déménagé depuis Beauté, ancienne adresse #/beaute/cycle redirigée) + onglet Corps (poids, taille, pas du jour, IMC, courbe ; fiches `corps-AAAA-MM-JJ` et `corps-profil`, nature « corps »). « Beauté & Hygiène » devient « Beauté ». Données privées : jamais dans le dépôt.
+- Stats Garde-robe : les tuiles de chiffres alternent les 5 couleurs (framboise, jaune beurre, rose doux, bordeaux, blush).
+- Cinémathèque : genre et étiquettes repliés (seulement les choix faits ; « Choisir » déplie une liste au décor de l'appli) ; vu sans date de début = début à la date de fin (et il la suit tant qu'on n'a pas choisi un autre début).
+- Couleurs de saison (seule exception à la palette, demande de Pauline) : printemps vert clair, été jaune beurre, automne orange doux, hiver bleu bébé (`--saison-*`).
+- Tenues : page blanche, photos plus grandes avec l'avant et l'après visibles, icône armoire pour « Mes tenues ». sw v181.
