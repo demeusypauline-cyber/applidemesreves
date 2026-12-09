@@ -165,6 +165,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(await niv() === 0, 'Ma peau : 4e toucher = rien');
   await p.click('#bt-ajouter-symptome'); await p.waitForSelector('#bt-dlg-symptome[open]'); await p.fill('#bt-dlg-symptome [name=nom]', 'Menton · boutons'); await p.click('#bt-dlg-symptome [value=ajouter]'); await p.waitForTimeout(400);
   ok(await p.$$eval('.bt-symptome', (l) => l.length) === 8, 'Ma peau : symptôme ajouté à ma liste');
+  const tri = await p.evaluate(async () => {
+    const m = await import('./beaute/routine.js');
+    const S = [{ id: 'a', nom: 'A' }, { id: 'b', nom: 'B' }, { id: 'c', nom: 'C', ajoute: '2026-03-03' }];
+    const J = [{ date: '2026-03-01', peau: { b: 1 } }, { date: '2026-03-02', peau: { b: 2 } }, { date: '2026-03-03', peau: { c: 1 } }, { date: '2026-03-04', peau: { c: 1, b: 1 } }];
+    return { ordre: m.symptomesTries(S, J).map((x) => x.id).join(''), avant: m.symptomeActif(S[2], '2026-03-02'), apres: m.symptomeActif(S[2], '2026-03-03') };
+  });
+  ok(tri.ordre === 'cba' && tri.avant === false && tri.apres === true, 'Ma peau : triés du plus courant au plus rare ; un symptôme ne compte qu’à partir de son ajout (' + tri.ordre + ')');
   // rangement : chez moi / trousse de voyage
   await p.goto(ADRESSE + '#/beaute/skincare'); await p.reload(); await p.waitForSelector('.gr-carte');
   await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');

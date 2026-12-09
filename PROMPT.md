@@ -251,3 +251,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - 9 décembre 2026 — Animés : icône = nuage japonais fourni par Pauline, tracé en une seule couleur (`currentColor`).
 - 9 décembre 2026 — Cinémathèque : l'icône de la sphère est une caméra de cinéma (`camera`) ; l'icône `film` reste celle de l'onglet Films.
 - 9 décembre 2026 — Cinémathèque : pastilles de statut (et de type) sur une seule ligne sur téléphone ; barre de l'objectif « Lus en … » en jaune beurre sur fond foncé, toujours visible même à 1/20.
+- 9 décembre 2026 — Ma peau : un symptôme ajouté ne compte qu'à partir de sa date d'ajout (`ajoute`, plus d'affichage ni de « vide » dans le passé) ; la liste est triée du plus courant au plus rare (part des jours notés où il est présent, `symptomesTries`). Le jour affiché est ignoré dans le tri pour que la liste ne bouge pas quand je touche un symptôme.

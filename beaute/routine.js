@@ -50,6 +50,20 @@ const DEPART = [
 // Ma peau : symptômes notés chaque jour sur 3 niveaux (léger, moyen, fort), rangés dans le journal du jour (`peau: {symptôme: 1|2|3}`).
 export const SYMPTOMES = [['front-mini', 'Front · mini boutons'], ['joues-gros', 'Joues · gros boutons'], ['nez-noirs', 'Nez · points noirs'], ['cicatrices', 'Cicatrices de boutons'], ['ride-matin', 'Ride du matin'], ['grasse', 'Peau grasse'], ['rougeurs', 'Rougeurs']].map(([id, nom]) => ({ id, nom }));
 export const NIVEAUX = ['', 'léger', 'moyen', 'fort'];
+// Un symptôme ajouté plus tard n'existe qu'à partir de sa date d'ajout (`ajoute`) : avant, il n'est ni affiché ni compté comme « vide ».
+export const symptomeActif = (x, date) => !x.ajoute || date >= x.ajoute;
+// Du plus courant au plus rare : part des jours notés (depuis l'ajout) où le symptôme est présent ; le jour affiché ne compte pas, pour que la liste ne bouge pas quand je touche un symptôme.
+export function symptomesTries(symptomes, journal, ignorer = null) {
+  const jours = journal.filter((j) => j.date !== ignorer);
+  const premier = jours.map((j) => j.date).sort()[0] ?? null;
+  const taux = (x) => {
+    const depuis = x.ajoute ?? premier; if (!depuis) return [0, 0];
+    const vus = jours.filter((j) => j.date >= depuis);
+    const n = vus.filter((j) => (j.peau?.[x.id] ?? 0) > 0).length;
+    return [vus.length ? n / vus.length : 0, n];
+  };
+  return symptomes.map((x, i) => ({ x, i, t: taux(x) })).sort((u, v) => v.t[0] - u.t[0] || v.t[1] - u.t[1] || u.i - v.i).map((e) => e.x);
+}
 export async function lireSymptomes() {
   const c = (await tousLesObjets()).find((o) => o.id === 'beaute-peau-config');
   return c && !c.supprime && Array.isArray(c.symptomes) ? c.symptomes : SYMPTOMES;
@@ -257,7 +271,7 @@ export async function afficherRoutine(conteneur, svg) {
         <button type="button" class="gr-icone gr-icone-discrete" data-retirer-extra="${x.id}" aria-label="Retirer">${svg('corbeille')}</button></li>`;
     }))).join('') || '';
     const peau = j?.peau ?? {};
-    ecran.querySelector('#bt-peau').innerHTML = symptomes.map((x) => { const n = peau[x.id] ?? 0; return `<li><button type="button" class="bt-symptome" data-symptome="${x.id}" data-niveau="${n}" aria-label="${echapper(x.nom)}${n ? ', ' + NIVEAUX[n] : ', rien'}">
+    ecran.querySelector('#bt-peau').innerHTML = symptomesTries(symptomes.filter((x) => symptomeActif(x, date)), journal, date).map((x) => { const n = peau[x.id] ?? 0; return `<li><button type="button" class="bt-symptome" data-symptome="${x.id}" data-niveau="${n}" aria-label="${echapper(x.nom)}${n ? ', ' + NIVEAUX[n] : ', rien'}">
       <b>${echapper(x.nom)}</b><span class="bt-niveau" aria-hidden="true"><i></i><i></i><i></i></span></button></li>`; }).join('');
     const zone = ecran.querySelector('#bt-remarque');
     if (document.activeElement !== zone) zone.value = j?.remarque ?? '';
@@ -321,7 +335,7 @@ function ouvrirSymptome(svg, symptomes, apres) {
   dlg.onsubmit = async (e) => {
     e.preventDefault(); const nom = new FormData(dlg.querySelector('form')).get('nom').trim(); if (!nom) return;
     if (symptomes.some((x) => x.nom.toLowerCase() === nom.toLowerCase())) { dlg.close(); return; }
-    const liste = [...symptomes, { id: nouvelId(), nom }];
+    const liste = [...symptomes, { id: nouvelId(), nom, ajoute: aujourdhui() }];
     const t = Date.now(); const ancien = (await tousLesObjets()).find((o) => o.id === 'beaute-peau-config');
     await enregistrerObjet({ id: 'beaute-peau-config', nature: 'beaute-peau-config', symptomes: liste, cree: ancien?.cree ?? t, modifie: t });
     dlg.close(); apres(liste);
