@@ -184,6 +184,8 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#lo-dlg [data-num="1"]'); await p.click('#lo-dlg .lo-partie .lo-etoiles label:nth-child(3)');
   await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.id === 'saga-toy-story').parties['1'].note === 3, 'Note d’un volume');
+  const msp = (await tous(p)).find((x) => x.titre === 'My school president');
+  ok(msp.saisons.length === 1 && msp.saisons[0].eps === 12 && msp.saisons[0].vus.length === 8 && msp.saison === 1 && msp.episode === 9, 'Drama en cours : 12 épisodes, 8 vus, prochain = É9');
   const snk = (await tous(p)).find((x) => x.titre === 'L’Attaque des Titans (SNK)');
   ok(snk.saisons[0].statut === 'Vu' && snk.saisons[1].vus.length === 7 && snk.saison === 2 && snk.episode === 8, 'Numéro continu (33) converti : S2 · É8');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));

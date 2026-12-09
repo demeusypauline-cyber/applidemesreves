@@ -130,7 +130,8 @@ const SAISONS = {
   'Hunter X Hunter': [148], 'Demon Slayer': [26, 11, 11, 8], 'L’Attaque des Titans (SNK)': [25, 12, 22, 30], 'Jujutsu Kaisen': [24, 23],
   'Breaking Bad': [7, 13, 13, 13, 16], 'Arcane': [9, 9], 'Docteur Stone': [24, 11, 22], 'Spy X Family': [25, 12, 13],
   'Squid Game': [9, 7, 6], 'Re:Zéro': [25, 25, 16], 'The Big Bang Theory': [17, 23, 23, 24, 24, 24, 24, 24, 24, 24, 24, 24],
-  '2gether': [13], 'KinnPorshe': [14],
+  '2gether': [13], 'KinnPorshe': [14], 'My school president': [12], 'Secret crush on you': [14], 'Love by chance 2': [13],
+  'My personal weatherman': [8], 'Naughty baby': [8], 'Middleman’s love': [8],
 };
 export function saisonsDepuis(eps, statut, saison, episode, debut = null) {
   const total = eps.reduce((a, n) => a + n, 0);
