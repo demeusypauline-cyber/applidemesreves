@@ -1884,3 +1884,20 @@ p { text-wrap: pretty; }
 .lo-resume .lo-dates-mini i { font-size: .72rem; padding: 1px 8px; }
 .lo-resume .lo-note-mini { font-size: .85rem; letter-spacing: 1px; line-height: 1; }
 .lo-encadre { border-radius: 12px; }
+
+/* encadrés blancs qui ressortent (contour noir et ombre pleine) ; pastille de statut comme une puce choisie */
+.lo-encadre { background: transparent; box-shadow: 0 0 0 2px var(--texte), 0 4px 0 var(--texte); margin-block-end: 4px; }
+.lo-pastille, .lo-pastille[data-s] { background: var(--accent); color: var(--sur-accent); box-shadow: none; font: 600 .78rem var(--police); padding: 4px 12px; }
+.lo-note-mini { color: var(--framboise); }
+.lo-pastille, .lo-pastille[data-s] { background: var(--framboise); color: #fff; }
+
+/* mêmes étoiles et même pastille fermées ou ouvertes : seule la taille change */
+.lo-note-mini { letter-spacing: normal; font-size: inherit; }
+.lo-etoiles-lecture-seule { pointer-events: none; transform-origin: left center; }
+.lo-resume .lo-etoiles-lecture-seule { zoom: .7; }
+.lo-resume .lo-pastille { zoom: .8; padding-inline: 14px; pointer-events: none; }
+.lo-pastille input { position: absolute; opacity: 0; pointer-events: none; }
+/* espace entre les blocs d'un groupe (puces, champs) : rien n'est collé */
+.gr-groupe:not(.lo-encadre) > * + * { margin-block-start: 10px; }
+.lo-etiquettes .gr-puces { margin-block-end: 6px; }
+.lo-titre-partie { border: 1.5px solid var(--rose-doux); border-radius: 12px; padding: 8px 12px; min-block-size: 40px; outline-offset: 2px; }

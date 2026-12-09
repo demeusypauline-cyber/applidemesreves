@@ -333,7 +333,7 @@ function ouvrirElement(svg, genre, element, apres) {
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
-      <label class="gr-champ"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette (ex. BL)"></label></fieldset>
+      <label class="gr-champ"><span class="sr">Nouvelle étiquette</span><input name="nouvelleEtiquette" autocomplete="off" placeholder="Nouvelle étiquette"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
       : `<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
@@ -354,7 +354,9 @@ function ouvrirElement(svg, genre, element, apres) {
   const partie = () => aEpisodes(typeActuel()) ? saisons[ouverte - 1] : (parties[ouverte] ??= { statut: genre.attente });
   const nbParties = () => aEpisodes(typeActuel()) ? saisons.length : volumes;
   const nomPartie = (n) => `${aEpisodes(typeActuel()) ? 'Saison' : 'Volume'} ${n}`;
-  const etoiles = (n, nom, valeur) => `<div class="lo-etoiles" data-n="${valeur ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="${nom}" value="${i}" ${valeur === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>`;
+  const etoiles = (n, nom, valeur) => nom
+    ? `<div class="lo-etoiles" data-n="${valeur ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="${nom}" value="${i}" ${valeur === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>`
+    : `<div class="lo-etoiles lo-etoiles-lecture-seule" data-n="${valeur ?? 0}" aria-hidden="true">${[1, 2, 3, 4, 5].map(() => `<label>${svg('etoile')}</label>`).join('')}</div>`;
   function eps(n) {
     const g = zone.querySelector(`.lo-grille-ep[data-n="${n}"]`); if (!g) return;
     const sa = saisons[n - 1];
@@ -372,15 +374,15 @@ function ouvrirElement(svg, genre, element, apres) {
         const fin = p.statut === 'Abandonné' ? 'Arrêté' : genre.finis === 'Lus' ? 'Fini' : 'Vu';
         return `<div class="lo-encadre" data-carte="${n}"><button type="button" class="lo-resume" data-ouvrir-partie="${n}" aria-label="${echapper(nom)} : ${p.statut}. Modifier">
           <b>${echapper(nom)}</b>
-          <span class="lo-pastille" data-s="${classe(p.statut)}">${p.statut}</span>
+          <span class="gr-puce lo-pastille" data-s="${classe(p.statut)}" aria-hidden="true"><input type="checkbox" checked disabled tabindex="-1">${p.statut}</span>
           ${p.debut || p.fin ? `<span class="lo-dates-mini">${p.debut ? `<i>${dateCourte(p.debut)}</i>` : ''}${p.fin ? `<i>${fin} ${dateCourte(p.fin)}</i>` : ''}</span>` : ''}
-          ${p.note ? `<span class="lo-note-mini" role="img" aria-label="${p.note} sur 5">${'★'.repeat(p.note)}${'☆'.repeat(5 - p.note)}</span>` : ''}
+          <span class="lo-note-mini" role="img" aria-label="${p.note ? p.note + ' sur 5' : 'pas de note'}">${etoiles(p.note, null, p.note)}</span>
           ${serie && p.eps ? `<span class="lo-dates-mini"><i>${(p.vus ?? []).length} / ${p.eps} ép.</i></span>` : ''}</button></div>`;
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button></div>
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
-        <div class="gr-deux"><label class="lo-boite lo-pdebut"><span>Début</span><input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="lo-boite lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté' : genre.finis === 'Lus' ? 'Fini' : 'Vu'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
+        <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
         ${etoiles(p.note, 'pnote-' + n, p.note)}
         ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label><div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
     };

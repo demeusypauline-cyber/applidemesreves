@@ -16,6 +16,8 @@ export const ACTIFS = ['Niacinamide', 'Acide azélaïque', 'Rétinal', 'Rétinol
 export const ZONES = ['Visage', 'Corps'];
 export const ETATS = ['En cours', 'En réserve', 'Fini'];
 export const LIEUX = ['Chez moi', 'Trousse de voyage'];
+// les lieux de base + ceux que j'ai ajoutés moi-même à mes produits
+const lieuxConnus = (produits) => [...new Set([...LIEUX, ...produits.map((o) => o.lieu).filter(Boolean)])];
 const TITRES = { 'Skin care': 'produit', 'Maquillage': 'produit', 'Parfum': 'parfum' };
 
 export const produitsVisibles = async (rayon) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && (!rayon || o.rayon === rayon));
@@ -64,7 +66,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       <div class="gr-barre">
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="bt-recherche" aria-label="Rechercher" placeholder="Rechercher" enterkeyhint="search"></label>
       </div>
-      <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...LIEUX.map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${v}" aria-pressed="${v === lieu}"><span>${t}</span></button>`).join('')}</div>
+      <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...lieuxConnus(produits).map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${v}" aria-pressed="${v === lieu}"><span>${t}</span></button>`).join('')}</div>
       <ul class="gr-grille" id="bt-grille"></ul>
       <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un ${TITRES[rayon]}">${svg('plus')}</button>
     </div>`;
@@ -131,7 +133,8 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
         <label class="gr-champ">Marque<input name="marque" list="bt-marques" autocomplete="off" value="${echapper(o.marque)}"></label>
         <label class="gr-champ">Type<select name="type"><option value=""></option>${types.map((t) => `<option ${o.type === t ? 'selected' : ''}>${echapper(t)}</option>`).join('')}</select></label>
       </div>
-      <fieldset class="gr-groupe"><legend>Rangé</legend>${puces('lieu', LIEUX, [o.lieu ?? 'Chez moi'], { type: 'radio' })}
+      <fieldset class="gr-groupe"><legend>Rangé</legend>${puces('lieu', lieuxConnus([...produits, o]), [o.lieu ?? 'Chez moi'], { type: 'radio' })}
+        <label class="gr-champ"><span class="sr">Autre lieu</span><input name="nouveauLieu" autocomplete="off" placeholder="Autre lieu (ex. Valise, Salle de bain)"></label>
         <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="mini" value="1" ${o.mini ? 'checked' : ''}><span>Format voyage (mini)</span></label></div></fieldset>
       <fieldset class="gr-groupe"><legend>État</legend>${puces('etat', ETATS, [o.etat ?? 'En cours'], { type: 'radio' })}</fieldset>
       ${rayon === 'Skin care' ? `<fieldset class="gr-groupe"><legend>Actifs</legend>${puces('actifs', [...ACTIFS, ...(o.actifs ?? []).filter((a) => !ACTIFS.includes(a))], o.actifs ?? [])}</fieldset>
@@ -171,7 +174,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     const d = new FormData(e.target);
     const texte = (k) => (d.get(k) ?? '').trim();
     const fiche = {
-      ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), lieu: d.get('lieu') ?? 'Chez moi', mini: d.get('mini') === '1', etat: d.get('etat') ?? 'En cours',
+      ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), lieu: texte('nouveauLieu') || d.get('lieu') || 'Chez moi', mini: d.get('mini') === '1', etat: d.get('etat') ?? 'En cours',
       ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones'), moments: d.getAll('moments') } : {}),
       ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
       ouverture: d.get('ouverture') || null, prix: d.get('prix') === '' ? null : Number(d.get('prix')),
