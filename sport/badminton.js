@@ -42,7 +42,6 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))];
   const matchs = vue === 'matchs';
   conteneur.innerHTML = `<div class="gr sp"><section class="gr-tuiles" id="sp-resume"></section><div id="sp-liste"></div>
-    ${matchs ? '<div class="sp-import-zone"><button type="button" class="gr-pilule" id="sp-importer">Importer des matchs</button><input id="sp-fichier-matchs" type="file" accept="application/json,.json" hidden></div>' : ''}
     <button type="button" class="gr-plus" id="sp-ajouter" aria-label="${matchs ? 'Nouveau match' : 'Nouvelle séance'}">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.sp');
 
@@ -72,33 +71,6 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
-  if (matchs) {
-    const fichier = ecran.querySelector('#sp-fichier-matchs');
-    ecran.querySelector('#sp-importer')?.addEventListener('click', () => fichier.click());
-    fichier?.addEventListener('change', async () => {
-      const file = fichier.files?.[0]; if (!file) return;
-      try {
-        const data = JSON.parse(await file.text());
-        if (data.format !== 'badminton-import-1' || !Array.isArray(data.matchs)) throw new Error('Format non reconnu.');
-        const cle = m => [m.date, ...(m.equipeA || []), ...(m.equipeB || []), m.score].join('|').toLocaleLowerCase('fr');
-        const existants = new Set(seances.filter(s => s.type === 'Match' && s.equipeA && s.equipeB).map(cle));
-        let ajoutes = 0;
-        for (const m of data.matchs) {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date) || !Array.isArray(m.equipeA) || !Array.isArray(m.equipeB) || m.equipeA.length !== 2 || m.equipeB.length !== 2 || [...m.equipeA, ...m.equipeB].some(n => typeof n !== 'string' || !n.trim()) || new Set([...m.equipeA, ...m.equipeB].map(n => n.trim().toLocaleLowerCase('fr'))).size !== 4) throw new Error('Un match contient une date ou une équipe invalide.');
-          const score = String(m.score || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
-          if (!score || Number(score[1]) === Number(score[2])) throw new Error('Un score est invalide.');
-          const match = {...m, score: `${Number(score[1])}-${Number(score[2])}`};
-          const k = cle(match); if (existants.has(k)) continue;
-          existants.add(k);
-          await enregistrerObjet({id:nouvelId(), nature:'seance', type:'Match', format:'Double', date:match.date, duree:null, note:'Importé depuis un récapitulatif', score:match.score, pointsA:Number(score[1]), pointsB:Number(score[2]), equipeA:match.equipeA.map(n=>n.trim()), equipeB:match.equipeB.map(n=>n.trim()), resultat:resultatPourMoi(match.equipeA, match.equipeB, Number(score[1]), Number(score[2])), cree:Date.now()+ajoutes, modifie:Date.now()});
-          ajoutes++;
-        }
-        alert(ajoutes ? `${ajoutes} match${ajoutes>1?'s':''} importé${ajoutes>1?'s':''}.` : 'Ces matchs sont déjà présents.');
-        await recharger();
-      } catch (err) { alert(`Import impossible : ${err.message}`); }
-      fichier.value = '';
-    });
-  }
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('#sp-objectif')) return ouvrirObjectif(svg, reglages, recharger);
     if (e.target.closest('#sp-ajouter, [data-ajouter]')) return ouvrirSeance(svg, null, recharger, matchs ? 'Match' : 'Entraînement');
@@ -116,7 +88,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   // Un match s'affiche toujours avec moi dans l'équipe 1 : si « Moi » est dans l'équipe 2 (match importé), on inverse équipes et points.
   const estMoi = (n) => String(n ?? '').trim().toLocaleLowerCase('fr') === 'moi';
   const lu = String(s.score ?? '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
-  let A = s.equipeA ?? [], B = s.equipeB ?? [], pA = s.pointsA ?? (lu ? Number(lu[1]) : 21), pB = s.pointsB ?? (lu ? Number(lu[2]) : 21);
+  let A = s.equipeA ?? [], B = s.equipeB ?? [], pA = s.pointsA ?? (lu ? Number(lu[1]) : ''), pB = s.pointsB ?? (lu ? Number(lu[2]) : '');
   if (B.some(estMoi) && !A.some(estMoi)) [A, B, pA, pB] = [B, A, pB, pA];
   const partenaire = A.find((n) => !estMoi(n)) ?? '';
   // « Moi » n'est pas dans la liste des joueurs.
@@ -179,6 +151,17 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     actualiserElo();
   });
   actualiserElo();
+  // Score : si je tape moins de 21 dans une case, l'autre est 21 d'office ; à 21 ou plus, je ne sais pas, je ne mets rien.
+  const auto = new Set();
+  for (const [nom, autre] of [['scoreA', 'scoreB'], ['scoreB', 'scoreA']]) {
+    form.elements.namedItem(nom).addEventListener('input', (e) => {
+      auto.delete(nom);
+      const v = e.target.value, o = form.elements.namedItem(autre);
+      if (v === '') { if (auto.has(autre)) { o.value = ''; auto.delete(autre); } return; }
+      if (Number(v) < 21) { if (o.value === '' || auto.has(autre)) { o.value = '21'; auto.add(autre); } }
+      else if (auto.has(autre)) { o.value = ''; auto.delete(autre); }
+    });
+  }
   const blocMatch = dlg.querySelector('.sp-match');
   form.addEventListener('change', (e) => { if (e.target.name === 'type') blocMatch.hidden = e.target.value !== 'Match'; });
   form.addEventListener('submit', async (e) => {

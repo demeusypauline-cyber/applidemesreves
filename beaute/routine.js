@@ -89,10 +89,11 @@ export async function afficherRoutine(conteneur, svg) {
       if (!etapes.length) return '';
       const lignes = await Promise.all(etapes.map(async (e) => {
         const p = pid.get(e.produit); const u = p ? await photo(p.id) : '';
+        const titre = p ? p.nom : e.nom, sous = p ? [e.nom, p.marque].filter(Boolean).join(' · ') : '';
         return `<li><label class="bt-etape"><input type="checkbox" value="${e.id}" ${faits.has(e.id) ? 'checked' : ''}>
-          <span class="bt-coche" aria-hidden="true"></span>
-          <span class="gr-infos"><b>${echapper(e.nom)}</b>${p ? `<span>${echapper([p.nom, p.marque].filter(Boolean).join(' · '))}</span>` : ''}</span>
-          ${u ? `<span class="gr-rond"><img src="${u}" alt="" loading="lazy"></span>` : ''}</label></li>`;
+          <span class="bt-photo" aria-hidden="true">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('skincare')}</span>
+          <span class="gr-infos"><b>${echapper(titre)}</b>${sous ? `<span>${echapper(sous)}</span>` : ''}</span>
+          <span class="bt-coche" aria-hidden="true"></span></label></li>`;
       }));
       const n = etapes.filter((e) => faits.has(e.id)).length;
       return `<section class="gr-stat bt-moment" data-moment="${m}"><div class="gr-titre-groupe"><h2>${m}</h2><span>${n}/${etapes.length}</span></div><ul class="bt-etapes">${lignes.join('')}</ul></section>`;

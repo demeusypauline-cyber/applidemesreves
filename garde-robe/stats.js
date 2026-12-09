@@ -367,6 +367,5 @@ export async function afficherStats(conteneur, svg) {
   window.addEventListener('gr-modifie', plusTard);
   window.addEventListener('gr-synchronise', plusTard);
   // reprise du Journal des tenues de Notion (une fois par jour et par pièce ; sans effet ensuite)
-  await import('./ports-notion.js').then((m) => m.reprendrePortsNotion()).catch(() => {});
   await dessiner();
 }

@@ -27,7 +27,6 @@ function correspond(objet, filtres, recherche) {
 }
 
 export async function afficherDressing(conteneur, svg) {
-  await import('./ports-notion.js').then((m) => m.reprendrePortsNotion()).catch(() => {});   // journal des tenues repris de Notion (sans effet une fois fait)
   const auDressing = async () => (await objetsVisibles()).filter((o) => AU_DRESSING.includes(o.statut));
   let objets = await auDressing();
   let filtres = lireFiltres();
