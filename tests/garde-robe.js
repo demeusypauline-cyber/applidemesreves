@@ -169,7 +169,7 @@ const DRESSING = [
   {
     const ENV = piece(90, { categorie: 'Jupe', statut: 'Shopping', intitule: 'Jupe envie' });
     const COL = piece(91, { categorie: 'Collants', intitule: 'Collants noirs' });
-    const T2 = { id: 't-env', nature: 'tenue', intitule: 'Tenue envie', pieces: ['x-0', 'x-90'], saisons: ['Hiver'], occasions: ['Études'], modifie: 1, cree: 2 };
+    const T2 = { id: 't-env', nature: 'tenue', intitule: 'Tenue envie', pieces: ['x-0', 'x-90'], saisons: ['Hiver'], listes: ['Soirées'], occasions: ['Études'], modifie: 1, cree: 2 };
     await semer(p, [...DRESSING.filter((o) => o.id !== 'port-' + jour(0)), ENV, COL, T2, { id: 'port-' + jour(0), nature: 'port', date: jour(0), pieces: ['x-0', 'x-1'], modifie: 1, cree: 1 }], [], '#/garde-robe/tenues');
     await p.waitForSelector('#gr-mes-tenues'); await p.waitForSelector('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece');
     ok(await p.$$eval('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece', (l) => l.length) === 2, 'Tenues : le semainier des tenues du jour est dans l’onglet Tenues');
@@ -177,9 +177,11 @@ const DRESSING = [
     ok(await p.$('.gr-journal') === null, 'Stats : plus de semainier (il est dans Tenues)');
     await p.goto(ADRESSE + '#/garde-robe/tenues'); await p.reload(); await p.waitForSelector('#gr-mes-tenues'); await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
     const c2 = await p.$eval('#gr-liste-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
-    ok(/hiver/i.test(c2) && /études/i.test(c2) && !(await p.$('#gr-dlg-tenues')) && /à acheter/i.test(c2) && await p.$('#gr-liste-tenues .gr-incomplete') === null, `Tenue avec une envie : page « Mes tenues » : statut, saison et occasion visibles sans ouvrir, pas « incomplète » (${c2})`);
+    const titres = await p.$$eval('#gr-liste-tenues .gr-titre-groupe h2', (l) => l.map((e) => e.innerText));
+    ok(/hiver/i.test(c2) && !/études/i.test(c2) && titres.includes('Soirées') && !(await p.$('#gr-dlg-tenues')) && /à acheter/i.test(c2) && await p.$('#gr-liste-tenues .gr-incomplete') === null, `Tenue avec une envie : page « Mes tenues » : rangée par liste (Soirées), statut et saison visibles, plus d’occasion, pas « incomplète » (${c2})`);
     await p.click('#gr-liste-tenues .gr-carte'); await p.waitForTimeout(900);
     ok(!(await p.$eval('.gr-compositeur', (e) => e.innerText)).includes('Pas commencée') && await p.$('.gr-compositeur input[name="statut"]') === null, 'Tenue : plus de champ Statut');
+    ok(await p.$('.gr-compositeur input[name="nouvelleListe"]') !== null && !(await p.$eval('.gr-compositeur', (e) => e.innerText)).includes('Occasions'), 'Tenue : des listes à nommer, plus d’occasions');
     ok(await p.$('.gr-compo-rangee[data-role="bas"] .gr-a-acheter') !== null, 'Tenue : une pièce à acheter (envie) peut être choisie, avec son repère');
     await p.waitForSelector('#gr-collants:not([hidden])');
     ok((await p.$eval('#gr-collants', (e) => e.innerText)).includes('Collants noirs'), 'Tenue : avec une jupe en hiver, les collants sont proposés');

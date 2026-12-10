@@ -1,6 +1,6 @@
-// Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons, ses occasions et un statut.
+// Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons et les listes où je la range (Soirées, Fac…).
 // L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
-import { TEINTES_SAISON, SAISONS, OCCASIONS, STATUTS_TENUE, ENVIES, statutTenue, estAccessoire, estCollant, ROLES, role, TYPE_DE } from './listes.js';
+import { TEINTES_SAISON, SAISONS, STATUTS_TENUE, ENVIES, statutTenue, estAccessoire, estCollant, ROLES, role, TYPE_DE } from './listes.js';
 import { saisonDuJour } from './propositions.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
@@ -10,7 +10,8 @@ import { journalVisible } from './donnees.js';
 import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces } from './pieces.js';
 
 const CLE_FILTRES = 'reves-tenues-filtres';
-const GROUPES = [['statut', 'À acheter ou dressing'], ['saisons', 'Saison'], ['occasions', 'Occasion']];
+const GROUPES = [['statut', 'À acheter ou dressing'], ['saisons', 'Saison'], ['listes', 'Liste']];
+const listesDe = (tenues) => [...new Set(tenues.flatMap((t) => t.listes ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
 
 export async function afficherTenues(conteneur, svg) {
   let tenues = await tenuesVisibles();
@@ -82,10 +83,15 @@ export async function afficherTenues(conteneur, svg) {
           ${await silhouette(ctx(), pieces)}
           <span class="gr-infos"><b>${echapper(t.intitule)}</b><span>${[`${pieces.length} pièce${pieces.length > 1 ? 's' : ''}`, v ? `${v.n}× · ${dateCourte(v.derniere)}` : ''].filter(Boolean).join(' · ')}</span>
           ${parties ? `<span class="gr-incomplete" aria-label="${parties} pièce${parties > 1 ? 's' : ''} plus au dressing">${svg('rupture')}${parties}</span>` : ''}
-          <span class="gr-pastilles"><span class="gr-etiquette" data-statut="${STATUTS_TENUE.indexOf(statut) + 1}">${statut}</span>${(t.saisons ?? []).map((sa) => `<span class="gr-etiquette" data-teinte style="--teinte:${TEINTES_SAISON[sa] ?? 'var(--p-blush)'}">${echapper(sa)}</span>`).join('')}${(t.occasions ?? []).map((oc) => `<span class="gr-etiquette">${echapper(oc)}</span>`).join('')}</span></span>
+          <span class="gr-pastilles"><span class="gr-etiquette" data-statut="${STATUTS_TENUE.indexOf(statut) + 1}">${statut}</span>${(t.saisons ?? []).map((sa) => `<span class="gr-etiquette" data-teinte style="--teinte:${TEINTES_SAISON[sa] ?? 'var(--p-blush)'}">${echapper(sa)}</span>`).join('')}</span></span>
         </button></li>`;
       }));
-      grille.innerHTML = cartes.join('');
+      // une rangée qui défile par liste (une tenue peut être dans plusieurs), puis « Sans liste »
+      const noms = [...listesDe(liste), ''];
+      grille.innerHTML = noms.map((nom) => {
+        const idx = liste.map((t, i) => [t, i]).filter(([t]) => (nom ? (t.listes ?? []).includes(nom) : !(t.listes ?? []).length));
+        return idx.length ? `<li class="gr-rangee"><div class="gr-titre-groupe"><h2>${echapper(nom || 'Sans liste')}</h2><span>${idx.length}</span></div><ul class="gr-defile">${idx.map(([, i]) => cartes[i]).join('')}</ul></li>` : '';
+      }).join('');
     }
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
     dlgListe.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
@@ -96,7 +102,7 @@ export async function afficherTenues(conteneur, svg) {
   // ---------- compositeur, directement sur l'écran : trois lignes qui défilent (haut, bas, chaussures), puis les accessoires ----------
   // tenue : tenue enregistrée à modifier (sinon nouvelle) ; depart : ids de pièces (ex. choisies dans le Dressing)
   function composer(tenue = null, depart = null) {
-    const t = tenue ?? { id: nouvelId(), nature: 'tenue', pieces: depart ?? [], saisons: [], occasions: [] };
+    const t = tenue ?? { id: nouvelId(), nature: 'tenue', pieces: depart ?? [], saisons: [], listes: [] };
     const nouvelle = !tenue;
     const { principaux, accessoires } = ranger((t.pieces ?? []).map((id) => parId.get(id)).filter(Boolean));
     zone.innerHTML = `
@@ -111,7 +117,8 @@ export async function afficherTenues(conteneur, svg) {
         ${htmlChampPieces(svg, 'Accessoires')}
         <label class="gr-champ">Nom<input name="intitule" autocomplete="off" value="${echapper(t.intitule)}" placeholder="Tenue ${tenues.length + (nouvelle ? 1 : 0)}"></label>
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
-        <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, t.occasions)}</fieldset>
+        <fieldset class="gr-groupe"><legend>Listes</legend>${listesDe(tenues).length || (t.listes ?? []).length ? puces('listes', [...new Set([...listesDe(tenues), ...(t.listes ?? [])])], t.listes ?? []) : ''}
+          <label class="gr-champ"><span class="sr">Nouvelle liste</span><input name="nouvelleListe" autocomplete="off" placeholder="Nouvelle liste (ex. Soirées, Fac)"></label></fieldset>
         <div class="gr-actions"><span></span><button type="submit" class="gr-pilule">Valider</button></div>
       </form>`;
     const form = zone.querySelector('form');
@@ -185,7 +192,7 @@ export async function afficherTenues(conteneur, svg) {
       const pieces = [...new Set([...principauxChoisis, ...champ.ids()])];
       const fiche = {
         ...t, intitule: d.get('intitule').trim() || e.target.intitule.placeholder, pieces,
-        saisons: d.getAll('saisons'), occasions: d.getAll('occasions'), cree: t.cree ?? Date.now(), modifie: Date.now(),
+        saisons: d.getAll('saisons'), listes: [...new Set([...d.getAll('listes'), ...String(d.get('nouvelleListe') ?? '').split(',').map((x) => x.trim()).filter(Boolean)])], cree: t.cree ?? Date.now(), modifie: Date.now(),
       };
       delete fiche.statut;   // plus de statut choisi : « À acheter » ou « Dressing » se déduit des pièces
       await enregistrerObjet(fiche);
@@ -205,7 +212,7 @@ export async function afficherTenues(conteneur, svg) {
 
   // ---------- filtres ----------
   function ouvrirFiltres() {
-    const valeurs = { statut: STATUTS_TENUE, saisons: SAISONS, occasions: OCCASIONS };
+    const valeurs = { statut: STATUTS_TENUE, saisons: SAISONS, listes: listesDe(tenues) };
     dlgFiltres.setAttribute('aria-labelledby', 'gr-titre-filtres');
     dlgFiltres.innerHTML = `
       <form method="dialog" class="gr-form">

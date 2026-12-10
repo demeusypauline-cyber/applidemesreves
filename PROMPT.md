@@ -279,3 +279,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Dressing : chaque pièce est un encadré qui n'est que la photo (contour bordeaux, photo entière), le titre dessous, hors de l'encadré ; seuls « À rajuster » et l'état du linge restent, en pastille sur la photo. Plus de marque ni de pastilles de couleur sur la carte.
 - Voyages › Valise d'un voyage : la météo de chaque jour (voyages/meteo.js, service gratuit Open-Meteo). Prévision jusqu'à 15 jours ; au-delà, le temps de la même date l'an dernier, marqué « ~ » et bordure en pointillés. Envoyé au service : le nom de la destination (une fois, coordonnées gardées dans la fiche du voyage) puis les coordonnées et les dates. Rien d'autre.
 - sw.js v234.
+
+## Garde-robe › Tenues rangées par listes (déc. 2026)
+- Une tenue n'a plus d'occasions : elle est rangée dans des listes que je nomme (Soirées, Fac…), une tenue peut être dans plusieurs. Champ `listes` de la tenue ; « Mes tenues » = une rangée par liste, puis « Sans liste » ; filtre Liste. Les occasions restent sur les pièces (stats Par occasion).
+- sw.js v235.
