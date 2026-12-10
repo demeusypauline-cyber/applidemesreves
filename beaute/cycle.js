@@ -85,11 +85,9 @@ export async function afficherCycle(conteneur, svg) {
         </div>
         <div class="cy-grille" role="grid" aria-labelledby="cy-mois"><div class="cy-entete" role="row">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="cy-jours" class="cy-jours"></div></div>
         <div class="cy-mode" role="group" aria-label="Noter">
-          <button type="button" class="gr-puce" data-mode="regles" aria-pressed="true"><i class="cy-pastille" data-t="regles"></i>Règles</button>
-          <button type="button" class="gr-puce" data-mode="ovulation" aria-pressed="false"><i class="cy-pastille" data-t="ovulation"></i>Ovulation</button>
           <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false" aria-label="Humhum"><i class="cy-coeur" aria-hidden="true">♥</i></button>
-          <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false"><span class="cy-larme">${svg('larme')}</span>Pleuré</button>
-          <button type="button" class="gr-puce" data-mode="mal" aria-pressed="false"><span class="cy-mal">${svg('eclair')}</span>Douleur</button>
+          <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false" aria-label="Pleuré"><span class="cy-larme">${svg('larme')}</span></button>
+          <button type="button" class="gr-puce" data-mode="mal" aria-pressed="false" aria-label="Douleur"><span class="cy-mal">${svg('eclair')}</span></button>
         </div>
       </section>
     </div>`;
@@ -140,7 +138,7 @@ export async function afficherCycle(conteneur, svg) {
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mois]');
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
-    const md = e.target.closest('[data-mode]'); if (md) { mode = md.dataset.mode; return dessiner(); }
+    const md = e.target.closest('[data-mode]'); if (md) { mode = mode === md.dataset.mode ? 'regles' : md.dataset.mode; return dessiner(); }   // sans pastille choisie, un toucher note les règles ; retoucher la pastille active la désactive
     const j = e.target.closest('.cy-jour'); if (j) basculer(j.dataset.date);
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); dessiner(); };

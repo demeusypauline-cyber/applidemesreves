@@ -260,3 +260,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 - Cycle : un demi-jour remplit la moitié du carré (haut = matin, bas = soir). Dès que plusieurs jours de règles sont notés, le dernier noté est la fin : plus rien n'est coloré ni prévu après, même si la durée habituelle est plus longue.
 - Sommeil : dans la fiche, chaque heure (coucher, lever) a un bouton « heure actuelle » à côté du champ, qui reste modifiable à la main.
+- 10 décembre 2026 — Cycle : plus de pastilles Règles ni Ovulation. Sans pastille choisie, un toucher note les règles ; seules restent les pastilles icône cœur, larme (pleuré) et éclair (douleur), qu'on retouche pour les désactiver. L'ovulation est calculée toute seule (14 jours avant les règles suivantes).
