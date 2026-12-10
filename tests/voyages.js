@@ -70,7 +70,10 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-grand');
   const accueil = await p.$eval('.vg', (e) => e.innerText);
   ok(await p.$$eval('.vg-grand', (l) => l.length) === 1 && (await p.$eval('.vg-grand', (e) => e.innerText)).includes('Rome') && (await p.$eval('.vg-grand', (e) => e.innerText)).includes('Jour 3 sur 5'), 'Voyage en cours : en grand, avec le jour (Jour 3 sur 5)');
-  ok(/À venir[\s\S]*Oslo/.test(accueil) && /J’aimerais bien[\s\S]*Japon/.test(accueil) && /Déjà faits[\s\S]*Vienne/.test(accueil), 'Accueil : à venir, j’aimerais bien (sans date), déjà faits');
+  const liste = async () => p.$eval('.vg-liste', (e) => e.innerText);
+  ok(/Oslo/.test(await liste()) && !/Japon|Vienne/.test(await liste()) && (await p.$$('.vg-onglets [data-onglet]')).length === 3, 'Accueil : onglets, À venir listé sous le voyage en cours');
+  await p.click('[data-onglet="envie"]'); await p.waitForTimeout(250); ok(/Japon/.test(await liste()) && !/Oslo/.test(await liste()), 'Onglet J’aimerais bien (sans date)');
+  await p.click('[data-onglet="fait"]'); await p.waitForTimeout(250); ok(/Vienne/.test(await liste()), 'Onglet Déjà faits');
   await p.locator('[data-ouvrir]', { hasText: 'Vienne' }).click(); await p.waitForSelector('#vg-retour'); await p.click('#vg-retour'); await p.waitForSelector('.vg-grand');
   ok(true, 'Retour de la page d’un voyage à l’accueil');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
