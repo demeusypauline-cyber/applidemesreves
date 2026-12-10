@@ -288,3 +288,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Stats : tuile « Dans une tenue » (pièces du dressing hors Maison qui sont dans une tenue enregistrée / total) ; elle ouvre la liste « Sans tenue » puis « Dans une tenue ».
 - Fiche d'une pièce : Matières (garde-robe/matieres.js), nom et % par ligne, total (coche à 100 %), datalist des matières courantes. Trois façons de remplir : à la main, « Coller le texte » de l'étiquette (lecture « 80 % coton, 20 % polyester », doublons anglais ignorés), « Étiquette » (photo lue dans le téléphone avec Tesseract.js chargé à la demande depuis jsdelivr ; la photo ne part pas). Champ `matieres: [{nom, pct}]`.
 - sw.js v236.
+
+## Valise : propositions selon le voyage + humeurs en couleur
+- Voyage : fiche « Activités prévues » (plage, randonnée, ville, soirées, sport, neige, travail). Valise : bouton « Selon le voyage » (`voyages/suggestions.js`) propose des affaires selon les activités, la saison (hémisphère sud inversé) et le pays (papiers, visa à vérifier, monnaie, prise, tenue couvrante, anti-moustiques). Chaque proposition garde sa raison ; ce qui est déjà dans la valise est écarté.
+- Pays et code pays viennent de la recherche de destination (une seule demande, gardée dans le voyage).
+- Humeur : un visage coloré par niveau (bordeaux, framboise, rose doux, blush, jaune beurre), trait blanc sur fond foncé, choix entouré de bordeaux.

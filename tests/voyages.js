@@ -36,7 +36,7 @@ const tous = (p) => p.evaluate(async () => {
   const demandes = [];
   await p.route(/open-meteo\.com/, (r) => {
     const u = new URL(r.request().url()); demandes.push(u.hostname + u.pathname);
-    if (u.hostname.startsWith('geocoding')) return r.fulfill({ json: { results: [{ name: 'Lisbonne', latitude: 38.7, longitude: -9.1 }] } });
+    if (u.hostname.startsWith('geocoding')) return r.fulfill({ json: { results: [{ name: 'Lisbonne', latitude: 38.7, longitude: -9.1, country: 'Portugal', country_code: 'PT' }] } });
     const a = u.searchParams.get('start_date'), b = u.searchParams.get('end_date'); const time = [];
     for (let d = new Date(a + 'T12:00:00'); d <= new Date(b + 'T12:00:00'); d.setDate(d.getDate() + 1)) time.push(d.toISOString().slice(0, 10));
     r.fulfill({ json: { daily: { time, weathercode: time.map((_, i) => [0, 3, 61, 71, 95, 1, 2][i % 7]), temperature_2m_max: time.map(() => 18.4), temperature_2m_min: time.map(() => 11.2) } } });
@@ -45,9 +45,23 @@ const tous = (p) => p.evaluate(async () => {
   const proche = await p.evaluate(async () => {
     const m = await import('/voyages/meteo.js'), c = await import('/voyages/commun.js');
     const a = c.aujourdhui();
-    return m.meteoDuVoyage({ destination: 'Oslo', debut: c.plus(a, 2), fin: c.plus(a, 4), coord: { pour: 'Oslo', lat: 59.9, lon: 10.7 } });
+    return m.meteoDuVoyage({ destination: 'Oslo', debut: c.plus(a, 2), fin: c.plus(a, 4), coord: { pour: 'Oslo', lat: 59.9, lon: 10.7, codePays: 'NO' } });
   });
   ok(proche.length === 3 && proche.every((j) => !j.habituel) && demandes.some((d) => d.includes('/forecast')), 'Météo : trois jours proches = prévision réelle, pas le temps habituel');
+  // propositions de valise : activités, saison (et hémisphère), pays
+  const sug = await p.evaluate(async () => {
+    const m = await import('/voyages/suggestions.js');
+    const items = [{ nom: 'Pull' }, { nom: 'Passeport et papiers' }, { nom: 'Gants' }];
+    const nord = m.suggerer({ debut: '2027-01-10', fin: '2027-01-17', activites: ['Neige et ski', 'Plage et baignade'] }, { lat: 36, codePays: 'JP', pays: 'Japon' }, items);
+    const sud = m.suggerer({ debut: '2027-01-10', fin: '2027-01-17', activites: [] }, { lat: -33, codePays: 'AU', pays: 'Australie' }, []);
+    const fr = m.suggerer({ debut: '2027-07-10', fin: '2027-07-12', activites: [] }, { lat: 45, codePays: 'FR', pays: 'France' }, []);
+    return { nord, sud: sud.map((x) => x.nom), fr: fr.map((x) => x.nom) };
+  });
+  const nom = (n) => sug.nord.find((x) => x.nom === n);
+  ok(nom('Veste de ski') && nom('Manteau chaud')?.raisons.includes('Hiver') && !nom('Gants') && nom('Crème solaire').raisons.join() === 'Neige et ski,Plage et baignade', 'Suggestions : activités et saison, doublons fusionnés (raisons réunies), pièce déjà dans la valise écartée');
+  ok(nom('Adaptateur de prise (type A/B)') && nom('Visa ou autorisation d’entrée (à vérifier)') && nom('Monnaie locale (Japon)'), 'Suggestions : pays hors Europe (prise, visa à vérifier, monnaie)');
+  ok(sug.sud.includes('Robes ou shorts légers') && !sug.sud.includes('Manteau chaud') && sug.sud.includes('Adaptateur de prise (type I)'), 'Suggestions : en janvier dans l’hémisphère sud, c’est l’été');
+  ok(!sug.fr.some((x) => /Monnaie|Visa|Carte/.test(x)), 'Suggestions : voyage en France, pas de papiers ni de monnaie');
   // la page d'un voyage montre sa valise : quantités selon la durée
   await ouvrirV('Lisbonne');
   await p.waitForSelector('.vg-jour-meteo');
@@ -56,6 +70,12 @@ const tous = (p) => p.evaluate(async () => {
   ok(demandes.filter((d) => d.includes('geocoding')).length === 1 && demandes.some((d) => d.includes('archive')), 'Météo : la destination est cherchée une fois, l’archive sert pour les dates lointaines');
  await p.waitForSelector('.vg-item');
   ok(await qte('Culottes') === '× 9', '7 jours : 9 culottes (1 par jour + 2)');
+  await modifier(() => p.click('#vg-dlg .gr-puce:has(input[value="Plage et baignade"])'));
+  await p.waitForSelector('.vg-item'); await p.click('#vg-suggestions'); await p.waitForSelector('#vg-dlg-sugg[open] .vg-sugg');
+  ok((await p.$eval('#vg-dlg-sugg', (e) => e.innerText)).includes('Maillot de bain × 2'), 'Valise : « Selon le voyage » propose le maillot de bain pour la plage');
+  await p.click('#vg-dlg-sugg [type=submit]'); await p.waitForTimeout(400);
+  ok((await p.locator('.vg-item', { hasText: 'Maillot de bain' }).count()) === 1 && ((await tous(p)).find((o) => o.destination === 'Lisbonne').activites ?? []).includes('Plage et baignade'), 'Valise : les propositions cochées sont ajoutées, activités gardées dans le voyage');
+
   ok(await p.$('.vg-choix') === null, 'Page d’un voyage : pas de choix d’un autre voyage');
   // 40 jours, avec lave-linge : plafonné à une semaine
   await modifier(() => p.fill('#vg-dlg [name=fin]', '2027-04-09'));

@@ -2,7 +2,8 @@
 // Les quantités s'ajustent à la durée et à ce qu'il y a sur place ; chaque objet se coche à chaque contrôle (départ, retour, un autre hôtel…).
 import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesObjets, nouvelId, quantite, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide, CATEGORIES, SUR_PLACE } from './commun.js';
 import { preparerFenetre } from '../garde-robe/commun.js';
-import { meteoDuVoyage, htmlMeteo } from './meteo.js';
+import { meteoDuVoyage, htmlMeteo, coordonnees } from './meteo.js';
+import { suggerer } from './suggestions.js';
 
 // la météo ne se redemande pas à chaque case cochée : gardée une demi-heure par voyage
 const cacheMeteo = new Map();
@@ -42,7 +43,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
         <p class="vg-progres" id="vg-progres"><b>${faits} / ${visibles.length}</b> cochés pour « ${echapper(v.controles.find((c) => c.id === controle).nom)} »</p>`
         : '<p class="vg-info">Ma valise de départ : chaque voyage en reçoit une copie, que je change sans toucher à celle-ci.</p>'}
       ${parCat.map(([c, l]) => `<h2 class="vg-titre">${c}</h2><ul class="vg-items">${l.map((i) => `<li class="vg-item"><label>${v ? `<input type="checkbox" data-coche="${i.id}" ${i.coches?.[controle] ? 'checked' : ''}>` : ''}<span class="vg-nom">${echapper(i.nom)}</span>${v ? `<b class="vg-qte">× ${quant(i)}</b>` : `<small>${i.mode === 'jour' ? `${i.n} par jour${i.plus ? ` + ${i.plus}` : ''}` : `× ${i.n}`}${i.sans ? ' · sauf si fourni' : ''}</small>`}</label><button type="button" class="gr-icone gr-icone-discrete" data-modifier="${i.id}" aria-label="Modifier ${echapper(i.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>`).join('')}
-      <div class="gr-actions"><button type="button" class="gr-pilule gr-pilule-claire" id="vg-ajouter-objet">${svg('plus')}<span>Objet</span></button>${v ? `<button type="button" class="gr-pilule gr-pilule-claire" id="vg-depuis">${svg('garderobe')}<span>Dressing et trousse</span></button>` : '<span></span>'}</div></div>`;
+      <div class="gr-actions"><button type="button" class="gr-pilule gr-pilule-claire" id="vg-ajouter-objet">${svg('plus')}<span>Objet</span></button>${v ? `<button type="button" class="gr-pilule gr-pilule-claire" id="vg-depuis">${svg('garderobe')}<span>Dressing et trousse</span></button><button type="button" class="gr-pilule gr-pilule-claire" id="vg-suggestions">${svg('soleil')}<span>Selon le voyage</span></button>` : '<span></span>'}</div></div>`;
     if (v) chargerMeteo(v, conteneur, svg);
   }
   const courant = async () => {
@@ -70,6 +71,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
   conteneur.addEventListener('click', async (ev) => {
     if (ev.target.closest('#vg-ajouter-objet')) return editer(null);
     if (ev.target.closest('#vg-depuis')) return depuis();
+    if (ev.target.closest('#vg-suggestions')) return propositions();
     const m = ev.target.closest('[data-modifier]'); if (m) editer(m.dataset.modifier);
   });
   async function editer(id) {
@@ -97,6 +99,28 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
     dlg.showModal();
   }
   // Ajouter des pièces du dressing et des produits de la trousse de voyage (ou mini) à la valise du voyage
+  // ce qu'il faut ajouter selon mes activités, la saison et le pays : des cases à cocher, rien d'ajouté sans mon accord
+  async function propositions() {
+    const { v, sauver, items } = await courant(); if (!v) return;
+    let coord = v.coord ?? null;
+    try { if (v.destination) coord = (await coordonnees(v)) ?? coord; } catch { /* pas de réseau : sans le pays */ }
+    const l = suggerer(v, coord, items);
+    const dlg = preparerFenetre('vg-dlg-sugg');
+    dlg.setAttribute('aria-labelledby', 'vg-titre-sugg');
+    dlg.innerHTML = `<form method="dialog" class="gr-form">
+      <div class="gr-entete"><h1 id="vg-titre-sugg">Selon le voyage</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      ${l.length ? `<div class="gr-puces vg-sugg">${l.map((x, i) => `<label class="gr-puce"><input type="checkbox" name="sugg" value="${i}" checked><span>${echapper(x.nom)}${x.n > 1 ? ` × ${x.n}` : ''}</span><small>${x.raisons.map(echapper).join(' · ')}</small></label>`).join('')}</div>`
+        : `<p class="vide">${v.activites?.length ? 'Rien à ajouter : tout est déjà dans la valise.' : 'Coche des activités dans le voyage (crayon) pour avoir des propositions.'}</p>`}
+      <div class="gr-actions"><span></span><span></span>${l.length ? '<button type="submit" class="gr-pilule">Ajouter</button>' : ''}</div></form>`;
+    dlg.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const pris = new Set([...dlg.querySelectorAll('[name=sugg]:checked')].map((c) => Number(c.value)));
+      const neufs = l.filter((_, i) => pris.has(i)).map((x) => ({ id: nouvelId(), nom: x.nom, categorie: x.categorie, mode: 'fixe', n: x.n, raisons: x.raisons, coches: {} }));
+      if (neufs.length) await sauver([...items, ...neufs]);
+      dlg.close(); dessiner();
+    });
+    dlg.showModal();
+  }
   async function depuis() {
     const { v, sauver, items } = await courant(); if (!v) return;
     const tous = (await tousLesObjets()).filter((o) => !o.supprime);

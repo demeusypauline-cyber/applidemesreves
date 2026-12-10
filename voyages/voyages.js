@@ -1,6 +1,7 @@
 // Voyages : mon accueil des voyages (en cours en grand, à venir, ceux que j'aimerais faire, déjà faits) et la page d'un voyage
 // (sa valise, son planning, son carnet). Une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
 import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, ecart, nbJours, SUR_PLACE } from './commun.js';
+import { ACTIVITES } from './suggestions.js';
 import { preparerFenetre } from '../garde-robe/commun.js';
 
 // Une seule fois : le Japon, déjà dans mes projets (sans date), est proposé comme premier voyage
@@ -84,6 +85,7 @@ export async function afficherVoyages(conteneur, svg) {
       <label class="gr-champ">Destination<input name="destination" required autocomplete="off" value="${echapper(v.destination)}"></label>
       <div class="gr-deux"><label class="gr-champ">Départ<input type="date" name="debut" value="${v.debut ?? ''}"></label><label class="gr-champ">Retour<input type="date" name="fin" value="${v.fin ?? ''}"></label></div>
       <label class="gr-champ">Budget (€)<input name="budget" inputmode="decimal" autocomplete="off" value="${v.budget ?? ''}"></label>
+      <fieldset class="gr-groupe"><legend>Activités prévues</legend><div class="gr-puces">${ACTIVITES.map((a) => `<label class="gr-puce"><input type="checkbox" name="activite" value="${a}" ${(v.activites ?? []).includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
       <fieldset class="gr-groupe"><legend>Sur place</legend><div class="gr-puces">${SUR_PLACE.map(([k, nom]) => `<label class="gr-puce"><input type="checkbox" name="sur" value="${k}" ${v.surPlace?.[k] ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
       <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(v.notes ?? '')}</textarea></label>
       <div class="gr-actions">${existe ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
@@ -92,7 +94,7 @@ export async function afficherVoyages(conteneur, svg) {
       ev.preventDefault();
       const b = Number(String(f.budget.value).replace(',', '.'));
       await enregistrer({ ...v, destination: f.destination.value.trim(), debut: f.debut.value || null, fin: f.fin.value || null, budget: f.budget.value !== '' && b >= 0 ? b : null,
-        notes: f.notes.value.trim(), surPlace: Object.fromEntries(SUR_PLACE.map(([k]) => [k, !!f.querySelector(`[name=sur][value=${k}]:checked`)])) });
+        notes: f.notes.value.trim(), activites: [...f.querySelectorAll('[name=activite]:checked')].map((x) => x.value), surPlace: Object.fromEntries(SUR_PLACE.map(([k]) => [k, !!f.querySelector(`[name=sur][value=${k}]:checked`)])) });
       dlg.close(); dessiner();
     });
     dlg.querySelector('#vg-supprimer')?.addEventListener('click', async () => {

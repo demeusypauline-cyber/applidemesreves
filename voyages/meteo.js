@@ -23,11 +23,11 @@ const jours = (d) => d.time.map((date, i) => ({ date, code: d.weathercode[i], ma
 
 // coordonnées de la destination, gardées dans la fiche du voyage (une seule demande par destination)
 export async function coordonnees(v) {
-  if (v.coord?.pour === v.destination) return v.coord;
+  if (v.coord?.pour === v.destination && v.coord.codePays) return v.coord;
   const r = await json(`${GEO}?name=${encodeURIComponent(v.destination)}&count=1&language=fr`);
   const l = r.results?.[0]; if (!l) return null;
-  const coord = { pour: v.destination, lat: l.latitude, lon: l.longitude, ville: l.name };
-  await enregistrer({ ...v, coord });
+  const coord = { pour: v.destination, lat: l.latitude, lon: l.longitude, ville: l.name, pays: l.country, codePays: l.country_code };
+  if (v.id) await enregistrer({ ...v, coord });
   return coord;
 }
 
