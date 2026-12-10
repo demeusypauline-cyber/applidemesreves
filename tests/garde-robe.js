@@ -175,6 +175,13 @@ const DRESSING = [
     ok(await p.$$eval('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece', (l) => l.length) === 2, 'Tenues : le semainier des tenues du jour est dans l’onglet Tenues');
     await p.goto(ADRESSE + '#/garde-robe/stats'); await p.reload(); await p.waitForSelector('.gr-stat'); await p.waitForTimeout(600);
     ok(await p.$('.gr-journal') === null, 'Stats : plus de semainier (il est dans Tenues)');
+    const pal = await p.evaluate(async () => { const m = await import('/garde-robe/palettes.js'); return { b: m.palettesDe({ couleurs: ['Bordeaux'] }), r: m.palettesDe({ couleurs: ['Rose'] }), n: m.palettesDe({ couleurs: ['Écru'] }), h: m.htmlPalettes().includes('Bois de rose') }; });
+    ok(pal.b.includes('Hiver') && !pal.r.length && pal.n.includes('Neutres') && pal.h, 'Palettes : Bordeaux est dans Hiver, Écru dans Neutres, Rose hors palette');
+    ok(/^\d+ \/ \d+$/.test(await p.$eval('[data-afaire="palette"] b', (e) => e.textContent)), 'Stats : tuile « Dans ma palette »');
+    await p.click('[data-afaire="palette"]'); await p.waitForSelector('#gr-dlg-afaire[open] .gr-palettes');
+    const tp = await p.$eval('#gr-dlg-afaire', (e) => e.innerText);
+    ok(tp.includes('Hors de ma palette') && tp.includes('Dans ma palette') && tp.includes('Neutres'), 'Stats : la liste montre mes palettes, les pièces hors palette puis celles dans ma palette');
+    await p.click('#gr-dlg-afaire [data-fermer]'); await p.waitForSelector('#gr-dlg-afaire:not([open])', { state: 'attached' });
     ok(/^\d+ \/ \d+$/.test(await p.$eval('[data-afaire="tenue"] b', (e) => e.textContent)), 'Stats : tuile « Dans une tenue » (pièces dans une tenue / pièces du dressing)');
     await p.click('[data-afaire="tenue"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
     const tt = await p.$eval('#gr-dlg-afaire', (e) => e.innerText);

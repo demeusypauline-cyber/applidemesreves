@@ -293,3 +293,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Voyage : fiche « Activités prévues » (plage, randonnée, ville, soirées, sport, neige, travail). Valise : bouton « Selon le voyage » (`voyages/suggestions.js`) propose des affaires selon les activités, la saison (hémisphère sud inversé) et le pays (papiers, visa à vérifier, monnaie, prise, tenue couvrante, anti-moustiques). Chaque proposition garde sa raison ; ce qui est déjà dans la valise est écarté.
 - Pays et code pays viennent de la recherche de destination (une seule demande, gardée dans le voyage).
 - Humeur : un visage coloré par niveau (bordeaux, framboise, rose doux, blush, jaune beurre), trait blanc sur fond foncé, choix entouré de bordeaux.
+
+## Garde-robe : colorimétrie
+- `garde-robe/palettes.js` : mes palettes Hiver, Été, Neutres (codes de la page Notion « Palettes »). Une pièce est « dans ma palette » si une de ses couleurs est proche d'une couleur de palette (distance « redmean » ≤ 60).
+- Dressing : pastille jaune beurre avec coche sur la photo ; filtre « Palette ».
+- Stats : tuile « Dans ma palette » (X / Y) ; la liste montre mes palettes, les pièces hors palette puis celles dans ma palette.

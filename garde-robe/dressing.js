@@ -1,6 +1,7 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 // N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
 const AU_DRESSING = ['Dressing', 'À rajuster'];
+import { palettesDe, NOMS_PALETTES } from './palettes.js';
 import { TEINTES_SAISON, TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
 import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
@@ -14,11 +15,11 @@ const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; re
 const garderFiltres = (f) => garder(CLE_FILTRES, f);
 // groupes de filtres : clé dans l'objet -> titre affiché
 const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['familles', 'Couleur'], ['couleurs', 'Nuance'], ['saisons', 'Saison'],
-  ['occasions', 'Occasion'], ['linge', 'Linge'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
+  ['occasions', 'Occasion'], ['linge', 'Linge'], ['palettes', 'Palette'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
 
 function correspond(objet, filtres, recherche) {
   // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
-  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), linge: objet.type === 'Vêtement' ? lingeDe(objet) : null }, filtres)) return false;
+  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), palettes: palettesDe(objet), linge: objet.type === 'Vêtement' ? lingeDe(objet) : null }, filtres)) return false;
   if (recherche) {
     const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ').toLowerCase();
     if (!texte.includes(recherche.toLowerCase())) return false;
@@ -99,7 +100,7 @@ export async function afficherDressing(conteneur, svg) {
         const photo = await vignette(o);
         const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
         return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
-          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}</span>
+          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}${palettesDe(o).length ? `<span class="gr-dans-palette" title="Dans ma palette : ${palettesDe(o).join(', ')}">${svg('coche')}</span>` : ''}</span>
           <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
         </button></li>`;
       };
@@ -130,7 +131,7 @@ export async function afficherDressing(conteneur, svg) {
       type: TYPES.filter((t) => t === 'Vêtement' || objets.some((o) => o.type === t)), categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
       familles: Object.keys(FAMILLES).filter((f) => objets.some((o) => o.couleurs?.some((c) => familleDe(c) === f))),
       couleurs: nuancesRangees().filter((c) => objets.some((o) => o.couleurs?.includes(c))),
-      saisons: SAISONS, occasions: OCCASIONS, linge: LINGE,
+      saisons: SAISONS, occasions: OCCASIONS, linge: LINGE, palettes: NOMS_PALETTES.filter((n) => objets.some((o) => palettesDe(o).includes(n))),
       marque: [...new Set(objets.map((o) => o.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
       offertPar: [...new Set(objets.map((o) => o.offertPar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
     };

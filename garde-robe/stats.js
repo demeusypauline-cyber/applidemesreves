@@ -1,4 +1,5 @@
 // Garde-robe › Stats, calculées à partir du journal des tenues (bouton « Tenue du jour » du Dressing).
+import { dansMaPalette, htmlPalettes } from './palettes.js';
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
 import { preparerFenetre } from './commun.js';
@@ -152,16 +153,18 @@ function aFaire({ dressing, journal, photos, objets, tenues = [], svg }) {
   const enTenue = new Set(tenues.flatMap((t) => t.pieces ?? []));
   const candidates = dressing.filter((o) => !pieceMaison(o));
   const avecTenue = candidates.filter((o) => enTenue.has(o.id)), sansTenue = candidates.filter((o) => !enTenue.has(o.id));
+  const enPalette = candidates.filter(dansMaPalette), horsPalette = candidates.filter((o) => !dansMaPalette(o));
   const linge = auLinge(dressing);
   const lignes = [
     !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Tenue du jour', n: 'À noter', teinte: 'var(--rose-doux)' },
     linge.length && { cle: 'linge', icone: 'linge', nom: 'Linge', n: linge.length, teinte: 'var(--blush)' },
     aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', n: aTrier.length, teinte: 'var(--texte-2)' },
     candidates.length && { cle: 'tenue', icone: 'tenue', nom: 'Dans une tenue', n: `${avecTenue.length} / ${candidates.length}`, teinte: 'var(--rose-doux)' },
+    candidates.length && { cle: 'palette', icone: 'etoile', nom: 'Dans ma palette', n: `${enPalette.length} / ${candidates.length}`, teinte: 'var(--jaune-beurre)' },
     aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À vendre', n: aPoster.length, teinte: 'var(--jaune-beurre)' },
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length, teinte: 'var(--framboise-profond)' },
   ].filter(Boolean);
-  const listes = { trier: aTrier, photos: sansPhoto, tenue: sansTenue, avecTenue };
+  const listes = { trier: aTrier, photos: sansPhoto, tenue: sansTenue, avecTenue, palette: horsPalette, enPalette };
   // tuiles du quotidien (tenue du jour, linge) en haut ; celles du mois (à trier, à vendre, sans photo) plus bas
   const rangee = (ls) => ls.length ? `<div class="gr-tuiles gr-tuiles-liens">${ls.map((l) => `<button type="button" class="gr-tuile gr-tuile-teinte gr-tuile-lien" data-afaire="${l.cle}" style="--t:${l.teinte}">
     <span class="gr-tuile-icone">${svg(l.icone)}</span><h2>${l.nom}</h2><b>${l.n}</b></button>`).join('')}</div>` : '';
@@ -170,7 +173,7 @@ function aFaire({ dressing, journal, photos, objets, tenues = [], svg }) {
 }
 
 // Liste des pièces d'une ligne « À faire » ; toucher une pièce ouvre sa fiche
-async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null }) {
+async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null, entete = '' }) {
   const dlg = preparerFenetre('gr-dlg-afaire');
   dlg.setAttribute('aria-labelledby', 'gr-titre-afaire');
   const ligne = async (o) => { const u = await photo(o.id); return `<li><button type="button" class="gr-ligne" data-id="${o.id}">
@@ -180,7 +183,7 @@ async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null }) 
   const triees = trier(pieces);
   dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="gr-titre-afaire">${titre}</h1><b class="gr-compte">${pieces.length}</b>
     <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul>
+    ${entete}<ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul>
     ${suite ? `<h2 class="gr-titre-liste">${suite.titre}<b class="gr-compte">${suite.pieces.length}</b></h2><ul class="gr-liste">${(await Promise.all(trier(suite.pieces).map(ligne))).join('')}</ul>` : ''}</div>`;
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]'); if (!b) return;
@@ -203,6 +206,7 @@ export async function afficherStats(conteneur, svg) {
     if (cle === 'jour') ouvrirTenueDuJour(svg);
     else if (cle === 'vinted') location.hash = '#/garde-robe/vente';
     else if (cle === 'linge') ouvrirLinge({ svg, photo });
+    else if (cle === 'palette') ouvrirListe('Hors de ma palette', listesAFaire.palette ?? [], { svg, objets: objetsCourants, photo, entete: htmlPalettes(), suite: { titre: 'Dans ma palette', pieces: listesAFaire.enPalette ?? [] } });
     else if (cle === 'tenue') ouvrirListe('Sans tenue', listesAFaire.tenue ?? [], { svg, objets: objetsCourants, photo, suite: { titre: 'Dans une tenue', pieces: listesAFaire.avecTenue ?? [] } });
     else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
   });
