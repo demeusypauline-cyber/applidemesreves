@@ -274,3 +274,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Fiche contact : sections Famille (arbre autour de la personne), Amis, Dates importantes, bouton « Wishlist et dates ».
 - sw.js v232.
 - Mon arbre : traits visibles (le svg avait une taille forcée à 24 px), cases plus étroites (74 px). sw.js v233.
+
+## Garde-robe › Dressing en encadrés photo, Voyages › Météo (déc. 2026)
+- Dressing : chaque pièce est un encadré qui n'est que la photo (contour bordeaux, photo entière), le titre dessous, hors de l'encadré ; seuls « À rajuster » et l'état du linge restent, en pastille sur la photo. Plus de marque ni de pastilles de couleur sur la carte.
+- Voyages › Valise d'un voyage : la météo de chaque jour (voyages/meteo.js, service gratuit Open-Meteo). Prévision jusqu'à 15 jours ; au-delà, le temps de la même date l'an dernier, marqué « ~ » et bordure en pointillés. Envoyé au service : le nom de la destination (une fois, coordonnées gardées dans la fiche du voyage) puis les coordonnées et les dates. Rien d'autre.
+- sw.js v234.

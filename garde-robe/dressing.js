@@ -97,10 +97,10 @@ export async function afficherDressing(conteneur, svg) {
     } else {
       const carte = async (o) => {
         const photo = await vignette(o);
-        return `<li><button type="button" class="gr-carte" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
-          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}</span>
-          <span class="gr-infos"><b>${echapper(o.intitule)}</b>${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}
-          <span class="gr-couleurs">${(o.couleurs ?? []).map((c) => `<i class="gr-pastille" style="--c:${COULEURS[c] ?? '#ccc'}" title="${echapper(c)}"></i>`).join('')}</span></span>
+        const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
+        return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
+          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}</span>
+          <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
         </button></li>`;
       };
       // regroupé par catégorie, dans l'ordre de la liste (hauts, bas, robes, vestes, accessoires…), puis « Autres »

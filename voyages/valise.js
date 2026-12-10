@@ -2,6 +2,19 @@
 // Les quantités s'ajustent à la durée et à ce qu'il y a sur place ; chaque objet se coche à chaque contrôle (départ, retour, un autre hôtel…).
 import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesObjets, nouvelId, quantite, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide, CATEGORIES, SUR_PLACE } from './commun.js';
 import { preparerFenetre } from '../garde-robe/commun.js';
+import { meteoDuVoyage, htmlMeteo } from './meteo.js';
+
+// la météo ne se redemande pas à chaque case cochée : gardée une demi-heure par voyage
+const cacheMeteo = new Map();
+function chargerMeteo(v, conteneur, svg) {
+  if (!v.destination || !nbJours(v)) return;
+  const cle = [v.id, v.destination, v.debut, v.fin].join('|');
+  if (!cacheMeteo.has(cle) || Date.now() - cacheMeteo.get(cle).t > 18e5) cacheMeteo.set(cle, { t: Date.now(), p: meteoDuVoyage(v) });
+  cacheMeteo.get(cle).p.then((liste) => {
+    const zone = conteneur.querySelector('#vg-meteo');
+    if (zone) zone.innerHTML = liste?.length ? `<h2 class="vg-titre">${svg('soleil')}Météo</h2><ul class="vg-meteo-liste">${htmlMeteo(liste, svg)}</ul>` : '';
+  }).catch(() => cacheMeteo.delete(cle));   // pas de réseau : rien d'affiché, on réessaiera
+}
 
 // options : { voyageId } = la valise de ce voyage (page d'un voyage) ; { type: true } = la valise-type seule (onglet Valise-type)
 export async function afficherValise(conteneur, svg, { voyageId = null, type: seulementType = false } = {}) {
@@ -23,12 +36,14 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
         <label class="gr-puce"><input type="radio" name="vg-valise" value="type" ${!v ? 'checked' : ''}>Valise-type</label>
         ${liste.map((x) => `<label class="gr-puce"><input type="radio" name="vg-valise" value="${x.id}" ${v?.id === x.id ? 'checked' : ''}>${echapper(x.destination || 'Sans nom')}</label>`).join('')}</div>`}
       ${v ? `<p class="vg-info">${nbJours(v) ? `${nbJours(v)} jours` : 'Dates pas encore fixées'}${v.surPlace?.lavelinge ? ' · lave-linge' : ''} · les quantités s’ajustent</p>
+        <section class="vg-meteo" id="vg-meteo" aria-label="Météo"></section>
         <div class="gr-puces vg-controles" role="radiogroup" aria-label="Contrôle">${v.controles.map((c) => `<label class="gr-puce"><input type="radio" name="vg-controle" value="${c.id}" ${c.id === controle ? 'checked' : ''}>${echapper(c.nom)}</label>`).join('')}</div>
         <form class="vg-ajout-controle" id="vg-ctrl"><label class="sr" for="vg-ctrl-nom">Nouveau contrôle</label><input id="vg-ctrl-nom" name="nom" placeholder="Hôtel 2…" autocomplete="off"><button type="submit" class="gr-icone gr-icone-discrete" aria-label="Ajouter un contrôle">${svg('plus')}</button></form>
         <p class="vg-progres" id="vg-progres"><b>${faits} / ${visibles.length}</b> cochés pour « ${echapper(v.controles.find((c) => c.id === controle).nom)} »</p>`
         : '<p class="vg-info">Ma valise de départ : chaque voyage en reçoit une copie, que je change sans toucher à celle-ci.</p>'}
       ${parCat.map(([c, l]) => `<h2 class="vg-titre">${c}</h2><ul class="vg-items">${l.map((i) => `<li class="vg-item"><label>${v ? `<input type="checkbox" data-coche="${i.id}" ${i.coches?.[controle] ? 'checked' : ''}>` : ''}<span class="vg-nom">${echapper(i.nom)}</span>${v ? `<b class="vg-qte">× ${quant(i)}</b>` : `<small>${i.mode === 'jour' ? `${i.n} par jour${i.plus ? ` + ${i.plus}` : ''}` : `× ${i.n}`}${i.sans ? ' · sauf si fourni' : ''}</small>`}</label><button type="button" class="gr-icone gr-icone-discrete" data-modifier="${i.id}" aria-label="Modifier ${echapper(i.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>`).join('')}
       <div class="gr-actions"><button type="button" class="gr-pilule gr-pilule-claire" id="vg-ajouter-objet">${svg('plus')}<span>Objet</span></button>${v ? `<button type="button" class="gr-pilule gr-pilule-claire" id="vg-depuis">${svg('garderobe')}<span>Dressing et trousse</span></button>` : '<span></span>'}</div></div>`;
+    if (v) chargerMeteo(v, conteneur, svg);
   }
   const courant = async () => {
     const liste = await voyages(), type = await valiseType(), v = choix === 'type' ? null : liste.find((x) => x.id === choix);

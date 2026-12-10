@@ -32,8 +32,29 @@ const tous = (p) => p.evaluate(async () => {
   const ouvrirV = async (nom) => { await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-carte, .vg-grand'); await p.locator('[data-ouvrir]', { hasText: nom }).first().click(); await p.waitForSelector('#vg-retour'); };
   const qte = async (nom) => p.locator('.vg-item', { hasText: nom }).first().locator('.vg-qte').innerText();
   const modifier = async (fn) => { await p.click('#vg-modifier'); await p.waitForSelector('#vg-dlg[open]'); await fn(); await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300); };
+  // météo : réponses simulées du service (aucun appel réel)
+  const demandes = [];
+  await p.route(/open-meteo\.com/, (r) => {
+    const u = new URL(r.request().url()); demandes.push(u.hostname + u.pathname);
+    if (u.hostname.startsWith('geocoding')) return r.fulfill({ json: { results: [{ name: 'Lisbonne', latitude: 38.7, longitude: -9.1 }] } });
+    const a = u.searchParams.get('start_date'), b = u.searchParams.get('end_date'); const time = [];
+    for (let d = new Date(a + 'T12:00:00'); d <= new Date(b + 'T12:00:00'); d.setDate(d.getDate() + 1)) time.push(d.toISOString().slice(0, 10));
+    r.fulfill({ json: { daily: { time, weathercode: time.map((_, i) => [0, 3, 61, 71, 95, 1, 2][i % 7]), temperature_2m_max: time.map(() => 18.4), temperature_2m_min: time.map(() => 11.2) } } });
+  });
+  // dates proches (moins de 15 jours) : vraie prévision, sans « ~ »
+  const proche = await p.evaluate(async () => {
+    const m = await import('/voyages/meteo.js'), c = await import('/voyages/commun.js');
+    const a = c.aujourdhui();
+    return m.meteoDuVoyage({ destination: 'Oslo', debut: c.plus(a, 2), fin: c.plus(a, 4), coord: { pour: 'Oslo', lat: 59.9, lon: 10.7 } });
+  });
+  ok(proche.length === 3 && proche.every((j) => !j.habituel) && demandes.some((d) => d.includes('/forecast')), 'Météo : trois jours proches = prévision réelle, pas le temps habituel');
   // la page d'un voyage montre sa valise : quantités selon la durée
-  await ouvrirV('Lisbonne'); await p.waitForSelector('.vg-item');
+  await ouvrirV('Lisbonne');
+  await p.waitForSelector('.vg-jour-meteo');
+  const meteo = await p.$$eval('.vg-jour-meteo', (l) => l.map((e) => ({ t: e.innerText.replace(/\s+/g, ' '), h: e.hasAttribute('data-habituel') })));
+  ok(meteo.length === 7 && meteo[0].h && /~18°11°/.test(meteo[0].t) && /Dégagé/.test(meteo[0].t) && /Nuageux/.test(meteo[1].t) && /Pluie/.test(meteo[2].t) && /Neige/.test(meteo[3].t) && /Orage/.test(meteo[4].t), 'Valise : la météo de chaque jour du voyage (temps habituel de l’an dernier, au-delà de 15 jours)');
+  ok(demandes.filter((d) => d.includes('geocoding')).length === 1 && demandes.some((d) => d.includes('archive')), 'Météo : la destination est cherchée une fois, l’archive sert pour les dates lointaines');
+ await p.waitForSelector('.vg-item');
   ok(await qte('Culottes') === '× 9', '7 jours : 9 culottes (1 par jour + 2)');
   ok(await p.$('.vg-choix') === null, 'Page d’un voyage : pas de choix d’un autre voyage');
   // 40 jours, avec lave-linge : plafonné à une semaine

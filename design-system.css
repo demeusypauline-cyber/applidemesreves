@@ -1098,3 +1098,26 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .re-arbre-ami, .re-figurant { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #fff; border: 1.5px solid var(--wine); color: #000; font-weight: 700; font-size: .85rem; }
 .re-arbre-ami .re-avatar { inline-size: 26px; block-size: 26px; }
 .re-arbre-ami.re-arbre-figurant, .re-figurant { padding: 4px 12px; background: var(--creme); border-style: dashed; }
+
+/* Dressing : un encadré qui n'est que la photo, contourné ; le titre en dessous, hors de l'encadré */
+.gr-carte.gr-carte-photo { background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; overflow: visible; gap: 6px; text-align: center; }
+.gr-carte-photo .gr-photo { position: relative; inline-size: 100%; aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden; background: #fff; border: 1.5px solid var(--wine); border-radius: 16px; }
+.gr-carte-photo .gr-photo img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.gr-carte-photo .gr-photo > svg { color: var(--wine); opacity: .45; }
+.gr-carte-photo .gr-badges { position: absolute; inset-inline: 4px; inset-block-end: 4px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.gr-carte-photo .gr-infos { padding: 0 2px !important; }
+.gr-carte-photo .gr-infos b { font-size: .8rem; font-weight: 700; color: var(--texte) !important; text-align: center; }
+.gr-carte-photo[aria-pressed="true"] .gr-photo { border: 3px solid var(--framboise); }
+.gr-carte-photo[aria-pressed="true"] { box-shadow: none !important; }
+
+/* Voyages › Météo : un jour par carte, qui défile de côté (icône, haut/bas en °C, mot) */
+.vg-meteo:empty { display: none; }
+.vg-meteo-liste { list-style: none; margin: 0; padding: 4px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.vg-meteo-liste::-webkit-scrollbar { display: none; }
+.vg-jour-meteo { flex: none; inline-size: 84px; display: grid; justify-items: center; gap: 4px; padding: 10px 6px; background: #fff; border: 1.5px solid var(--wine); border-radius: 16px; text-align: center; color: #000; }
+.vg-jour-meteo b { font-size: .8rem; font-weight: 700; text-transform: capitalize; }
+.vg-jour-meteo svg { inline-size: 30px; block-size: 30px; color: var(--framboise); }
+.vg-temp { font-weight: 800; font-size: 1rem; }
+.vg-temp small { font-size: .8rem; font-weight: 600; color: var(--wine); margin-inline-start: 4px; }
+.vg-ciel { font-size: .72rem; font-weight: 600; color: #000; }
+.vg-jour-meteo[data-habituel] { border-style: dashed; }

@@ -1,6 +1,6 @@
 // Voyages : données et petits outils communs aux quatre onglets (Voyages, Valise, Planning, Journal).
 // Une fiche par voyage (id « voyage-… », nature « voyage ») et une valise-type (id « voyage-valise-type », nature « voyage-type »),
-// rangées avec les objets de la garde-robe : synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs, aucune photo ici.
+// rangées avec les objets de la garde-robe : synchronisation Drive et sauvegarde communes. Aucune photo ici. Seule la météo (meteo.js) interroge un service extérieur, avec le nom de la destination et les dates.
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { echapper } from '../garde-robe/commun.js';
 export { echapper, enregistrerObjet, supprimerObjet, nouvelId, tousLesObjets };
