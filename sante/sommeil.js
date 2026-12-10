@@ -88,8 +88,8 @@ export async function afficherSommeil(conteneur, svg) {
           <label class="gr-champ">Sommeil (heures)<input name="sommeil" inputmode="decimal" autocomplete="off" placeholder="7,5" value="${du.sommeil ?? ''}"></label>
         </div>
         <div class="gr-deux">
-          <label class="gr-champ">Coucher<input type="time" name="coucher" value="${du.coucher ?? ''}"></label>
-          <label class="gr-champ">Lever<input type="time" name="lever" value="${du.lever ?? ''}"></label>
+          <label class="gr-champ">Coucher<span class="so-champ-h"><input type="time" name="coucher" value="${du.coucher ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="coucher" aria-label="Coucher : heure actuelle">${svg('chrono')}</button></span></label>
+          <label class="gr-champ">Lever<span class="so-champ-h"><input type="time" name="lever" value="${du.lever ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="lever" aria-label="Lever : heure actuelle">${svg('chrono')}</button></span></label>
         </div>
         <fieldset class="gr-groupe"><legend>Ma forme aujourd’hui</legend>
           <div class="so-humeurs">${FORMES.map((h, i) => `<label class="so-humeur" title="${h}"><input type="radio" name="forme" value="${i + 1}" ${du.forme === i + 1 ? 'checked' : ''}><span class="sr">${h}</span>${batterie(i + 1)}</label>`).join('')}</div>
@@ -120,6 +120,7 @@ export async function afficherSommeil(conteneur, svg) {
     conteneur.querySelector('#so-coucher').addEventListener('click', () => noter('coucher'));
     conteneur.querySelector('#so-lever').addEventListener('click', () => noter('lever'));
     const majDuree = () => { const d = duree(f.coucher.value, f.lever.value); if (d) f.sommeil.value = String(d).replace('.', ','); };
+    f.querySelectorAll('[data-maintenant]').forEach((b) => b.addEventListener('click', () => { f[b.dataset.maintenant].value = heure(new Date()); majDuree(); }));
     f.coucher.addEventListener('change', majDuree); f.lever.addEventListener('change', majDuree);
     f.date.addEventListener('change', () => { date = f.date.value || aujourdhui(); dessiner(); });
     f.addEventListener('submit', async (ev) => {

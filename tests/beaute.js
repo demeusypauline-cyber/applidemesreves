@@ -109,6 +109,14 @@ const tous = (p) => p.evaluate(async () => {
     const c = calculer(jours, '2026-11-10');
     return { cycle: c.cycle, duree: c.duree, prochaines: c.prochainesRegles, ovu: c.prochaineOvulation, e1: c.etat.get('2026-10-15'), e2: c.etat.get('2026-10-12'), e3: c.etat.get('2026-11-30'), e4: c.etat.get('2026-11-16'), jour: c.jourDuCycle };
   });
+  const fin = await p.evaluate(async () => {
+    const { calculer } = await import('/beaute/cycle.js');
+    const j = (d) => ({ date: d, regles: true });
+    const base = []; for (const debut of ['2026-09-01', '2026-10-01']) for (let k = 0; k < 5; k++) { const d = new Date(debut + 'T12:00:00'); d.setDate(d.getDate() + k); base.push(j(d.toISOString().slice(0, 10))); }
+    const c = calculer([...base, j('2026-10-31'), j('2026-11-01'), j('2026-11-02')], '2026-11-02');
+    return { apres: c.etat.get('2026-11-03'), apres2: c.etat.get('2026-11-04') };
+  });
+  ok(!fin.apres && !fin.apres2, `Cycle : fin des règles notée plus tôt que prévu, plus rien après (${JSON.stringify(fin)})`);
   ok(calc.cycle === 30 && calc.duree === 5 && calc.jour === 11, `Cycle : moyenne 30 j, règles 5 j, jour 11 (${JSON.stringify(calc)})`);
   ok(calc.prochaines === '2026-11-30' && calc.e3 === 'prevues' && calc.ovu === '2026-11-16' && calc.e4 === 'ovulation-prevue', 'Cycle : prochaines règles et ovulation prévues (14 j avant)');
   ok(calc.e1 === 'ovulation' && calc.e2 === 'fertile', 'Cycle : ovulation notée gardée, période fertile autour');

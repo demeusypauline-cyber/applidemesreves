@@ -1058,3 +1058,15 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-entete-h svg { inline-size: 22px; block-size: 22px; }
 .so-ligne-h input[type="time"] { min-block-size: 44px; }
 .so-ligne-h input[type="time"] { border: 2px solid var(--rose-doux) !important; border-radius: 12px; background: var(--surface) !important; color: var(--texte) !important; padding: 0 10px; font: inherit; }
+
+/* Cycle : un demi-jour remplit la moitié du carré (haut = matin, bas = soir), coins arrondis comme les autres cases */
+.cy-jour[data-p] { box-shadow: inset 0 0 0 2px var(--rose-sphere) !important; }
+.cy-jour[data-p]::before { border-radius: inherit !important; background: var(--rose-sphere) !important; }
+.cy-jour[data-p="matin"]::before { clip-path: inset(0 0 50% 0) !important; }
+.cy-jour[data-p="soir"]::before { clip-path: inset(50% 0 0 0) !important; }
+
+/* Sommeil : champ d'heure + bouton « maintenant » */
+.so-champ-h { display: flex; gap: 6px; align-items: center; }
+.so-champ-h input { flex: 1; min-inline-size: 0; }
+.so-maintenant { flex: none; inline-size: 40px; block-size: 40px; display: grid; place-items: center; border: 2px solid var(--rose-doux); border-radius: 12px; background: var(--surface); color: var(--wine); }
+.so-maintenant svg { inline-size: 20px; block-size: 20px; }

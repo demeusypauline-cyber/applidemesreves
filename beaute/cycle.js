@@ -56,7 +56,8 @@ export function calculer(jours, fin = aujourdhui()) {
   for (const d of futurs) for (let k = 0; k < duree; k++) marquer(plus(d, k), 'prevues');
   // règles en cours : les jours qui suivent ceux que j'ai notés sont prévus (rose clair) jusqu'à la durée habituelle
   // jusqu'à aujourd'hui : mêmes couleurs que les règles notées (pas besoin de les saisir) ; après : prévues
-  if (enDebut) for (let k = 1; k <= ecart(derniere.debut, fin) || k < duree; k++) { const d = plus(derniere.debut, k); marquer(d, d <= fin ? 'regles' : 'prevues'); }
+  // dès que plusieurs jours sont notés, le dernier noté est la fin : rien n'est ajouté après, même si la durée habituelle est plus longue
+  if (enDebut && derniere.fin === derniere.debut) for (let k = 1; k <= ecart(derniere.debut, fin) || k < duree; k++) { const d = plus(derniere.debut, k); marquer(d, d <= fin ? 'regles' : 'prevues'); }
   for (const d of ovulationsNotees) marquer(d, 'ovulation');
   for (const d of regles) marquer(d, 'regles');
   for (const p of periodes) for (let k = 1; k < ecart(p.debut, p.fin); k++) marquer(plus(p.debut, k), 'regles');
