@@ -88,7 +88,8 @@ export async function afficherContacts(conteneur, svg) {
     const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || [nomComplet(c), c.surnom].join(' ').toLowerCase().includes(mot))).sort(triNom);
     ecran.querySelector('#re-liste').innerHTML = !contacts.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première personne</span></button></div>`
-      : `<ul class="lo-cartes">${(await Promise.all(liste.map(carte))).join('')}</ul>`;
+      : `<ul class="lo-cartes">${(await Promise.all(liste.filter((c) => !c.figurant).map(carte))).join('')}</ul>
+        ${liste.some((c) => c.figurant) ? `<section class="re-bloc re-figurants"><h2>${svg('contacts')}Figurants</h2><ul>${liste.filter((c) => c.figurant).map((c) => `<li><button type="button" class="re-figurant" data-ouvrir="${c.id}">${echapper(nomComplet(c))}</button></li>`).join('')}</ul></section>` : ''}`;
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); await dessiner(); };
@@ -174,6 +175,15 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <button type="button" class="gr-icone gr-icone-discrete" data-retirer-cadeau="${x.i}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
     const notes = [...(c.notes ?? [])].sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
     liens = await liensVisibles();
+    // famille (arbre autour de la personne), amis, dates importantes
+    const { htmlArbre, parentsDe, lienParents, centrer } = await import('./arbre.js');
+    const { evenements } = await import('./cadeaux.js');
+    const pl = parentsDe(c.id, lienParents(liens, contacts));
+    const arbre = pl.length ? await htmlArbre(contacts, pl, c.id, svg) : null;
+    const parId = new Map(contacts.map((x) => [x.id, x]));
+    const amis = [...new Set(liens.filter((l) => l.type !== 'Parent' && l.type !== 'Famille' && (l.a === c.id || l.b === c.id)).map((l) => (l.a === c.id ? l.b : l.a)))].map((i) => parId.get(i)).filter(Boolean)
+      .sort((x, y) => (x.prenom ?? '').localeCompare(y.prenom ?? '', 'fr'));
+    const dates = evenements(c);
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -189,6 +199,9 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         ${c.aimePas ? `<div><h2>${svg('rupture')}N’aime pas</h2><ul>${lignes(c.aimePas).map((x) => `<li>${lier(x, contacts)}</li>`).join('')}</ul></div>` : ''}</section>` : ''}
       ${c.situation ? `<section class="re-bloc"><h2>Situation actuelle</h2><p>${lier(c.situation, contacts)}</p></section>` : ''}
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
+      ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
+      ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
+      ${dates.length ? `<section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2><ul class="ca-dates">${dates.map((d) => `<li><b>${echapper(d.nom)}</b><small>${dateCourte(d.date)} · ${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></li>`).join('')}</ul></section>` : ''}
       ${sectionsFiche(svg, c, contacts, liens)}
       <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
         <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
@@ -196,7 +209,8 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <section class="re-bloc"><h2>${svg('cadeau')}Idées cadeaux</h2>
         ${idees.length ? `<ul class="re-cadeaux">${idees.map(ligneCadeau).join('')}</ul>` : ''}
         <form class="re-ajout" id="re-form-cadeau"><label class="gr-champ"><span class="sr">Nouvelle idée cadeau</span><input name="texte" autocomplete="off" placeholder="Nouvelle idée"></label><button type="submit" class="gr-icone" aria-label="Ajouter l’idée">${svg('plus')}</button></form>
-        ${offerts.length ? `<h3>Déjà offerts</h3><ul class="re-cadeaux">${offerts.map(ligneCadeau).join('')}</ul>` : ''}</section>
+        ${offerts.length ? `<h3>Déjà offerts</h3><ul class="re-cadeaux">${offerts.map(ligneCadeau).join('')}</ul>` : ''}
+        <button type="button" class="gr-pilule gr-pilule-claire" id="re-wishlist">${svg('cadeau')}<span>Wishlist et dates</span></button></section>
       <section class="re-bloc"><h2>${svg('crayon')}Notes</h2>
         <form class="re-ajout" id="re-form-note"><label class="gr-champ"><span class="sr">Nouvelle note</span><input name="texte" autocomplete="off" placeholder="Ce qu’il ou elle m’a dit…"></label><button type="submit" class="gr-icone" aria-label="Ajouter la note">${svg('plus')}</button></form>
         ${notes.length ? `<ul class="re-notes">${notes.map((n) => `<li><small>${dateCourte(n.date)}</small><p>${lier(n.texte, contacts)}</p><button type="button" class="gr-icone gr-icone-discrete" data-retirer-note="${echapper(n.id)}" aria-label="Retirer la note">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}</section>
@@ -211,7 +225,8 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const et = e.target.closest('[data-etoiles]'); if (et) return garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(et.dataset.etoiles) ? { ...x, etoiles: ((x.etoiles ?? 0) + 1) % 4 } : x)) });
     const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return garder({ cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
     const rn = e.target.closest('[data-retirer-note]'); if (rn) { if (!confirm('Retirer cette note ?')) return; return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
-    const l = e.target.closest('.re-lien[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
+    if (e.target.closest('#re-wishlist')) { const { ouvrirWishlist } = await import('./cadeaux.js'); dlg.close(); return ouvrirWishlist(svg, c, async () => { contacts = await contactsVisibles(); apres?.(); }).then(() => {}); }
+    const l = e.target.closest('.re-lien[data-ouvrir], .re-arbre-pers[data-ouvrir], .re-arbre-ami[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
   };
   dlg.onchange = (e) => { const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
   dlg.onsubmit = (e) => {
@@ -254,6 +269,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     <label class="gr-champ">N’aime pas (une chose par ligne)<textarea name="aimePas" rows="2">${echapper(c.aimePas ?? '')}</textarea></label>
     <label class="gr-champ">Situation actuelle<textarea name="situation" rows="2">${echapper(c.situation ?? '')}</textarea></label>
     <label class="gr-champ">Description<textarea name="description" rows="3">${echapper(c.description ?? '')}</textarea></label>
+    <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="figurant" ${c.figurant ? 'checked' : ''}>Figurant·e : juste un nom</label></div>
     <fieldset class="gr-groupe"><legend>Tags</legend><div class="gr-puces">${[...new Set([...connus, ...(c.tags ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(c.tags ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-champ"><span class="sr">Nouveau tag</span><input name="nouveauTag" autocomplete="off" placeholder="Nouveau tag (ex. Famille, Classe 2A)"></label></fieldset>
     <fieldset class="gr-groupe"><legend>Lui écrire</legend><div class="gr-puces">${RYTHMES.map(([n, nom]) => `<label class="gr-puce"><input type="radio" name="rythme" value="${n}" ${(c.rythme ?? 0) === n ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
@@ -276,7 +292,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
       reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), aimePas: v('aimePas'), situation: v('situation'), description: v('description'),
       anniversaire: jour && mois ? { jour, mois, annee } : null,
       tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],
-      rythme: Number(form.rythme.value) || null, modifie: Date.now() };
+      rythme: Number(form.rythme.value) || null, figurant: form.figurant.checked, modifie: Date.now() };
     if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; oublierPhoto(c.id); }
     await enregistrerObjet(n); dlg.close(); apres(n);
   });

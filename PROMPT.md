@@ -266,3 +266,10 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - 10 décembre 2026 — Cinémathèque : plus de bouton Enregistrer dans les fiches (livre, film, série, animé, webtoon). Tout s'enregistre tout seul à chaque modification (400 ms après la dernière), et la croix ou Entrée ferme en gardant tout. Le bouton « Annuler » remet la fiche comme à l'ouverture (une nouvelle fiche est supprimée). La pochette choisie n'est gardée qu'à la fermeture, pas à l'annulation.
 - 10 décembre 2026 — Voyages : l'accueil a trois onglets en haut (À venir, J'aimerais bien, Déjà faits, avec le nombre) ; chaque onglet liste ses voyages. Le voyage en cours reste en grand au-dessus des onglets, quel que soit l'onglet. L'onglet de départ est le premier qui a des voyages. Toucher un voyage ouvre toute sa page (Valise, Planning, Carnet).
 - 10 décembre 2026 — Méthode des J › Régularité : les cases de la grille du temps de révision par jour sont encadrées de bordeaux (`--a-vin`, clair en thème sombre), plus de gris.
+
+## Relations › Mon arbre, figurants, fiche enrichie (déc. 2026)
+- Onglet « Mon arbre » (relations/arbre.js) : ma famille dessinée en arbre à partir des liens « Parent » (a = parent, b = enfant), puis mes amis rangés par période (Primaire, Collège, Lycée, Don Bosco, Autres). Famille sans lien : « À placer ». Disposition `disposerArbre` (niveaux, foyers, traits), testée avec des noms fictifs.
+- Lien « Parent » : la fenêtre de lien propose « Parent de » et « Enfant de » (le sens est rangé a → b).
+- Figurants : case « Figurant·e : juste un nom » ; pas de carte dans Contacts, juste un nom dans la section « Figurants » ; décocher en fait un vrai contact.
+- Fiche contact : sections Famille (arbre autour de la personne), Amis, Dates importantes, bouton « Wishlist et dates ».
+- sw.js v232.

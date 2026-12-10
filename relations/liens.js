@@ -7,9 +7,11 @@
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 
-export const TYPES_LIENS = ['Amie', 'Amoureux', 'Famille', 'Classe', 'Collègue', 'Autre'];
+export const TYPES_LIENS = ['Amie', 'Amoureux', 'Famille', 'Parent', 'Classe', 'Collègue', 'Autre'];
+// « Parent » : a est le parent de b (sert à l'arbre). Dans la fenêtre, on choisit « Parent de » ou « Enfant de » selon la fiche d'où l'on part.
+export const libelleLien = (l, id) => (l.type === 'Parent' ? (l.a === id ? 'Parent de' : 'Enfant de') : l.type);
 // couleur de trait par type (palette stricte), et trait plein ou pointillé
-const TRAIT = { Amie: ['var(--rose-doux)', ''], Amoureux: ['var(--framboise)', ''], Famille: ['var(--wine)', ''], Classe: ['var(--wine)', '6 5'], Collègue: ['#000', '2 4'], Autre: ['#000', '1 6'] };
+const TRAIT = { Amie: ['var(--rose-doux)', ''], Amoureux: ['var(--framboise)', ''], Famille: ['var(--wine)', ''], Parent: ['var(--wine)', ''], Classe: ['var(--wine)', '6 5'], Collègue: ['#000', '2 4'], Autre: ['#000', '1 6'] };
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 export const liensVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'lien');
@@ -33,13 +35,13 @@ export function sectionsFiche(svg, c, contacts, liens) {
   const enCours = miens.filter((l) => !l.fin), passes = miens.filter((l) => l.fin);
   const ligneLien = (l) => `<li><button type="button" class="re-lien-ligne" data-lien="${l.id}">
       <span class="re-trait" style="--trait:${TRAIT[l.type]?.[0] ?? '#000'}"></span>
-      <span><b>${echapper(nom(parId.get(autreDe(l, c.id))))}</b><small>${echapper([l.type, l.debut ? `depuis ${dateLibre(l.debut)}` : '', l.fin ? `jusqu’en ${dateLibre(l.fin)}` : '', l.note].filter(Boolean).join(' · '))}</small></span></button></li>`;
+      <span><b>${echapper(nom(parId.get(autreDe(l, c.id))))}</b><small>${echapper([libelleLien(l, c.id), l.debut ? `depuis ${dateLibre(l.debut)}` : '', l.fin ? `jusqu’en ${dateLibre(l.fin)}` : '', l.note].filter(Boolean).join(' · '))}</small></span></button></li>`;
   // timeline : moments, débuts et fins de liens, naissance ; rangée par année
   const evts = [
     ...(c.moments ?? []).map((m) => ({ date: m.date, texte: m.texte, moment: m.id })),
     ...miens.flatMap((l) => {
       const o = nom(parId.get(autreDe(l, c.id)));
-      return [{ date: l.debut, texte: `${l.type} avec ${o}`, lien: l.id }, ...(l.fin ? [{ date: l.fin, texte: `Fin : ${l.type.toLowerCase()} avec ${o}`, lien: l.id }] : [])];
+      return [{ date: l.debut, texte: l.type === 'Parent' ? `${libelleLien(l, c.id)} ${o}` : `${l.type} avec ${o}`, lien: l.id }, ...(l.fin ? [{ date: l.fin, texte: `Fin : ${libelleLien(l, c.id).toLowerCase()} ${l.type === 'Parent' ? '' : 'avec '}${o}`, lien: l.id }] : [])];
     }),
     ...(c.anniversaire?.annee ? [{ date: `${c.anniversaire.annee}-${String(c.anniversaire.mois).padStart(2, '0')}-${String(c.anniversaire.jour).padStart(2, '0')}`, texte: 'Naissance' }] : []),
   ];
@@ -76,12 +78,13 @@ export function ouvrirLien(svg, { lien, depuis, contacts }, apres) {
   const moi = l.a === depuis || !depuis ? l.a : l.b;
   const autre = autreDe(l, moi);
   const autres = contacts.filter((x) => x.id !== moi).sort((x, y) => nom(x).localeCompare(nom(y), 'fr'));
+  const choisi = l.type === 'Parent' && l.a !== moi ? 'Enfant' : l.type;
   dlg.setAttribute('aria-labelledby', 're-titre-lien');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="re-titre-lien">${lien ? 'Lien' : 'Nouveau lien'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <p class="re-lien-de">${echapper(nom(contacts.find((x) => x.id === moi)))} et…</p>
     <label class="gr-champ">Personne<select name="autre" required><option value=""></option>${autres.map((x) => `<option value="${x.id}" ${x.id === autre ? 'selected' : ''}>${echapper(nom(x))}</option>`).join('')}</select></label>
-    <fieldset class="gr-groupe"><legend>Lien</legend><div class="gr-puces">${TYPES_LIENS.map((t) => `<label class="gr-puce"><input type="radio" name="type" value="${t}" ${l.type === t ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe"><legend>Lien</legend><div class="gr-puces">${[...TYPES_LIENS, 'Enfant'].map((t) => `<label class="gr-puce"><input type="radio" name="type" value="${t}" ${choisi === t ? 'checked' : ''}>${t === 'Parent' ? 'Parent de' : t === 'Enfant' ? 'Enfant de' : t}</label>`).join('')}</div></fieldset>
     <div class="gr-deux"><label class="gr-champ">Depuis<input name="debut" autocomplete="off" inputmode="numeric" placeholder="2019 ou 2019-09" value="${echapper(l.debut ?? '')}"></label>
       <label class="gr-champ">Jusqu’à<input name="fin" autocomplete="off" inputmode="numeric" placeholder="vide = encore" value="${echapper(l.fin ?? '')}"></label></div>
     <label class="gr-champ">Note<input name="note" autocomplete="off" placeholder="Ex. collège, club de badminton" value="${echapper(l.note ?? '')}"></label>
@@ -94,7 +97,8 @@ export function ouvrirLien(svg, { lien, depuis, contacts }, apres) {
     const debut = form.debut.value.trim(), fin = form.fin.value.trim();
     for (const [n, v] of [['debut', debut], ['fin', fin]]) if (v && !dateValide(v)) { form[n].setCustomValidity('Année (2019), mois (2019-09) ou jour (2019-09-03)'); form[n].reportValidity(); return; }
     if (!form.autre.value) return;
-    await enregistrerObjet({ ...l, a: moi, b: form.autre.value, type: form.type.value || 'Autre', debut, fin, note: form.note.value.trim(), modifie: Date.now() });
+    const enfant = form.type.value === 'Enfant';
+    await enregistrerObjet({ ...l, a: enfant ? form.autre.value : moi, b: enfant ? moi : form.autre.value, type: enfant ? 'Parent' : form.type.value || 'Autre', debut, fin, note: form.note.value.trim(), modifie: Date.now() });
     dlg.close(); apres();
   });
   dlg.querySelector('#re-supprimer-lien')?.addEventListener('click', async () => { if (!confirm('Supprimer ce lien ?')) return; await supprimerObjet(l.id); dlg.close(); apres(); });

@@ -123,11 +123,42 @@ const tous = (p) => p.evaluate(async () => {
   ok(al.cadeaux.some((x) => x.texte === 'Un carnet' && x.prix === 12.5) && al.dates.length === 1, 'Wishlist et date rangées dans la fiche');
   await p.click('#ca-dlg-wishlist [data-fermer]');
 
+  // Mon arbre : liens Parent entre noms fictifs, figurant, amis par période
+  await p.evaluate(async () => {
+    const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+    const mk = (id, prenom, extra = {}) => ({ id, nature: 'contact', prenom, nom: '', tags: [], cree: 1, modifie: 1, ...extra });
+    const lien = (id, a, b) => ({ id, nature: 'lien', a, b, type: 'Parent', debut: '', fin: '', note: '', cree: 1, modifie: 1 });
+    const objs = [mk('m', 'Moi'), mk('mere', 'Mère Test', { tags: ['Famille'] }), mk('pere', 'Père Test', { tags: ['Famille'] }), mk('gm', 'Grand-mère Test', { tags: ['Famille'] }), mk('tante', 'Tante Test', { tags: ['Famille'] }),
+      mk('cl', 'Carla', { tags: ['Collège'] }), mk('fig', 'Dan', { figurant: true, tags: ['Lycée'] }), mk('x', 'Inconnu Test', { tags: ['Famille'] }),
+      lien('l1', 'mere', 'm'), lien('l2', 'pere', 'm'), lien('l3', 'gm', 'mere'), lien('l4', 'gm', 'tante')];
+    const t = db.transaction('objets', 'readwrite'); objs.forEach((o) => t.objectStore('objets').put(o)); await new Promise((r) => { t.oncomplete = r; }); db.close();
+  });
+  await p.goto(ADRESSE + '#/relations/arbre'); await p.reload(); await p.waitForSelector('.re-arbre-pers');
+  const pers = await p.$$eval('.re-arbre-pers', (l) => l.map((e) => ({ t: e.querySelector('span:last-child').innerText.trim(), x: e.offsetLeft, y: e.offsetTop })));
+  const de = (n) => pers.find((q) => q.t === n);
+  ok(pers.length === 5 && de('Moi').y > de('Mère Test').y && de('Mère Test').y > de('Grand-mère Test').y, 'Arbre : 5 personnes sur 3 rangées (enfant sous ses parents)');
+  ok(de('Père Test').y === de('Mère Test').y && Math.abs(de('Père Test').x - de('Mère Test').x) < 130 && de('Tante Test').y === de('Mère Test').y, 'Arbre : les parents côte à côte, la tante sur la rangée de sa sœur');
+  ok((await p.$$('.re-arbre-toile path'))[0] && (await p.$eval('.re-arbre-toile path', (e) => e.getAttribute('d'))).length > 20, 'Arbre : des traits relient les générations');
+  ok((await p.$eval('#re-arbre', (e) => e.innerText)).includes('Inconnu Test') && (await p.$$eval('.re-arbre-branche h3', (l) => l.map((e) => e.textContent))).join().startsWith('Collège,Lycée'), 'Arbre : « À placer » pour la famille sans lien, amis par période');
+  ok(await p.$('.re-arbre-ami.re-arbre-figurant') && !(await p.$('.re-arbre-ami.re-arbre-figurant .re-avatar')), 'Figurant : juste un nom, sans photo ni initiales');
+  await p.click('.re-arbre-pers:has(span:text-is("Mère Test"))'); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok((await p.$eval('#re-dlg-fiche', (e) => e.textContent)).includes('Parent de') && (await p.$eval('#re-dlg-fiche', (e) => e.textContent)).includes('Enfant de'), 'Fiche : « Parent de » et « Enfant de » selon le sens du lien');
+  ok((await p.$$('#re-dlg-fiche .re-famille .re-arbre-pers')).length === 5, 'Fiche : sa famille en arbre (grand-mère, tante, elle, son enfant et l’autre parent)');
+  await p.click('#re-dlg-fiche .re-famille .re-arbre-pers:has(span:text-is("Tante Test"))'); await p.waitForTimeout(300);
+  ok((await p.$eval('#re-titre-fiche', (e) => e.textContent)).includes('Tante Test'), 'Fiche : toucher quelqu’un dans l’arbre ouvre sa fiche');
+  await p.click('#re-dlg-fiche [data-fermer]');
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re-figurants .re-figurant');
+  ok((await p.$$eval('.re-figurants .re-figurant', (l) => l.map((e) => e.textContent))).join() === 'Dan' && !(await p.$('.re .lo-carte:has(b:text-is("Dan"))')), 'Contacts : le figurant est un simple nom, sans carte');
+  await p.click('.re-figurant'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier'); await p.waitForSelector('[name=figurant]');
+  await p.uncheck('[name=figurant]'); await p.click('#re-dlg-edition [type=submit]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-dlg-fiche [data-fermer]');
+  await p.waitForSelector('.re .lo-carte:has(b:text-is("Dan"))');
+  ok(!(await p.$('.re-figurants .re-figurant')), 'Figurant : décocher « Figurant·e » en fait un vrai contact');
+
   // Supprimer
   await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
   await p.click('.re .lo-carte:has-text("Bob") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier');
   await p.waitForSelector('#re-supprimer'); await p.click('#re-supprimer'); await p.waitForTimeout(300);
-  ok((await p.$$('.re .lo-carte')).length === 1, 'Supprimer une fiche');
+  ok(!(await p.$('.re .lo-carte:has-text("Bob")')), 'Supprimer une fiche');
 
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
