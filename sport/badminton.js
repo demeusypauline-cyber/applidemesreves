@@ -1,5 +1,5 @@
 // Sport › Séances et Sport › Matchs : mon badminton.
-// Une séance : date, type (Entraînement, Cours, Jeu libre, Match), durée, note ; un match ajoute
+// Une séance : date, type (Entraînement, Cours, Jeu libre), durée, note ; un match ajoute
 // simple / double / mixte, gagné ou perdu, le score et avec qui je jouais.
 // En haut : les séances de la semaine face à mon objectif (2 par semaine au départ), les heures du mois,
 // et pour les matchs, gagnés / perdus.
@@ -96,8 +96,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
-      <label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label></div>
+    <div class="${s.type === 'Match' ? '' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
+      ${s.type !== 'Match' ? `<label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label>` : ''}</div>
     ${s.type !== 'Match' ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, s.type)}</fieldset>` : ''}
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
       <div class="sp-match-saisie">
@@ -177,7 +177,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       match.equipeA=A; match.equipeB=B;
       match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     }
-    await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: Number(form.duree.value) || null, note: form.note.value.trim(), ...match, modifie: Date.now() });
+    await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: t === 'Match' ? null : (Number(form.duree.value) || null), note: form.note.value.trim(), ...match, modifie: Date.now() });
     dlg.close(); apres();
   });
   dlg.querySelector('#sp-supprimer')?.addEventListener('click', async () => {
