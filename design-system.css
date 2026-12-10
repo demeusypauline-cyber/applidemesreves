@@ -1121,3 +1121,19 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .vg-temp small { font-size: .8rem; font-weight: 600; color: var(--wine); margin-inline-start: 4px; }
 .vg-ciel { font-size: .72rem; font-weight: 600; color: #000; }
 .vg-jour-meteo[data-habituel] { border-style: dashed; }
+
+/* Garde-robe › Matières : une ligne par matière (nom, %), total, boutons Matière / Étiquette / Coller le texte */
+.gr-matieres-liste { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.gr-matiere { display: grid; grid-template-columns: 1fr 88px auto; gap: 8px; align-items: center; }
+.gr-matiere input { inline-size: 100%; min-block-size: 44px; box-sizing: border-box; padding: 0 12px; border: 1.5px solid var(--wine); border-radius: 14px; background: #fff; color: #000; font: inherit; }
+.gr-pct { display: flex; align-items: center; gap: 4px; }
+.gr-pct span { font-weight: 700; color: var(--wine); }
+.gr-matieres-total { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-weight: 800; color: #000; }
+.gr-matieres-total:empty { display: none; }
+.gr-matieres-total svg { inline-size: 20px; block-size: 20px; }
+.gr-matieres-total[data-ok="oui"] svg { color: var(--framboise); }
+.gr-matieres-total[data-ok="non"] svg { color: var(--wine); }
+.gr-coller { display: grid; gap: 8px; margin-block: 8px; }
+.gr-coller textarea { inline-size: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--wine); border-radius: 14px; background: #fff; color: #000; font: inherit; }
+.gr-matieres-etat { margin: 6px 0 0; font-weight: 700; color: var(--wine); }
+.gr-matieres-etat:empty { display: none; }

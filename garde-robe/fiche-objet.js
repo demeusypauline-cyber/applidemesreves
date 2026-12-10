@@ -4,6 +4,7 @@ import { echapper, puces, preparerFenetre } from './commun.js';
 import { enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
 import { lireVie, dateCourte } from './vie.js';
 import { ajouterCouleur } from './couleurs.js';
+import { htmlMatieres, brancherMatieres, lireMatieres } from './matieres.js';
 
 // Fiche d'un objet (fenêtre) : utilisée par le Dressing et la Wishlist.
 // apres(fiche, nouveau) après Enregistrer ; supprime(id) après Supprimer ; defaut : valeurs d'un nouvel objet.
@@ -37,6 +38,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
           <button type="button" class="gr-pilule" id="gr-valider-couleur" disabled>Ajouter</button>
         </div>
         ${puces('couleurs', nuancesRangees(), o.couleurs, { pastilles: true }).replace(/<\/div>$/, `<button type="button" class="gr-puce gr-ajout-couleur" id="gr-ajout-couleur" aria-label="Ajouter une couleur" aria-expanded="false">${svg('plus')}</button></div>`)}</fieldset>
+      ${htmlMatieres(svg, o)}
       <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, o.saisons)}</fieldset>
       <fieldset class="gr-groupe"><legend>Occasions</legend>${puces('occasions', OCCASIONS, o.occasions)}</fieldset>
       <div class="gr-deux">
@@ -69,6 +71,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       </div>
     </form>`;
   dlgObjet.setAttribute('aria-labelledby', 'gr-titre-objet');
+  brancherMatieres(dlgObjet, svg);
   // le linge ne concerne que les vêtements
   dlgObjet.querySelectorAll('[name=type]').forEach((r) => r.addEventListener('change', () => { dlgObjet.querySelector('#gr-linge').hidden = r.value !== 'Vêtement'; }));
   // statut Vendu : prix récupéré, date de vente (aujourd'hui au départ) et plateforme
@@ -136,7 +139,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     const nombre = (k) => (d.get(k) === '' ? null : Number(d.get(k)));
     const fiche = {
       ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'), linge: d.get('type') === 'Vêtement' ? d.get('linge') ?? lingeDe(o) : o.linge,
-      couleurs: d.getAll('couleurs'), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
+      couleurs: d.getAll('couleurs'), matieres: lireMatieres(dlgObjet), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
       prixVente: nombre('prixVente'), dateVente: d.get('dateVente') || null, plateforme: d.get('plateforme').trim(),
       offertPar: d.get('offertPar').trim(), dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),

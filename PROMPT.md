@@ -283,3 +283,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 ## Garde-robe › Tenues rangées par listes (déc. 2026)
 - Une tenue n'a plus d'occasions : elle est rangée dans des listes que je nomme (Soirées, Fac…), une tenue peut être dans plusieurs. Champ `listes` de la tenue ; « Mes tenues » = une rangée par liste, puis « Sans liste » ; filtre Liste. Les occasions restent sur les pièces (stats Par occasion).
 - sw.js v235.
+
+## Garde-robe › Stats « Dans une tenue » et Matières (déc. 2026)
+- Stats : tuile « Dans une tenue » (pièces du dressing hors Maison qui sont dans une tenue enregistrée / total) ; elle ouvre la liste « Sans tenue » puis « Dans une tenue ».
+- Fiche d'une pièce : Matières (garde-robe/matieres.js), nom et % par ligne, total (coche à 100 %), datalist des matières courantes. Trois façons de remplir : à la main, « Coller le texte » de l'étiquette (lecture « 80 % coton, 20 % polyester », doublons anglais ignorés), « Étiquette » (photo lue dans le téléphone avec Tesseract.js chargé à la demande depuis jsdelivr ; la photo ne part pas). Champ `matieres: [{nom, pct}]`.
+- sw.js v236.

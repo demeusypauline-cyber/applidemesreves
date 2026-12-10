@@ -175,6 +175,11 @@ const DRESSING = [
     ok(await p.$$eval('#gr-semainier-tenues .gr-sem-auj .gr-sem-piece', (l) => l.length) === 2, 'Tenues : le semainier des tenues du jour est dans l’onglet Tenues');
     await p.goto(ADRESSE + '#/garde-robe/stats'); await p.reload(); await p.waitForSelector('.gr-stat'); await p.waitForTimeout(600);
     ok(await p.$('.gr-journal') === null, 'Stats : plus de semainier (il est dans Tenues)');
+    ok(/^\d+ \/ \d+$/.test(await p.$eval('[data-afaire="tenue"] b', (e) => e.textContent)), 'Stats : tuile « Dans une tenue » (pièces dans une tenue / pièces du dressing)');
+    await p.click('[data-afaire="tenue"]'); await p.waitForSelector('#gr-dlg-afaire[open]');
+    const tt = await p.$eval('#gr-dlg-afaire', (e) => e.innerText);
+    ok(tt.includes('Sans tenue') && tt.includes('Dans une tenue') && tt.indexOf('Sans tenue') < tt.indexOf('Dans une tenue'), 'Stats : la liste montre d’abord les pièces sans tenue, puis celles qui ont une tenue');
+    await p.click('dialog[open] [data-fermer]');
     await p.goto(ADRESSE + '#/garde-robe/tenues'); await p.reload(); await p.waitForSelector('#gr-mes-tenues'); await p.click('#gr-mes-tenues'); await p.waitForSelector('#gr-liste-tenues .gr-carte');
     const c2 = await p.$eval('#gr-liste-tenues .gr-carte', (e) => e.innerText.replace(/\n/g, ' '));
     const titres = await p.$$eval('#gr-liste-tenues .gr-titre-groupe h2', (l) => l.map((e) => e.innerText));
@@ -285,6 +290,20 @@ const DRESSING = [
     window.addEventListener = orig; return n;
   });
   ok(poses <= 1, `Synchro automatique : écouteurs posés une seule fois (${poses})`);
+
+  // Matières : à la main, texte collé, photo d'étiquette (lecture simulée)
+  await semer(p, DRESSING, [], '#/garde-robe/dressing');
+  await p.waitForSelector('.gr-carte[data-id="x-0"]'); await p.click('.gr-carte[data-id="x-0"]'); await p.waitForSelector('#gr-dlg-objet[open] #gr-matieres');
+  await p.click('#gr-coller-etiquette'); await p.fill('#gr-texte-etiquette', 'Composition : 80 % Coton 20 % Polyester / 80% Cotton 20% Polyester'); await p.click('#gr-lire-texte');
+  const mat = () => p.$$eval('.gr-matiere', (l) => l.map((r) => r.querySelector('[name=matiere-nom]').value + ' ' + r.querySelector('[name=matiere-pct]').value));
+  ok((await mat()).join() === 'coton 80,polyester 20' && (await p.$eval('#gr-matieres-total', (e) => e.dataset.ok)) === 'oui', 'Matières : texte collé lu (coton 80, polyester 20), doublons anglais ignorés, total 100 %');
+  await p.evaluate(() => { window.Tesseract = { recognize: async () => ({ data: { text: '100% Lin' } }) }; });
+  await p.setInputFiles('#gr-etiquette', { name: 'etiquette.png', mimeType: 'image/png', buffer: Buffer.from('x') }); await p.waitForTimeout(300);
+  ok((await mat()).join() === 'lin 100', 'Matières : photo d’étiquette lue (lecture simulée)');
+  await p.click('#gr-ajout-matiere'); await p.locator('.gr-matiere').last().locator('[name=matiere-nom]').fill('soie'); await p.locator('.gr-matiere').last().locator('[name=matiere-pct]').fill('10');
+  ok((await p.$eval('#gr-matieres-total', (e) => e.dataset.ok)) === 'non' && (await mat()).length === 2, 'Matières : ajout à la main, total différent de 100 % signalé');
+  await p.click('#gr-dlg-objet [type=submit]'); await p.waitForTimeout(400);
+  ok(JSON.stringify((await lire(p, 'x-0')).matieres) === JSON.stringify([{ nom: 'lin', pct: 100 }, { nom: 'soie', pct: 10 }]), 'Matières : rangées dans la fiche de la pièce');
 
   ok(erreurs.length === 0, `Aucune erreur dans la console ${erreurs.length ? '(' + erreurs.join(' | ') + ')' : ''}`);
   await b.close();

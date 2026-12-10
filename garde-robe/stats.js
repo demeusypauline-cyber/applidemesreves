@@ -140,7 +140,7 @@ const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice
 
 // Tuiles d'action en tête des stats : un chiffre qui mène à la liste ou à la page concernée. Une tuile n'apparaît que s'il y a quelque chose à faire.
 // « À trier » : pièces du dressing pas portées depuis 6 mois, seulement si je les avais déjà et que je note mes tenues depuis 6 mois.
-function aFaire({ dressing, journal, photos, objets, svg }) {
+function aFaire({ dressing, journal, photos, objets, tenues = [], svg }) {
   const fin = aujourdhui(), debut = ilYa(Math.round(REGLAGES.moisTrier * 30.4));
   const notes = journal.filter((j) => j.date <= fin).map((j) => j.date).sort();
   const recents = new Set(journal.filter((j) => j.date <= fin && j.date >= debut).flatMap((j) => j.pieces ?? []));
@@ -148,15 +148,20 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
   const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !pieceMaison(o) && !recents.has(o.id) && connue(o) <= debut) : [];
   const sansPhoto = dressing.filter((o) => !photos.has(o.id));
   const aPoster = objets.filter((o) => o.statut === 'À vendre');
+  // pièces du dressing qui sont dans au moins une tenue enregistrée (hors Maison, comme les autres stats d'utilisation)
+  const enTenue = new Set(tenues.flatMap((t) => t.pieces ?? []));
+  const candidates = dressing.filter((o) => !pieceMaison(o));
+  const avecTenue = candidates.filter((o) => enTenue.has(o.id)), sansTenue = candidates.filter((o) => !enTenue.has(o.id));
   const linge = auLinge(dressing);
   const lignes = [
     !notes.includes(fin) && { cle: 'jour', icone: 'jour', nom: 'Tenue du jour', n: 'À noter', teinte: 'var(--rose-doux)' },
     linge.length && { cle: 'linge', icone: 'linge', nom: 'Linge', n: linge.length, teinte: 'var(--blush)' },
     aTrier.length && { cle: 'trier', icone: 'filtre', nom: 'À trier', n: aTrier.length, teinte: 'var(--texte-2)' },
+    candidates.length && { cle: 'tenue', icone: 'tenue', nom: 'Dans une tenue', n: `${avecTenue.length} / ${candidates.length}`, teinte: 'var(--rose-doux)' },
     aPoster.length && { cle: 'vinted', icone: 'vente', nom: 'À vendre', n: aPoster.length, teinte: 'var(--jaune-beurre)' },
     sansPhoto.length && { cle: 'photos', icone: 'photo', nom: 'Sans photo', n: sansPhoto.length, teinte: 'var(--framboise-profond)' },
   ].filter(Boolean);
-  const listes = { trier: aTrier, photos: sansPhoto };
+  const listes = { trier: aTrier, photos: sansPhoto, tenue: sansTenue, avecTenue };
   // tuiles du quotidien (tenue du jour, linge) en haut ; celles du mois (à trier, à vendre, sans photo) plus bas
   const rangee = (ls) => ls.length ? `<div class="gr-tuiles gr-tuiles-liens">${ls.map((l) => `<button type="button" class="gr-tuile gr-tuile-teinte gr-tuile-lien" data-afaire="${l.cle}" style="--t:${l.teinte}">
     <span class="gr-tuile-icone">${svg(l.icone)}</span><h2>${l.nom}</h2><b>${l.n}</b></button>`).join('')}</div>` : '';
@@ -165,16 +170,18 @@ function aFaire({ dressing, journal, photos, objets, svg }) {
 }
 
 // Liste des pièces d'une ligne « À faire » ; toucher une pièce ouvre sa fiche
-async function ouvrirListe(titre, pieces, { svg, objets, photo }) {
+async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null }) {
   const dlg = preparerFenetre('gr-dlg-afaire');
   dlg.setAttribute('aria-labelledby', 'gr-titre-afaire');
   const ligne = async (o) => { const u = await photo(o.id); return `<li><button type="button" class="gr-ligne" data-id="${o.id}">
     <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>
     <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque, o.categorie].filter(Boolean).map(echapper).join(' · ')}</span></span></button></li>`; };
-  const triees = [...pieces].sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
+  const trier = (l) => [...l].sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
+  const triees = trier(pieces);
   dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="gr-titre-afaire">${titre}</h1><b class="gr-compte">${pieces.length}</b>
     <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul></div>`;
+    <ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul>
+    ${suite ? `<h2 class="gr-titre-liste">${suite.titre}<b class="gr-compte">${suite.pieces.length}</b></h2><ul class="gr-liste">${(await Promise.all(trier(suite.pieces).map(ligne))).join('')}</ul>` : ''}</div>`;
   dlg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]'); if (!b) return;
     const o = objets.find((x) => x.id === b.dataset.id); dlg.close();
@@ -196,6 +203,7 @@ export async function afficherStats(conteneur, svg) {
     if (cle === 'jour') ouvrirTenueDuJour(svg);
     else if (cle === 'vinted') location.hash = '#/garde-robe/vente';
     else if (cle === 'linge') ouvrirLinge({ svg, photo });
+    else if (cle === 'tenue') ouvrirListe('Sans tenue', listesAFaire.tenue ?? [], { svg, objets: objetsCourants, photo, suite: { titre: 'Dans une tenue', pieces: listesAFaire.avecTenue ?? [] } });
     else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
   });
   async function dessiner() {
@@ -204,7 +212,7 @@ export async function afficherStats(conteneur, svg) {
     const [objets, journal, listeTenues] = await Promise.all([objetsVisibles(), journalVisible(), tenuesVisibles()]);
     const photos = new Set(await clesPhotos());
     const dressingVu = objets.filter((o) => ['Dressing', 'À rajuster'].includes(o.statut));
-    const afaire = aFaire({ dressing: dressingVu, journal, photos, objets, svg });
+    const afaire = aFaire({ dressing: dressingVu, journal, photos, objets, tenues: listeTenues, svg });
     listesAFaire = afaire.listes; objetsCourants = objets;
     // Comme les statistiques Notion (Pauline, 6 décembre 2026 : « sers-toi de Notion ») : vêtements seulement,
     // et « dressing » = groupe En cours de Notion, donc Dressing + À rajuster
