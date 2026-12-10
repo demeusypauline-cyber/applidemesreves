@@ -450,7 +450,7 @@ function ouvrirElement(svg, genre, element, apres) {
     <fieldset class="gr-groupe lo-note-globale"><legend>Ma note</legend><div class="lo-etoiles" data-principal data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(e.avis ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="button" class="gr-pilule gr-pilule-claire" id="lo-annuler">Annuler</button></div></form>`;
   const form = dlg.querySelector('form');
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
@@ -688,9 +688,11 @@ function ouvrirElement(svg, genre, element, apres) {
     form.querySelector('#lo-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; pochette = await reduirePhoto(f, 600); montrer(URL.createObjectURL(pochette)); });
     retirer.addEventListener('click', () => { pochette = 'retirer'; montrer(''); });
   }
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const titre = form.titre.value.trim(); if (!titre) return;
+  // tout s'enregistre tout seul à chaque modification ; « Annuler » remet la fiche comme elle était à l'ouverture
+  const depart = element ? structuredClone(element) : null;
+  let annule = false, minuteur = null, sauvee = false;
+  function construire() {
+    const titre = form.titre.value.trim(); if (!titre) return null;
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : Number(form.note.value) || null, avis: form.avis.value.trim(), modifie: Date.now(),
@@ -700,11 +702,29 @@ function ouvrirElement(svg, genre, element, apres) {
       debut: form.debut.value || null, fin: form.fin.value || null,
       ...(genre.sansParties ? { episode: form.dernierEp.value === '' ? null : Number(form.dernierEp.value), ...(Number(form.dernierEp.value) !== (e.episode ?? 0) ? { dernierLu: aujourdhui() } : {}) } : {}),
       ...(pochette === 'retirer' ? { photoMaj: null } : pochette ? { photoMaj: Date.now() } : {}) };
-    await enregistrerObjet(n);
-    if (pochette === 'retirer') await enregistrerPhoto(e.id, null); else if (pochette) await enregistrerPhoto(e.id, pochette);
-    dlg.close(); apres(n);
+    return n;
+  }
+  async function sauver() {
+    if (annule) return;
+    const n = construire(); if (!n) return;
+    await enregistrerObjet(n); sauvee = true;
+    Object.assign(e, n);
+  }
+  const planifier = () => { clearTimeout(minuteur); minuteur = setTimeout(sauver, 400); };
+  form.addEventListener('input', planifier); form.addEventListener('change', planifier); form.addEventListener('click', planifier);
+  form.addEventListener('pointerup', planifier);
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); dlg.close(); });   // Entrée : on ferme, tout est déjà gardé
+  dlg.onclose = async () => {   // la croix ou Entrée : on garde ce qui est écrit (et la photo choisie), puis la liste se met à jour
+    clearTimeout(minuteur);
+    if (!annule) { await sauver(); if (!annule && (pochette === 'retirer' || pochette)) { if (pochette === 'retirer') await enregistrerPhoto(e.id, null); else await enregistrerPhoto(e.id, pochette); } }
+    apres(sauvee ? e : undefined);
+  };
+  form.querySelector('#lo-annuler').addEventListener('click', async () => {
+    clearTimeout(minuteur); annule = true;
+    if (depart) await enregistrerObjet({ ...depart, modifie: Date.now() }); else if (sauvee) await supprimerObjet(e.id);
+    dlg.close();
   });
-  dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; await supprimerObjet(e.id); dlg.close(); apres(); });
+  dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; clearTimeout(minuteur); annule = true; await supprimerObjet(e.id); dlg.close(); });
   assurerVolume(); if ((volumes === 1 || saisons.length === 1) && !element) ouverte = 1;
   zoneGrilles();
   ajuster();
