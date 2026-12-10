@@ -219,8 +219,8 @@ html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important;
 html.integre :is(.kpi, .kpi3) { text-align: center; }
 @media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF8F4)}}
 /* Régularité : chaque case du calendrier a un contour fin, pour voir la grille même les jours vides (6 décembre 2026) */
-/* grille du temps de révision par jour : chaque case est ENCADRÉE de gris (pas en relief), pour la voir même sans couleur */
-html.integre .hc{box-shadow:none;box-sizing:border-box;border:1.5px solid var(--muted)}
+/* grille du temps de révision par jour : chaque case est encadrée de bordeaux (10 décembre 2026, demande de Pauline), pour la voir même sans couleur */
+html.integre .hc{box-shadow:none;box-sizing:border-box;border:1.5px solid var(--a-vin)}
 
 /* Prochains examens : encadrés blancs (noirs en sombre) avec un contour net, plus de gris */
 html.integre .exr { background: #fff !important; border: 1.5px solid var(--a-vin) !important; }
