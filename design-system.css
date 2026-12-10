@@ -1162,3 +1162,33 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-palette h3 { margin: 0 0 6px; font-size: .95rem; color: var(--wine); }
 .gr-palette div { display: flex; flex-wrap: wrap; gap: 6px; }
 .gr-palette .gr-pastille { inline-size: 24px; block-size: 24px; }
+
+/* Objectifs : bulles (anneau d'avancement) et mini-grilles de suivi */
+.ob-cartes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 14px !important; }
+.ob-bulle { justify-items: center !important; text-align: center !important; gap: 6px !important; padding: 16px 12px 14px !important; border-radius: 28px !important; background: var(--surface) !important; box-shadow: inset 0 0 0 2px var(--rose-doux) !important; }
+.ob-bulle[data-etat="Atteint"] { background: var(--jaune-beurre) !important; box-shadow: inset 0 0 0 2px var(--wine) !important; }
+.ob-bulle .ob-nom { font: 700 .98rem/1.2 var(--police); color: var(--texte); text-wrap: balance; overflow-wrap: anywhere; }
+.ob-bulle .ob-quand { font: 600 .8rem var(--police); color: var(--wine); }
+.ob-anneau { inline-size: 96px; block-size: 96px; }
+.ob-piste { fill: var(--blush); stroke: none; }
+.ob-arc { fill: none; stroke: var(--framboise); stroke-width: 12; stroke-linecap: butt; }
+.ob-bulle[data-etat="En retard"] .ob-arc, .ob-bulle[data-etat="Dépassé"] .ob-arc, .ob-bulle[data-etat="Atteint"] .ob-arc { stroke: var(--wine); }
+.ob-attendu { stroke: var(--wine); stroke-width: 3; stroke-linecap: round; }
+.ob-anneau text { fill: var(--texte); font: 800 17px var(--police); }
+.ob-piste { stroke: var(--blush); }
+.ob-anneau .ob-piste { fill: var(--surface); stroke: var(--blush); stroke-width: 12; }
+.ob-bulle[data-etat="Atteint"] .ob-anneau .ob-piste { fill: var(--jaune-beurre); stroke: var(--surface); }
+.ob-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; inline-size: 100%; max-inline-size: 150px; margin-block-start: 4px; }
+.ob-grille i { aspect-ratio: 1; border-radius: 50%; background: var(--blush); }
+.ob-grille i[data-fait] { background: var(--framboise); }
+.ob-grille i[data-auj] { box-shadow: 0 0 0 2px var(--wine); }
+.ob-grille-large { max-inline-size: none; gap: 6px; }
+.ob-grille-large i { border-radius: 8px; }
+.ob-bulle[data-etat="Atteint"] .ob-grille i:not([data-fait]) { background: var(--surface); }
+#ob-resume { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+#ob-resume .gr-tuile { min-block-size: 0 !important; padding: 10px 6px !important; gap: 2px !important; border-radius: 999px !important; aspect-ratio: 1; align-content: center; justify-items: center; }
+#ob-resume .gr-tuile h2 { font-size: .72rem !important; }
+#ob-resume .gr-tuile b { font-size: 1.5rem !important; }
+#ob-resume .gr-tuile-icone svg { inline-size: 20px; block-size: 20px; }
+.ob-bulle .ob-quand { color: var(--texte) !important; }
+.ob-bulle[data-etat="Atteint"] :is(.ob-nom, .ob-quand), .ob-bulle[data-etat="Atteint"] .ob-anneau text { color: #000 !important; fill: #000; }

@@ -298,3 +298,8 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - `garde-robe/palettes.js` : mes palettes Hiver, Été, Neutres (codes de la page Notion « Palettes »). Une pièce est « dans ma palette » si une de ses couleurs est proche d'une couleur de palette (distance « redmean » ≤ 60).
 - Dressing : pastille jaune beurre avec coche sur la photo ; filtre « Palette ».
 - Stats : tuile « Dans ma palette » (X / Y) ; la liste montre mes palettes, les pièces hors palette puis celles dans ma palette.
+
+## Objectifs : bulles et mini-grilles
+- Inspiré de HelloHabit, UpToDo et Time Planner (design bulle). Chaque objectif est une bulle blanche : anneau d'avancement (arc = part faite, trait = part attendue aujourd'hui), nom, état, jours restants.
+- Mini-grille de suivi : 7 pastilles (sous la bulle) et 35 cases (dans la fiche) ; une case est pleine si j'ai noté où j'en suis ce jour-là. Les calculs (`avancement`) ne changent pas.
+- Résumé en trois pastilles rondes sur une ligne (En cours, En retard, Atteints). Un objectif atteint devient une bulle jaune beurre.

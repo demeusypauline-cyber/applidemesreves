@@ -27,6 +27,28 @@ export function avancement(o, jour = aujourdhui()) {
   return { fait, attendu, restants, etat };
 }
 
+// Anneau d'avancement d'une bulle : l'arc montre la part faite, le petit trait la part attendue aujourd'hui.
+const R = 42, PERIM = 2 * Math.PI * R;
+export function anneau(a, enCours) {
+  const pos = (x) => { const t = x * 2 * Math.PI - Math.PI / 2; return [50 + R * Math.cos(t), 50 + R * Math.sin(t)]; };
+  const [x1, y1] = pos(a.attendu), [x2, y2] = [50 + (R - 9) * Math.cos(a.attendu * 2 * Math.PI - Math.PI / 2), 50 + (R - 9) * Math.sin(a.attendu * 2 * Math.PI - Math.PI / 2)];
+  return `<svg class="ob-anneau" viewBox="0 0 100 100" role="img" aria-label="${Math.round(a.fait * 100)} % fait, ${Math.round(a.attendu * 100)} % attendu aujourd’hui">
+    <circle class="ob-piste" cx="50" cy="50" r="${R}"/>
+    <circle class="ob-arc" cx="50" cy="50" r="${R}" stroke-dasharray="${(PERIM * a.fait).toFixed(1)} ${PERIM.toFixed(1)}" transform="rotate(-90 50 50)"/>
+    ${enCours ? `<line class="ob-attendu" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>` : ''}
+    <text x="50" y="56" text-anchor="middle">${Math.round(a.fait * 100)} %</text></svg>`;
+}
+
+// Mini-grille de suivi : une case par jour (les n derniers), pleine si j'ai noté où j'en suis ce jour-là.
+export function miniGrille(o, n) {
+  const notes = new Set((o.historique ?? []).map((h) => h.date)), fin = aujourdhui();
+  const cases = Array.from({ length: n }, (_, i) => {
+    const d = new Date(fin + 'T12:00:00'); d.setDate(d.getDate() - (n - 1 - i)); const jour = iso(d);
+    return `<i ${notes.has(jour) ? 'data-fait' : ''} ${jour === fin ? 'data-auj' : ''} title="${dateCourte(jour)}"></i>`;
+  });
+  return `<span class="ob-grille${n > 7 ? ' ob-grille-large' : ''}" role="img" aria-label="${cases.filter((c) => c.includes('data-fait')).length} jours notés sur les ${n} derniers">${cases.join('')}</span>`;
+}
+
 export async function afficherObjectifs(conteneur, svg) {
   let objectifs = await objectifsVisibles();
   conteneur.innerHTML = `
@@ -40,10 +62,12 @@ export async function afficherObjectifs(conteneur, svg) {
   function carte(o) {
     const a = avancement(o);
     const quand = o.statut !== 'En cours' ? dateCourte(o.echeance) : a.restants > 1 ? `${a.restants} jours restants` : a.restants === 1 ? 'Demain' : a.restants === 0 ? 'Aujourd’hui' : `Dépassé de ${-a.restants} j`;
-    return `<li><button type="button" class="gr-stat ob-carte" data-id="${o.id}" data-etat="${a.etat}">
-      <span class="ob-tete"><b>${echapper(o.intitule)}</b><span class="gr-etiquette ob-etat" data-etat="${a.etat}">${a.etat}</span></span>
-      <span class="ob-barre" role="img" aria-label="${Math.round(a.fait * 100)} % fait, ${Math.round(a.attendu * 100)} % attendu aujourd’hui"><i style="inline-size:${a.fait * 100}%"></i>${o.statut === 'En cours' ? `<em style="inset-inline-start:${a.attendu * 100}%"></em>` : ''}</span>
-      <span class="ob-chiffres"><span>${nombre(o.actuel ?? o.depart)} / ${nombre(o.cible)} ${echapper(o.unite)}</span><span>${quand}</span></span>
+    return `<li><button type="button" class="ob-carte ob-bulle" data-id="${o.id}" data-etat="${a.etat}">
+      ${anneau(a, o.statut === 'En cours')}
+      <b class="ob-nom">${echapper(o.intitule)}</b>
+      <span class="gr-etiquette ob-etat" data-etat="${a.etat}">${a.etat}</span>
+      <span class="ob-quand">${quand}</span>
+      ${miniGrille(o, 7)}
     </button></li>`;
   }
 
@@ -150,6 +174,7 @@ function ouvrirObjectif(svg, o, apres) {
       <span class="ob-tete"><b>${nombre(o.actuel ?? o.depart)} / ${nombre(o.cible)} ${echapper(o.unite)}</b><span class="gr-etiquette ob-etat" data-etat="${a.etat}">${a.etat}</span></span>
       <span class="ob-barre"><i style="inline-size:${a.fait * 100}%"></i>${o.statut === 'En cours' ? `<em style="inset-inline-start:${a.attendu * 100}%"></em>` : ''}</span>
       <span class="ob-chiffres"><span>${Math.round(a.fait * 100)} %</span><span>${dateCourte(o.echeance)}</span></span>
+      ${miniGrille(o, 35)}
       ${parJour != null && restant ? `<span class="ob-rythme">${nombre(Math.abs(parJour))} ${echapper(o.unite)} par jour jusqu’au ${dateCourte(o.echeance)}</span>` : ''}
     </div>
     ${o.statut === 'En cours' ? `<div class="ob-noter"><label class="gr-champ">Où j’en suis<input name="valeur" type="number" inputmode="decimal" step="any" value="${o.actuel ?? o.depart}"></label>
