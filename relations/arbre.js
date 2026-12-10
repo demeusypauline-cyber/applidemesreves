@@ -4,7 +4,7 @@ import { echapper } from '../garde-robe/commun.js';
 import { contactsVisibles, nomComplet, avatar, ouvrirFiche } from './contacts.js';
 import { liensVisibles } from './liens.js';
 
-const L = 84, H = 78, ECART = 12, COUPLE = 22, VPAS = 64, MARGE = 14;   // largeur d'une personne, hauteur, écarts, pas vertical
+const L = 74, H = 78, ECART = 8, COUPLE = 16, VPAS = 52, MARGE = 12;   // largeur d'une personne, hauteur, écarts, pas vertical
 
 // Dispose l'arbre : { niveau, x, y } par personne, et les traits. Fonction pure (testée avec des noms fictifs).
 export function disposerArbre(ids, parents) {

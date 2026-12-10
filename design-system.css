@@ -1085,9 +1085,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Relations › Mon arbre : famille en arbre (traits bordeaux), amis par période ; les figurants ne sont qu'un nom */
 .re-arbre-defile { overflow-x: auto; padding-block: 6px; }
 .re-arbre-toile { position: relative; }
-.re-arbre-toile svg { position: absolute; inset: 0; }
+.re-arbre-toile svg { position: absolute; inset: 0; inline-size: 100% !important; block-size: 100% !important; max-inline-size: none; }
 .re-arbre-toile svg path { stroke: var(--wine); }
-.re-arbre-pers { all: unset; box-sizing: border-box; position: absolute; inline-size: 84px; block-size: 78px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 6px 4px; border-radius: 16px; background: #fff; border: 1.5px solid var(--wine); cursor: pointer; text-align: center; }
+.re-arbre-pers { all: unset; box-sizing: border-box; position: absolute; inline-size: 74px; block-size: 78px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 6px 4px; border-radius: 16px; background: #fff; border: 1.5px solid var(--wine); cursor: pointer; text-align: center; }
 .re-arbre-pers:focus-visible, .re-arbre-ami:focus-visible { outline: 2px solid var(--framboise); outline-offset: 2px; }
 .re-arbre-pers .re-avatar { inline-size: 36px; block-size: 36px; }
 .re-arbre-pers span:last-child, .re-arbre-ami span:last-child { font-size: .8rem; font-weight: 700; color: #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 100%; }

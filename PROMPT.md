@@ -273,3 +273,4 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Figurants : case « Figurant·e : juste un nom » ; pas de carte dans Contacts, juste un nom dans la section « Figurants » ; décocher en fait un vrai contact.
 - Fiche contact : sections Famille (arbre autour de la personne), Amis, Dates importantes, bouton « Wishlist et dates ».
 - sw.js v232.
+- Mon arbre : traits visibles (le svg avait une taille forcée à 24 px), cases plus étroites (74 px). sw.js v233.
