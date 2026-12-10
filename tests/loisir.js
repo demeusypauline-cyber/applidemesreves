@@ -146,10 +146,11 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).find((x) => x.titre === 'Breaking Bad').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Breaking Bad'), 'Catégorie Abandonné');
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=type][value="Série"]', (e) => e.checked), 'Nouveau dans Séries : type Série');
-  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg fieldset:has([name=genre]) .lo-cherche'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.click('#lo-dlg .gr-puce:has(input[value="En cours"])');
-  ok(!(await p.$eval('#lo-dlg .lo-episodes', (e) => e.hidden)), 'Série en cours : saison et épisode');
-  await p.fill('#lo-dlg [name=saison]', '2'); await p.fill('#lo-dlg [name=episode]', '5'); await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
-  ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S2 · É5'), 'Carte : S2 · É5');
+  await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg fieldset:has([name=genre]) .lo-cherche'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '10');
+  for (const k of [1, 2, 3, 4]) await p.click(`#lo-dlg [data-carte="1"] .lo-ep[data-ep="${k}"]`);
+  ok(await p.$eval('#lo-dlg [data-carte="1"] .lo-resume, #lo-dlg [data-carte="1"] [name^=pstatut]:checked', (e) => (e.value ?? e.innerText).includes('En cours')), 'Série : épisodes cochés, la saison 1 passe En cours toute seule');
+  await p.click('#lo-dlg button[type=submit]'); await p.waitForTimeout(300);
+  ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S1 · É5'), 'Carte : S1 · É5');
   await p.locator('.lo-carte', { hasText: 'Friends' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
   const fr = (await tous(p)).find((x) => x.titre === 'Friends');
   ok(fr.episode === 6 && fr.genre === 'Comédie', '+1 épisode, genre Comédie gardé');
@@ -166,9 +167,17 @@ const tous = (p) => p.evaluate(async () => {
   // saisons et épisodes : chaque saison a son statut et ses dates (titre fictif)
   await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
   await p.fill('#lo-dlg [name=titre]', 'Nova');
-  await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '4');
+  ok(await p.$eval('#lo-dlg [data-carte="1"] [name=ptitre]', (e) => e.value) === 'Saison 1', 'Série ajoutée : la saison 1 existe déjà, nommée « Saison 1 »');
+  await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '4');
   await p.click('#lo-dlg [data-partie-plus]'); await p.fill('#lo-dlg [data-carte="2"] [name=nbEp]', '3');
+  ok(await p.$eval('#lo-dlg [data-carte="2"] [name=ptitre]', (e) => e.value) === 'Saison 2', 'Saison ajoutée : « Saison 2 » écrit tout seul, modifiable');
   ok((await p.$$('#lo-dlg [data-carte]')).length === 2 && (await p.$$('#lo-dlg [data-carte="2"] .lo-ep')).length === 3, 'Encadrés : 2 saisons, 3 épisodes dans la saison 2');
+  // glisser le doigt sur les numéros d'épisode : tous cochés d'un geste, et le statut de la saison suit
+  const g1 = await (await p.$('#lo-dlg [data-carte="2"] .lo-ep[data-ep="1"]')).boundingBox(), g3 = await (await p.$('#lo-dlg [data-carte="2"] .lo-ep[data-ep="3"]')).boundingBox();
+  await p.mouse.move(g1.x + g1.width / 2, g1.y + g1.height / 2); await p.mouse.down(); await p.mouse.move(g3.x + g3.width / 2, g3.y + g3.height / 2, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(200);
+  ok((await p.$$('#lo-dlg [data-carte="2"] .lo-ep[data-s="fini"]')).length === 3 && await p.$eval('#lo-dlg [name=pstatut-2]:checked', (e) => e.value) === 'Vu', 'Glisser sur les épisodes : tous cochés, la saison passe à Vu toute seule');
+  await p.click('#lo-dlg [data-carte="2"] .lo-ep[data-ep="2"]'); await p.waitForTimeout(150);
+  ok(await p.$eval('#lo-dlg [name=pstatut-2]:checked', (e) => e.value) === 'En cours', 'Un épisode décoché : la saison repasse En cours');
   await ouvrir(1);
   ok((await p.$$('#lo-dlg [data-carte="1"] .lo-ep')).length === 4, 'Saison 1 : 4 épisodes');
   await p.fill('#lo-dlg [data-carte="1"] [name=ptitre]', 'Premier arc'); await p.click('#lo-dlg [data-carte="1"] [data-ep="1"]'); await p.click('#lo-dlg [data-carte="1"] [data-ep="2"]');

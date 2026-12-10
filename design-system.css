@@ -1070,3 +1070,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-champ-h input { flex: 1; min-inline-size: 0; }
 .so-maintenant { flex: none; inline-size: 40px; block-size: 40px; display: grid; place-items: center; border: 2px solid var(--rose-doux); border-radius: 12px; background: var(--surface); color: var(--wine); }
 .so-maintenant svg { inline-size: 20px; block-size: 20px; }
+
+/* Relations › Cadeaux : wishlist d'une personne */
+.ca-texte { display: grid; gap: 1px; min-inline-size: 0; }
+.ca-texte small { color: var(--texte-2); }
+.ca-form-idee { display: grid; grid-template-columns: 1fr 72px; gap: 8px; }
+.ca-form-idee .gr-champ:nth-of-type(3) { grid-column: 1; }
+.ca-form-idee button { grid-column: 2; justify-self: end; }
+.ca-dates li { justify-content: space-between; }
+
+/* Épisodes : on coche en glissant le doigt (le défilement vertical reste possible) */
+.lo-grille-ep, .lo-grille-ep .lo-ep { touch-action: pan-y; user-select: none; -webkit-user-select: none; }

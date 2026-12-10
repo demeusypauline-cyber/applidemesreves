@@ -19,6 +19,7 @@ export const spheres = [
   { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
+    { id: 'cadeaux', nom: 'Cadeaux', icone: 'cadeau', vue: 'cadeaux-relations' },
     { id: 'carte', nom: 'Carte', icone: 'carte', vue: 'carte-relations' },
   ] },
   { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--framboise)', onglets: [
@@ -144,6 +145,7 @@ const VUES = {
   // Relations : une fiche d'identité par personne, rangées par tags
   'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
   'carte-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherCarteRelations(c, svg)),
+  'cadeaux-relations': (c) => import('./relations/cadeaux.js').then((m) => m.afficherCadeaux(c, svg)),
   'tags-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherTags(c, svg)),
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),

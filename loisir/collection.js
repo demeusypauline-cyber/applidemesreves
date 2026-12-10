@@ -506,7 +506,10 @@ function ouvrirElement(svg, genre, element, apres) {
   // un encadré par saison (série) ou par volume (film, livre) : titre, statut, dates, note, et la grille des épisodes
   // un film ou un livre seul a toujours un volume 1 : c'est là que se règlent son statut, ses dates et sa note
   function assurerVolume() {
-    if (genre.sansParties || volumes || aEpisodes(typeActuel()) || saisons.length) return;
+    if (genre.sansParties || saisons.length) return;
+    if (!aEpisodes(typeActuel()) && volumes) return;
+    // une série ou un animé ajouté commence avec sa saison 1 (dont le nombre d'épisodes se renseigne dans l'encadré)
+    if (aEpisodes(typeActuel())) { if (!element) saisons = [{ eps: 0, statut: form.statut.value || genre.attente, vus: [], ...(form.debut.value ? { debut: form.debut.value } : {}), ...(form.fin.value ? { fin: form.fin.value } : {}), ...(Number(form.note.value) ? { note: Number(form.note.value) } : {}) }]; return; }
     volumes = 1;
     parties[1] = { statut: form.statut.value, ...(form.debut.value ? { debut: form.debut.value } : {}), ...(form.fin.value ? { fin: form.fin.value } : {}), ...(Number(form.note.value) ? { note: Number(form.note.value) } : {}) };
   }
@@ -528,7 +531,7 @@ function ouvrirElement(svg, genre, element, apres) {
           ${serie && p.eps ? `<div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
-        <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? '')}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
+        <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? nomPartie(n))}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
         <div class="lo-note-ep">${etoiles(p.note, 'pnote-' + n, p.note)}
@@ -557,10 +560,44 @@ function ouvrirElement(svg, genre, element, apres) {
     i.checked = false; bloc.dataset.n = 0;
     if (i.name.startsWith('pnote')) { const c = i.closest('[data-carte]'); const p = c && partieN(Number(c.dataset.carte)); if (p) p.note = null; }
   });
+  // épisodes : on coche ou décoche d'un toucher, ou en glissant le doigt sur plusieurs numéros (même geste que le premier touché)
+  const majEp = (n, k, vu) => {
+    const sa = saisons[n - 1]; const deja = sa.vus?.includes(k);
+    if (vu && !deja) sa.vus = [...(sa.vus ?? []), k]; else if (!vu && deja) sa.vus = sa.vus.filter((x) => x !== k);
+    const b = zone.querySelector(`[data-carte="${n}"] .lo-ep[data-ep="${k}"]`); if (b) { b.dataset.s = vu ? 'fini' : 'attente'; b.setAttribute('aria-pressed', String(vu)); }
+  };
+  // le statut de la saison suit les épisodes vus : aucun = à voir, quelques-uns = en cours, tous = vu (« Abandonné » reste à la main)
+  function finEps(n) {
+    const sa = saisons[n - 1], v = (sa.vus ?? []).length;
+    if (sa.statut !== 'Abandonné') {
+      if (!v) { if (sa.statut === 'En cours' || sa.statut === genre.fini) { sa.statut = genre.attente; sa.fin = null; } }
+      else if (sa.eps && v >= sa.eps) { sa.statut = genre.fini; sa.debut ||= aujourdhui(); sa.fin ||= aujourdhui(); }
+      else { sa.statut = 'En cours'; sa.debut ||= aujourdhui(); sa.fin = null; }
+    }
+    zoneGrilles(); deduireFiche();
+  }
+  let glisse = null;
+  zone.addEventListener('pointerdown', (ev) => {
+    const ep = ev.target.closest('.lo-ep'); const n = ep && carteDe(ev); if (!ep || !n || ev.button) return;
+    const k = Number(ep.dataset.ep), vu = !saisons[n - 1].vus?.includes(k);
+    glisse = { n, vu, dernier: k }; majEp(n, k, vu);
+  });
+  zone.addEventListener('pointermove', (ev) => {
+    if (!glisse) return;
+    const ep = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.lo-ep'); if (!ep || carteDe({ target: ep }) !== glisse.n) return;
+    const k = Number(ep.dataset.ep);
+    for (let i = Math.min(k, glisse.dernier); i <= Math.max(k, glisse.dernier); i++) majEp(glisse.n, i, glisse.vu);
+    glisse.dernier = k;
+  });
+  const fin = () => { if (!glisse) return; const { n } = glisse; glisse = null; finEps(n); };
+  zone.addEventListener('pointerup', fin); zone.addEventListener('pointercancel', fin);
   zone.addEventListener('click', (ev) => {
     const n = carteDe(ev);
     const ep = ev.target.closest('[data-ep]');
-    if (ep && n) { const sa = saisons[n - 1], k = Number(ep.dataset.ep); sa.vus = sa.vus?.includes(k) ? sa.vus.filter((x) => x !== k) : [...(sa.vus ?? []), k]; return eps(n); }
+    if (ep && n) {   // la souris et le doigt passent par pointerdown (voir plus bas) ; ici seulement le clavier (détail 0)
+      if (ev.detail !== 0) return;
+      const sa = saisons[n - 1], k = Number(ep.dataset.ep); majEp(n, k, !sa.vus?.includes(k)); return finEps(n);
+    }
     const op = ev.target.closest('[data-ouvrir-partie]'); if (op) { ouverte = Number(op.dataset.ouvrirPartie); return zoneGrilles(); }
     if (ev.target.closest('[data-fermer-partie]')) { ouverte = 0; return zoneGrilles(); }
     if (ev.target.closest('[data-partie-plus]')) {
@@ -607,7 +644,7 @@ function ouvrirElement(svg, genre, element, apres) {
   });
   zone.addEventListener('input', (ev) => {
     const n = carteDe(ev); if (!n) return;
-    if (ev.target.name === 'ptitre') { partieN(n).titre = ev.target.value.trim() || null; return; }
+    if (ev.target.name === 'ptitre') { const v = ev.target.value.trim(); partieN(n).titre = !v || v === nomPartie(n) ? null : v; return; }
     if (ev.target.name === 'nbEp') { const v = Math.max(0, Math.min(500, Math.floor(Number(ev.target.value) || 0))); saisons[n - 1].eps = v; saisons[n - 1].vus = (saisons[n - 1].vus ?? []).filter((x) => x <= v); return eps(n); }
   });
   // champs utiles seulement : dates selon le statut, saison et épisode pour une série
@@ -668,7 +705,7 @@ function ouvrirElement(svg, genre, element, apres) {
     dlg.close(); apres(n);
   });
   dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { if (!confirm(`Supprimer « ${e.titre} » ?`)) return; await supprimerObjet(e.id); dlg.close(); apres(); });
-  assurerVolume(); if (volumes === 1 && !element) ouverte = 1;
+  assurerVolume(); if ((volumes === 1 || saisons.length === 1) && !element) ouverte = 1;
   zoneGrilles();
   ajuster();
   dlg.showModal();

@@ -13,8 +13,8 @@ const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 
 const RYTHMES = [[0, 'Aucun'], [2, 'Tous les 2 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois'], [90, 'Tous les 3 mois']];
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
-const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+export const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+export const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const contactsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'contact');
 export const nomComplet = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
@@ -38,12 +38,12 @@ export function retard(c, auj = aujourdhui()) {
   const ecoule = jours(c.dernierContact, auj);
   return ecoule >= c.rythme ? { jours: ecoule } : null;
 }
-const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} j`);
+export const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} j`);
 const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
 // Avatar : la photo si elle existe, sinon les initiales dans un rond
 const urls = new Map();
-async function avatar(c, classe = 'lo-icone re-avatar') {
+export async function avatar(c, classe = 'lo-icone re-avatar') {
   let url = urls.get(c.id);
   if (url === undefined) { const b = c.photo ? await lirePhoto(c.id) : null; url = b ? URL.createObjectURL(b) : null; urls.set(c.id, url); }
   return `<span class="${classe}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<b>${echapper(initiales(c))}</b>`}</span>`;

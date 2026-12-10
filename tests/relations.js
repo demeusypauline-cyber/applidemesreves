@@ -109,6 +109,20 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('.re-noeud[aria-label="Bob"]'); await p.waitForSelector('#re-dlg-fiche[open]');
   ok(true, 'Carte : toucher une bulle ouvre la fiche'); await p.click('#re-dlg-fiche [data-fermer]');
 
+  // Cadeaux : une wishlist par personne, dates importantes nommées
+  await p.goto(ADRESSE + '#/relations/cadeaux'); await p.waitForSelector('#ca-liste .lo-carte');
+  ok((await p.$eval('#ca-liste', (e) => e.innerText)).includes('Alice') && /Anniversaire dans 3 j/.test(await p.$eval('#ca-liste', (e) => e.innerText)), 'Cadeaux : une carte par personne, anniversaire proche');
+  await p.click('#ca-liste .lo-carte:has-text("Alice") [data-wish]'); await p.waitForSelector('#ca-dlg-wishlist[open]');
+  await p.fill('#ca-form-idee [name=texte]', 'Un carnet'); await p.fill('#ca-form-idee [name=prix]', '12,5'); await p.fill('#ca-form-idee [name=lien]', 'https://exemple.test/carnet'); await p.press('#ca-form-idee [name=lien]', 'Enter');
+  await p.waitForSelector('#ca-dlg-wishlist .re-cadeaux:has-text("Un carnet")');
+  ok((await p.$eval('#ca-dlg-wishlist', (e) => e.innerText)).includes('12,5 €') && await p.$('#ca-dlg-wishlist a[href="https://exemple.test/carnet"]'), 'Wishlist : idée avec prix et lien');
+  await p.fill('#ca-form-date [name=nom]', 'Notre rencontre'); await p.fill('#ca-form-date [name=date]', '2019-09-03'); await p.press('#ca-form-date [name=nom]', 'Enter');
+  await p.waitForSelector('.ca-dates:has-text("Notre rencontre")');
+  ok((await p.$eval('.ca-dates', (e) => e.innerText)).includes('Anniversaire') && /\d+ ans/.test(await p.$eval('.ca-dates', (e) => e.innerText)), 'Dates importantes : nommée par moi, revient chaque année, avec l’anniversaire');
+  const al = (await tous(p)).find((x) => x.prenom === 'Alice');
+  ok(al.cadeaux.some((x) => x.texte === 'Un carnet' && x.prix === 12.5) && al.dates.length === 1, 'Wishlist et date rangées dans la fiche');
+  await p.click('#ca-dlg-wishlist [data-fermer]');
+
   // Supprimer
   await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
   await p.click('.re .lo-carte:has-text("Bob") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.click('#re-modifier');
