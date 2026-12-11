@@ -733,3 +733,7 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .pcatb{display:block;margin:14px auto 0}
 .prev .plain{margin-top:8px}
 #v-plan{padding-bottom:80px}
+
+/* Prochains examens : colonnes latérales de largeur fixe pour des barres de progression toutes identiques. */
+.exr .exj{width:52px;min-width:52px;box-sizing:border-box;flex:0 0 52px}
+.exr .exn{width:76px;min-width:76px;box-sizing:border-box;flex:0 0 76px;justify-content:flex-end}
