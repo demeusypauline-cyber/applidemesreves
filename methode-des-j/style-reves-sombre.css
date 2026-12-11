@@ -739,6 +739,7 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .exr .exm{width:100%;min-width:0}
 .exr .trk,.exr .trw{width:100%;min-width:0;box-sizing:border-box}
 .exr .exj{width:48px;min-width:0;box-sizing:border-box;justify-self:stretch}
+.exr .exj .jj{color:#72263D}
 .exr .exn{width:104px;min-width:0;box-sizing:border-box;justify-content:flex-end;justify-self:stretch}
 
 /* Anneau de succès : légende explicite et repères des deux niveaux de lecture. */
