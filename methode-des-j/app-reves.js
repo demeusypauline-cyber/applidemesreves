@@ -1033,14 +1033,14 @@
       g.fillStyle = few ? '#D5306D' : (m < 3 ? '#fff' : '#000000'); g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fmt1(Math.round(m * 10) / 10), bx, by); g.textBaseline = 'alphabetic';
     });
     /* courbe : rose là où assez de tes points l'appuient, grise là où elle est estimée (pas assez de points) */
-    var pts = [], sg = 7, MD = MODEL >= 0 ? (D.lv[MODEL] || (big ? { a: 6, a0: 5, I: 0, tau: Infinity } : { a: sel, a0: Math.min(5, sel + 1), I: interval(sel), tau: Infinity })) : null;
+    var pts = [], sg = sel < 0 ? 10 : 7, MD = MODEL >= 0 ? (D.lv[MODEL] || (big ? { a: 6, a0: 5, I: 0, tau: Infinity } : { a: sel, a0: Math.min(5, sel + 1), I: interval(sel), tau: Infinity })) : null;
     for (var d = xmin; d <= xmax; d += 1) {
       var sw = 0, sv = 0; (sel >= 0 ? P : PK).forEach(function (p) { var z = (gx(p) - d) / sg, wgt = Math.exp(-z * z / 2); sw += wgt; sv += wgt * p.n; });
       var k = Math.min(1, sw / 3), inf = sw >= 0.5; /* trait plein dès qu'un point (à une semaine environ) influence la courbe */
       if (MD) pts.push({ x: d, y: curveAt(MODEL, d), pink: inf });
       else if (inf) pts.push({ x: d, y: sv / sw, pink: true });
     }
-    if (MODEL < 0 && pts.length > 1) { var mono = pava(pts.map(function (p) { return p.y; }), pts.map(function () { return 1; })); pts.forEach(function (p, i) { p.y = mono[i]; }); }
+    /* En vue « Tous », aucune contrainte de pente : la moyenne gaussienne suit uniquement les points roses. */
     if (pts.length > 1) {
       var runs = [], cur = [pts[0]]; for (var i = 1; i < pts.length; i++) { if (pts[i].pink !== pts[i - 1].pink || pts[i].x - pts[i - 1].x > 1) { cur.push(pts[i]); runs.push(cur); cur = [pts[i]]; } else cur.push(pts[i]); } runs.push(cur);
       /* un seul dégradé uniforme sous toute la courbe (traits pleins ou pointillés seulement) */
