@@ -927,8 +927,8 @@
       });
     }
     ring(all, R1, R0, false); ring(inn, R2, R3, true);
-    g.fillStyle = '#72263D'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(24 * K) + 'px system-ui'; g.fillText(J ? tfmt(sum) : (L.length ? fmt1(sum / Math.max(1, L.filter(function (x) { return !x.ajoute; }).length)) : '–'), cx, cy - 6 * K);
-    g.fillStyle = '#72263D'; g.font = '600 ' + Math.round(11 * K) + 'px system-ui'; g.fillText(J ? 'à réviser' : 'moyenne / 5', cx, cy + 13 * K);
+    g.fillStyle = '#D5306D'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(24 * K) + 'px system-ui'; g.fillText(J ? tfmt(sum) : (L.length ? fmt1(sum / Math.max(1, L.filter(function (x) { return !x.ajoute; }).length)) : '–'), cx, cy - 6 * K);
+    g.fillStyle = '#D5306D'; g.font = '600 ' + Math.round(11 * K) + 'px system-ui'; g.fillText(J ? 'à réviser' : 'moyenne / 5', cx, cy + 13 * K);
     
   }
   /* courbe de l'oubli : note obtenue à chaque révision selon le nombre de jours écoulés depuis la précédente */
