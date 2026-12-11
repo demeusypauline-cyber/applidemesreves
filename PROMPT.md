@@ -320,3 +320,6 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 ## Méthode des J : importer des exercices sans écraser
 Importer un fichier Excel/CSV quand des exercices existent **ajoute** les nouveaux (clé : semestre, matière, intitulé, date, succès) et ignore les doublons ; matières absentes ajoutées, réglages et historique gardés. Une sauvegarde « Avant import Excel » est faite avant. Si l'appli est vide, import complet. Restaurer un .json remplace toujours tout.
+
+## Méthode des J : le budget du jour ne se comble plus avec des exos courts
+Dans « Aujourd'hui », on prend toujours l'exo le plus prioritaire, même s'il dépasse le budget ; dès que le budget est atteint, les suivants attendent. On ne passe plus un exo plus court devant juste parce qu'il rentre. (Les calculs de niveau et de date de révision ne changent pas.) La règle est écrite dans « Budget du jour et priorités ».
