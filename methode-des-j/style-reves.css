@@ -240,7 +240,7 @@ header h1{font-size:1.15rem;letter-spacing:.2px}
 .exr .chip{flex:none;font-size:.62rem;font-weight:700;color:var(--bord);background:var(--p-blush);border-radius:999px;padding:2px 7px}
 .exr .trk{position:relative;height:8px;border-radius:5px;background:var(--p-blush)}
 .exr .fl{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--rose)}
-.exr .tk{position:absolute;top:0;bottom:0;width:1.5px;background:var(--fond)}
+.exr .tk{display:none} /* plus de graduations dans « Prochains examens » */
 .exr .me{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--framboise)}
 .exj{display:flex;flex-direction:column;align-items:center;min-width:48px}
 .exj .jj{color:var(--bord);font-size:.95rem}

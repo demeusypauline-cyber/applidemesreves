@@ -303,3 +303,6 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Inspiré de HelloHabit, UpToDo et Time Planner (design bulle). Chaque objectif est une bulle blanche : anneau d'avancement (arc = part faite, trait = part attendue aujourd'hui), nom, état, jours restants.
 - Mini-grille de suivi : 7 pastilles (sous la bulle) et 35 cases (dans la fiche) ; une case est pleine si j'ai noté où j'en suis ce jour-là. Les calculs (`avancement`) ne changent pas.
 - Résumé en trois pastilles rondes sur une ligne (En cours, En retard, Atteints). Un objectif atteint devient une bulle jaune beurre.
+
+## Méthode des J : Prochains examens
+- Plus de graduations (traits à 20 %, 40 %…) sur la barre de niveau des « Prochains examens » : `.exr .tk{display:none}` dans style-reves.css et style-reves-sombre.css. Les calculs ne changent pas.
