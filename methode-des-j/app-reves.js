@@ -551,7 +551,6 @@
         }
         top.appendChild(nt); top.appendChild(mm); c.appendChild(top);
         var trk = el('div', 'trk'), fl = el('i', 'fl'); fl.style.width = Math.min(100, (av || 0) / 5 * 100) + '%'; if (av !== null) fl.style.background = scale(av); trk.appendChild(fl);
-        for (var q = 1; q < 5; q++) { var tk = el('b', 'tk'); tk.style.left = (q * 20) + '%'; trk.appendChild(tk); }
         if (!past) { var me = el('u', 'me'); me.style.left = Math.min(100, need / 5 * 100) + '%'; me.title = 'Niveau à avoir aujourd’hui : ' + need; trk.appendChild(me); }
         c.appendChild(trk); if (past) c.classList.add('past');
         top.addEventListener('click', function (e) { if (!e.target.closest('button')) openExam(m); }); top.style.cursor = 'pointer';
