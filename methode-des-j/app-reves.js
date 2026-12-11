@@ -764,8 +764,11 @@
     /* anneau succès */
     var c2 = dcard('Succès : exos / examens');
     var cv2 = document.createElement('canvas'); c2.appendChild(cv2);
-    var lg2 = el('div', 'legend'); [0, 1, 2, 3, 4, 5].forEach(function (i) { var sp = el('span'); var ic = el('i'); ic.style.background = C_NIV[i]; sp.appendChild(ic); sp.appendChild(document.createTextNode(i === 5 ? '5+' : String(i))); lg2.appendChild(sp); }); (function () { var sp = el('span'), ic = el('i'); ic.style.background = '#D5306D'; sp.appendChild(ic); sp.appendChild(document.createTextNode('Ajouté')); lg2.appendChild(sp); })();
-    lg2.hidden = true; c2.appendChild(lg2); addQ(c2, lg2); c2.classList.add('ctr'); cards.donut = c2; draws.donut = function () { drawDonut(cv2, L); };
+    var lg2 = el('div', 'legend');
+    [{ c: 'ring-all', t: 'Anneau extérieur : tous les exercices' }, { c: 'ring-exam', t: 'Anneau intérieur : mode examen' }].forEach(function (a) { var sp = el('span'), ic = el('i'); ic.className = a.c; sp.appendChild(ic); sp.appendChild(document.createTextNode(a.t)); lg2.appendChild(sp); });
+    [0, 1, 2, 3, 4, 5].forEach(function (i) { var sp = el('span'); var ic = el('i'); ic.style.background = C_NIV[i]; sp.appendChild(ic); sp.appendChild(document.createTextNode(i === 5 ? '5+' : String(i))); lg2.appendChild(sp); });
+    (function () { var sp = el('span'), ic = el('i'); ic.style.background = '#D5306D'; sp.appendChild(ic); sp.appendChild(document.createTextNode('Ajouté')); lg2.appendChild(sp); })();
+    lg2.hidden = false; c2.appendChild(lg2); addQ(c2, lg2); c2.classList.add('ctr'); cards.donut = c2; draws.donut = function () { drawDonut(cv2, L); };
 
 
     var c5 = dcard('Courbe de l’oubli');
@@ -909,7 +912,7 @@
     var w = cv.clientWidth || 320, h = Math.round(Math.min(Math.max(230, w * (w > 600 ? 0.5 : 0.8)), 400)), dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
     var g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
-    var cx = w / 2, cy = h / 2, R1 = h / 2 - 8, K = R1 / 100, R0 = R1 * .66, R2 = R1 * .62, R3 = R1 * .38;
+    var cx = w / 2, cy = h / 2, R1 = h / 2 - 8, K = R1 / 100, R0 = R1 * .65, R2 = R1 * .56, R3 = R1 * .32;
     function ring(vals, ra, rb, hatch) {
       var tot = vals.reduce(function (a, b) { return a + b; }, 0), a0 = -Math.PI / 2;
       if (!tot) { g.beginPath(); g.arc(cx, cy, (ra + rb) / 2, 0, 7); g.lineWidth = ra - rb; g.strokeStyle = '#F8D8E6'; g.stroke(); return; }
@@ -919,13 +922,13 @@
         g.fillStyle = COL[i]; g.fill();
         if (hatch) { g.save(); g.clip(); waves(g, cx - ra, cy - ra, ra * 2, ra * 2, '#F8D8E6', 7 * K / 1.2, 1.8 * K / 1.2, 1.2); g.restore(); }
         g.lineWidth = 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(cx, cy, ra, a0, a1); g.arc(cx, cy, rb, a1, a0, true); g.closePath(); g.stroke();
-        if (v / tot > (J && rb < R0 * .9 ? .09 : .05)) { var am = (a0 + a1) / 2, rr = (ra + rb) / 2; g.fillStyle = '#000000'; g.font = 'bold ' + Math.round((J && rb < R0 * .9 ? 9 : 12) * K) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J ? tfmt(v).replace(' ', '') : v, cx + Math.cos(am) * rr, cy + Math.sin(am) * rr); }
+        if (v / tot > (J && rb < R0 * .9 ? .09 : .05)) { var am = (a0 + a1) / 2, rr = (ra + rb) / 2, rgb = COL[i].match(/\d+/g).map(Number), lum = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]; g.fillStyle = lum < 145 ? '#FFFFFF' : '#24151B'; g.font = 'bold ' + Math.round((J && rb < R0 * .9 ? 10 : 12) * K) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J ? tfmt(v).replace(' ', '') : v, cx + Math.cos(am) * rr, cy + Math.sin(am) * rr); }
         a0 = a1;
       });
     }
     ring(all, R1, R0, false); ring(inn, R2, R3, true);
-    g.fillStyle = '#D5306D'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + Math.round(22 * K) + 'px system-ui'; g.fillText(J ? tfmt(sum) : (L.length ? fmt1(sum / Math.max(1, L.filter(function (x) { return !x.ajoute; }).length)) : '–'), cx, cy - 6 * K);
-    g.fillStyle = '#D5306D'; g.font = Math.round(10 * K) + 'px system-ui'; g.fillText(J ? 'à réviser' : 'moy. sur 5', cx, cy + 12 * K);
+    g.fillStyle = '#72263D'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(24 * K) + 'px system-ui'; g.fillText(J ? tfmt(sum) : (L.length ? fmt1(sum / Math.max(1, L.filter(function (x) { return !x.ajoute; }).length)) : '–'), cx, cy - 6 * K);
+    g.fillStyle = '#72263D'; g.font = '600 ' + Math.round(11 * K) + 'px system-ui'; g.fillText(J ? 'à réviser' : 'moyenne / 5', cx, cy + 13 * K);
     
   }
   /* courbe de l'oubli : note obtenue à chaque révision selon le nombre de jours écoulés depuis la précédente */
