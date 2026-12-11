@@ -747,3 +747,5 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .dcard.ctr .legend i.ring-all{background:transparent;border:2px solid var(--bord);border-radius:50%;box-sizing:border-box}
 .dcard.ctr .legend i.ring-exam{background:repeating-linear-gradient(135deg,var(--framboise) 0 2px,var(--surface) 2px 4px);border:1px solid var(--bord);border-radius:50%;box-sizing:border-box}
 .dcard.ctr canvas{display:block;width:100%;max-width:420px;margin:0 auto}
+/* Courbe de l’oubli : utiliser toute la largeur de la carte. */
+.dcard.ctr.wide canvas{max-width:none;width:100%;margin:0}
