@@ -740,3 +740,9 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .exr .trk,.exr .trw{width:100%;min-width:0;box-sizing:border-box}
 .exr .exj{width:52px;min-width:0;box-sizing:border-box;justify-self:stretch}
 .exr .exn{width:76px;min-width:0;box-sizing:border-box;justify-content:flex-end}
+
+/* Anneau de succès : légende explicite et repères des deux niveaux de lecture. */
+.dcard.ctr .legend{gap:8px 12px;line-height:1.35;justify-content:center}
+.dcard.ctr .legend i.ring-all{background:transparent;border:2px solid var(--bord);border-radius:50%;box-sizing:border-box}
+.dcard.ctr .legend i.ring-exam{background:repeating-linear-gradient(135deg,var(--framboise) 0 2px,var(--surface) 2px 4px);border:1px solid var(--bord);border-radius:50%;box-sizing:border-box}
+.dcard.ctr canvas{display:block;width:100%;max-width:420px;margin:0 auto}
