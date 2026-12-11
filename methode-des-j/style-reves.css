@@ -735,11 +735,11 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 #v-plan{padding-bottom:80px}
 
 /* Prochains examens : colonnes latérales de largeur fixe pour des barres de progression toutes identiques. */
-.exr{display:grid;grid-template-columns:minmax(0,1fr) 52px 76px;align-items:center}
+.exr{display:grid;grid-template-columns:minmax(0,1fr) 48px max-content;align-items:center;column-gap:8px}
 .exr .exm{width:100%;min-width:0}
 .exr .trk,.exr .trw{width:100%;min-width:0;box-sizing:border-box}
-.exr .exj{width:52px;min-width:0;box-sizing:border-box;justify-self:stretch}
-.exr .exn{width:76px;min-width:0;box-sizing:border-box;justify-content:flex-end}
+.exr .exj{width:48px;min-width:0;box-sizing:border-box;justify-self:stretch}
+.exr .exn{width:auto;min-width:max-content;box-sizing:border-box;justify-content:flex-end;justify-self:end}
 
 /* Anneau de succès : légende explicite et repères des deux niveaux de lecture. */
 .dcard.ctr .legend{gap:8px 12px;line-height:1.35;justify-content:center}
