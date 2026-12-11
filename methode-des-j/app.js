@@ -474,7 +474,9 @@
           Object.keys(z).forEach(function (kk) { if (f0[kk] === undefined || f0[kk] === null || f0[kk] === '') f0[kk] = z[kk]; }); L.splice(q, 1); q--; } });
       if (D.reglages) ['semestres', 'semOrdre'].forEach(function (k) { if (Array.isArray(D.reglages[k])) D.reglages[k] = D.reglages[k].map(function (z) { return z === r.de ? r.a : z; }).filter(function (z, i, a) { return a.indexOf(z) === i; }); });
     } else {
-      (D.mats || []).forEach(function (m) { if (m.semestre === r.s && m.nom === r.de) m.nom = r.a; }); exs.forEach(function (x) { if (x.semestre === r.s && x.matiere === r.de) x.matiere = r.a; });
+      (D.mats || []).forEach(function (m) { if (m.semestre === r.s && m.nom === r.de) m.nom = r.a; });
+      (function () { var L = D.mats || [], f0 = null; for (var q = 0; q < L.length; q++) { var z = L[q]; if (z.semestre !== r.s || norm(z.nom).trim() !== norm(r.a).trim()) continue; /* deux matières regroupées : une seule, avec les infos de chacune */
+        if (!f0) { f0 = z; continue; } Object.keys(z).forEach(function (kk) { if (f0[kk] === undefined || f0[kk] === null || f0[kk] === '') f0[kk] = z[kk]; }); L.splice(q, 1); q--; } })(); exs.forEach(function (x) { if (x.semestre === r.s && x.matiere === r.de) x.matiere = r.a; });
       var f = D.reglages && D.reglages.matieres, ka = norm(r.a).trim(); if (Array.isArray(f) && f.indexOf(norm(r.de).trim()) >= 0 && f.indexOf(ka) < 0) f.push(ka); /* le filtre suit le renommage */
     }
   }
@@ -493,7 +495,13 @@
   }
   function setMatName(m, n) {
     n = String(n || '').trim(); if (!n || n === m.nom) return false;
-    if (matTaken(m.semestre, n, m)) { toast('« ' + n + ' » existe déjà dans ' + m.semestre + '.'); return false; }
+    if (matTaken(m.semestre, n, m)) {
+      var cible = data.mats.filter(function (z) { return z !== m && z.semestre === m.semestre && norm(z.nom).trim() === norm(n).trim(); })[0]; n = cible.nom;
+      ask({ t: '« ' + n + ' » existe déjà', p: 'Les deux matières vont être regroupées, avec tous leurs exercices.', ok: 'Regrouper' }, function () {
+        if (examSel && examSel.semestre === m.semestre && examSel.nom === m.nom) examSel.nom = n;
+        doRen({ k: 'mat', s: m.semestre, de: m.nom, a: n }); save(); render(); toast('Matières regroupées.'); });
+      return false;
+    }
     if (examSel && examSel.semestre === m.semestre && examSel.nom === m.nom) examSel.nom = n;
     var k0 = m.semestre + '|' + m.nom; if (MEDIT[k0]) { delete MEDIT[k0]; MEDIT[m.semestre + '|' + n] = true; }
     doRen({ k: 'mat', s: m.semestre, de: m.nom, a: n }); save(); render(); toast('Matière renommée.'); return true;

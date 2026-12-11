@@ -326,3 +326,4 @@ Dans « Aujourd'hui », on prend toujours l'exo le plus prioritaire, même s'il 
 
 ## Méthode des J : renommer un semestre pour le fusionner
 « Renommer » un semestre (onglet Matières) vers un nom déjà pris (casse ou accents ignorés) propose « Regrouper » : les exercices passent dans le semestre existant, et les matières (et UE) du même nom n'en font plus qu'une (examen et note gardés s'ils manquent d'un côté). Le renommage est aussi rejoué à la fusion avec le Drive.
+Même chose pour une matière : la renommer (crayon) avec un nom déjà pris dans le semestre propose « Regrouper » au lieu de refuser.
