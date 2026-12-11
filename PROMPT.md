@@ -317,3 +317,6 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - (fait ci-dessus) les heures d'un minuteur alimentent « Où j'en suis » de l'objectif.
 - Tâche → objectif : case « Fait avancer l'objectif » (objectifs qui montent). Chaque passage noté ajoute son apport à « Où j'en suis » (minutes converties en heures si l'unité de l'objectif est l'heure) et allume la case du jour ; l'objectif passe à « Atteint » à la cible.
 - « Proposer une tâche » (fiche d'un objectif sans tâche) : `tacheConseillee` calcule ce qu'il faut faire d'après la mesure et la date limite (150 h en un an ≈ 3 h par semaine) ; le formulaire s'ouvre rempli, Pauline ajuste.
+
+## Méthode des J : importer des exercices sans écraser
+Importer un fichier Excel/CSV quand des exercices existent **ajoute** les nouveaux (clé : semestre, matière, intitulé, date, succès) et ignore les doublons ; matières absentes ajoutées, réglages et historique gardés. Une sauvegarde « Avant import Excel » est faite avant. Si l'appli est vide, import complet. Restaurer un .json remplace toujours tout.

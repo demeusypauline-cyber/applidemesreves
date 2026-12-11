@@ -1589,8 +1589,18 @@
       var p = isCsv ? Promise.resolve(parseCsv(new TextDecoder().decode(r.result))) : readXlsx(r.result);
       p.then(importSheets).then(function (out) {
         if (!out.ex.length) { toast('Aucun exercice trouvé : il faut les colonnes Succès, Semestre, Matière et Evalué le.'); return; }
+        function cle(x) { return [x.semestre, x.matiere, x.intitule, x.evalue, x.succes].map(norm).join('|'); }
+        function ajouter() {
+          var vus = {}; data.ex.forEach(function (x) { vus[cle(x)] = 1; });
+          var neufs = out.ex.filter(function (x) { var k = cle(x); if (vus[k]) return false; vus[k] = 1; return true; });
+          var mv = {}; data.mats.forEach(function (m) { mv[norm(m.semestre) + '|' + norm(m.nom)] = 1; });
+          var m2 = out.mats.filter(function (m) { return !mv[norm(m.semestre) + '|' + norm(m.nom)]; });
+          if (!neufs.length) { toast('Rien à ajouter : ces ' + out.ex.length + ' exercices sont déjà dans l’appli.'); return; }
+          addVersion('Avant import Excel'); var d2 = JSON.parse(JSON.stringify(data)); d2.ex = d2.ex.concat(neufs); d2.mats = d2.mats.concat(m2); data = fix(d2); save(); view = 'today'; render();
+          toast(neufs.length + ' exercices ajoutés' + (out.ex.length > neufs.length ? ' (' + (out.ex.length - neufs.length) + ' déjà présents ignorés)' : '') + '. Les tiens sont gardés.');
+        }
         function go() { addVersion('Avant import Excel'); data = fix(out); save(); view = 'today'; render(); toast(out.ex.length + ' exercices importés. (Menu ⋮ : Anciennes versions pour revenir en arrière)'); }
-        if (data.ex.length) ask({ t: 'Remplacer tes exercices ?', p: 'Les ' + data.ex.length + ' exercices actuels seront remplacés par les ' + out.ex.length + ' du tableur (une sauvegarde est faite avant).', ok: 'Remplacer', danger: true }, go); else go();
+        if (data.ex.length) ask({ t: 'Ajouter ces exercices ?', p: out.ex.length + ' exercices dans le fichier. Tes ' + data.ex.length + ' exercices actuels sont gardés ; ceux déjà présents ne sont pas doublés (une sauvegarde est faite avant).', ok: 'Ajouter' }, ajouter); else go();
       }).catch(function () { toast('Ce fichier n’a pas le bon format (onglet « Table exercice » attendu).'); });
     };
     r.readAsArrayBuffer(f);
