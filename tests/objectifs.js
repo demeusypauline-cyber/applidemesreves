@@ -66,6 +66,55 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok((await p.$eval('#ob-resume', (e) => e.innerText)).replace(/\s+/g, ' ').toLowerCase().includes('atteints 1'), 'Tuiles : En cours, En retard, Atteints');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');
 
+  // Tâches : rythmes, jours précis, « sauf », pause entre deux fois (calcul pur, dates choisies)
+  const calc = await p.evaluate(async () => {
+    const m = await import('/objectifs/taches.js');
+    const sit = (t, d) => { const x = m.situation(t, d); return [x.etat, x.niveau ?? x.raison]; };
+    const lire = { type: 'minuteur', cible: 180, periode: 'semaine', journal: [{ date: '2027-03-01', valeur: 45 }, { date: '2027-03-03', valeur: 60 }] };
+    const bad = { type: 'simple', cible: 1, periode: 'glissante', jours: 4, ecart: 1, debut: '2027-03-01', journal: [{ date: '2027-03-02', valeur: 1 }] };
+    const lj = { type: 'simple', cible: 2, periode: 'semaine', joursSemaine: [0, 3], journal: [] };
+    const sauf = { type: 'simple', cible: 1, periode: 'glissante', jours: 8, joursSemaine: [3], joursMode: 'sauf', debut: '2027-03-01', journal: [{ date: '2027-03-03', valeur: 1 }] };
+    return {
+      lireLundi: sit({ ...lire, journal: [] }, '2027-03-01'), lireJeudi: sit(lire, '2027-03-04'), lireSamedi: sit(lire, '2027-03-06'),
+      reste: m.situation(lire, '2027-03-04').manque,
+      badMercredi: sit(bad, '2027-03-03'), badJeudi: sit(bad, '2027-03-04'), badSamedi: sit(bad, '2027-03-06'), badMardi: sit(bad, '2027-03-02'),
+      ljMardi: sit(lj, '2027-03-02'), ljLundi: sit(lj, '2027-03-01'), ljJeudi: sit(lj, '2027-03-04'),
+      saufMercredi: sit(sauf, '2027-03-10'), saufJeudi: sit(sauf, '2027-03-11'), saufVendredi: sit(sauf, '2027-03-12'),
+      p1: m.phrase(lire), p2: m.phrase(bad), p3: m.phrase(sauf), noter: m.noter(m.noter({ journal: [] }, '2027-03-01', 15), '2027-03-01', 15).journal,
+    };
+  });
+  ok(calc.lireLundi[1] === 'aujourdhui' && calc.reste === 75 && calc.lireJeudi[1] === 'attendre' && calc.lireSamedi[1] === 'aujourdhui', 'Tâche « 3 h par semaine » : il reste 1 h 15 jeudi, pas pressé');
+  ok(calc.badMardi[0] === 'fait' && calc.badMercredi[0] === 'cache' && calc.badMercredi[1].includes('hier') && calc.badJeudi[0] === 'visible' && calc.badSamedi[1] === 'derniere', 'Badminton « 1 fois tous les 4 jours, jamais 2 jours d’affilée » : caché le lendemain, dernière chance au 4e jour');
+  ok(calc.ljMardi[0] === 'cache' && calc.ljLundi[1] === 'aujourdhui' && calc.ljJeudi[1] === 'derniere', 'Jours précis (lundi, jeudi) : caché les autres jours, dernière chance le dernier jour permis');
+  ok(calc.saufMercredi[1] === 'derniere' && calc.saufJeudi[0] === 'cache' && calc.saufVendredi[0] === 'visible' && calc.p3.includes('sauf jeudi'), '« Tous les 8 jours sauf jeudi » : l’échéance tombe un jeudi, donc le mercredi est la dernière chance');
+  ok(calc.p1 === '3 h par semaine' && calc.p2 === '1 fois tous les 4 jours, jamais 2 jours d’affilée' && calc.noter.length === 1 && calc.noter[0].valeur === 30, 'Phrases de rythme et notes du jour cumulées');
+
+  // objectifs reliés : un sous-objectif, des tâches ; la part faite du parent vient de ses enfants
+  await p.goto(ADRESSE + '#/objectifs/objectifs'); await p.reload(); await p.waitForSelector('.ob-carte');
+  const avant = (await tous(p)).filter((x) => x.nature === 'objectif').length;
+  await p.locator('.ob-carte', { hasText: 'Temps d’écran' }).click(); await p.waitForSelector('#ob-dlg-objectif[open]');
+  await p.click('#ob-ajouter-sous'); await p.waitForSelector('#ob-dlg-smart[open]');
+  ok(await p.$eval('#ob-dlg-smart [name=parentId]', (e) => e.selectedOptions[0].textContent) === 'Temps d’écran', 'Sous-objectif : « Fait partie de » déjà rempli');
+  await p.fill('[name=intitule]', 'Pas de téléphone au lit'); await p.fill('[name=specifique]', 'Poser le téléphone à 22 h'); await p.fill('[name=depart]', '0'); await p.fill('[name=cible]', '10'); await p.fill('[name=unite]', 'soirs');
+  await p.fill('[name=atteignable]', 'Chargeur dans le salon'); await p.fill('[name=realiste]', 'Mieux dormir'); await p.fill('[name=debut]', jour(0)); await p.fill('[name=echeance]', jour(20));
+  await p.click('#ob-enregistrer'); await p.waitForTimeout(400);
+  const objs = (await tous(p)).filter((x) => x.nature === 'objectif'), enfant = objs.find((x) => x.intitule === 'Pas de téléphone au lit'), parent = objs.find((x) => x.intitule === 'Temps d’écran');
+  ok(objs.length === avant + 1 && enfant.parentId === parent.id, 'Sous-objectif enregistré avec son parent');
+  ok(!(await p.$$eval('.ob-carte b', (l) => l.map((e) => e.textContent))).includes('Pas de téléphone au lit') && (await p.locator('.ob-carte', { hasText: 'Temps d’écran' }).innerText()).includes('1 sous-objectif'), 'L’écran principal ne montre que les objectifs principaux, avec le nombre de sous-objectifs');
+  // tâche : formulaire, phrase, jours précis
+  await p.locator('.ob-carte', { hasText: 'Temps d’écran' }).click(); await p.waitForSelector('#ob-dlg-objectif[open]');
+  ok((await p.$eval('#ob-sous', (e) => e.innerText)).includes('Pas de téléphone au lit'), 'Fiche du parent : liste des sous-objectifs');
+  await p.click('#ob-ajouter-tache'); await p.waitForSelector('#ob-dlg-tache[open]');
+  await p.fill('#ob-dlg-tache [name=nom]', 'Lire'); await p.click('#ob-dlg-tache .gr-puce:has-text("Minuteur")'); await p.fill('#ob-dlg-tache [name=cible]', '3');
+  await p.click('#ob-dlg-tache .gr-puce:has-text("Sauf")'); await p.click('#ob-dlg-tache .gr-puce:has-text("jeu")');
+  ok((await p.$eval('#ob-phrase', (e) => e.textContent)) === 'Soit : 3 h par semaine (sauf jeudi)', 'Formulaire de tâche : la phrase de rythme se met à jour');
+  await p.click('#ob-dlg-tache button[type=submit]'); await p.waitForTimeout(500);
+  const tache = (await tous(p)).find((x) => x.nature === 'tache');
+  ok(tache && tache.cible === 180 && tache.type === 'minuteur' && tache.joursMode === 'sauf' && tache.joursSemaine.join() === '3' && tache.objectifId === parent.id, 'Tâche enregistrée (minuteur 3 h, sauf jeudi) dans son objectif');
+  await p.waitForSelector('#ob-dlg-objectif[open] [data-tache]');
+  ok((await p.$eval('#ob-taches', (e) => e.innerText)).includes('3 h par semaine (sauf jeudi)'), 'Fiche de l’objectif : la tâche et son rythme');
+  await p.keyboard.press('Escape');
+
   // Suivi › Projets : temps passé par projet, un chrono à la fois
   p.on('dialog', (d) => d.accept());
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');

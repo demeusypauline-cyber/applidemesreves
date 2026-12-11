@@ -3,7 +3,7 @@
 // Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/couleurs-affichees.js
 const { chromium, devices } = require('playwright');
 const ADRESSE = 'http://localhost:8765/';
-const PAGES = ['', 'objectifs/objectifs', 'objectifs/planning', 'objectifs/suivi', 'relations/contacts', 'garde-robe/dressing', 'garde-robe/tenues', 'garde-robe/stats',
+const PAGES = ['', 'objectifs/objectifs', 'objectifs/taches', 'objectifs/planning', 'objectifs/suivi', 'relations/contacts', 'garde-robe/dressing', 'garde-robe/tenues', 'garde-robe/stats',
   'garde-robe/wishlist', 'garde-robe/palettes', 'garde-robe/vente', 'beaute/skin-care', 'beaute/maquillage', 'beaute/routines', 'sante/cycle', 'sante/corps', 'sante/sommeil', 'sante/humeur', 'voyages/liste', 'voyages/valise-type', 'loisir/livres', 'loisir/films', 'loisir/hobbies',
   'parametres/general', 'parametres/garde-robe', 'parametres/sommeil', 'parametres/methode-des-j', 'methode-des-j/tableau-de-bord', 'methode-des-j/a-faire', 'methode-des-j/exos', 'methode-des-j/matieres', 'relations/tags', 'relations/cadeaux', 'relations/arbre', 'beaute/parfums'];
 let echecs = 0;

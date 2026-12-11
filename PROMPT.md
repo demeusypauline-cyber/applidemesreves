@@ -306,3 +306,9 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 
 ## Méthode des J : Prochains examens
 - Plus de graduations (traits à 20 %, 40 %…) sur la barre de niveau des « Prochains examens » : `.exr .tk{display:none}` dans style-reves.css et style-reves-sombre.css. Les calculs ne changent pas.
+
+## Objectifs : arbre et tâches
+- `objectifs/taches.js` (calcul pur) : une tâche (nature « tache », rangée dans un objectif) est simple, compteur ou minuteur ; son rythme se dit par une phrase (« 3 h par semaine », « 1 fois tous les 4 jours, jamais 2 jours d'affilée », « tous les 8 jours sauf jeudi ») : période jour/semaine/mois/tous les N jours, jours précis « seulement » ou « sauf », pause entre deux fois.
+- `situation(tâche, jour)` : visible / fait / caché (avec la raison) + niveau d'urgence (dernière chance, aujourd'hui, peut attendre). L'urgence compare ce qu'il reste à faire aux jours permis qu'il reste dans la période.
+- Objectifs reliés : champ `parentId` (« Fait partie de » dans la formulation SMART, boucle impossible). La part faite d'un parent est la moyenne de ses enfants. L'écran Objectifs ne montre que les objectifs principaux ; la fiche liste sous-objectifs et tâches et montre le chemin.
+- À venir : bulles des tâches sur l'écran d'accueil (sections d'urgence), minuteur, graphique étoile des domaines.
