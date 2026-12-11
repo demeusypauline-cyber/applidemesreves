@@ -115,6 +115,27 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok((await p.$eval('#ob-taches', (e) => e.innerText)).includes('3 h par semaine (sauf jeudi)'), 'Fiche de l’objectif : la tâche et son rythme');
   await p.keyboard.press('Escape');
 
+  // Tâches du jour : bulles, un toucher note, le minuteur démarre puis s'arrête avec les minutes écoulées
+  await p.evaluate(async (pid) => {
+    const d = await import('/garde-robe/donnees.js');
+    const base = { nature: 'tache', objectifId: pid, periode: 'jour', jours: 4, ecart: 0, joursSemaine: [], debut: '2027-01-01', journal: [] };
+    await d.enregistrerObjet({ ...base, id: 't-eau', nom: 'Boire de l’eau', type: 'compteur', cible: 3, unite: 'verres' });
+    await d.enregistrerObjet({ ...base, id: 't-lecture', nom: 'Lire un chapitre', type: 'minuteur', cible: 60, periode: 'semaine' });
+  }, parent.id);
+  await p.reload(); await p.waitForSelector('.ob-b');
+  ok((await p.$eval('#ob-jour', (e) => e.innerText)).includes('Boire de l’eau') && (await p.$eval('.ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('Temps d’écran'), 'Tâches du jour : une bulle par tâche, avec son objectif');
+  await p.click('.ob-b[data-tache="t-eau"]'); await p.waitForTimeout(400);
+  ok(((await tous(p)).find((x) => x.id === 't-eau').journal.at(-1) ?? {}).valeur === 1 && (await p.$eval('.ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('2'), 'Compteur : un toucher ajoute 1, il en reste 2');
+  await p.click('.ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
+  ok(!!(await tous(p)).find((x) => x.id === 't-lecture').chrono && await p.$('.ob-b[data-tache="t-lecture"][data-chrono]') !== null, 'Minuteur : un toucher le démarre');
+  await p.evaluate(async () => { const d = await import('/garde-robe/donnees.js'); const t = (await d.tousLesObjets()).find((x) => x.id === 't-lecture'); await d.enregistrerObjet({ ...t, chrono: { debut: Date.now() - 20 * 60000 } }); });
+  await p.reload(); await p.waitForSelector('.ob-b[data-chrono]');
+  await p.click('.ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
+  const lect = (await tous(p)).find((x) => x.id === 't-lecture');
+  ok(!lect.chrono && lect.journal.at(-1).valeur >= 20 && lect.journal.at(-1).valeur <= 21, 'Minuteur : le second toucher s’arrête et note les 20 minutes écoulées (même après un rechargement)');
+  await p.click('.ob-b[data-tache="t-eau"]'); await p.click('.ob-b[data-tache="t-eau"]'); await p.waitForTimeout(500);
+  ok((await p.$eval('.ob-fait', (e) => e.innerText)).includes('Boire de l’eau'), 'Une tâche terminée passe dans « Fait aujourd’hui »');
+
   // Suivi › Projets : temps passé par projet, un chrono à la fois
   p.on('dialog', (d) => d.accept());
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');
