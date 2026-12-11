@@ -104,9 +104,7 @@ async function dessinerRaccourcis() {
     if (!ports.some((x) => x.date === aujourd)) actions.push({ id: 'tenue', titre: 'Noter ma tenue', detail: 'Garde-robe · aujourd’hui', icone: 'garderobe' });
   } catch { /* une donnée indisponible ne bloque pas l'accueil */ }
   try {
-    const [{ lireRoutine, journalBeaute, jourSemaine }, { tousLesObjets }] = await Promise.all([
-      import('./beaute/routine.js'), import('./garde-robe/donnees.js')
-    ]);
+    const { lireRoutine, journalBeaute, jourSemaine } = await import('./beaute/routine.js');
     const [routine, journal] = await Promise.all([lireRoutine(), journalBeaute()]);
     const jour = jourSemaine(aujourd), faits = new Set(journal.find((x) => x.date === aujourd)?.faits ?? []);
     for (const moment of ['Matin', 'Soir']) {
@@ -117,9 +115,7 @@ async function dessinerRaccourcis() {
     }
   } catch { /* routine non configurée ou données indisponibles */ }
   try {
-    const [{ joursCycle, calculer }, { tousLesObjets }] = await Promise.all([
-      import('./beaute/cycle.js'), import('./garde-robe/donnees.js')
-    ]);
+    const { joursCycle, calculer } = await import('./beaute/cycle.js');
     const jours = await joursCycle(), cycle = calculer(jours, aujourd);
     const ecart = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
     if (cycle.prochainesRegles && ecart(cycle.prochainesRegles) >= 0 && ecart(cycle.prochainesRegles) <= 2 && !jours.some((x) => x.date === aujourd && x.regles)) {
@@ -136,6 +132,7 @@ $('#liste-raccourcis').addEventListener('click', async (e) => {
   if (id === 'tenue') {
     const { ouvrirTenueDuJour } = await import('./garde-robe/tenue-du-jour.js');
     await ouvrirTenueDuJour(svg);
+    document.querySelector('#gr-dlg-jour')?.addEventListener('close', dessinerRaccourcis, { once: true });
   } else if (id === 'matin' || id === 'soir') {
     location.hash = '#/beaute/routines';
   } else if (id === 'cycle') {
