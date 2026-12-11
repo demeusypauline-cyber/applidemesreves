@@ -90,6 +90,59 @@ function lireAdresse() {
 }
 
 const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg>';
+
+// ---------- Raccourcis automatiques de l'accueil ----------
+const dateLocale = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+async function dessinerRaccourcis() {
+  const section = $('#raccourcis'), liste = $('#liste-raccourcis');
+  if (!section || !liste) return;
+  const aujourd = dateLocale();
+  const actions = [];
+  try {
+    const { journalVisible } = await import('./garde-robe/donnees.js');
+    const ports = await journalVisible();
+    if (!ports.some((x) => x.date === aujourd)) actions.push({ id: 'tenue', titre: 'Noter ma tenue', detail: 'Garde-robe · aujourd’hui', icone: 'garderobe' });
+  } catch { /* une donnée indisponible ne bloque pas l'accueil */ }
+  try {
+    const [{ lireRoutine, journalBeaute, jourSemaine }, { tousLesObjets }] = await Promise.all([
+      import('./beaute/routine.js'), import('./garde-robe/donnees.js')
+    ]);
+    const [routine, journal] = await Promise.all([lireRoutine(), journalBeaute()]);
+    const jour = jourSemaine(aujourd), faits = new Set(journal.find((x) => x.date === aujourd)?.faits ?? []);
+    for (const moment of ['Matin', 'Soir']) {
+      const etapes = (routine.etapes ?? []).filter((e) => e.moment === moment && e.jours?.includes(jour));
+      if (etapes.length && etapes.some((e) => !faits.has(e.id))) actions.push({
+        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: 'skincare'
+      });
+    }
+  } catch { /* routine non configurée ou données indisponibles */ }
+  try {
+    const [{ joursCycle, calculer }, { tousLesObjets }] = await Promise.all([
+      import('./beaute/cycle.js'), import('./garde-robe/donnees.js')
+    ]);
+    const jours = await joursCycle(), cycle = calculer(jours, aujourd);
+    const ecart = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
+    if (cycle.prochainesRegles && ecart(cycle.prochainesRegles) >= 0 && ecart(cycle.prochainesRegles) <= 2 && !jours.some((x) => x.date === aujourd && x.regles)) {
+      actions.push({ id: 'cycle', titre: 'Actualiser mon cycle', detail: 'Une période de règles est bientôt prévue', icone: 'jour' });
+    }
+  } catch { /* pas encore de données de cycle */ }
+  if (!section.isConnected) return;
+  liste.innerHTML = actions.map((x) => `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b><small>${x.detail}</small></span><span class="raccourci-fleche" aria-hidden="true">›</span></button></li>`).join('');
+  section.hidden = !actions.length;
+}
+$('#liste-raccourcis').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-raccourci]'); if (!b) return;
+  const id = b.dataset.raccourci;
+  if (id === 'tenue') {
+    const { ouvrirTenueDuJour } = await import('./garde-robe/tenue-du-jour.js');
+    await ouvrirTenueDuJour(svg);
+  } else if (id === 'matin' || id === 'soir') {
+    location.hash = '#/beaute/routines';
+  } else if (id === 'cycle') {
+    location.hash = '#/sante/cycle';
+  }
+});
+
 function dessinerAccueil() {
   $('#bouton-parametres').innerHTML = svg('reglages');
   // une carte par sphère : icône au-dessus, nom et chevron ; chaque sphère a son aplat (voir design-system.css)
@@ -359,6 +412,7 @@ function appliquer(nouvel) {
     cacherMdj();
     vueSphere.hidden = true;
     accueil.hidden = false;
+    dessinerRaccourcis();
   }
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
