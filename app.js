@@ -141,6 +141,7 @@ $('#liste-raccourcis').addEventListener('click', async (e) => {
 });
 
 function dessinerAccueil() {
+  import('./objectifs/jour.js').then((m) => m.afficherJour($('#taches-accueil'), svg));
   $('#bouton-parametres').innerHTML = svg('reglages');
   // une carte par sphère : icône au-dessus, nom et chevron ; chaque sphère a son aplat (voir design-system.css)
   $('#zones').innerHTML = spheres.filter((s) => !s.cache).map((s, i) => `

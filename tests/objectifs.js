@@ -122,18 +122,18 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
     await d.enregistrerObjet({ ...base, id: 't-eau', nom: 'Boire de l’eau', type: 'compteur', cible: 3, unite: 'verres' });
     await d.enregistrerObjet({ ...base, id: 't-lecture', nom: 'Lire un chapitre', type: 'minuteur', cible: 60, periode: 'semaine' });
   }, parent.id);
-  await p.reload(); await p.waitForSelector('.ob-b');
-  ok((await p.$eval('#ob-jour', (e) => e.innerText)).includes('Boire de l’eau') && (await p.$eval('.ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('Temps d’écran'), 'Tâches du jour : une bulle par tâche, avec son objectif');
-  await p.click('.ob-b[data-tache="t-eau"]'); await p.waitForTimeout(400);
-  ok(((await tous(p)).find((x) => x.id === 't-eau').journal.at(-1) ?? {}).valeur === 1 && (await p.$eval('.ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('2'), 'Compteur : un toucher ajoute 1, il en reste 2');
-  await p.click('.ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
-  ok(!!(await tous(p)).find((x) => x.id === 't-lecture').chrono && await p.$('.ob-b[data-tache="t-lecture"][data-chrono]') !== null, 'Minuteur : un toucher le démarre');
+  await p.reload(); await p.waitForSelector('#ob-jour .ob-b');
+  ok((await p.$eval('#ob-jour', (e) => e.innerText)).includes('Boire de l’eau') && (await p.$eval('#ob-jour .ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('Temps d’écran'), 'Tâches du jour : une bulle par tâche, avec son objectif');
+  await p.click('#ob-jour .ob-b[data-tache="t-eau"]'); await p.waitForTimeout(400);
+  ok(((await tous(p)).find((x) => x.id === 't-eau').journal.at(-1) ?? {}).valeur === 1 && (await p.$eval('#ob-jour .ob-b[data-tache="t-eau"]', (e) => e.innerText)).includes('2'), 'Compteur : un toucher ajoute 1, il en reste 2');
+  await p.click('#ob-jour .ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
+  ok(!!(await tous(p)).find((x) => x.id === 't-lecture').chrono && await p.$('#ob-jour .ob-b[data-tache="t-lecture"][data-chrono]') !== null, 'Minuteur : un toucher le démarre');
   await p.evaluate(async () => { const d = await import('/garde-robe/donnees.js'); const t = (await d.tousLesObjets()).find((x) => x.id === 't-lecture'); await d.enregistrerObjet({ ...t, chrono: { debut: Date.now() - 20 * 60000 } }); });
-  await p.reload(); await p.waitForSelector('.ob-b[data-chrono]');
-  await p.click('.ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
+  await p.reload(); await p.waitForSelector('#ob-jour .ob-b[data-chrono]');
+  await p.click('#ob-jour .ob-b[data-tache="t-lecture"]'); await p.waitForTimeout(400);
   const lect = (await tous(p)).find((x) => x.id === 't-lecture');
   ok(!lect.chrono && lect.journal.at(-1).valeur >= 20 && lect.journal.at(-1).valeur <= 21, 'Minuteur : le second toucher s’arrête et note les 20 minutes écoulées (même après un rechargement)');
-  await p.click('.ob-b[data-tache="t-eau"]'); await p.click('.ob-b[data-tache="t-eau"]'); await p.waitForTimeout(500);
+  await p.click('#ob-jour .ob-b[data-tache="t-eau"]'); await p.click('#ob-jour .ob-b[data-tache="t-eau"]'); await p.waitForTimeout(500);
   ok((await p.$eval('.ob-fait', (e) => e.innerText)).includes('Boire de l’eau'), 'Une tâche terminée passe dans « Fait aujourd’hui »');
 
   // Proposer une tâche d'après la mesure et la date (150 h en un an : environ 3 h par semaine), et faire avancer l'objectif
@@ -149,12 +149,16 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   const tl = (await tous(p)).find((x) => x.objectifId === 'o-lire');
   ok(tl && tl.type === 'minuteur' && tl.cible === 180 && tl.alimente, 'Tâche proposée enregistrée');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-  await p.reload(); await p.waitForSelector(`.ob-b[data-tache="${tl.id}"]`);
-  await p.click(`.ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(400);
+  await p.reload(); await p.waitForSelector(`#ob-jour .ob-b[data-tache="${tl.id}"]`);
+  await p.click(`#ob-jour .ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(400);
   await p.evaluate(async (id) => { const d = await import('/garde-robe/donnees.js'); const t = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...t, chrono: { debut: Date.now() - 30 * 60000 } }); }, tl.id);
-  await p.reload(); await p.waitForSelector('.ob-b[data-chrono]'); await p.click(`.ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(500);
+  await p.reload(); await p.waitForSelector('#ob-jour .ob-b[data-chrono]'); await p.click(`#ob-jour .ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(500);
   const lu = (await tous(p)).find((x) => x.id === 'o-lire');
   ok(lu.actuel >= 0.5 && lu.actuel <= 0.52 && lu.historique.length === 1, 'Le minuteur arrêté (30 min) fait avancer « Où j’en suis » de 0,5 h');
+
+  // Les mêmes bulles sur l'accueil de l'appli
+  await p.goto(ADRESSE); await p.reload(); await p.waitForSelector('#taches-accueil .ob-b');
+  ok((await p.$eval('#taches-accueil', (e) => e.innerText)).includes('Fait aujourd’hui') && await p.$eval('#taches-accueil .ob-b', (e) => e.offsetWidth) > 0, 'Accueil : les tâches du jour s’affichent aussi sur la page d’accueil');
 
   // Suivi › Projets : temps passé par projet, un chrono à la fois
   p.on('dialog', (d) => d.accept());

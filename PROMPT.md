@@ -313,6 +313,7 @@ Crée « L'appli de mes rêves » : une seule appli qui regroupe toutes mes appl
 - Objectifs reliés : champ `parentId` (« Fait partie de » dans la formulation SMART, boucle impossible). La part faite d'un parent est la moyenne de ses enfants. L'écran Objectifs ne montre que les objectifs principaux ; la fiche liste sous-objectifs et tâches et montre le chemin.
 - Tâches du jour (haut de l'onglet Objectifs) : une bulle par tâche faisable aujourd'hui, rangées en « Dernière chance », « À faire aujourd'hui », « Peut attendre », puis « Fait aujourd'hui ». Un toucher note (+1) ; un minuteur démarre puis, au second toucher, s'arrête et note les minutes (calculées depuis l'heure de départ, gardée dans la tâche : juste même écran éteint).
 - Idée du graphique étoile des domaines (Étude, Culture, Sport, Santé) : abandonnée par Pauline, priorité au SMART des objectifs.
-- À venir : les heures d'un minuteur alimentent « Où j'en suis » de l'objectif.
+- Le bloc des tâches du jour est dans `objectifs/jour.js` : il s'affiche en haut de l'onglet Objectifs et sur l'accueil de l'appli (`#taches-accueil`), et se met à jour au changement de page et à la synchronisation.
+- (fait ci-dessus) les heures d'un minuteur alimentent « Où j'en suis » de l'objectif.
 - Tâche → objectif : case « Fait avancer l'objectif » (objectifs qui montent). Chaque passage noté ajoute son apport à « Où j'en suis » (minutes converties en heures si l'unité de l'objectif est l'heure) et allume la case du jour ; l'objectif passe à « Atteint » à la cible.
 - « Proposer une tâche » (fiche d'un objectif sans tâche) : `tacheConseillee` calcule ce qu'il faut faire d'après la mesure et la date limite (150 h en un an ≈ 3 h par semaine) ; le formulaire s'ouvre rempli, Pauline ajuste.

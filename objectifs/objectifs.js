@@ -5,7 +5,7 @@
 // Rangés avec les objets de la garde-robe (nature « objectif ») : synchronisation Drive et sauvegarde communes.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
-import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, noter, pas, quantite, duree, apport, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, descendantsDe } from './taches.js';
+import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite } from './taches.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
@@ -52,43 +52,6 @@ export function miniGrille(o, n) {
   return `<span class="ob-grille${n > 7 ? ' ob-grille-large' : ''}" role="img" aria-label="${cases.filter((c) => c.includes('data-fait')).length} jours notés sur les ${n} derniers">${cases.join('')}</span>`;
 }
 
-// Les tâches du jour : une bulle par tâche faisable aujourd'hui, rangées par urgence ; les tâches faites en bas.
-const NIVEAUX = [['derniere', 'Dernière chance'], ['aujourdhui', 'À faire aujourd’hui'], ['attendre', 'Peut attendre']];
-const enMinutes = (t) => Math.max(1, Math.round((Date.now() - t.chrono.debut) / 60000));
-function bulleTache(x, objectifs, svg) {
-  const t = x.tache, part = Math.min(1, (x.fait ?? 0) / t.cible), parent = objectifs.find((o) => o.id === t.objectifId);
-  const texte = x.etat === 'fait' ? '✓' : t.chrono ? duree(enMinutes(t)) : quantite(t, x.manque);
-  return `<button type="button" class="ob-b" data-tache="${t.id}" ${t.chrono ? 'data-chrono' : ''} aria-label="${echapper(t.nom)}, ${t.chrono ? 'minuteur en cours' : texte}">
-    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ob-b-piste" cx="50" cy="50" r="${R}"/><circle class="ob-b-arc" cx="50" cy="50" r="${R}" stroke-dasharray="${(PERIM * part).toFixed(1)} ${PERIM.toFixed(1)}" transform="rotate(-90 50 50)"/>
-    <text x="50" y="${texte.length > 6 ? 55 : 56}" text-anchor="middle" style="font-size:${texte.length > 6 ? 13 : 16}px" data-texte>${echapper(texte)}</text></svg>
-    <span class="ob-b-nom">${echapper(t.nom)}</span>${parent ? `<span class="ob-b-chemin">${echapper(parent.intitule)}</span>` : ''}</button>`;
-}
-function htmlJour(taches, objectifs, svg) {
-  const actifs = taches.filter((t) => objectifs.some((o) => o.id === t.objectifId && o.statut === 'En cours'));
-  const sits = actifs.map((t) => situation(t, aujourdhui()));
-  const visibles = sits.filter((x) => x.etat === 'visible'), faites = sits.filter((x) => x.etat === 'fait');
-  if (!visibles.length && !faites.length) return '';
-  return `${NIVEAUX.map(([k, n]) => { const l = visibles.filter((x) => x.niveau === k); return l.length ? `<section class="ob-jour" data-n="${k}"><div class="gr-titre-groupe"><h2>${n}</h2><span>${l.length}</span></div><div class="ob-bulles">${l.map((x) => bulleTache(x, objectifs, svg)).join('')}</div></section>` : ''; }).join('')}
-    ${faites.length ? `<section class="ob-jour ob-fait" data-n="fait"><div class="gr-titre-groupe"><h2>Fait aujourd’hui</h2><span>${faites.length}</span></div><div class="ob-bulles">${faites.map((x) => bulleTache(x, objectifs, svg)).join('')}</div></section>` : ''}`;
-}
-// Toucher une bulle : tâche simple ou compteur, +1 ; minuteur, démarre puis (au second toucher) s'arrête et note les minutes
-async function toucherTache(t, objectifs) {
-  let nouvelle;
-  if (t.type === 'minuteur') {
-    if (!t.chrono) return enregistrerObjet({ ...t, chrono: { debut: Date.now() }, modifie: Date.now() });
-    nouvelle = noter(t, aujourdhui(), enMinutes(t)); delete nouvelle.chrono;
-  } else nouvelle = noter(t, aujourdhui(), pas(t));
-  await enregistrerObjet(nouvelle);
-  const objectif = objectifs.find((o) => o.id === t.objectifId);
-  if (t.alimente && objectif && objectif.cible > objectif.depart) {
-    const delta = (nouvelle.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0) - (t.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0);
-    const val = Math.round(((objectif.actuel ?? objectif.depart) + apport(delta, t, objectif.unite)) * 100) / 100;
-    const historique = [...(objectif.historique ?? []).filter((h) => h.date !== aujourdhui()), { date: aujourdhui(), valeur: val }];
-    const atteint = val >= objectif.cible;
-    await enregistrerObjet({ ...objectif, actuel: val, historique, ...(atteint ? { statut: 'Atteint', atteintLe: aujourdhui() } : {}), modifie: Date.now() });
-  }
-}
-
 export async function afficherObjectifs(conteneur, svg) {
   let objectifs = await objectifsVisibles(), taches = await tachesVisibles();
   conteneur.innerHTML = `
@@ -120,7 +83,6 @@ export async function afficherObjectifs(conteneur, svg) {
     const finis = racines.filter((o) => o.statut !== 'En cours').sort((a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
     const etats = enCours.map((o) => avancement(o, undefined, objectifs).etat);
     const tuile = (nom, n, teinte, icone) => `<div class="gr-tuile gr-tuile-teinte" style="--t:${teinte}"><span class="gr-tuile-icone">${svg(icone)}</span><h2>${nom}</h2><b>${n}</b></div>`;
-    ecran.querySelector('#ob-jour').innerHTML = htmlJour(taches, objectifs, svg);
     ecran.querySelector('#ob-resume').innerHTML = objectifs.length ? [
       tuile('En cours', enCours.length, 'var(--jaune-beurre)', 'cible'),
       tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--rose-doux)', 'suivi'),
@@ -135,16 +97,12 @@ export async function afficherObjectifs(conteneur, svg) {
   const recharger = async () => { [objectifs, taches] = await Promise.all([objectifsVisibles(), tachesVisibles()]); dessiner(); };
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('#ob-ajouter, [data-ajouter]')) return ouvrirSmart(svg, null, recharger);
-    const b = e.target.closest('.ob-b'); if (b) return toucherTache(taches.find((t) => t.id === b.dataset.tache), objectifs).then(recharger);
     const c = e.target.closest('.ob-carte'); if (c) ouvrirObjectif(svg, objectifs.find((o) => o.id === c.dataset.id), recharger);
   });
   const rafraichir = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
   window.addEventListener('gr-synchronise', rafraichir);
-  // minuteur en cours : le temps affiché avance (calculé depuis l'heure de départ, donc juste même si l'écran s'est éteint)
-  const horloge = setInterval(() => {
-    if (!ecran.isConnected) return clearInterval(horloge);
-    for (const b of ecran.querySelectorAll('.ob-b[data-chrono]')) { const t = taches.find((x) => x.id === b.dataset.tache); if (t?.chrono) b.querySelector('[data-texte]').textContent = duree(enMinutes(t)); }
-  }, 15000);
+  // les tâches du jour (bulles) : même module que sur l'accueil de l'appli
+  import('./jour.js').then((m) => m.afficherJour(ecran.querySelector('#ob-jour'), svg, { apres: recharger }));
   dessiner();
 }
 
