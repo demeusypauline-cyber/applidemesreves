@@ -467,6 +467,11 @@
     if (r.k === 'sem') {
       (D.mats || []).forEach(function (m) { if (m.semestre === r.de) m.semestre = r.a; }); exs.forEach(function (x) { if (x.semestre === r.de) x.semestre = r.a; });
       (D.ues || []).forEach(function (u) { if (u.semestre === r.de) u.semestre = r.a; });
+      /* deux semestres regroupés : les matières (et UE) du même nom ne forment plus qu'une, on garde les infos de chacune */
+      [D.mats, D.ues].forEach(function (L, li) { if (!Array.isArray(L)) return; var vu = {};
+        for (var q = 0; q < L.length; q++) { var z = L[q]; if (z.semestre !== r.a) continue; var kz = norm(z.nom).trim(), f0 = vu[kz];
+          if (!f0) { vu[kz] = z; continue; }
+          Object.keys(z).forEach(function (kk) { if (f0[kk] === undefined || f0[kk] === null || f0[kk] === '') f0[kk] = z[kk]; }); L.splice(q, 1); q--; } });
       if (D.reglages) ['semestres', 'semOrdre'].forEach(function (k) { if (Array.isArray(D.reglages[k])) D.reglages[k] = D.reglages[k].map(function (z) { return z === r.de ? r.a : z; }).filter(function (z, i, a) { return a.indexOf(z) === i; }); });
     } else {
       (D.mats || []).forEach(function (m) { if (m.semestre === r.s && m.nom === r.de) m.nom = r.a; }); exs.forEach(function (x) { if (x.semestre === r.s && x.matiere === r.de) x.matiere = r.a; });
@@ -477,8 +482,9 @@
   function renameSem(old) {
     ask({ t: 'Renommer le semestre', v: old, ok: 'Renommer' }, function (n) {
       n = n.trim(); if (!n || n === old) return;
-      function go() { doRen({ k: 'sem', de: old, a: n }); save(); render(); toast('Semestre renommé.'); }
-      if (semestres().indexOf(n) >= 0) ask({ t: '« ' + n + ' » existe déjà', p: 'Les deux semestres vont être regroupés.', ok: 'Regrouper' }, go); else go();
+      var ex = semestres().filter(function (z) { return z !== old && norm(z).trim() === norm(n).trim(); })[0]; if (ex) n = ex; /* même nom à la casse ou aux accents près : on prend le semestre existant */
+      function go() { doRen({ k: 'sem', de: old, a: n }); save(); render(); toast(ex || semestres().indexOf(n) >= 0 ? 'Semestres regroupés.' : 'Semestre renommé.'); }
+      if (semestres().indexOf(n) >= 0) ask({ t: '« ' + n + ' » existe déjà', p: 'Les deux semestres vont être regroupés : les matières du même nom n’en feront plus qu’une, avec tous leurs exercices.', ok: 'Regrouper' }, go); else go();
     });
   }
   function matTaken(sem, n, self) { return data.mats.some(function (z) { return z !== self && z.semestre === sem && norm(z.nom).trim() === norm(n).trim(); }); }
