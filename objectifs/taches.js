@@ -99,3 +99,22 @@ export function partFaite(o, objectifs, partPropre) {
   if (!enfants.length) return partPropre(o);
   return enfants.reduce((s, e) => s + partFaite(e, objectifs, partPropre), 0) / enfants.length;
 }
+
+// ---------- lien avec l'objectif ----------
+// Ce qu'une tâche apporte à son objectif, dans l'unité de l'objectif (des heures, des minutes, ou un simple nombre)
+export function apport(valeur, t, unite = '') {
+  if (t.type !== 'minuteur') return valeur;
+  if (/^h(eures?)?$/i.test(unite.trim())) return valeur / 60;
+  return valeur;   // minutes, ou une autre unité : on garde la valeur telle quelle
+}
+const arrondi = (n, pas) => Math.max(pas, Math.round(n / pas) * pas);
+// Tâche conseillée d'après la partie « Mesurable » et « Temporel » : ce qu'il faut faire pour arriver à temps, dit simplement
+export function tacheConseillee(o, jour) {
+  const reste = Math.abs(o.cible - (o.actuel ?? o.depart)), jours = Math.max(1, ecartJours(jour, o.echeance));
+  const parJour = reste / jours, heures = /^h(eures?)?$/i.test((o.unite ?? '').trim());
+  const periode = parJour >= 1 ? 'jour' : parJour * 7 >= 1 ? 'semaine' : 'mois';
+  const facteur = periode === 'jour' ? 1 : periode === 'semaine' ? 7 : 30;
+  const quantiteParPeriode = parJour * facteur;
+  if (heures) return { type: 'minuteur', cible: Math.round(arrondi(quantiteParPeriode, 0.5) * 60), unite: '', periode, nom: (o.intitule ?? '').slice(0, 40) };
+  return { type: 'compteur', cible: arrondi(quantiteParPeriode, 1), unite: o.unite ?? '', periode, nom: (o.intitule ?? '').slice(0, 40) };
+}

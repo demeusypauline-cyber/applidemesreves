@@ -136,6 +136,26 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   await p.click('.ob-b[data-tache="t-eau"]'); await p.click('.ob-b[data-tache="t-eau"]'); await p.waitForTimeout(500);
   ok((await p.$eval('.ob-fait', (e) => e.innerText)).includes('Boire de l’eau'), 'Une tâche terminée passe dans « Fait aujourd’hui »');
 
+  // Proposer une tâche d'après la mesure et la date (150 h en un an : environ 3 h par semaine), et faire avancer l'objectif
+  await p.evaluate(async () => {
+    const d = await import('/garde-robe/donnees.js'), j = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    await d.enregistrerObjet({ id: 'o-lire', nature: 'objectif', statut: 'En cours', intitule: 'Lire 150 h', specifique: 'x', atteignable: 'x', realiste: 'x', depart: 0, cible: 150, unite: 'h', actuel: 0, debut: j(0), echeance: j(365), historique: [], cree: Date.now(), modifie: Date.now() });
+  });
+  await p.reload(); await p.waitForSelector('.ob-carte');
+  await p.locator('.ob-carte', { hasText: 'Lire 150 h' }).click(); await p.waitForSelector('#ob-dlg-objectif[open] #ob-proposer');
+  await p.click('#ob-proposer'); await p.waitForSelector('#ob-dlg-tache[open]');
+  ok((await p.$eval('#ob-phrase', (e) => e.textContent)) === 'Soit : 3 h par semaine' && await p.$eval('#ob-dlg-tache [name=alimente]', (e) => e.checked), 'Proposition : 150 h en un an donnent « 3 h par semaine », qui fait avancer l’objectif');
+  await p.click('#ob-dlg-tache button[type=submit]'); await p.waitForTimeout(500);
+  const tl = (await tous(p)).find((x) => x.objectifId === 'o-lire');
+  ok(tl && tl.type === 'minuteur' && tl.cible === 180 && tl.alimente, 'Tâche proposée enregistrée');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.reload(); await p.waitForSelector(`.ob-b[data-tache="${tl.id}"]`);
+  await p.click(`.ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(400);
+  await p.evaluate(async (id) => { const d = await import('/garde-robe/donnees.js'); const t = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...t, chrono: { debut: Date.now() - 30 * 60000 } }); }, tl.id);
+  await p.reload(); await p.waitForSelector('.ob-b[data-chrono]'); await p.click(`.ob-b[data-tache="${tl.id}"]`); await p.waitForTimeout(500);
+  const lu = (await tous(p)).find((x) => x.id === 'o-lire');
+  ok(lu.actuel >= 0.5 && lu.actuel <= 0.52 && lu.historique.length === 1, 'Le minuteur arrêté (30 min) fait avancer « Où j’en suis » de 0,5 h');
+
   // Suivi › Projets : temps passé par projet, un chrono à la fois
   p.on('dialog', (d) => d.accept());
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');

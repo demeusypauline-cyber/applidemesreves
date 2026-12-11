@@ -5,7 +5,7 @@
 // Rangés avec les objets de la garde-robe (nature « objectif ») : synchronisation Drive et sauvegarde communes.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
-import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, noter, pas, quantite, duree, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, descendantsDe } from './taches.js';
+import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, noter, pas, quantite, duree, apport, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, descendantsDe } from './taches.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
@@ -72,12 +72,21 @@ function htmlJour(taches, objectifs, svg) {
     ${faites.length ? `<section class="ob-jour ob-fait" data-n="fait"><div class="gr-titre-groupe"><h2>Fait aujourd’hui</h2><span>${faites.length}</span></div><div class="ob-bulles">${faites.map((x) => bulleTache(x, objectifs, svg)).join('')}</div></section>` : ''}`;
 }
 // Toucher une bulle : tâche simple ou compteur, +1 ; minuteur, démarre puis (au second toucher) s'arrête et note les minutes
-async function toucherTache(t) {
+async function toucherTache(t, objectifs) {
+  let nouvelle;
   if (t.type === 'minuteur') {
     if (!t.chrono) return enregistrerObjet({ ...t, chrono: { debut: Date.now() }, modifie: Date.now() });
-    const fin = noter(t, aujourdhui(), enMinutes(t)); delete fin.chrono; return enregistrerObjet(fin);
+    nouvelle = noter(t, aujourdhui(), enMinutes(t)); delete nouvelle.chrono;
+  } else nouvelle = noter(t, aujourdhui(), pas(t));
+  await enregistrerObjet(nouvelle);
+  const objectif = objectifs.find((o) => o.id === t.objectifId);
+  if (t.alimente && objectif && objectif.cible > objectif.depart) {
+    const delta = (nouvelle.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0) - (t.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0);
+    const val = Math.round(((objectif.actuel ?? objectif.depart) + apport(delta, t, objectif.unite)) * 100) / 100;
+    const historique = [...(objectif.historique ?? []).filter((h) => h.date !== aujourdhui()), { date: aujourdhui(), valeur: val }];
+    const atteint = val >= objectif.cible;
+    await enregistrerObjet({ ...objectif, actuel: val, historique, ...(atteint ? { statut: 'Atteint', atteintLe: aujourdhui() } : {}), modifie: Date.now() });
   }
-  return enregistrerObjet(noter(t, aujourdhui(), pas(t)));
 }
 
 export async function afficherObjectifs(conteneur, svg) {
@@ -126,7 +135,7 @@ export async function afficherObjectifs(conteneur, svg) {
   const recharger = async () => { [objectifs, taches] = await Promise.all([objectifsVisibles(), tachesVisibles()]); dessiner(); };
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('#ob-ajouter, [data-ajouter]')) return ouvrirSmart(svg, null, recharger);
-    const b = e.target.closest('.ob-b'); if (b) return toucherTache(taches.find((t) => t.id === b.dataset.tache)).then(recharger);
+    const b = e.target.closest('.ob-b'); if (b) return toucherTache(taches.find((t) => t.id === b.dataset.tache), objectifs).then(recharger);
     const c = e.target.closest('.ob-carte'); if (c) ouvrirObjectif(svg, objectifs.find((o) => o.id === c.dataset.id), recharger);
   });
   const rafraichir = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
@@ -232,7 +241,8 @@ async function ouvrirObjectif(svg, o, apres) {
       <button type="button" class="gr-pilule gr-pilule-claire" id="ob-ajouter-sous">${svg('plus')}<span>Sous-objectif</span></button></section>
     <section class="ob-section" id="ob-taches"><div class="gr-titre-groupe"><h2>Tâches</h2><span>${mesTaches.length}</span></div>
       <ul class="ob-mini">${mesTaches.map((t) => `<li><button type="button" class="ob-mini-ligne" data-tache="${t.id}"><b>${echapper(t.nom)}</b><span>${etatTache(t)}</span><small>${echapper(phrase(t))}</small></button></li>`).join('')}</ul>
-      <button type="button" class="gr-pilule gr-pilule-claire" id="ob-ajouter-tache">${svg('plus')}<span>Tâche</span></button></section>
+      <button type="button" class="gr-pilule gr-pilule-claire" id="ob-ajouter-tache">${svg('plus')}<span>Tâche</span></button>
+      ${!mesTaches.length && o.statut === 'En cours' && !enfants.length && a.restants > 0 ? `<button type="button" class="gr-pilule" id="ob-proposer">${svg('eclair')}<span>Proposer une tâche</span></button>` : ''}</section>
     ${o.statut === 'En cours' && !enfants.length ? `<div class="ob-noter"><label class="gr-champ">Où j’en suis<input name="valeur" type="number" inputmode="decimal" step="any" value="${o.actuel ?? o.depart}"></label>
       <button type="button" class="gr-pilule" id="ob-noter">Noter</button></div>` : ''}
     ${o.historique?.length ? `<ul class="ob-historique">${[...o.historique].reverse().slice(0, 10).map((h) => `<li><span>${dateCourte(h.date)}</span><b>${nombre(h.valeur)} ${echapper(o.unite)}</b></li>`).join('')}</ul>` : ''}
@@ -249,6 +259,7 @@ async function ouvrirObjectif(svg, o, apres) {
     const l = e.target.closest('[data-ouvrir]'); if (l) { dlg.close(); return ouvrirObjectif(svg, tous.find((x) => x.id === l.dataset.ouvrir), apres); }
     const t = e.target.closest('[data-tache]'); if (t) return ouvrirTache(svg, o, mesTaches.find((x) => x.id === t.dataset.tache), rouvrir);
     if (e.target.closest('#ob-ajouter-tache')) return ouvrirTache(svg, o, null, rouvrir);
+    if (e.target.closest('#ob-proposer')) return ouvrirTache(svg, o, null, rouvrir, tacheConseillee(o, aujourdhui()));
     if (e.target.closest('#ob-ajouter-sous')) { dlg.close(); ouvrirSmart(svg, null, apres, { parentId: o.id }); }
   });
   dlg.querySelector('#ob-noter')?.addEventListener('click', () => {
@@ -264,10 +275,10 @@ async function ouvrirObjectif(svg, o, apres) {
 }
 
 // Une tâche d'un objectif : type, quantité, rythme (par jour, semaine, mois ou tous les N jours), jours précis, pause entre deux fois.
-export function ouvrirTache(svg, objectif, tache, apres) {
+export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
   const dlg = preparerFenetre('ob-dlg-tache');
   const nouvelle = !tache;
-  const t = tache ?? { id: nouvelId(), nature: 'tache', objectifId: objectif.id, type: 'simple', cible: 1, periode: 'semaine', jours: 4, ecart: 0, joursSemaine: [], debut: aujourdhui(), journal: [] };
+  const t = tache ?? { id: nouvelId(), nature: 'tache', objectifId: objectif.id, type: 'simple', cible: 1, periode: 'semaine', jours: 4, ecart: 0, joursSemaine: [], debut: aujourdhui(), journal: [], alimente: objectif.cible > objectif.depart, ...propose };
   const cibleAffichee = t.type === 'minuteur' ? t.cible / 60 : t.cible;
   dlg.setAttribute('aria-labelledby', 'ob-titre-tache');
   dlg.innerHTML = `<form method="dialog" class="gr-form ob-tache">
@@ -286,6 +297,7 @@ export function ouvrirTache(svg, objectif, tache, apres) {
       <div class="gr-puces" role="radiogroup" aria-label="Sens">${[['seulement', 'Seulement'], ['sauf', 'Sauf']].map(([k, n]) => `<label class="gr-puce"><input type="radio" name="joursMode" value="${k}" ${(t.joursMode ?? 'seulement') === k ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
       <div class="gr-puces">${JOURS_SEMAINE.map((j, i) => `<label class="gr-puce"><input type="checkbox" name="joursSemaine" value="${i}" ${t.joursSemaine?.includes(i) ? 'checked' : ''}><span>${j.slice(0, 3)}</span></label>`).join('')}</div>
     </fieldset>
+    ${objectif.cible > objectif.depart ? `<label class="gr-puce ob-pause"><input type="checkbox" name="alimente" ${t.alimente ? 'checked' : ''}><span>Fait avancer l’objectif (${echapper(objectif.unite)})</span></label>` : ''}
     <label class="gr-puce ob-pause"><input type="checkbox" name="ecart" ${t.ecart > 0 ? 'checked' : ''}><span>Jamais 2 jours d’affilée</span></label>
     <p class="ob-phrase" id="ob-phrase" aria-live="polite"></p>
     <div class="gr-actions">${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-supprimer-tache" aria-label="Supprimer">${svg('corbeille')}</button>`}<span></span><button type="submit" class="gr-pilule">Enregistrer</button></div>
@@ -294,7 +306,7 @@ export function ouvrirTache(svg, objectif, tache, apres) {
   const lire = () => {
     const d = new FormData(form), type = d.get('type'), cible = Number(d.get('cible')) || 0;
     return { ...t, nom: d.get('nom').trim(), type, cible: type === 'minuteur' ? Math.round(cible * 60) : cible, unite: type === 'compteur' ? d.get('unite').trim() : '', periode: d.get('periode'),
-      jours: Math.max(1, Number(d.get('jours')) || 1), ecart: d.get('ecart') ? 1 : 0, joursSemaine: d.getAll('joursSemaine').map(Number).sort((a, b) => a - b), joursMode: d.get('joursMode') === 'sauf' ? 'sauf' : 'seulement' };
+      jours: Math.max(1, Number(d.get('jours')) || 1), ecart: d.get('ecart') ? 1 : 0, alimente: !!d.get('alimente'), joursSemaine: d.getAll('joursSemaine').map(Number).sort((a, b) => a - b), joursMode: d.get('joursMode') === 'sauf' ? 'sauf' : 'seulement' };
   };
   const majForme = () => {
     const x = lire();
