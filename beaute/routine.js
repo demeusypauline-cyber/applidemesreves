@@ -250,7 +250,7 @@ export async function afficherRoutine(conteneur, svg) {
     ecran.querySelector('[data-decaler="1"]').disabled = date >= aujourdhui();
     // douche prise ? sortie dehors ? (ça change ce que je mets sur ma peau : nettoyant, crème solaire, salicylique…)
     ecran.querySelector('#bt-contexte').innerHTML = `<button type="button" class="gr-puce bt-ctx" data-ctx="douche" aria-pressed="${!!j?.douche}" aria-label="J’ai pris une douche" title="Douche prise">${svg('douche')}</button>
-      <button type="button" class="gr-puce bt-ctx" data-ctx="dehors" aria-pressed="${!!j?.dehors}" aria-label="Je suis sortie dehors" title="Sortie dehors">${svg('arbre')}</button>`;
+      <button type="button" class="gr-puce bt-ctx" data-ctx="dehors" aria-pressed="${!!j?.dehors}" aria-label="Je suis sortie dehors" title="Sortie dehors">${svg('nuageSoleil')}</button>`;
     const pid = parId();
     const blocs = await Promise.all(MOMENTS.map(async (m) => {
       const etapes = routine.etapes.filter((e) => e.moment === m && e.jours?.includes(jour));
