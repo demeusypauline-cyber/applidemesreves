@@ -259,8 +259,8 @@ const tous = (p) => p.evaluate(async () => {
   });
   ok(doseTest[0] === '7 à 8 h' && doseTest[1] === null, 'Santé › Sommeil : dose idéale seulement avec assez de jours (7 à 8 h ici)');
   // Santé › Humeur : à part du sommeil, dans la même fiche du jour
-  await p.goto(ADRESSE + '#/sante/humeur'); await p.reload(); await p.waitForSelector('#hu-form');
-  await p.click('#hu-form .so-humeur:nth-child(5)'); await p.click('#hu-form button[type=submit]'); await p.waitForTimeout(400);
+  await p.goto(ADRESSE + '#/sante/humeur'); await p.reload(); await p.waitForSelector('#hu-jours');
+  await p.click('[data-choix="5"]'); await p.click('#hu-jours .so-case[aria-current="date"]'); await p.waitForTimeout(400);
   ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.humeur === 5 && o.sommeil === 7.5 && o.forme === 4), 'Santé › Humeur : enregistrée sans toucher au sommeil ni à la forme');
   // Santé › Corps : poids, taille, pas
   await p.goto(ADRESSE + '#/sante/corps'); await p.reload(); await p.waitForSelector('#co-form');

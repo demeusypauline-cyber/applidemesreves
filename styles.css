@@ -1942,7 +1942,8 @@ p { text-wrap: pretty; }
 .so-humeurs { display: flex; gap: 8px; }
 .so-humeur { flex: 1; display: grid; place-items: center; min-block-size: 48px; border-radius: 14px; background: var(--blanc); box-shadow: inset 0 0 0 2px var(--rose-doux); color: var(--texte); cursor: pointer; }
 .so-humeur input { position: absolute; opacity: 0; pointer-events: none; }
-.so-humeur:has(input:checked) { background: var(--framboise); color: #fff; box-shadow: none; }
+.so-humeur:has(input:checked) { background: var(--rose-doux); color: var(--texte); box-shadow: inset 0 0 0 2px var(--texte); }
+.so-visage { color: var(--texte); }
 .so-humeur:has(input:focus-visible) { outline: 2px solid var(--texte); outline-offset: 2px; }
 .so-visage { inline-size: 28px; block-size: 28px; }
 .co-liste .so-visage { inline-size: 22px; block-size: 22px; }
@@ -2061,5 +2062,11 @@ p { text-wrap: pretty; }
 .raccourci-sommeil .raccourci-icone { inline-size: 40px; block-size: 40px; }
 .raccourci-sommeil .raccourci-icone svg { inline-size: 23px; block-size: 23px; }
 .so-choix-heure { position: fixed; inset: 0 auto auto 0; inline-size: 2px; block-size: 2px; opacity: .01; z-index: 10000; }
-.so-historique .co-liste li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 40px; }
+.so-historique .co-liste li { grid-template-columns: auto minmax(0, 1fr) 24px; gap: 8px; padding: 10px 14px 10px 12px; align-items: center; }
+.so-h-date { white-space: nowrap; font-weight: 700; font-size: 0.82em; }
+.so-h-info { display: flex; flex-wrap: nowrap; gap: 6px; align-items: baseline; white-space: nowrap; min-width: 0; font-size: 0.72em; }
+.so-h-heures { white-space: nowrap; }
 .so-historique .co-liste li > button { border: 0; background: transparent; color: var(--accent); cursor: pointer; }
+.so-case .so-visage { inline-size: 26px; block-size: 26px; }
+.so-case:disabled { opacity: 0.35; cursor: default; }
+.so-humeur[aria-pressed="true"] { background: var(--rose-doux); box-shadow: inset 0 0 0 2px var(--texte); }

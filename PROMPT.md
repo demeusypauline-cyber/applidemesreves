@@ -353,3 +353,8 @@ Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (ic
 Chaque jour d'examen (date d'examen d'une matière, onglet Matières) porte un petit drapeau noir (liseré blanc pour rester lisible sur les cases foncées) dans la grille « Régularité ». Toucher la case ou la survoler donne « Examen : matière(s) ».
 Les vagues « examen » se posent maintenant sur toutes les couleurs, « Avancé » compris : parts « Avancé (examen) » et « Avancé (examen, prévision) » dans le graphique de charge et dans la barre (13 morceaux au total).
 Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le graphique) pour rester visibles sur 10 px de haut.
+
+## Sommeil et humeur : historique, accueil, grille (v265)
+- Historique du sommeil : date, durée et heures sur une seule ligne (nowrap, police réduite), le crayon a de l'air à droite.
+- Accueil : les deux boutons Coucher / Lever sont toujours affichés ; une fois notés, leur titre indique l'heure (« Couchée à 23:30 »).
+- Humeur : tous les visages ont un contour noir (var(--texte)). Plus de liste ni de formulaire : une grille du mois comme le calendrier des règles ; on choisit un visage puis on touche les jours ; retoucher le même visage efface l'humeur du jour. Moyennes sur 7 et 30 jours sous la grille.

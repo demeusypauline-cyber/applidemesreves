@@ -103,8 +103,9 @@ async function dessinerRaccourcis() {
     await sommeil.verifierFinalisationSommeil();
     const now = new Date(), cible = sommeil.jourDeLaNuit(aujourd, sommeil.heure(now));
     const nuit = (await sommeil.lireNuits()).find((x) => x.date === cible) ?? {};
-    if (!nuit.coucher || nuit.coucherReel === false) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
-    if ((!nuit.lever || nuit.leverReel === false) && !nuit.finalisee) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
+    const matin = (await sommeil.lireNuits()).find((x) => x.date === aujourd) ?? {}, fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
+    actions.push({ id: 'sommeil-coucher', titre: fait('coucher') ? 'Couchée à ' + nuit.coucher : 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
+    actions.push({ id: 'sommeil-lever', titre: fait('lever') ? 'Levée à ' + matin.lever : 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { journalVisible } = await import('./garde-robe/donnees.js');
