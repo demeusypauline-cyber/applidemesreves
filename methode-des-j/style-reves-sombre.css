@@ -181,7 +181,7 @@ button:active:not(:disabled){filter:brightness(.95)}
 .editbtn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;border:1.5px solid var(--rose2);background:var(--wine);color:var(--bord);margin:0 0 10px auto;justify-self:end;box-shadow:none}
 .editbtn.on{background:var(--framboise);border-color:var(--bord);color:var(--texte-2)}
 
-.legend i.hat{background:var(--framboise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 3Q2.5 0 5 3T10 3' fill='none' stroke='%23f9d3e0' stroke-width='1.2'/%3E%3C/svg%3E")}
+.legend i.hat,.mixbar i.hat{background:var(--framboise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 3Q2.5 0 5 3T10 3' fill='none' stroke='%23f9d3e0' stroke-width='1.2'/%3E%3C/svg%3E")}
 
 table.tbl tr.top td{border-bottom:0}
 table.tbl td.prog{padding:0 8px 10px;border-bottom:1px solid var(--fond)}
@@ -260,7 +260,7 @@ header h1{font-size:1.15rem;letter-spacing:.2px}
 .mlist .mrow .mn{display:flex;align-items:center;gap:8px;min-width:0}
 .mlist .mrow .chip2{font-style:normal;font-size:.62rem;font-weight:700;color:var(--bord);background:var(--wine);border-radius:999px;padding:2px 7px;flex:none}
 
-.legend i.hat.hg{background-color:var(--framboise);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 3Q2.5 0 5 3T10 3' fill='none' stroke='%23e1e1e1' stroke-width='1.2'/%3E%3C/svg%3E")}
+.legend i.hat.hg,.mixbar i.hat.hg{background-color:var(--framboise);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 3Q2.5 0 5 3T10 3' fill='none' stroke='%23e1e1e1' stroke-width='1.2'/%3E%3C/svg%3E")}
 
 .legend i.tick{background:transparent;border-top:2px solid var(--framboise);height:0;border-radius:0;align-self:center;width:14px}
 
@@ -749,3 +749,9 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .dcard.ctr canvas{display:block;width:100%;max-width:420px;margin:0 auto}
 /* Courbe de l’oubli : utiliser toute la largeur de la carte. */
 .dcard.ctr.wide canvas{max-width:none;width:100%;margin:0}
+
+.mixbar{display:flex;gap:2px;block-size:8px;margin-top:8px;border-radius:4px;overflow:hidden}
+.mixbar[hidden]{display:none}
+.mixbar i{display:block;min-inline-size:2px;block-size:100%}
+.mixtot{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;color:var(--ink,inherit)}
+.mixtot[hidden]{display:none}

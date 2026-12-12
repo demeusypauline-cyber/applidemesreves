@@ -339,3 +339,6 @@ Dans la fiche « Modifier l'exercice », « Fait le » est désactivé pour un e
 
 ## Méthode des J : « En retard (prévision) » visible
 Dans la charge des jours à venir, les exos en retard prévus étaient blancs (clair) ou noirs (sombre), donc invisibles sur le fond et dans la légende. Maintenant framboise clair `#E0608F` (clair) et `#A62A59` (sombre), entre « En retard » (`#D5306D`) et les couleurs de prévision.
+
+## Méthode des J : barre des états sous la charge à venir
+Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (icône horloge) et une fine barre (8 px) qui répartit, en proportion de temps, tous les états affichés dans le graphique (En retard, Prévu, Avancé, Examen, leurs versions prévision, Autres matières), mêmes couleurs que la légende. Survol / titre de chaque part : état, temps, pourcentage. Suit le filtre et la période du graphique (`drawCharge` renvoie `mix`).

@@ -749,7 +749,12 @@
       }
       var rowE = el('div', 'chrow'); c1.insertBefore(rowE, wr); rowE.appendChild(cu);
     }
-    cards.charge = c1; draws.charge = function () { drawCharge(cv, L, t, cax); };
+    var mixHm = function (m) { m = Math.round(m); return Math.floor(m / 60) + 'h' + ('0' + (m % 60)).slice(-2); }; var mixTot = el('p', 'mixtot'); c1.appendChild(mixTot); var mixBar = el('div', 'mixbar'); c1.appendChild(mixBar);   /* fine barre : part de chaque état sur les jours affichés */
+    cards.charge = c1; draws.charge = function () {
+      var rc = drawCharge(cv, L, t, cax), tot = rc.mix.reduce(function (p, s) { return p + s[1]; }, 0); mixBar.textContent = ''; mixBar.hidden = mixTot.hidden = !tot; mixTot.textContent = ''; if (tot) { mixTot.appendChild(ico('clock')); mixTot.appendChild(document.createTextNode('Temps total : ' + mixHm(tot))); }
+      rc.mix.forEach(function (s) { var i = el('i'), pc = Math.round(s[1] / tot * 100); i.style.flex = String(s[1]); if (s[2].indexOf('hat') === 0) i.className = s[2]; else i.style.background = s[2]; i.title = s[0] + ' : ' + mixHm(s[1]) + ' (' + (pc < 1 ? '< 1' : pc) + ' %)'; mixBar.appendChild(i); });
+      mixBar.setAttribute('role', 'img'); mixBar.setAttribute('aria-label', 'Répartition : ' + rc.mix.map(function (s) { return s[0] + ' ' + Math.round(s[1] / tot * 100) + ' %'; }).join(', '));
+    };
 
     cards.habit = habitCard();
 
@@ -1124,7 +1129,10 @@
     SIMD = null; SIML = null; DEFC = null;
     var lastLate = -1; for (var q0 = 0; q0 < N; q0++) if (late[q0] + lateEx[q0] + pvL[q0] + pvLE[q0] > 0) lastLate = q0;
     if (cand.some(function (o) { return !o.v && !done[o.i] && o.r < t + N - 1 && !(FIL && !visible(o.x)); })) lastLate = N - 1; /* exos jamais pris dans la période : le retard n'est pas résorbé */
-    var res = { lastLate: lastLate, N: N, log: LOG }; if (noDraw) return res;
+    var res = { lastLate: lastLate, N: N, log: LOG };
+    var sm = function (a) { return a.reduce(function (p, q) { return p + q; }, 0); };
+    res.mix = [['En retard', sm(late) + sm(lateEx), C_LATE], ['Prévu', sm(nm), C_NORM], ['Avancé', sm(av), C_AV], ['Examen (vagues)', sm(ex), 'hat'], ['En retard (prévision)', sm(pvL) + sm(pvLE), C_PVL], ['Prévu (prévision)', sm(pv), C_PV], ['Avancé (prévision)', sm(avP), C_AVP], ['Examen (prévision)', sm(pvE), 'hat hg'], ['Autres matières (fantôme)', sm(gh), '#F8D8E6']].filter(function (s) { return s[1] > 0; });
+    if (noDraw) return res;
     var w = 4 + N * 40 + 4, h = 210, dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; cv.style.width = w + 'px';
     var g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
