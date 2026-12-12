@@ -79,8 +79,8 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
 export async function finaliserNuit(date = aujourdhui()) {
   const ancien = (await lireNuits()).find((j) => j.date === date);
   if (!ancien?.coucher || ancien.finalisee) return false;
-  const horaires = await lireHoraires(), lever = ancien.lever || parDefaut(horaires, date).lever;
-  const nuit = { ...ancien, lever, leverReel: !!ancien.leverReel, sommeil: duree(ancien.coucher, lever), sommeilAuto: ancien.sommeilAuto !== false, finalisee: true, modifie: Date.now() };
+  const horaires = await lireHoraires(), lever = ancien.leverReel ? ancien.lever : parDefaut(horaires, date).lever;
+  const nuit = { ...ancien, lever, leverReel: !!ancien.leverReel, sommeil: ancien.sommeilAuto === false ? ancien.sommeil : duree(ancien.coucher, lever), sommeilAuto: ancien.sommeilAuto !== false, finalisee: true, modifie: Date.now() };
   await enregistrerObjet(nuit); return true;
 }
 export async function verifierFinalisationSommeil(instant = new Date()) { if (instant.getHours() < 18) return false; return finaliserNuit(iso(instant)); }
