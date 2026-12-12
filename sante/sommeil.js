@@ -123,9 +123,29 @@ export async function afficherSommeil(conteneur, svg) {
         <ul class="so-barres">${barres}</ul>
         <p class="so-phrase" id="so-phrase">${d.ideale ? `Tu es le plus en forme avec ${d.ideale.nom.toLowerCase()} de sommeil.` : `Encore ${Math.max(0, 10 - d.complets)} jour${10 - d.complets > 1 ? 's' : ''} avec sommeil et forme pour trouver ta dose.`}</p>
       </section>
-      ${jours.length ? `<ul class="co-liste">${jours.slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher && j.lever ? ` · ${j.coucher}→${j.lever}` : ''}</span><span>${j.forme ? batterie(j.forme) : ''}</span></li>`).join('')}</ul>` : ''}
+      ${jours.length ? `<ul class="co-liste">${jours.slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher || j.lever ? ` · ${j.coucher ?? '—'}→${j.lever ?? '—'}` : ''}</span><button type="button" class="gr-icone" data-editer-nuit="${j.date}" aria-label="Modifier la nuit du ${dateCourte(j.date)}">${svg('crayon')}</button></li>`).join('')}</ul>` : ''}
     </div>`;
     const f = conteneur.querySelector('#so-form');
+    conteneur.querySelectorAll('[data-editer-nuit]').forEach((b) => b.addEventListener('click', () => editerNuit(b.dataset.editerNuit)));
+    async function editerNuit(dateInitiale) {
+      const nuit = (await lire()).find((j) => j.date === dateInitiale); if (!nuit) return;
+      const dlg = preparerFenetre('so-dlg-edition');
+      dlg.innerHTML = `<form class="gr-form" id="so-edition"><div class="gr-entete"><h1>Modifier la nuit</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Jour de réveil<input type="date" name="date" value="${nuit.date}" required></label><div class="gr-deux"><label class="gr-champ">Coucher<input type="time" name="coucher" value="${nuit.coucher ?? ''}"></label><label class="gr-champ">Lever<input type="time" name="lever" value="${nuit.lever ?? ''}"></label></div><label class="gr-champ">Durée (heures)<input name="sommeil" inputmode="decimal" value="${nuit.sommeil ?? ''}"></label><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><button type="button" class="gr-pilule gr-danger" id="so-supprimer">Supprimer</button><span></span><button type="button" class="gr-pilule" id="so-sauver">Enregistrer</button></div></form>`;
+      const ef = dlg.querySelector('#so-edition');
+      dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
+      dlg.querySelector('#so-supprimer').addEventListener('click', async () => { await supprimerObjet(idNuit(dateInitiale)); dlg.close(); await dessiner(); });
+      dlg.querySelector('#so-sauver').addEventListener('click', async () => {
+        const nouvelleDate = ef.date.value, coucher = ef.coucher.value || null, lever = ef.lever.value || null, raw = ef.sommeil.value.trim(), n = Number(raw.replace(',', '.'));
+        const sommeil = raw && Number.isFinite(n) && n > 0 && n <= 24 ? n : (coucher && lever ? duree(coucher, lever) : null);
+        const conflit = (await lire()).find((j) => j.date === nouvelleDate && nouvelleDate !== dateInitiale);
+        if (conflit) { dlg.querySelector('#so-erreur').textContent = 'Une nuit existe déjà à cette date. Aucune entrée n’a été écrasée.'; return; }
+        const t = Date.now(), calculee = coucher && lever ? duree(coucher, lever) : null;
+        const modifiee = { ...nuit, id: idNuit(nouvelleDate), nature: 'sante-jour', date: nouvelleDate, coucher, lever, sommeil, coucherReel: coucher ? nuit.coucherReel ?? true : false, leverReel: lever ? nuit.leverReel ?? true : false, sommeilAuto: !raw || Number.isFinite(n) && n === calculee, finalisee: false, modifie: t };
+        if (nouvelleDate !== dateInitiale) await supprimerObjet(idNuit(dateInitiale));
+        await enregistrerObjet(modifiee); date = nouvelleDate; dlg.close(); await dessiner();
+      });
+      dlg.showModal();
+    }
     // les boutons notent l'heure réelle ; ce qui manque (lever ou coucher) vient des heures par défaut du jour
     async function noter(champ) {
       await enregistrerHeureSommeil(champ);
