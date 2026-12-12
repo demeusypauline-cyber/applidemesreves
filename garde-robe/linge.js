@@ -26,8 +26,7 @@ export async function ouvrirLinge({ svg, photo, apres = () => {} }) {
       const l = liste.filter((o) => lingeDe(o) === etat);
       return l.length ? `<div class="gr-marques-tete"><h2 class="gr-jour-titre">${etat}</h2>${action}</div><ul class="gr-liste">${(await Promise.all(l.map(ligne))).join('')}</ul>` : '';
     };
-    const contenu = (await groupe('En lavage', '<button type="button" class="gr-pilule gr-pilule-claire" id="gr-tout-propre">Tout est propre</button>'))
-      + (await groupe('Au lavage', '<button type="button" class="gr-pilule gr-pilule-claire" id="gr-en-machine">Tout en machine</button>'))
+    const contenu = (await groupe('Au lavage', '<button type="button" class="gr-pilule gr-pilule-claire" id="gr-tout-propre">Tout est propre</button>'))
       + (await groupe('Déjà porté', '')) + (await groupe('Propre', ''));
     dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="gr-titre-linge">Linge</h1><b class="gr-compte">${auLinge(objets).length}</b>
       <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -46,9 +45,8 @@ export async function ouvrirLinge({ svg, photo, apres = () => {} }) {
 
   dlg.onchange = (e) => { if (e.target.dataset.id) changer([e.target.dataset.id], e.target.value); };
   dlg.onclick = (e) => {
-    // après la machine, ce qui était en lavage est propre ; le panier part en machine
-    if (e.target.closest('#gr-tout-propre')) changer(objets.filter((o) => vues.has(o.id) && lingeDe(o) === 'En lavage').map((o) => o.id), 'Propre');
-    if (e.target.closest('#gr-en-machine')) changer(objets.filter((o) => vues.has(o.id) && lingeDe(o) === 'Au lavage').map((o) => o.id), 'En lavage');
+    // après la lessive, tout ce qui était au lavage est propre
+    if (e.target.closest('#gr-tout-propre')) changer(objets.filter((o) => vues.has(o.id) && lingeDe(o) === 'Au lavage').map((o) => o.id), 'Propre');
   };
   await dessiner();
   dlg.showModal();

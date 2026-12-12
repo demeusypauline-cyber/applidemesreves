@@ -234,7 +234,7 @@ const DRESSING = [
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
   ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('2 jours notés'), 'Utilisation : nombre de jours notés');
 
-  // ---- Linge : Propre, Déjà porté, Au lavage, En lavage ----
+  // ---- Linge : Propre, Déjà porté, Au lavage (un seul état de lavage) ----
   const V = (i, x) => piece(i, { type: 'Vêtement', ...x });
   await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing');
   await p.waitForSelector('.gr-carte[data-id="x-31"]'); await p.waitForTimeout(500);
@@ -253,12 +253,10 @@ const DRESSING = [
   ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');
   ok((await p.$eval('[data-afaire="linge"]', (e) => e.innerText)).includes('3'), 'Linge : tuile dans Stats');
-  await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-en-machine');
-  await p.click('#gr-en-machine'); await p.waitForTimeout(400);
-  ok((await lire(p, 'x-30')).linge === 'En lavage' && (await lire(p, 'x-31')).linge === 'En lavage' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout en machine » passe le panier (Au lavage) en lavage');
-  ok((await p.$$eval('#gr-dlg-linge .gr-jour-titre', (l) => l.map((e) => e.textContent)))[0] === 'En lavage', 'Linge : « En lavage » en premier dans la fenêtre');
+  await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-tout-propre');
+  ok((await p.$$eval('#gr-dlg-linge .gr-jour-titre', (l) => l.map((e) => e.textContent)))[0] === 'Au lavage' && !(await p.$('#gr-en-machine')) && !(await p.$('#gr-dlg-linge input[value="En lavage"]')), 'Linge : un seul état « Au lavage », plus de « En lavage »');
   await p.click('#gr-tout-propre'); await p.waitForTimeout(400);
-  ok((await lire(p, 'x-30')).linge === 'Propre' && (await lire(p, 'x-31')).linge === 'Propre' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout est propre » vide la machine');
+  ok((await lire(p, 'x-30')).linge === 'Propre' && (await lire(p, 'x-31')).linge === 'Propre' && (await lire(p, 'x-33')).linge === 'Déjà porté', 'Linge : « Tout est propre » vide le lavage');
   await p.click('#gr-dlg-linge input[data-id="x-33"][value="Au lavage"]', { force: true }); await p.waitForTimeout(300);
   ok((await lire(p, 'x-33')).linge === 'Au lavage', 'Linge : un toucher change l’état dans la fenêtre');
   ok(await debord(p) <= 0, 'Linge : pas de débordement');
