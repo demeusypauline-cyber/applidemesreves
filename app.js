@@ -103,8 +103,8 @@ async function dessinerRaccourcis() {
     await sommeil.verifierFinalisationSommeil();
     const now = new Date(), cible = sommeil.jourDeLaNuit(aujourd, sommeil.heure(now));
     const nuit = (await sommeil.lireNuits()).find((x) => x.date === cible) ?? {};
-    if (!nuit.coucherReel || !nuit.coucher) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
-    if (!nuit.leverReel && !nuit.lever) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
+    if (!nuit.coucher || nuit.coucherReel === false) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
+    if ((!nuit.lever || nuit.leverReel === false) && !nuit.finalisee) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { journalVisible } = await import('./garde-robe/donnees.js');
@@ -131,7 +131,7 @@ async function dessinerRaccourcis() {
     }
   } catch { /* pas encore de données de cycle */ }
   if (!section.isConnected) return;
-  liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-') ? `<li><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>` : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b><small>${x.detail}</small></span><span class="raccourci-fleche" aria-hidden="true">›</span></button></li>`).join('');
+  liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-') ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>` : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b><small>${x.detail}</small></span><span class="raccourci-fleche" aria-hidden="true">›</span></button></li>`).join('');
   section.hidden = !actions.length;
 }
 $('#liste-raccourcis').addEventListener('click', async (e) => {
@@ -517,7 +517,12 @@ async function verifierSommeilAccueil() { try { const m = await import('./sante/
 verifierSommeilAccueil();
 window.addEventListener('focus', verifierSommeilAccueil);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
-setTimeout(() => { verifierSommeilAccueil(); }, Math.max(0, (() => { const d = new Date(); const t = new Date(d); t.setHours(18, 0, 0, 0); if (t <= d) t.setDate(t.getDate() + 1); return t - d; })()));
+function programmerFinalisationSommeil() {
+  const maintenant = new Date(), prochain = new Date(maintenant); prochain.setHours(18, 0, 0, 0);
+  if (prochain <= maintenant) prochain.setDate(prochain.getDate() + 1);
+  setTimeout(async () => { await verifierSommeilAccueil(); programmerFinalisationSommeil(); }, prochain - maintenant);
+}
+programmerFinalisationSommeil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 // synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
 try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
