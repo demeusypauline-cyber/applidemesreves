@@ -2,7 +2,8 @@
 // Les stats comparent la forme selon la durée de la nuit, pour repérer ma dose idéale. Ce sont mes propres jours, pas un avis médical.
 // Rangé avec les objets de la garde-robe : synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs.
 import { echapper } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
+import { preparerFenetre } from '../garde-robe/commun.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -63,13 +64,34 @@ export async function reprendreHumeurs() {
   await enregistrerObjet({ id: 'sante-humeurs-reprises', nature: 'sante-reglage', cree: t, modifie: t });
 }
 
+// Une nuit est indexée par son jour de réveil, quelle que soit la date civile du coucher.
+export const idNuit = (date) => 'sante-' + date;
+export async function lireNuits() { return (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'sante-jour'); }
+export async function enregistrerHeureSommeil(champ, instant = new Date()) {
+  if (champ !== 'coucher' && champ !== 'lever') throw new Error('Heure inconnue.');
+  const t = instant.getTime(), h = heure(instant), date = champ === 'coucher' ? jourDeLaNuit(iso(instant), h) : iso(instant);
+  const ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
+  const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, [champ]: h, [champ + 'Reel']: true, cree: ancien.cree ?? t, modifie: t };
+  if (nuit.coucher && nuit.lever && ancien.sommeilAuto !== false) { nuit.sommeil = duree(nuit.coucher, nuit.lever); nuit.sommeilAuto = true; }
+  await enregistrerObjet(nuit); return nuit;
+}
+// Finalisation à 18 h : complète uniquement le lever manquant d'une nuit ayant un coucher.
+export async function finaliserNuit(date = aujourdhui()) {
+  const ancien = (await lireNuits()).find((j) => j.date === date);
+  if (!ancien?.coucher || ancien.finalisee) return false;
+  const horaires = await lireHoraires(), lever = ancien.lever || parDefaut(horaires, date).lever;
+  const nuit = { ...ancien, lever, leverReel: !!ancien.leverReel, sommeil: duree(ancien.coucher, lever), sommeilAuto: ancien.sommeilAuto !== false, finalisee: true, modifie: Date.now() };
+  await enregistrerObjet(nuit); return true;
+}
+export async function verifierFinalisationSommeil(instant = new Date()) { if (instant.getHours() < 18) return false; return finaliserNuit(iso(instant)); }
 export async function afficherSommeil(conteneur, svg) {
-  const lire = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'sante-jour');
+  const lire = lireNuits;
   await reprendreHumeurs();
+  await verifierFinalisationSommeil();
   let date = aujourdhui();
   async function dessiner() {
     const tous = await lire();
-    const jours = tous.filter((j) => j.sommeil || j.forme || j.coucher).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const jours = tous.filter((j) => j.sommeil || j.forme || j.coucher || j.lever).sort((a, b) => (a.date < b.date ? 1 : -1));
     const du = tous.find((j) => j.date === date) ?? {};
     const maintenant = new Date(), hh = heure(maintenant);
     const nuit = tous.find((j) => j.date === jourDeLaNuit(aujourdhui(), hh)) ?? {}, matin = tous.find((j) => j.date === aujourdhui()) ?? {};
@@ -106,16 +128,8 @@ export async function afficherSommeil(conteneur, svg) {
     const f = conteneur.querySelector('#so-form');
     // les boutons notent l'heure réelle ; ce qui manque (lever ou coucher) vient des heures par défaut du jour
     async function noter(champ) {
-      const horaires = await lireHoraires(), t = Date.now(), h = heure(new Date(t));
-      const jour = champ === 'coucher' ? jourDeLaNuit(aujourdhui(), h) : aujourdhui();
-      const ancien = (await lire()).find((j) => j.date === jour) ?? {};
-      const defaut = parDefaut(horaires, jour);
-      const fiche = { ...ancien, [champ]: h, [champ + 'Reel']: true };
-      if (!fiche.coucher) fiche.coucher = defaut.coucher;
-      if (!fiche.lever) fiche.lever = defaut.lever;
-      if (ancien.sommeilAuto !== false || !ancien.sommeil) { fiche.sommeil = duree(fiche.coucher, fiche.lever); fiche.sommeilAuto = true; }
-      await enregistrerObjet({ ...fiche, id: 'sante-' + jour, nature: 'sante-jour', date: jour, cree: ancien.cree ?? t, modifie: t });
-      dessiner();
+      await enregistrerHeureSommeil(champ);
+      await dessiner();
     }
     conteneur.querySelector('#so-coucher').addEventListener('click', () => noter('coucher'));
     conteneur.querySelector('#so-lever').addEventListener('click', () => noter('lever'));
