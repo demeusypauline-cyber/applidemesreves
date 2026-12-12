@@ -159,7 +159,7 @@ function dessinerSphere(sphere, onglet) {
   $('#titre-sphere').textContent = sphere.nom;
   $('#titre-sphere').classList.toggle('titre-long', sphere.nom.length > 13);   // un nom long tient sur une ligne
   $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
-  $('#onglets').hidden = sphere.id === 'sport';
+  $('#onglets').hidden = sphere.id === 'sport' || sphere.id === 'parametres';   // Paramètres : une seule liste défilante, pas d'onglets
   $('#onglets').innerHTML = sphere.onglets.map((o) => `
     <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
       ${svg(o.icone)}<span>${o.nom}</span>
@@ -174,7 +174,7 @@ function dessinerSphere(sphere, onglet) {
   vue.classList.remove('avec-appli');
   cacherMdj();
   $('#contenu').hidden = false;
-  if (sphere.id === 'parametres' && onglet.id === 'general') { dessinerGeneral(); return; }
+  if (sphere.id === 'parametres' && !onglet.mdj) { dessinerParametres(onglet.id); return; }
   if (onglet.vue) { afficherVue(onglet.vue); return; }
   $('#contenu').innerHTML = `
     <div class="panneau" data-onglet="${onglet.id}">
@@ -241,26 +241,32 @@ function afficherVue(nom) {
 
 // ---------- Paramètres › Garde-robe : sauvegarde ----------
 function dessinerParametresGardeRobe(c) {
+  const cibleListes = c.querySelector('#gr-mes-listes');
+  import('./garde-robe/mes-listes.js').then((m) => { if (cibleListes.isConnected) m.afficherMesListes(cibleListes, svg); });
+}
+// Paramètres › Synchronisation et sauvegarde : un seul endroit pour toutes les sphères
+function dessinerParametresSynchro(c) {
   c.innerHTML = `
-    <div class="panneau" data-onglet="garde-robe-synchro">
-      <h2>Synchronisation Drive</h2>
+    <div class="panneau">
+      <h2>Synchronisation Drive (toutes les sphères sauf Méthode des J)</h2>
       <form class="gr-pile" id="gr-form-synchro">
         <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
         <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
         <p class="gr-message" id="gr-etat-synchro" role="status"></p>
       </form>
     </div>
-    <div class="panneau" data-onglet="garde-robe">
-      <h2>Sauvegarde</h2>
+    <div class="panneau">
+      <h2>Sauvegarde de toutes les sphères</h2>
       <div class="gr-pile">
         <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter ma garde-robe</span></button>
         <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
         <p class="gr-message" id="gr-message" role="status"></p>
       </div>
     </div>
-    <div id="gr-mes-listes"></div>`;
-  const cibleListes = c.querySelector('#gr-mes-listes');
-  import('./garde-robe/mes-listes.js').then((m) => { if (cibleListes.isConnected) m.afficherMesListes(cibleListes, svg); });
+    <div class="panneau">
+      <h2>Méthode des J</h2>
+      <a class="param-ligne" href="#/parametres/methode-des-j"><span>Sa propre synchronisation et ses sauvegardes</span>${CHEVRON}</a>
+    </div>`;
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
@@ -330,19 +336,27 @@ function appliquerTheme(choix) {
   // Méthode des J recharge ses couleurs (le code qui dessine les graphiques a une version claire et une sombre)
   if ($('#mdj').getAttribute('src')) $('#mdj').contentWindow?.location.reload();
 }
-function dessinerGeneral() {
+// Paramètres : une seule liste défilante, des titres et des traits entre les zones (plus d'onglets)
+function dessinerParametres(ancre) {
   const actuel = lireTheme();
-  $('#contenu').innerHTML = `
-    <div class="panneau" data-onglet="general">
-      <h2>Thème</h2>
-      <div class="choix" role="radiogroup" aria-label="Thème">
-        ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
-      </div>
-    </div>`;
+  const zone = (id, titre, corps) => `<section class="param-zone" id="param-${id}" aria-labelledby="param-t-${id}"><h2 class="param-titre" id="param-t-${id}">${titre}</h2>${corps}</section>`;
+  $('#contenu').innerHTML = `<div class="param-liste">
+    ${zone('apparence', 'Apparence', `<div class="choix" role="radiogroup" aria-label="Thème">
+      ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
+    </div>`)}
+    ${zone('synchro', 'Synchronisation et sauvegarde', '<div id="param-sy"></div>')}
+    ${zone('garde-robe', 'Garde-robe', '<div id="param-gr"><div id="gr-mes-listes"></div></div>')}
+    ${zone('sommeil', 'Sommeil', '<div id="param-so"></div>')}
+    ${zone('methode-des-j', 'Méthode des J', `<a class="param-ligne" href="#/parametres/methode-des-j"><span>Planning, niveaux, apparence et règles</span>${CHEVRON}</a>`)}
+  </div>`;
   $('#contenu').querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
     appliquerTheme(b.dataset.themeChoix);
     $('#contenu').querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   }));
+  dessinerParametresSynchro($('#param-sy'));
+  dessinerParametresGardeRobe($('#param-gr'));
+  import('./sante/sommeil.js').then((m) => { const c = $('#param-so'); if (c) return m.afficherReglagesSommeil(c, svg); });
+  if (ancre && ancre !== 'general') requestAnimationFrame(() => $('#param-' + (ancre === 'garde-robe' ? 'synchro' : ancre))?.scrollIntoView({ block: 'start' }));
 }
 
 // ---------- Méthode des J (version 197, copiée telle quelle dans methode-des-j/) ----------
@@ -463,6 +477,7 @@ function remplacerAdresse(adresse) {
 }
 
 $('#bouton-maison').addEventListener('click', () => {
+  if (etat.sphere?.id === 'parametres' && etat.onglet?.mdj) { remplacerAdresse('#/parametres/general'); return; }   // des réglages de Méthode des J vers la liste
   if (history.state?.depuisAccueil) history.back();
   else location.replace('#/');
 });

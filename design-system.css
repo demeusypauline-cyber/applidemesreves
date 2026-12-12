@@ -1228,3 +1228,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-jauge, .so-piste { background: var(--gris, #F0EDEE) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.gr-jauge, .so-piste) { background: var(--wine) !important; } }
 :root[data-theme="sombre"] :is(.gr-jauge, .so-piste) { background: var(--wine) !important; }
+
+/* ---------- Paramètres : une liste défilante, titres et traits entre les zones ---------- */
+.param-liste { display: flex; flex-direction: column; }
+.param-zone { padding-block: 22px; border-block-start: 1px solid var(--texte); }
+.param-zone:first-child { border-block-start: 0; padding-block-start: 4px; }
+.param-titre { margin: 0 0 14px; font-size: 1.25rem; color: var(--texte); }
+.param-zone .panneau, .param-zone .panneau[data-onglet] { padding: 0 0 18px; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+.param-zone .panneau:last-child { padding-block-end: 0; }
+.param-zone .panneau h2 { font-size: 1rem; margin: 0 0 8px; }
+.param-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface); color: var(--texte); text-decoration: none; }
+.param-ligne .chevron { inline-size: 1.2rem; block-size: 1.2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
