@@ -2088,3 +2088,17 @@ p { text-wrap: pretty; }
 .so-case .so-visage { inline-size: 26px; block-size: 26px; }
 .so-case:disabled { opacity: 0.35; cursor: default; }
 .so-humeur[aria-pressed="true"] { background: var(--rose-doux); box-shadow: inset 0 0 0 2px var(--texte); }
+
+/* Relations : pictogramme du lien, choix de la personne, agenda */
+.re-icone-lien { display: grid; place-items: center; inline-size: 30px; block-size: 30px; flex: none; border-radius: 999px; background: var(--blush); color: var(--framboise); }
+.re-icone-lien svg { inline-size: 18px; block-size: 18px; }
+.gr-puce svg { inline-size: 16px; block-size: 16px; margin-inline-end: 4px; vertical-align: -3px; }
+.re-personne { display: grid; gap: 6px; }
+.re-personne select { inline-size: 100%; }
+.re-agenda-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.re-agenda-ligne { display: flex; align-items: center; gap: 12px; inline-size: 100%; padding: 8px 4px; border: 0; background: transparent; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.re-agenda-jour { display: grid; place-items: center; inline-size: 46px; block-size: 46px; flex: none; border-radius: 14px; background: var(--jaune-beurre); color: #000; line-height: 1; }
+.re-agenda-jour b { font-size: 1.1rem; font-weight: 800; }
+.re-agenda-jour small { font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+.re-agenda-texte { display: grid; flex: 1; min-inline-size: 0; gap: 2px; }
+.re-agenda-texte small { color: var(--texte-2); }

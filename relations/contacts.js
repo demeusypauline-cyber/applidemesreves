@@ -7,7 +7,7 @@
 // Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
-import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, afficherCarte } from './liens.js';
+import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, TYPES_PROCHES } from './liens.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const RYTHMES = [[0, 'Aucun'], [2, 'Tous les 2 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois'], [90, 'Tous les 3 mois']];
@@ -23,7 +23,7 @@ const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
 
 // Anniversaire : { jour, mois (1-12), annee ou null }. Prochaine date, dans combien de jours, âge atteint ce jour-là.
 export function prochainAnniversaire(c, auj = aujourdhui()) {
-  const a = c.anniversaire; if (!a?.jour || !a?.mois) return null;
+  const a = c.anniversaire; if (!a?.jour || !a?.mois || c.deces) return null;
   const an = Number(auj.slice(0, 4));
   const deux = (n) => String(n).padStart(2, '0');
   let date = `${an}-${deux(a.mois)}-${deux(a.jour)}`;
@@ -123,8 +123,45 @@ export async function afficherTags(conteneur, svg) {
   await dessiner();
 }
 
-// ---------- Onglet Carte : les liens entre les personnes (relations/liens.js) ----------
-export const afficherCarteRelations = (conteneur, svg) => afficherCarte(conteneur, svg, { contactsVisibles, ouvrirFiche });
+// ---------- Onglet Agenda : les anniversaires et mes dates importantes des 12 prochains mois, mois par mois ----------
+export async function afficherAgenda(conteneur, svg) {
+  const { evenements } = await import('./cadeaux.js');
+  let contacts = await contactsVisibles();
+  conteneur.innerHTML = `<div class="gr re" id="re-agenda"></div><button type="button" class="gr-plus" id="re-ajout-date" aria-label="Nouvelle date importante">${svg('plus')}</button>`;
+  const ecran = conteneur.querySelector('#re-agenda');
+  async function dessiner() {
+    const tous = contacts.flatMap((c) => evenements(c).map((e) => ({ ...e, c }))).filter((e) => e.dans <= 365).sort((x, y) => x.dans - y.dans || nomComplet(x.c).localeCompare(nomComplet(y.c), 'fr'));
+    if (!tous.length) { ecran.innerHTML = '<div class="gr-vide"><p>Ajoute des anniversaires et des dates importantes sur les fiches.</p></div>'; return; }
+    const mois = new Map();
+    for (const e of tous) { const m = new Date(e.date + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); if (!mois.has(m)) mois.set(m, []); mois.get(m).push(e); }
+    ecran.innerHTML = [...mois].map(([m, l]) => `<section class="gr-stat re-groupe"><h2>${echapper(m)} <small>${l.length}</small></h2><ul class="re-agenda-liste">${l.map((e) => {
+      const d = new Date(e.date + 'T12:00:00');
+      return `<li><button type="button" class="re-agenda-ligne" data-ouvrir="${e.c.id}"><span class="re-agenda-jour"><b>${d.getDate()}</b><small>${echapper(d.toLocaleDateString('fr-FR', { month: 'short' }))}</small></span>
+        <span class="re-agenda-texte"><b>${echapper(nomComplet(e.c))}</b><small>${echapper(e.nom)}${e.anniv ? (e.annees ? ` · ${e.annees} ans` : '') : (e.annees ? ` · ${e.annees} an${e.annees > 1 ? 's' : ''}` : '')}</small></span>
+        <span class="lo-etiq${e.dans <= 7 ? ' re-etiq-anniv' : ''}">${dansTexte(e.dans)}</span></button></li>`; }).join('')}</ul></section>`).join('');
+  }
+  ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, async () => { contacts = await contactsVisibles(); dessiner(); }); });
+  // ma propre date importante (« notre rencontre »…) : une personne, un nom, une date ; elle revient chaque année
+  conteneur.querySelector('#re-ajout-date').addEventListener('click', () => {
+    if (!contacts.length) return;
+    const dlg = preparerFenetre('re-dlg-date');
+    dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Date importante</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <label class="gr-champ">Personne<select name="personne" required><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}</option>`).join('')}</select></label>
+      <label class="gr-champ">Nom<input name="nom" autocomplete="off" required placeholder="Notre rencontre"></label>
+      <label class="gr-champ">Date<input name="date" type="date" required></label>
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
+    dlg.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); const f = ev.target, p = contacts.find((x) => x.id === f.personne.value); if (!p) return;
+      await enregistrerObjet({ ...p, dates: [...(p.dates ?? []), { id: nouvelId(), nom: f.nom.value.trim(), date: f.date.value }], modifie: Date.now() });
+      dlg.close(); contacts = await contactsVisibles(); dessiner();
+    });
+    dlg.showModal();
+  });
+  const surSynchro = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); contacts = await contactsVisibles(); dessiner(); };
+  window.addEventListener('gr-synchronise', surSynchro);
+  await dessiner();
+}
 
 // ---------- Fiche d'identité ----------
 // Texte riche : une ligne qui finit par « : » devient un sous-titre (MUSIQUE :), les autres des puces
@@ -181,7 +218,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const pl = parentsDe(c.id, lienParents(liens, contacts));
     const arbre = pl.length ? await htmlArbre(contacts, pl, c.id, svg) : null;
     const parId = new Map(contacts.map((x) => [x.id, x]));
-    const amis = [...new Set(liens.filter((l) => l.type !== 'Parent' && l.type !== 'Famille' && (l.a === c.id || l.b === c.id)).map((l) => (l.a === c.id ? l.b : l.a)))].map((i) => parId.get(i)).filter(Boolean)
+    const amis = [...new Set(liens.filter((l) => !TYPES_PROCHES.includes(l.type) && (l.a === c.id || l.b === c.id)).map((l) => (l.a === c.id ? l.b : l.a)))].map((i) => parId.get(i)).filter(Boolean)
       .sort((x, y) => (x.prenom ?? '').localeCompare(y.prenom ?? '', 'fr'));
     const dates = evenements(c);
     dlg.innerHTML = `<div class="gr-form re-fiche">
@@ -191,6 +228,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <section class="re-identite">${await avatar(c, 're-portrait')}
         <div>${c.surnom ? `<p class="re-surnom">« ${echapper(c.surnom)} »</p>` : ''}
           ${a?.jour ? `<p class="re-anniv">${svg('gateau')}<span>${a.jour} ${MOIS[a.mois - 1]}${a.annee ? ` ${a.annee}` : ''}${age != null ? ` · ${age} ans` : ''}${p ? ` · ${p.dans === 0 ? 'c’est aujourd’hui !' : dansTexte(p.dans)}` : ''}</span></p>` : ''}
+          ${c.deces?.annee ? `<p class="re-anniv"><span>Décès : ${[c.deces.jour, c.deces.mois && MOIS[c.deces.mois - 1], c.deces.annee].filter(Boolean).join(' ')}${a?.annee ? ` · ${c.deces.annee - a.annee} ans` : ''}</span></p>` : ''}
           ${c.tags?.length ? `<div class="re-tags">${c.tags.map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</div>` : ''}</div></section>
       ${coord ? `<ul class="re-coord">${coord}</ul>` : ''}
       ${c.couleur || c.caractere ? `<section class="re-bloc re-perso">${c.couleur ? `<p><small>Couleur préférée</small>${echapper(c.couleur)}</p>` : ''}
@@ -254,10 +292,14 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     <label class="re-choix-photo"><span class="re-portrait" id="re-apercu">${svg('photo')}</span><input type="file" accept="image/*" name="photo" class="sr"><span class="sr">Photo</span></label>
     <div class="gr-deux">${champ('prenom', 'Prénom', 'text', 'required')}${champ('nom', 'Nom')}</div>
     ${champ('surnom', 'Surnom')}
-    <fieldset class="gr-groupe"><legend>Anniversaire</legend><div class="re-trois">
+    <fieldset class="gr-groupe"><legend>Naissance (anniversaire)</legend><div class="re-trois">
       <label class="gr-champ"><span class="sr">Jour</span><input name="jour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour" value="${a.jour ?? ''}"></label>
       <label class="gr-champ"><span class="sr">Mois</span><select name="mois"><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${a.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <label class="gr-champ"><span class="sr">Année</span><input name="annee" type="number" min="1900" max="2100" inputmode="numeric" placeholder="Année" value="${a.annee ?? ''}"></label></div></fieldset>
+    <fieldset class="gr-groupe"><legend>Décès</legend><div class="re-trois">
+      <label class="gr-champ"><span class="sr">Jour</span><input name="djour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour" value="${c.deces?.jour ?? ''}"></label>
+      <label class="gr-champ"><span class="sr">Mois</span><select name="dmois"><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${c.deces?.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label class="gr-champ"><span class="sr">Année</span><input name="dannee" type="number" min="1800" max="2100" inputmode="numeric" placeholder="Année" value="${c.deces?.annee ?? ''}"></label></div></fieldset>
     ${champ('telephone', 'Téléphone', 'tel', 'inputmode="tel"')}
     ${champ('mail', 'Mail', 'email', 'inputmode="email"')}
     <div class="gr-deux">${champ('instagram', 'Instagram')}${champ('snapchat', 'Snapchat')}</div>
@@ -291,6 +333,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     const n = { ...c, prenom, nom: v('nom'), surnom: v('surnom'), telephone: v('telephone'), mail: v('mail'), instagram: v('instagram'), snapchat: v('snapchat'),
       reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), aimePas: v('aimePas'), situation: v('situation'), description: v('description'),
       anniversaire: jour && mois ? { jour, mois, annee } : null,
+      deces: Number(form.dannee.value) ? { jour: Number(form.djour.value) || null, mois: Number(form.dmois.value) || null, annee: Number(form.dannee.value) } : null,
       tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       rythme: Number(form.rythme.value) || null, figurant: form.figurant.checked, modifie: Date.now() };
     if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; oublierPhoto(c.id); }
