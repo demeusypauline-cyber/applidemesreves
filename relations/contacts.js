@@ -43,7 +43,7 @@ const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd
 
 // Statut vis-à-vis de moi : un cœur de couleur (couleurs demandées par Pauline)
 export const STATUTS = [['meilleur', 'Meilleur·e ami·e', '#D5306D'], ['tres-bon', 'Très bon·ne ami·e', '#F28C28'], ['ami', 'Ami·e', '#F2C500'],
-  ['copine', 'Copine', '#3FA34D'], ['pote', 'Pote', '#2F7DE1'], ['connaissance', 'Connaissance', '#8A4FD6']];
+  ['copine', 'Copine', '#3FA34D'], ['pote', 'Pote', '#2F7DE1'], ['connaissance', 'Connaissance', '#8A4FD6'], ['famille', 'Famille', '#7EC8F2']];
 export const coeurStatut = (c, svg) => { const s = STATUTS.find(([k]) => k === c.statut); return s ? `<span class="re-statut" style="color:${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${svg('coeur')}</span>` : ''; };
 
 // Avatar : la photo si elle existe, sinon les initiales dans un rond
