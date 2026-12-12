@@ -76,6 +76,23 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   ok((await p.$$('.sp-cl-joueur')).length >= 4 && (await texte(p, '.sp-classement')).includes('Matchs classés 3'), 'Classement : 3 matchs');
   ok(!(await p.$('#cl-ajouter')) && !(await texte(p, '.sp-classement')).includes('Historique'), 'Classement : ni « Ajouter un match » ni historique en double');
 
+  // calisthénie : cartes d'exercices, tests datés, niveau, fraîcheur
+  await p.click('#sp-retour'); await p.waitForSelector('[data-sport="sport-calisthenie"]');
+  await p.click('[data-sport="sport-calisthenie"]'); await p.waitForSelector('.ca-carte');
+  ok((await p.$$('.ca-carte')).length >= 20 && (await texte(p, '.ca-exos')).includes('Pompes sur les genoux') && (await texte(p, '.ca-exos')).includes('Tractions australiennes'), 'Calisthénie : cartes des exercices (pompes, tractions…)');
+  await p.click('[data-exo="exo-pompes"]'); await p.waitForSelector('#ca-dlg-exo[open]');
+  await p.fill('#ca-dlg-exo [name=date]', '2026-01-01'); await p.fill('#ca-dlg-exo [name=valeur]', '5'); await p.click('#ca-dlg-exo [type=submit]'); await p.waitForTimeout(300);
+  await p.fill('#ca-dlg-exo [name=date]', '2026-02-01'); await p.fill('#ca-dlg-exo [name=valeur]', '8'); await p.click('#ca-dlg-exo [type=submit]'); await p.waitForTimeout(300);
+  ok((await p.$$('#ca-dlg-exo .ca-histo li')).length === 2 && (await texte(p, '#ca-dlg-exo .ca-histo')).includes('+3'), 'Calisthénie : deux tests datés, progression +3');
+  ok((await texte(p, '#ca-dlg-exo .ca-niveau')).includes('8') && (await texte(p, '#ca-dlg-exo .ca-niveau')).includes('retester'), 'Calisthénie : niveau = dernier test, ancien donc à retester');
+  await p.click('#ca-dlg-exo [data-retirer]'); await p.waitForTimeout(300);
+  ok((await p.$$('#ca-dlg-exo .ca-histo li')).length === 1, 'Calisthénie : retirer un test');
+  await p.click('#ca-dlg-exo [data-fermer]');
+  await p.click('#ca-ajouter'); await p.waitForSelector('#ca-dlg-ajout[open]');
+  await p.fill('#ca-dlg-ajout [name=nom]', 'Pompes archer'); await p.fill('#ca-dlg-ajout [name=famille]', 'Pompes'); await p.click('#ca-dlg-ajout [type=submit]'); await p.waitForTimeout(300);
+  ok((await texte(p, '.ca-exos')).includes('Pompes archer'), 'Calisthénie : ajouter mon propre exercice');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Calisthénie : pas de débordement horizontal');
+
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement horizontal');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();

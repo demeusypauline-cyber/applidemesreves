@@ -8,6 +8,9 @@ export async function afficherSports(conteneur, svg) {
   if (!sports.some(s => s.id === 'sport-badminton')) {
     sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});
   }
+  if (!sports.some(s => s.id === 'sport-calisthenie')) {
+    sports.push({id:'sport-calisthenie',nom:'Calisthénie',icone:'exercice',integre:true});
+  }
   // Conserver l'écran Sport courant après un actualisation (état propre à cet onglet du navigateur).
   const CLE_NAVIGATION = 'reves-sport-navigation';
   const lireNavigation = () => {
@@ -34,6 +37,12 @@ export async function afficherSports(conteneur, svg) {
     </div>`;
   };
   function dessinerSport(s) {
+    if (s.id === 'sport-calisthenie') {
+      conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
+        <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('exercice')}</span><div><h2>Calisthénie</h2></div></div><div id="sp-calisthenie"></div></div>`;
+      import('./calisthenie.js').then(m => m.afficherCalisthenie(conteneur.querySelector('#sp-calisthenie'), svg));
+      return;
+    }
     if (s.id !== 'sport-badminton') {
       conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button><div class="sp-intro"><h2>${echapper(s.nom)}</h2></div></div>`;
       return;
