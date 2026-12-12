@@ -1321,3 +1321,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Coche « dans ma palette » : concentrique à l'arrondi de la photo (rayon intérieur 14,5 px) ; l'écart avec le bord est le même tout autour */
 .gr-dans-palette { inset-block-end: 4.5px; inset-inline-end: 4.5px; inline-size: 20px; block-size: 20px; }
 .gr-dans-palette svg { inline-size: 12px; block-size: 12px; }
+.gr-dans-palette { inline-size: auto; min-inline-size: 20px; padding-inline: 3px; gap: 1px; grid-auto-flow: column; }
+
+/* Routine : douche prise / sortie dehors, deux ronds à toucher */
+.bt-contexte { display: flex; gap: 8px; margin-block: 6px 10px; }
+.bt-ctx { inline-size: 44px; block-size: 44px; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important; }
+.bt-ctx svg { inline-size: 22px; block-size: 22px; }

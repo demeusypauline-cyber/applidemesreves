@@ -228,3 +228,12 @@ html.integre.theme-sombre .hc{border-color:#666}
 html.integre .exr { background: #fff !important; border: 1.5px solid var(--a-vin) !important; }
 html.integre.theme-sombre .exr { background: #000 !important; }
 @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .exr { background: #000 !important; } }
+
+/* Planning : tenue du jour = petits ronds avec les photos des pièces (pas de noms) */
+.integre .ptph { display: flex; flex-wrap: wrap; gap: 4px; }
+.integre .ptph img { inline-size: 32px; block-size: 32px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1.5px var(--wine, #72263D); }
+
+/* Année : les jours sans rien de prévu apparaissent en gris (sinon les petits agendas disparaissent) */
+.integre .pmg i.l0, .integre .pmg i:not([class]) { background: #D9D4D4; }
+html.integre.theme-sombre .pmg i.l0, html.integre.theme-sombre .pmg i:not([class]) { background: rgb(255 248 244 / .22); }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .pmg i.l0, html.integre:not(.theme-clair) .pmg i:not([class]) { background: rgb(255 248 244 / .22); } }

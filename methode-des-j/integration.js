@@ -23,7 +23,7 @@
 
   // Tenues de la Garde-robe (prévues ou portées) montrées dans le Planning : date -> nom de la tenue ou des pièces.
   // Lecture seule de la base de l'appli (même origine) ; aucun calcul de Méthode des J n'est touché.
-  window.MDJ_TENUES = {};
+  window.MDJ_TENUES = {}; window.MDJ_TENUES_IMG = {}; var urlsTenues = {};
   function chargerTenues() {
     var r; try { r = indexedDB.open('reves-garde-robe', 1); } catch (e) { return; }
     r.onupgradeneeded = function () { r.transaction.abort(); };   // la base n'existe pas encore : ne rien créer
@@ -41,10 +41,32 @@
           if (texte) carte[o.date] = texte;
         });
         var avant = JSON.stringify(window.MDJ_TENUES);
-        window.MDJ_TENUES = carte; db.close();
-        // redessiner le Planning s'il est affiché et que quelque chose a changé
-        var vue = document.getElementById('v-plan'), bouton = document.querySelector('#tabs button[data-view="plan"]');
-        if (avant !== JSON.stringify(carte) && vue && !vue.hidden && bouton) bouton.click();
+        window.MDJ_TENUES = carte;
+        // photos des pièces de chaque tenue (petits ronds dans le Planning)
+        var ids = {}, dates = {};
+        tous.forEach(function (o) {
+          if (o.supprime || o.nature !== 'port' || !o.date || !carte[o.date]) return;
+          var t = o.tenue && parId[o.tenue], liste = (o.pieces && o.pieces.length ? o.pieces : (t && t.pieces) || []);
+          dates[o.date] = liste.filter(function (id) { return parId[id]; });
+          dates[o.date].forEach(function (id) { ids[id] = null; });
+        });
+        var cles = Object.keys(ids), restant = cles.length;
+        var finir = function () {
+          var img = {};
+          Object.keys(dates).forEach(function (d) { var l = dates[d].filter(function (id) { return ids[id]; }).map(function (id) { return { nom: parId[id].intitule, url: ids[id] }; }); if (l.length) img[d] = l; });
+          var avantImg = JSON.stringify(window.MDJ_TENUES_IMG || {}), apresImg = JSON.stringify(img);
+          window.MDJ_TENUES_IMG = img; db.close();
+          var vue = document.getElementById('v-plan'), bouton = document.querySelector('#tabs button[data-view="plan"]');
+          if ((avant !== JSON.stringify(carte) || avantImg !== apresImg) && vue && !vue.hidden && bouton) bouton.click();
+        };
+        if (!restant) return finir();
+        var phs = db.transaction('photos', 'readonly').objectStore('photos');
+        cles.forEach(function (id) {
+          var g = phs.get(id);
+          g.onsuccess = function () { ids[id] = g.result ? (urlsTenues[id] = urlsTenues[id] || URL.createObjectURL(g.result)) : null; if (--restant === 0) finir(); };
+          g.onerror = function () { if (--restant === 0) finir(); };
+        });
+        return;
       };
     };
   }

@@ -1846,7 +1846,13 @@
   }
   // Affichage seulement : tenue prévue ou portée ce jour-là (fournie par L'appli de mes rêves, sinon rien).
   function plTenue(iso) { var t = window.MDJ_TENUES && window.MDJ_TENUES[iso]; return t ? 'Tenue : ' + t : ''; }
-  function plTenueBlk(iso) { var t = plTenue(iso); if (!t) return null; var b = el('div', 'pblk pf pte'); var bd = el('div', 'pbd'); bd.appendChild(el('div', 'ptt', t)); b.appendChild(bd); return b; }
+  function plTenueBlk(iso) {
+    var t = plTenue(iso); if (!t) return null; var b = el('div', 'pblk pf pte'); var bd = el('div', 'pbd');
+    var imgs = (window.MDJ_TENUES_IMG && window.MDJ_TENUES_IMG[iso]) || [];   // petits ronds avec les photos, sans les noms
+    if (imgs.length) { var r = el('div', 'ptph'); imgs.forEach(function (x) { var i = el('img'); i.src = x.url; i.alt = ''; i.title = x.nom; r.appendChild(i); }); bd.appendChild(r); }
+    else bd.appendChild(el('div', 'ptt', t));
+    b.appendChild(bd); return b;
+  }
   function plExamBlk(m) { var b = el('div', 'pblk pf pex'); b.style.setProperty('--pc', '#D5306D'); var bd = el('div', 'pbd'); bd.appendChild(el('div', 'ptt', 'Examen : ' + m.nom)); bd.appendChild(el('div', 'pmeta', m.semestre)); b.appendChild(bd); return b; }
   function plObjs(box, per, a, b, titre) {
     var p = pld(), os = p.objs.filter(function (o) { return o.per === per; }), c = el('div', 'card'); c.appendChild(el('h2', '', titre));
@@ -1893,7 +1899,6 @@
       hd.appendChild(el('b', '', dlab(dn, { weekday: 'long', day: 'numeric' }))); hd.appendChild(el('span', 'muted', list.length ? d + '/' + list.length : '—'));
       hd.addEventListener('click', function () { plD = dn; plV = 'jour'; render(); window.scrollTo(0, 0); }); card.appendChild(hd);
       plExams(iso).forEach(function (m) { card.appendChild(el('div', 'pchip pex', 'Examen : ' + m.nom)); });
-      if (plTenue(iso)) card.appendChild(el('div', 'pchip pte', plTenue(iso)));
       list.forEach(function (it) { var c = plCat(it.c), r = el('div', 'pchip' + (plIsDone(it, iso) ? ' done' : '')); r.style.setProperty('--pc', c.col); r.textContent = (it.h ? it.h + ' ' : '') + it.t; r.addEventListener('click', function () { plEdit(it, iso); }); card.appendChild(r); });
       box.appendChild(card);
     })(mon + i);

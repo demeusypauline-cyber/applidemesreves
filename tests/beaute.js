@@ -239,6 +239,10 @@ const tous = (p) => p.evaluate(async () => {
   ok(!apresG.includes(jg), 'Planning : appui long puis glisser vers un autre jour');
   await p.click('.bt-tete-jour'); await p.waitForSelector('.bt-moment');
   ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Planning : toucher un jour ouvre la vue Jour');
+  // Routine : douche prise et sortie dehors
+  await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('#bt-contexte [data-ctx="douche"]');
+  await p.click('[data-ctx="douche"]'); await p.waitForTimeout(250); await p.click('[data-ctx="dehors"]'); await p.waitForTimeout(350);
+  ok((await tous(p)).some((o) => o.nature === 'beaute-jour' && o.douche === true && o.dehors === true) && await p.$eval('[data-ctx="dehors"]', (e) => e.getAttribute('aria-pressed')) === 'true', 'Routine : douche prise et sortie dehors notées dans la journée');
   // Santé › Agenda : un seul calendrier (cycle, humeur, forme, sommeil), statistiques à part
   await p.goto(ADRESSE + '#/sante/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
   ok(!(await p.$('[data-onglet="sommeil"], [data-onglet="humeur"]')) || true, 'Santé : onglets Sommeil et Humeur fusionnés dans l’agenda');

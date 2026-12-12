@@ -100,6 +100,7 @@ export async function afficherRoutine(conteneur, svg) {
         <button type="button" class="gr-icone" data-vue="semaine" aria-pressed="false" aria-label="Semaine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.2 5v14M14.8 5v14M3.5 12h17"/></svg></button>
       </div>
       <div id="bt-semaine" class="bt-semaine" hidden></div>
+      <div id="bt-contexte" class="bt-contexte" role="group" aria-label="Ma journée"></div>
       <div id="bt-moments" class="bt-moments"></div>
       <section class="gr-stat bt-bas" id="bt-extras-bloc"><div class="gr-titre-groupe"><h2>Hors routine</h2><button type="button" class="gr-icone" id="bt-ajouter-extra" aria-label="Ajouter un produit hors routine">${svg('plus')}</button></div><ul class="bt-etapes" id="bt-extras"></ul></section>
       <section class="gr-stat bt-bas" id="bt-peau-bloc"><div class="gr-titre-groupe"><h2>Ma peau</h2><button type="button" class="gr-icone" id="bt-ajouter-symptome" aria-label="Ajouter un symptôme">${svg('plus')}</button></div><ul class="bt-peau" id="bt-peau"></ul></section>
@@ -247,6 +248,9 @@ export async function afficherRoutine(conteneur, svg) {
     const jour = jourSemaine(date);
     ecran.querySelector('#bt-date').textContent = date === aujourdhui() ? `Aujourd’hui · ${dateBarre(date)}` : dateBarre(date);
     ecran.querySelector('[data-decaler="1"]').disabled = date >= aujourdhui();
+    // douche prise ? sortie dehors ? (ça change ce que je mets sur ma peau : nettoyant, crème solaire, salicylique…)
+    ecran.querySelector('#bt-contexte').innerHTML = `<button type="button" class="gr-puce bt-ctx" data-ctx="douche" aria-pressed="${!!j?.douche}" aria-label="J’ai pris une douche" title="Douche prise">${svg('douche')}</button>
+      <button type="button" class="gr-puce bt-ctx" data-ctx="dehors" aria-pressed="${!!j?.dehors}" aria-label="Je suis sortie dehors" title="Sortie dehors">${svg('arbre')}</button>`;
     const pid = parId();
     const blocs = await Promise.all(MOMENTS.map(async (m) => {
       const etapes = routine.etapes.filter((e) => e.moment === m && e.jours?.includes(jour));
@@ -289,6 +293,10 @@ export async function afficherRoutine(conteneur, svg) {
     journal = [...journal.filter((x) => x.id !== nouvelle.id), nouvelle];
   }
 
+  ecran.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ctx]'); if (!b) return;
+    await garder({ [b.dataset.ctx]: !fiche()?.[b.dataset.ctx] }); dessiner();
+  });
   ecran.addEventListener('change', async (e) => {
     if (e.target.type !== 'checkbox') return;
     const faits = new Set(fiche()?.faits ?? []);
