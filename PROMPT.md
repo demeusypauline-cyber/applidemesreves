@@ -336,3 +336,6 @@ Le script retient l'identifiant du dossier (propriété `DOSSIER_ID`) ; s'il exi
 
 ## Méthode des J : la date d'un exo ne change que par le bouton « Fait »
 Dans la fiche « Modifier l'exercice », « Fait le » est désactivé pour un exo existant et Enregistrer ne touche jamais à `evalue` ni à l'historique : changer l'intitulé, la matière, la note ou le temps laisse la date intacte. Seul « Fait » (et une annulation) la modifie. Pour un nouvel exo, la date reste modifiable.
+
+## Méthode des J : « En retard (prévision) » visible
+Dans la charge des jours à venir, les exos en retard prévus étaient blancs (clair) ou noirs (sombre), donc invisibles sur le fond et dans la légende. Maintenant framboise clair `#E0608F` (clair) et `#A62A59` (sombre), entre « En retard » (`#D5306D`) et les couleurs de prévision.

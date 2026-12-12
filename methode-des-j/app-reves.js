@@ -632,7 +632,7 @@
   }
 
   /* ---------- vue : tableau de bord ---------- */
-  var C_LATE = '#D5306D', C_EXAM = '#F5E8AA', C_NORM = '#EF92C1', C_AV = '#72263D', C_PV = '#F8D8E6', C_PVL = '#FFFFFF', C_AVP = '#F8D8E6'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
+  var C_LATE = '#D5306D', C_EXAM = '#F5E8AA', C_NORM = '#EF92C1', C_AV = '#72263D', C_PV = '#F8D8E6', C_PVL = '#E0608F', C_AVP = '#F8D8E6'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
   var C_NIV = [0, 1, 2, 3, 4, 5].map(function (v) { return scale(v); });
   var JS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
   function dcard(title, extra) { var c = el('div', 'dcard' + (extra ? ' ' + extra : '')); if (title) c.appendChild(el('h2', '', title)); return c; }
