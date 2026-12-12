@@ -41,6 +41,11 @@ export function retard(c, auj = aujourdhui()) {
 export const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} j`);
 const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
+// Statut vis-à-vis de moi : un cœur de couleur (couleurs demandées par Pauline)
+export const STATUTS = [['meilleur', 'Meilleur·e ami·e', '#D5306D'], ['tres-bon', 'Très bon·ne ami·e', '#F28C28'], ['ami', 'Ami·e', '#F2C500'],
+  ['copine', 'Copine', '#3FA34D'], ['pote', 'Pote', '#2F7DE1'], ['connaissance', 'Connaissance', '#8A4FD6']];
+export const coeurStatut = (c, svg) => { const s = STATUTS.find(([k]) => k === c.statut); return s ? `<span class="re-statut" style="color:${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${svg('coeur')}</span>` : ''; };
+
 // Avatar : la photo si elle existe, sinon les initiales dans un rond
 const urls = new Map();
 export async function avatar(c, classe = 'lo-icone re-avatar') {
@@ -65,7 +70,7 @@ export async function afficherContacts(conteneur, svg) {
     const p = prochainAnniversaire(c), r = retard(c);
     const sous = [(c.tags ?? []).join(', '), c.situation].filter(Boolean).join(' · ');
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${c.id}">${await avatar(c)}
-      <span class="lo-texte"><b>${echapper(nomComplet(c))}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}
+      <span class="lo-texte"><b>${echapper(nomComplet(c))}${coeurStatut(c, svg)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}
       ${(p && p.dans <= 30) || r ? `<span class="lo-ligne">${p && p.dans <= 30 ? `<span class="lo-etiq re-etiq-anniv">${svg('gateau')}${dansTexte(p.dans)}</span>` : ''}${r ? `<span class="lo-etiq re-etiq-ecrire">${svg('message')}À écrire</span>` : ''}</span>` : ''}</span></button></li>`;
   }
 
@@ -226,7 +231,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <section class="re-identite">${await avatar(c, 're-portrait')}
-        <div>${c.surnom ? `<p class="re-surnom">« ${echapper(c.surnom)} »</p>` : ''}
+        <div>${coeurStatut(c, svg) ? `<p class="re-anniv">${coeurStatut(c, svg)}<span>${STATUTS.find(([k]) => k === c.statut)[1]}</span></p>` : ''}${c.surnom ? `<p class="re-surnom">« ${echapper(c.surnom)} »</p>` : ''}
           ${a?.jour ? `<p class="re-anniv">${svg('gateau')}<span>${a.jour} ${MOIS[a.mois - 1]}${a.annee ? ` ${a.annee}` : ''}${age != null ? ` · ${age} ans` : ''}${p ? ` · ${p.dans === 0 ? 'c’est aujourd’hui !' : dansTexte(p.dans)}` : ''}</span></p>` : ''}
           ${c.deces?.annee ? `<p class="re-anniv"><span>Décès : ${[c.deces.jour, c.deces.mois && MOIS[c.deces.mois - 1], c.deces.annee].filter(Boolean).join(' ')}${a?.annee ? ` · ${c.deces.annee - a.annee} ans` : ''}</span></p>` : ''}
           ${c.tags?.length ? `<div class="re-tags">${c.tags.map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</div>` : ''}</div></section>
@@ -314,6 +319,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="figurant" ${c.figurant ? 'checked' : ''}>Figurant·e : juste un nom</label></div>
     <fieldset class="gr-groupe"><legend>Tags</legend><div class="gr-puces">${[...new Set([...connus, ...(c.tags ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(c.tags ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-champ"><span class="sr">Nouveau tag</span><input name="nouveauTag" autocomplete="off" placeholder="Nouveau tag (ex. Famille, Classe 2A)"></label></fieldset>
+    <fieldset class="gr-groupe"><legend>Pour moi, c’est…</legend><div class="gr-puces"><label class="gr-puce"><input type="radio" name="statut" value="" ${!c.statut ? 'checked' : ''}>—</label>${STATUTS.map(([k, nom, col]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${c.statut === k ? 'checked' : ''}><span class="re-statut" style="color:${col}">${svg('coeur')}</span>${nom}</label>`).join('')}</div></fieldset>
     <fieldset class="gr-groupe"><legend>Lui écrire</legend><div class="gr-puces">${RYTHMES.map(([n, nom]) => `<label class="gr-puce"><input type="radio" name="rythme" value="${n}" ${(c.rythme ?? 0) === n ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
     <div class="gr-actions">${contact ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
@@ -335,7 +341,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
       anniversaire: jour && mois ? { jour, mois, annee } : null,
       deces: Number(form.dannee.value) ? { jour: Number(form.djour.value) || null, mois: Number(form.dmois.value) || null, annee: Number(form.dannee.value) } : null,
       tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],
-      rythme: Number(form.rythme.value) || null, figurant: form.figurant.checked, modifie: Date.now() };
+      rythme: Number(form.rythme.value) || null, statut: form.statut.value || null, figurant: form.figurant.checked, modifie: Date.now() };
     if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; oublierPhoto(c.id); }
     await enregistrerObjet(n); dlg.close(); apres(n);
   });

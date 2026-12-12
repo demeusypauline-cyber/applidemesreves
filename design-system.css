@@ -1240,3 +1240,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* « Dernier épisode lu » : une petite case, pas un champ pleine largeur */
 .lo-dernier-ep { inline-size: max-content; max-inline-size: 100%; justify-self: start; }
 .lo-dernier-ep input { inline-size: 5rem; text-align: center; }
+
+/* Cœur du statut (couleurs choisies par Pauline) */
+.re-statut { display: inline-grid; vertical-align: middle; margin-inline-start: 6px; }
+.re-statut svg { inline-size: 18px; block-size: 18px; fill: currentColor; stroke: currentColor; }
+.re-anniv .re-statut { margin-inline-start: 0; }
