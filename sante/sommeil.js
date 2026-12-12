@@ -123,7 +123,7 @@ export async function afficherSommeil(conteneur, svg) {
         <ul class="so-barres">${barres}</ul>
         <p class="so-phrase" id="so-phrase">${d.ideale ? `Tu es le plus en forme avec ${d.ideale.nom.toLowerCase()} de sommeil.` : `Encore ${Math.max(0, 10 - d.complets)} jour${10 - d.complets > 1 ? 's' : ''} avec sommeil et forme pour trouver ta dose.`}</p>
       </section>
-      ${jours.length ? `<ul class="co-liste">${jours.map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher || j.lever ? ` · ${j.coucher ?? '—'}→${j.lever ?? '—'}` : ''}</span><button type="button" class="gr-icone" data-editer-nuit="${j.date}" aria-label="Modifier la nuit du ${dateCourte(j.date)}">${svg('crayon')}</button></li>`).join('')}</ul>` : ''}
+      ${jours.length ? `<section class="gr-stat so-historique"><h2>Historique</h2><ul class="co-liste">${jours.map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher || j.lever ? ` · ${j.coucher ?? '—'}→${j.lever ?? '—'}` : ''}</span><button type="button" class="gr-icone" data-editer-nuit="${j.date}" aria-label="Modifier la nuit du ${dateCourte(j.date)}">${svg('crayon')}</button></li>`).join('')}</ul></section>` : ''}
     </div>`;
     const f = conteneur.querySelector('#so-form');
     conteneur.querySelectorAll('[data-editer-nuit]').forEach((b) => b.addEventListener('click', () => editerNuit(b.dataset.editerNuit)));
