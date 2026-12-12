@@ -341,7 +341,7 @@ Dans la fiche « Modifier l'exercice », « Fait le » est désactivé pour un e
 Dans la charge à venir (graphique, légende et fine barre), les trois états de prévision sont des gris de la couleur du fond, pas des roses : en retard = le plus foncé, avancé = moyen, prévu = clair, examen en vagues sur gris. Clair : `#8F878B` / `#B9B2B5` / `#D9D4D6` ; sombre : `#8A7F86` / `#6A5E65` / `#4A3F46`. Les états réels (En retard, Prévu, Avancé) restent roses.
 
 ## Méthode des J : barre des états sous la charge à venir
-Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (icône horloge) et une fine barre (10,4 px) qui répartit, en proportion de temps, tous les états affichés dans le graphique (En retard, Prévu, Avancé, Examen, leurs versions prévision, Autres matières), mêmes couleurs que la légende. Survol / titre de chaque part : état, temps, pourcentage. Suit le filtre et la période du graphique (`drawCharge` renvoie `mix`).
+Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (icône horloge) et une fine barre (10,4 px) qui répartit, en proportion de temps, **chacun des 11 morceaux du graphique** (En retard, En retard examen, Avancé, Prévu, Prévu examen, leurs versions prévision, Autres matières), avec les mêmes couleurs et les mêmes vagues que le graphique (les parts « examen » sont rayées de vagues). Survol / titre de chaque part : état, temps, pourcentage. Suit le filtre et la période du graphique (`drawCharge` renvoie `mix`).
 
 ## Méthode des J : fiche d'un exo (corriger la note, jamais la date)
 - Un nouvel exo est toujours « Ajouté · pas encore de note » (À faire) : pas de niveau ni de date à l'ajout.
