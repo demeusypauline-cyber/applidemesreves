@@ -104,9 +104,10 @@ async function dessinerRaccourcis() {
     const now = new Date(), cible = sommeil.jourDeLaNuit(aujourd, sommeil.heure(now));
     const nuit = (await sommeil.lireNuits()).find((x) => x.date === cible) ?? {};
     const matin = (await sommeil.lireNuits()).find((x) => x.date === aujourd) ?? {}, fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
-    if (!fait('coucher')) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
-    if (!fait('lever')) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
-    if (!matin.forme) actions.push({ id: 'sommeil-forme', titre: 'Noter ma forme', detail: 'Sommeil', html: sommeil.batterie(3) });
+    const h = now.getHours();   // seulement ce qui est utile à l'heure qu'il est
+    if (!fait('coucher') && (h >= 18 || h < 5)) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
+    if (!fait('lever') && h >= 4 && h < 18) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
+    if (!matin.forme && h >= 4 && h < 18) actions.push({ id: 'sommeil-forme', titre: 'Noter ma forme', detail: 'Sommeil', html: sommeil.batterie(3) });
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { journalVisible } = await import('./garde-robe/donnees.js');
@@ -117,10 +118,12 @@ async function dessinerRaccourcis() {
     const { lireRoutine, journalBeaute, jourSemaine } = await import('./beaute/routine.js');
     const [routine, journal] = await Promise.all([lireRoutine(), journalBeaute()]);
     const jour = jourSemaine(aujourd), faits = new Set(journal.find((x) => x.date === aujourd)?.faits ?? []);
+    const heure = new Date().getHours();
     for (const moment of ['Matin', 'Soir']) {
+      if (moment === 'Matin' ? heure >= 12 : heure < 18) continue;   // matin jusqu'à midi, soir à partir de 18 h
       const etapes = (routine.etapes ?? []).filter((e) => e.moment === moment && e.jours?.includes(jour));
       if (etapes.length && etapes.some((e) => !faits.has(e.id))) actions.push({
-        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: moment === 'Matin' ? 'skincare' : 'beaute'
+        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: 'routines'
       });
     }
   } catch { /* routine non configurée ou données indisponibles */ }
@@ -545,3 +548,6 @@ appliquer(etat);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
+{ let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([4, 5, 12, 18].includes(h)) dessinerRaccourcis(); } }, 60000); }
