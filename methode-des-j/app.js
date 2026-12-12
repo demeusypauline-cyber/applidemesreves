@@ -371,7 +371,12 @@
     function hm(m) { m = Math.round(m); return Math.floor(m / 60) + 'h' + ('0' + (m % 60)).slice(-2); }
     var hr = minutesRestantes() / 60;
     head.appendChild(el('div', 'muted', (P.budget >= 1e9 ? 'Il reste ' + hr + ' heure' + (hr > 1 ? 's' : '') : 'Budget du jour : ' + hm(P.budget)) + ' · déjà fait : ' + hm(P.fait) + ' · prévu : ' + hm(tot)));
-    var bar = el('div', 'bar'), fill = el('i'); fill.style.width = (P.budget >= 1e9 ? 0 : Math.min(100, Math.round(P.fait / P.budget * 100))) + '%'; bar.appendChild(fill); head.appendChild(bar);
+    /* barre en proportions : la partie noire efface ce qui est déjà fait, il reste à droite ce qu'il y a à faire */
+    var bar = el('div', 'mixbar'), tj = TODAY(), Lj = data.ex.filter(function (x) { return visible(x) && x.evalue; }), rc = drawCharge(null, Lj, tj, null, 0, true, { N: 1 }), prevu = rc.mix.reduce(function (p, s) { return p + s[1]; }, 0), libre = P.budget < 1e9 ? Math.max(0, P.budget - P.fait - prevu) : 0;
+    if (P.fait > 0) { var fa = el('i'); fa.style.flex = String(P.fait); fa.style.backgroundColor = '#000'; fa.title = 'Déjà fait : ' + hm(P.fait); bar.appendChild(fa); }
+    rc.mix.filter(function (s) { return s[1] > 0; }).forEach(function (s) { var i = el('i'); i.style.flex = String(s[1]); i.style.backgroundColor = s[2]; if (s[3]) i.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'6\' height=\'10\'%3E%3Cpath d=\'M3 0Q0 2.5 3 5T3 10\' fill=\'none\' stroke=\'%23' + s[3].slice(1) + '\' stroke-width=\'1.2\'/%3E%3C/svg%3E")'; i.title = s[0] + ' : ' + hm(s[1]); bar.appendChild(i); });
+    if (libre) { var l = el('i'); l.style.flex = String(libre); l.style.backgroundColor = '#D9D4D6'; l.title = 'Libre : ' + hm(libre); bar.appendChild(l); }
+    bar.hidden = !(P.fait + prevu + libre); head.appendChild(bar);
     box.appendChild(head);
     var inP = P.list.filter(function (o) { return o.in; }), out = P.list.filter(function (o) { return !o.in && !o.rep; }), reps = P.list.filter(function (o) { return o.rep; });
     if (!data.ex.length && !data.mats.length) box.appendChild(welcomeCard());
