@@ -333,3 +333,6 @@ Plus d'onglets : l'engrenage ouvre une seule liste, des titres de zone séparés
 
 ## Script de synchronisation Drive (garde-robe/drive-sync.gs) : un seul dossier, des sauvegardes datées
 Le script retient l'identifiant du dossier (propriété `DOSSIER_ID`) ; s'il existe plusieurs dossiers du même nom, il prend celui qui contient `objets.json` (le plus récent) et ne crée un dossier qu'en dernier recours. Une copie datée d'`objets.json` est faite une fois par jour dans le sous-dossier « Sauvegardes » (les 30 dernières gardées). Pauline doit recoller le script dans Apps Script et redéployer (« Nouvelle version »). Dossier actuel : « L'appli de mes rêves - Garde-robe » (ID 1pvVyFVnDaMEZ2GxAOHMotJ6drENbw77h), sous-dossier « Sauvegardes » (ID 13qvzYnI8Zepbtffw8vXdWcnNezFuXCiz).
+
+## Méthode des J : la date d'un exo ne change que par le bouton « Fait »
+Dans la fiche « Modifier l'exercice », « Fait le » est désactivé pour un exo existant et Enregistrer ne touche jamais à `evalue` ni à l'historique : changer l'intitulé, la matière, la note ou le temps laisse la date intacte. Seul « Fait » (et une annulation) la modifie. Pour un nouvel exo, la date reste modifiable.
