@@ -155,7 +155,14 @@ export async function afficherSommeil(conteneur, svg) {
     conteneur.querySelector('#so-lever').addEventListener('click', () => noter('lever'));
     const majDuree = () => { const d = duree(f.coucher.value, f.lever.value); if (d) f.sommeil.value = String(d).replace('.', ','); };
     f.querySelectorAll('[data-maintenant]').forEach((b) => b.addEventListener('click', () => { f[b.dataset.maintenant].value = heure(new Date()); majDuree(); }));
-    f.coucher.addEventListener('change', majDuree); f.lever.addEventListener('change', majDuree);
+    async function enregistrerChampForm(champ) {
+      const t = Date.now(), anciens = await lire(), ancien = anciens.find((j) => j.date === date) ?? {};
+      const valeur = f[champ].value || null, nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, [champ]: valeur, [champ + 'Reel']: !!valeur, cree: ancien.cree ?? t, modifie: t };
+      if (nuit.coucher && nuit.lever && ancien.sommeilAuto !== false) { nuit.sommeil = duree(nuit.coucher, nuit.lever); nuit.sommeilAuto = true; }
+      await enregistrerObjet(nuit); await dessiner();
+    }
+    f.coucher.addEventListener('change', async () => { majDuree(); await enregistrerChampForm('coucher'); });
+    f.lever.addEventListener('change', async () => { majDuree(); await enregistrerChampForm('lever'); });
     f.date.addEventListener('change', () => { date = f.date.value || aujourdhui(); dessiner(); });
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
