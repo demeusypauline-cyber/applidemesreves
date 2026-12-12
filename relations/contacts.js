@@ -146,9 +146,35 @@ export async function afficherTags(conteneur, svg) {
 export async function afficherAgenda(conteneur, svg) {
   const { evenements } = await import('./cadeaux.js');
   let contacts = await contactsVisibles();
-  conteneur.innerHTML = `<div class="gr re" id="re-agenda"></div><button type="button" class="gr-plus" id="re-ajout-date" aria-label="Nouvelle date importante">${svg('plus')}</button>`;
+  let vue = 'annee', annee = new Date().getFullYear(), moisOuvert = null;
+  conteneur.innerHTML = `<div class="gr re"><div class="choix gr-segments re-vues" role="group" aria-label="Affichage"><button type="button" data-vue="annee" aria-pressed="true">Année</button><button type="button" data-vue="liste" aria-pressed="false">Liste</button></div><div id="re-agenda"></div></div><button type="button" class="gr-plus" id="re-ajout-date" aria-label="Nouvelle date importante">${svg('plus')}</button>`;
   const ecran = conteneur.querySelector('#re-agenda');
+  // Année : 12 petits mois ; un jour avec un anniversaire ou une date importante est coloré, les autres sont gris ; un toucher sur un mois détaille ses jours
+  function dessinerAnnee() {
+    const par = new Map();   // 'MM-JJ' -> [{ c, nom }]
+    const noter = (c, mois, jour, nom) => { const k = `${String(mois).padStart(2, '0')}-${String(jour).padStart(2, '0')}`; if (!par.has(k)) par.set(k, []); par.get(k).push({ c, nom }); };
+    for (const c of contacts) {
+      if (c.anniversaire?.jour && c.anniversaire?.mois && !c.deces) noter(c, c.anniversaire.mois, c.anniversaire.jour, 'Anniversaire');
+      for (const d of c.dates ?? []) { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d.date ?? ''); if (m) noter(c, Number(m[1]), Number(m[2]), d.nom); }
+    }
+    const auj = new Date(), estAuj = (m, j) => auj.getFullYear() === annee && auj.getMonth() + 1 === m && auj.getDate() === j;
+    const mini = (m) => {
+      const nb = new Date(annee, m, 0).getDate(), dec = (new Date(annee, m - 1, 1).getDay() + 6) % 7;
+      const cases = [...Array(dec)].map(() => '<i class="re-an-vide"></i>');
+      for (let j = 1; j <= nb; j++) { const ev = par.get(`${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`); cases.push(`<i class="${ev ? 're-an-ev' : 're-an-j'}${estAuj(m, j) ? ' re-an-auj' : ''}"></i>`); }
+      const total = [...par].filter(([k]) => k.startsWith(String(m).padStart(2, '0') + '-')).reduce((t, [, l]) => t + l.length, 0);
+      return `<button type="button" class="gr-stat re-an-mois" data-mois="${m}" aria-pressed="${moisOuvert === m}"><b>${new Date(annee, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</b><span class="re-an-grille">${cases.join('')}</span><small>${total ? `${total} date${total > 1 ? 's' : ''}` : 'rien'}</small></button>`;
+    };
+    let detail = '';
+    if (moisOuvert) {
+      const lignes = [...par].filter(([k]) => k.startsWith(String(moisOuvert).padStart(2, '0') + '-')).sort(([a], [b]) => a.localeCompare(b)).flatMap(([k, l]) => l.map((x) => ({ jour: Number(k.slice(3)), ...x })));
+      detail = `<section class="gr-stat re-groupe"><h2>${new Date(annee, moisOuvert - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h2>${lignes.length ? `<ul class="re-agenda-liste">${lignes.map((e) => `<li><button type="button" class="re-agenda-ligne" data-ouvrir="${e.c.id}"><span class="re-agenda-jour"><b>${e.jour}</b></span><span class="re-agenda-texte"><b>${echapper(nomComplet(e.c))}</b><small>${echapper(e.nom)}</small></span></button></li>`).join('')}</ul>` : '<p class="gr-vide">Rien ce mois-ci.</p>'}</section>`;
+    }
+    ecran.innerHTML = `<div class="bt-jour"><button type="button" class="gr-icone gr-icone-discrete" data-annee="-1" aria-label="Année précédente">${svg('monter')}</button><h1>${annee}</h1><button type="button" class="gr-icone gr-icone-discrete" data-annee="1" aria-label="Année suivante">${svg('monter')}</button></div>
+      <div class="re-an-annee">${[...Array(12)].map((_, i) => mini(i + 1)).join('')}</div>${detail}`;
+  }
   async function dessiner() {
+    if (vue === 'annee') return dessinerAnnee();
     const tous = contacts.flatMap((c) => evenements(c).map((e) => ({ ...e, c }))).filter((e) => e.dans <= 365).sort((x, y) => x.dans - y.dans || nomComplet(x.c).localeCompare(nomComplet(y.c), 'fr'));
     if (!tous.length) { ecran.innerHTML = '<div class="gr-vide"><p>Ajoute des anniversaires et des dates importantes sur les fiches.</p></div>'; return; }
     const mois = new Map();
@@ -159,7 +185,12 @@ export async function afficherAgenda(conteneur, svg) {
         <span class="re-agenda-texte"><b>${echapper(nomComplet(e.c))}</b><small>${echapper(e.nom)}${e.anniv ? (e.annees ? ` · ${e.annees} ans` : '') : (e.annees ? ` · ${e.annees} an${e.annees > 1 ? 's' : ''}` : '')}</small></span>
         <span class="lo-etiq${e.dans <= 7 ? ' re-etiq-anniv' : ''}">${dansTexte(e.dans)}</span></button></li>`; }).join('')}</ul></section>`).join('');
   }
-  ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, async () => { contacts = await contactsVisibles(); dessiner(); }); });
+  conteneur.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; conteneur.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b === v))); return dessiner(); }
+    const a = e.target.closest('[data-annee]'); if (a) { annee += Number(a.dataset.annee); moisOuvert = null; return dessiner(); }
+    const m = e.target.closest('[data-mois]'); if (m) { moisOuvert = moisOuvert === Number(m.dataset.mois) ? null : Number(m.dataset.mois); return dessiner(); }
+    const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, async () => { contacts = await contactsVisibles(); dessiner(); });
+  });
   // ma propre date importante (« notre rencontre »…) : une personne, un nom, une date ; elle revient chaque année
   conteneur.querySelector('#re-ajout-date').addEventListener('click', () => {
     if (!contacts.length) return;

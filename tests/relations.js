@@ -103,7 +103,10 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$eval('.re-liens', (e) => e.innerText)).includes('Alice'), 'Le lien apparaît aussi sur la fiche de l’autre personne');
   await p.click('#re-dlg-fiche [data-fermer]');
   // Agenda : anniversaires et dates importantes, mois par mois
-  await p.goto(ADRESSE + '#/relations/agenda'); await p.waitForSelector('#re-agenda .re-agenda-ligne');
+  await p.goto(ADRESSE + '#/relations/agenda'); await p.waitForSelector('#re-agenda .re-an-mois');
+  ok((await p.$$('#re-agenda .re-an-mois')).length === 12 && (await p.$$('#re-agenda .re-an-ev')).length >= 1 && (await p.$$('#re-agenda .re-an-j')).length > 300, 'Agenda à l’année : 12 petits mois, jours avec une date colorés, les autres en gris');
+  await p.click('#re-agenda .re-an-mois:has(.re-an-ev)'); await p.waitForSelector('#re-agenda .re-agenda-ligne');
+  await p.click('[data-vue="liste"]'); await p.waitForSelector('#re-agenda .re-agenda-ligne');
   ok((await p.$eval('#re-agenda', (e) => e.innerText)).includes('Alice') && (await p.$eval('#re-agenda', (e) => e.innerText)).includes('Anniversaire'), 'Agenda : l’anniversaire proche d’Alice est listé');
   await p.click('#re-agenda .re-agenda-ligne'); await p.waitForSelector('#re-dlg-fiche[open]');
   ok(true, 'Agenda : toucher une ligne ouvre la fiche'); await p.click('#re-dlg-fiche [data-fermer]');
