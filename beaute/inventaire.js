@@ -82,7 +82,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
     if (!liste.length) { grille.innerHTML = '<li class="gr-vide"><p>Aucun résultat.</p></li>'; return; }
     const carte = async (o) => {
       const u = await photo(o.id);
-      return `<li><button type="button" class="gr-carte" data-id="${o.id}">
+      return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}">
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg(rayon === 'Parfum' ? 'beaute' : rayon === 'Maquillage' ? 'maquillage' : 'skincare')}</span>
         <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
       </button></li>`;

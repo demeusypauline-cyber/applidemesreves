@@ -1275,3 +1275,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ca-stat { font-weight: 700; display: grid; text-align: end; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .ca-carte { background: var(--wine); color: var(--creme); } :root:not([data-theme="clair"]) :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root:not([data-theme="clair"]) .ca-piste { background: rgb(255 248 244 / .2); } }
 :root[data-theme="sombre"] .ca-carte { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root[data-theme="sombre"] .ca-piste { background: rgb(255 248 244 / .2); }
+
+/* Cartes du dressing et de la beauté : taille fixe, quelle que soit la largeur de la fenêtre */
+.gr-grille .gr-defile { grid-template-columns: repeat(auto-fill, 9.5rem); justify-content: start; gap: 12px; }
+.gr-grille .gr-defile > li { inline-size: 9.5rem; }
