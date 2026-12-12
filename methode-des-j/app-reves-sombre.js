@@ -894,6 +894,7 @@
       var a = ST[i], b = ST[i + 1], k = (v - SV[i]) / (SV[i + 1] - SV[i]); /* dégradé entre deux couleurs de la palette (permis sur les graphiques) */
       return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[j] + (b[j] - a[j]) * k); }).join(',') + ')';
     }
+    var EXJ = {}; data.mats.forEach(function (m) { if (m.examen) (EXJ[m.examen] = EXJ[m.examen] || []).push(m.nom); }); /* jours d'examen : petit drapeau dans la case */
     var wrap = el('div', 'habit'), lab = el('div', 'hl');
     ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function (z) { lab.appendChild(el('span', '', z)); }); wrap.appendChild(lab);
     var sc = el('div', 'scrollx'), grid = el('div', 'hg'); grid.style.gridTemplateColumns = 'repeat(' + W + ',' + CW + 'px)';
@@ -907,7 +908,9 @@
       if (dn2 < j1 || dn2 > j31) cell.style.visibility = 'hidden'; else {
         var vv = FM[new Date(dn2 * DAY).toISOString().slice(0, 10)] || 0;
         cell.style.background = dn2 > t ? '#000000' : colFor(vv); if (dn2 === t) { cell.style.outline = '2px solid #D5306D'; todayCell = cell; }
-        (function (n, v2) { cell.addEventListener('click', function () { toast(fromNum(n) + ' : ' + (v2 ? dur(v2) : 'rien de fait')); }); })(dn2, vv);
+        var exo = EXJ[new Date(dn2 * DAY).toISOString().slice(0, 10)];
+        if (exo) { cell.classList.add('hex'); cell.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6"/><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="#000000" stroke="#000000" stroke-width="2.4"/></svg>'; /* drapeau noir, liseré blanc pour rester lisible sur les cases foncées */ cell.title = 'Examen : ' + exo.join(', '); cell.setAttribute('aria-label', 'Examen : ' + exo.join(', ')); }
+        (function (n, v2, ex2) { cell.addEventListener('click', function () { toast(fromNum(n) + ' : ' + (v2 ? dur(v2) : 'rien de fait') + (ex2 ? ' · Examen : ' + ex2.join(', ') : '')); }); })(dn2, vv, exo);
       }
       grid.appendChild(cell);
     }

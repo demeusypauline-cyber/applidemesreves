@@ -348,3 +348,6 @@ Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (ic
 - Dans la fiche d'un exo déjà noté, « Niveau de réussite » se corrige, **imports Excel compris** (la dernière ligne d'historique, même figée, prend la nouvelle note ; la date et les anciennes lignes ne bougent pas).
 - « Fait le » n'apparaît jamais : la date ne change que par le bouton « Fait » (et son annulation). Un exo « À faire » reçoit sa première note par « Fait ».
 - Seul l'import Excel crée des exos déjà notés.
+
+## Méthode des J : drapeau les jours d'examen dans la grille de régularité
+Chaque jour d'examen (date d'examen d'une matière, onglet Matières) porte un petit drapeau noir (liseré blanc pour rester lisible sur les cases foncées) dans la grille « Régularité ». Toucher la case ou la survoler donne « Examen : matière(s) ».

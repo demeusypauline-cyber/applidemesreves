@@ -884,3 +884,5 @@ header h1 { color:var(--bord2); }
 .mixtot{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;color:var(--ink,inherit)}
 .mixtot[hidden]{display:none}
 #form label[hidden]{display:none !important}
+.hc.hex{display:flex;align-items:center;justify-content:center;overflow:visible}
+.hc.hex svg{display:block;pointer-events:none}
