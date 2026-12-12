@@ -94,7 +94,7 @@ export async function afficherSommeil(conteneur, svg) {
     const jours = tous.filter((j) => j.sommeil || j.forme || j.coucher || j.lever).sort((a, b) => (a.date < b.date ? 1 : -1));
     const du = tous.find((j) => j.date === date) ?? {};
     const maintenant = new Date(), hh = heure(maintenant);
-    const nuit = tous.find((j) => j.date === jourDeLaNuit(aujourdhui(), hh)) ?? {}, matin = tous.find((j) => j.date === aujourdhui()) ?? {};
+    const nuit = tous.find((j) => j.date === jourDeLaNuit(aujourdhui(), hh)) ?? {}, matin = nuit;
     const d = dose(jours);
     const depuis = (n) => jours.filter((j) => j.sommeil > 0 && j.date >= iso(new Date(Date.now() - n * 864e5)));
     const m7 = moy(depuis(7).map((j) => j.sommeil)), m30 = moy(depuis(30).map((j) => j.sommeil));
@@ -123,7 +123,7 @@ export async function afficherSommeil(conteneur, svg) {
         <ul class="so-barres">${barres}</ul>
         <p class="so-phrase" id="so-phrase">${d.ideale ? `Tu es le plus en forme avec ${d.ideale.nom.toLowerCase()} de sommeil.` : `Encore ${Math.max(0, 10 - d.complets)} jour${10 - d.complets > 1 ? 's' : ''} avec sommeil et forme pour trouver ta dose.`}</p>
       </section>
-      ${jours.length ? `<ul class="co-liste">${jours.slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher || j.lever ? ` · ${j.coucher ?? '—'}→${j.lever ?? '—'}` : ''}</span><button type="button" class="gr-icone" data-editer-nuit="${j.date}" aria-label="Modifier la nuit du ${dateCourte(j.date)}">${svg('crayon')}</button></li>`).join('')}</ul>` : ''}
+      ${jours.length ? `<ul class="co-liste">${jours.map((j) => `<li><span>${dateCourte(j.date)}</span><span>${j.sommeil ? fr(j.sommeil) + ' h' : ''}${j.coucher || j.lever ? ` · ${j.coucher ?? '—'}→${j.lever ?? '—'}` : ''}</span><button type="button" class="gr-icone" data-editer-nuit="${j.date}" aria-label="Modifier la nuit du ${dateCourte(j.date)}">${svg('crayon')}</button></li>`).join('')}</ul>` : ''}
     </div>`;
     const f = conteneur.querySelector('#so-form');
     conteneur.querySelectorAll('[data-editer-nuit]').forEach((b) => b.addEventListener('click', () => editerNuit(b.dataset.editerNuit)));
