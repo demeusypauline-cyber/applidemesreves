@@ -796,9 +796,24 @@
       b.addEventListener('click', function () { data.reglages.oubliNiv = o[0]; save(); renderDash(); }); fl5.appendChild(b); });
     c5.insertBefore(fl5, cv5);
     c5.classList.add('ctr'); cards.oubli = c5; /* légende retirée (tour 32) : couleurs expliquées dans Règles */ draws.oubli = function () { drawOubli(cv5); }; c5.classList.add('wide');
+    /* Budget du jour : double de la carte d'Aujourd'hui, mais avec la barre en proportions (comme sous « Charge de révision »), pour aujourd'hui seulement */
+    {
+      var cbj = dcard('Budget du jour'), hmj = function (m) { m = Math.round(m); return Math.floor(m / 60) + 'h' + ('0' + (m % 60)).slice(-2); };
+      var bjTxt = el('p', 'muted'), bjBar = el('div', 'mixbar'); cbj.appendChild(bjTxt); cbj.appendChild(bjBar);
+      cards.budget = cbj; draws.budget = function () {
+        var P = plan(), rc = drawCharge(null, L, t, null, 0, true, { N: 1 }), tot = rc.mix.reduce(function (p, s) { return p + s[1]; }, 0);
+        var libre = P.budget < 1e9 ? Math.max(0, P.budget - P.fait - tot) : 0;
+        bjTxt.textContent = (P.budget >= 1e9 ? 'Sans limite' : 'Budget : ' + hmj(P.budget)) + ' · déjà fait : ' + hmj(P.fait) + ' · prévu : ' + hmj(tot) + (libre ? ' · libre : ' + hmj(libre) : '');
+        bjBar.textContent = '';
+        rc.mix.filter(function (s) { return s[1] > 0; }).forEach(function (s) { var i = el('i'); i.style.flex = String(s[1]); i.style.backgroundColor = s[2]; if (s[3]) i.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'6\' height=\'10\'%3E%3Cpath d=\'M3 0Q0 2.5 3 5T3 10\' fill=\'none\' stroke=\'%23' + s[3].slice(1) + '\' stroke-width=\'1.2\'/%3E%3C/svg%3E")'; i.title = s[0] + ' : ' + hmj(s[1]); bjBar.appendChild(i); });
+        if (libre) { var l = el('i'); l.style.flex = String(libre); l.style.backgroundColor = '#D9D4D6'; l.title = 'Libre : ' + hmj(libre); bjBar.appendChild(l); }
+        bjBar.hidden = !(tot + libre);
+        bjBar.setAttribute('role', 'img'); bjBar.setAttribute('aria-label', 'Répartition du budget du jour : ' + rc.mix.filter(function (s) { return s[1] > 0; }).map(function (s) { return s[0] + ' ' + hmj(s[1]); }).join(', '));
+      };
+    }
     cards.charge.classList.add('wide'); cards.habit.classList.add('wide');
-    var R = data.reglages, keys = ['sem', 'mat', 'charge', 'habit', 'exam', 'donut', 'oubli']; /* « Temps par tranche de J » retiré (tour 29) */
-    var ord = (R.dashOrdre || []).filter(function (k) { return keys.indexOf(k) >= 0; }); keys.forEach(function (k) { if (ord.indexOf(k) < 0) { if (k === 'ue' && ord.indexOf('sem') >= 0) ord.splice(ord.indexOf('sem') + 1, 0, k); else ord.push(k); } });
+    var R = data.reglages, keys = ['sem', 'mat', 'budget', 'charge', 'habit', 'exam', 'donut', 'oubli']; /* « Temps par tranche de J » retiré (tour 29) */
+    var ord = (R.dashOrdre || []).filter(function (k) { return keys.indexOf(k) >= 0; }); keys.forEach(function (k) { if (ord.indexOf(k) < 0) { if (k === 'ue' && ord.indexOf('sem') >= 0) ord.splice(ord.indexOf('sem') + 1, 0, k); else if (k === 'budget' && ord.indexOf('charge') >= 0) ord.splice(ord.indexOf('charge'), 0, k); else ord.push(k); } });
     var hid = R.dashCache || [];
     R.dashLarge = R.dashLarge || {}; keys.forEach(function (k) { if (R.dashLarge[k] !== undefined) cards[k].classList.toggle('wide', !!R.dashLarge[k]); });
     var ed = el('button', 'editbtn' + (dashEdit ? ' on' : '')); ed.type = 'button'; ed.setAttribute('aria-label', dashEdit ? 'Terminer' : 'Modifier l’affichage');

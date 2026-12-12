@@ -1,7 +1,7 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre } from './commun.js';
-import { enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
 import { lireVie, dateCourte } from './vie.js';
 import { ajouterCouleur } from './couleurs.js';
 import { htmlMatieres, brancherMatieres, lireMatieres } from './matieres.js';
@@ -12,6 +12,8 @@ export function ouvrirFicheObjet({ svg, objets, vignette }, objet, { apres, supp
 const dlgObjet = preparerFenetre('gr-dlg-objet');
 const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', couleurs: [], saisons: [], occasions: [], ...defaut };
   const nouveau = !objet;
+  let personnes = [];   // personnes de Relations : « Offert par » est relié à leur fiche
+  const nomPers = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
   let photo = null;   // nouvelle photo choisie (Blob), ou 'retirer'
   const offerts = [...new Set(objets.map((x) => x.offertPar).filter(Boolean))];
   const marques = [...new Set([...MARQUES, ...objets.map((x) => x.marque).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -142,13 +144,19 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       couleurs: d.getAll('couleurs'), matieres: lireMatieres(dlgObjet), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
       prixVente: nombre('prixVente'), dateVente: d.get('dateVente') || null, plateforme: d.get('plateforme').trim(),
-      offertPar: d.get('offertPar').trim(), dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
+      offertPar: d.get('offertPar').trim(), offertParId: personnes.find((c) => nomPers(c).toLocaleLowerCase('fr') === d.get('offertPar').trim().toLocaleLowerCase('fr'))?.id ?? null, dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };
     if (photo === 'retirer') await enregistrerPhoto(o.id, null);
     else if (photo) await enregistrerPhoto(o.id, photo);
     await enregistrerObjet(fiche);
     dlgObjet.close(); apres(fiche, nouveau);
+  });
+  tousLesObjets().then((l) => {   // la liste « Offert par » propose aussi les personnes de Relations
+    personnes = l.filter((x) => !x.supprime && x.nature === 'contact' && !x.figurant);
+    const dl = dlgObjet.querySelector('#gr-offerts'); if (!dl) return;
+    const deja = new Set([...dl.querySelectorAll('option')].map((x) => x.value));
+    for (const c of personnes) { const n = nomPers(c); if (n && !deja.has(n)) dl.insertAdjacentHTML('beforeend', `<option value="${echapper(n)}">`); }
   });
   dlgObjet.showModal();
   if (nouveau) dlgObjet.querySelector('[name=intitule]').focus();

@@ -262,6 +262,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <button type="button" class="gr-icone gr-icone-discrete" data-retirer-cadeau="${x.i}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
     const notes = [...(c.notes ?? [])].sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
     liens = await liensVisibles();
+    const recus = (await tousLesObjets()).filter((o) => !o.supprime && o.nature !== 'contact' && o.intitule && (o.offertParId === c.id || (!o.offertParId && o.offertPar && o.offertPar.trim().toLocaleLowerCase('fr') === nomComplet(c).toLocaleLowerCase('fr'))));
     // famille (arbre autour de la personne), amis, dates importantes
     const { htmlArbre, parentsDe, lienParents, centrer } = await import('./arbre.js');
     const { evenements } = await import('./cadeaux.js');
@@ -289,6 +290,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
+      ${recus.length ? `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}M’a offert (garde-robe)</h2><ul class="re-arbre-liste">${recus.map((o) => `<li>${echapper(o.intitule)}${o.dateAchat ? ` <small>${echapper(o.dateAchat)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       ${dates.length ? `<section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2><ul class="ca-dates">${dates.map((d) => `<li><b>${echapper(d.nom)}</b><small>${dateCourte(d.date)} · ${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></li>`).join('')}</ul></section>` : ''}
       ${sectionsFiche(svg, c, contacts, liens)}
       <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
