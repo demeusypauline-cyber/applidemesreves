@@ -755,3 +755,4 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .mixbar i{display:block;min-inline-size:2px;block-size:100%}
 .mixtot{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;color:var(--ink,inherit)}
 .mixtot[hidden]{display:none}
+#form label[hidden]{display:none !important}

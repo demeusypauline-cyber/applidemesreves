@@ -1389,7 +1389,7 @@
     var last = x ? null : data.ex.slice().sort(function (a, b) { return creaTs(b) - creaTs(a); })[0]; /* nouvel exo : semestre et matière du dernier créé */
     fillSem(x ? x.semestre : last ? last.semestre : (data.reglages.semestres[0] || null)); if (x) fillMat(x.matiere); else if (last && $('fSem').value === last.semestre) fillMat(last.matiere);
     $('fTitre').value = x ? x.intitule || '' : ''; $('fSucces').value = x ? (x.ajoute ? 'a' : x.succes) : 3;
-    $('fDate').value = x ? x.evalue : todayISO(); $('fDate').disabled = !!x; /* la date d'un exo existant ne change que par le bouton « Fait » */ $('fMin').value = x && x.minutes ? x.minutes : ''; $('fNote').value = x && x.note ? x.note : '';
+    $('fDate').value = x ? x.evalue : todayISO(); $('fDate').parentNode.hidden = $('fSucces').parentNode.hidden = true; /* note et date : seulement par le bouton « Fait » ; un nouvel exo est toujours « À faire » */ $('fMin').value = x && x.minutes ? x.minutes : ''; $('fNote').value = x && x.note ? x.note : '';
     $('delBtn').hidden = !x; editorInfo(x); $('editor').showModal();
   }
   /* date ou note de la dernière révision corrigée dans la fiche : la ligne d'historique correspondante suit */
@@ -1403,9 +1403,9 @@
   }
   function saveEditor(ev) {
     ev.preventDefault();
-    var aj = $('fSucces').value === 'a', o = { intitule: $('fTitre').value.trim(), succes: aj ? 0 : +$('fSucces').value, ajoute: aj || undefined, semestre: $('fSem').value, matiere: $('fMat').value, minutes: $('fMin').value ? +$('fMin').value : null, evalue: $('fDate').value, note: $('fNote').value.trim() };
+    var aj = true, o = { intitule: $('fTitre').value.trim(), succes: aj ? 0 : +$('fSucces').value, ajoute: aj || undefined, semestre: $('fSem').value, matiere: $('fMat').value, minutes: $('fMin').value ? +$('fMin').value : null, evalue: $('fDate').value, note: $('fNote').value.trim() };
     if (!o.matiere || (!o.evalue && !editingId)) { toast('Choisis une matière et une date.'); return; }
-    if (editingId) { delete o.evalue; data.ex.forEach(function (x) { if (x.id === editingId) { var e0 = x.evalue, s0 = x.succes; if (x.succes !== o.succes) x.p5 = 0; Object.assign(x, o); if (!aj) delete x.ajoute; syncLastHist(x, e0, s0); } }); }
+    if (editingId) { delete o.evalue; delete o.succes; delete o.ajoute; data.ex.forEach(function (x) { if (x.id === editingId) Object.assign(x, o); }); }   /* modifier ne touche ni à la note, ni à la date, ni à l'état « À faire » */
     else { o.id = newId(); o.cree = dnum(todayISO()) * DAY; data.ex.push(o); }
     save(); $('editor').close(); render(); toast('Exercice enregistré.');
   }
