@@ -120,7 +120,7 @@ async function dessinerRaccourcis() {
     for (const moment of ['Matin', 'Soir']) {
       const etapes = (routine.etapes ?? []).filter((e) => e.moment === moment && e.jours?.includes(jour));
       if (etapes.length && etapes.some((e) => !faits.has(e.id))) actions.push({
-        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: moment === 'Matin' ? 'maquillage' : 'routines'
+        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: moment === 'Matin' ? 'skincare' : 'beaute'
       });
     }
   } catch { /* routine non configurée ou données indisponibles */ }
