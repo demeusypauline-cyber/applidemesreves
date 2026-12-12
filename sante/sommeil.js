@@ -12,7 +12,7 @@ const dateCourte = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr
 const moy = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 
 // Horaires : coucher et lever, réglés par jour de la semaine dans Paramètres › Sommeil (23 h / 7 h tant que je n'ai rien réglé).
-// Les boutons « Je me couche » et « Je me lève » notent l'heure réelle ; sinon l'heure par défaut du jour sert à calculer la nuit.
+// Les raccourcis coucher et lever de l'accueil notent l'heure réelle ; sinon l'heure par défaut du jour sert à calculer la nuit.
 export const JOURS_SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 export const HORAIRES_DEFAUT = { coucher: Array(7).fill('23:00'), lever: Array(7).fill('07:00') };
 export const jourSem = (date) => (new Date(date + 'T12:00:00').getDay() + 6) % 7;   // 0 = lundi
@@ -75,6 +75,20 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   if (nuit.coucher && nuit.lever && ancien.sommeilAuto !== false) { nuit.sommeil = duree(nuit.coucher, nuit.lever); nuit.sommeilAuto = true; }
   await enregistrerObjet(nuit); return nuit;
 }
+export async function enregistrerForme(n, date = aujourdhui()) {
+  const t = Date.now(), ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
+  const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, forme: n, cree: ancien.cree ?? t, modifie: t };
+  await enregistrerObjet(nuit); return nuit;
+}
+// Fenêtre « Ma forme aujourd'hui » : cinq batteries, sans texte (le nom reste en info-bulle)
+export async function ouvrirForme(svg, apres) {
+  const actuelle = (await lireNuits()).find((j) => j.date === aujourdhui())?.forme;
+  const dlg = preparerFenetre('so-dlg-forme');
+  dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><div class="so-humeurs">${FORMES.map((h, i) => `<button type="button" class="so-humeur" data-forme="${i + 1}" title="${h}" aria-label="${h}"${actuelle === i + 1 ? ' aria-pressed="true"' : ''}>${batterie(i + 1)}</button>`).join('')}</div></div>`;
+  dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
+  dlg.querySelectorAll('[data-forme]').forEach((b) => b.addEventListener('click', async () => { await enregistrerForme(Number(b.dataset.forme)); dlg.close(); if (apres) await apres(); }));
+  dlg.showModal();
+}
 // Finalisation à 18 h : complète uniquement le lever manquant d'une nuit ayant un coucher.
 export async function finaliserNuit(date = aujourdhui()) {
   const ancien = (await lireNuits()).find((j) => j.date === date);
@@ -94,24 +108,19 @@ export async function afficherSommeil(conteneur, svg) {
     const jours = tous.filter((j) => j.sommeil || j.forme || j.coucher || j.lever).sort((a, b) => (a.date < b.date ? 1 : -1));
     const du = tous.find((j) => j.date === date) ?? {};
     const maintenant = new Date(), hh = heure(maintenant);
-    const nuit = tous.find((j) => j.date === jourDeLaNuit(aujourdhui(), hh)) ?? {}, matin = tous.find((j) => j.date === aujourdhui()) ?? {};   // le lever est rangé au jour du réveil, même le soir
     const d = dose(jours);
     const depuis = (n) => jours.filter((j) => j.sommeil > 0 && j.date >= iso(new Date(Date.now() - n * 864e5)));
     const m7 = moy(depuis(7).map((j) => j.sommeil)), m30 = moy(depuis(30).map((j) => j.sommeil));
     const barres = d.parTranche.map((t) => `<li class="so-barre${d.ideale?.nom === t.nom ? ' so-ideale' : ''}"><span>${t.nom}</span><span class="so-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.forme ? fr(t.forme) + ' / 5' : '—'}</b><small>${t.n} jour${t.n > 1 ? 's' : ''}</small></li>`).join('');
     conteneur.innerHTML = `<div class="panneau so">
-      <div class="so-boutons">
-        <button type="button" class="gr-pilule" id="so-coucher">${svg('lune')}<span>${nuit.coucherReel ? 'Couchée à ' + nuit.coucher : 'Je me couche'}</span></button>
-        <button type="button" class="gr-pilule" id="so-lever">${SOLEIL}<span>${matin.leverReel ? 'Levée à ' + matin.lever : 'Je me lève'}</span></button>
-      </div>
       <form class="gr-pile" id="so-form">
         <div class="gr-deux">
           <label class="gr-champ">Jour<input type="date" name="date" value="${date}" max="${aujourdhui()}"></label>
           <label class="gr-champ">Sommeil (heures)<input name="sommeil" inputmode="decimal" autocomplete="off" placeholder="7,5" value="${du.sommeil ?? ''}"></label>
         </div>
         <div class="gr-deux">
-          <label class="gr-champ">Coucher<span class="so-champ-h"><input type="time" name="coucher" value="${du.coucher ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="coucher" aria-label="Coucher : heure actuelle">${svg('chrono')}</button></span></label>
-          <label class="gr-champ">Lever<span class="so-champ-h"><input type="time" name="lever" value="${du.lever ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="lever" aria-label="Lever : heure actuelle">${svg('chrono')}</button></span></label>
+          <label class="gr-champ">Coucher<span class="so-champ-h"><input type="time" name="coucher" value="${du.coucher ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="coucher" aria-label="Coucher : heure actuelle">${svg('lune')}</button></span></label>
+          <label class="gr-champ">Lever<span class="so-champ-h"><input type="time" name="lever" value="${du.lever ?? ''}"><button type="button" class="gr-icone so-maintenant" data-maintenant="lever" aria-label="Lever : heure actuelle">${SOLEIL}</button></span></label>
         </div>
         <fieldset class="gr-groupe"><legend>Ma forme aujourd’hui</legend>
           <div class="so-humeurs">${FORMES.map((h, i) => `<label class="so-humeur" title="${h}"><input type="radio" name="forme" value="${i + 1}" ${du.forme === i + 1 ? 'checked' : ''}><span class="sr">${h}</span>${batterie(i + 1)}</label>`).join('')}</div>
@@ -146,13 +155,6 @@ export async function afficherSommeil(conteneur, svg) {
       });
       dlg.showModal();
     }
-    // les boutons notent l'heure réelle ; ce qui manque (lever ou coucher) vient des heures par défaut du jour
-    async function noter(champ) {
-      await enregistrerHeureSommeil(champ);
-      await dessiner();
-    }
-    conteneur.querySelector('#so-coucher').addEventListener('click', () => noter('coucher'));
-    conteneur.querySelector('#so-lever').addEventListener('click', () => noter('lever'));
     const majDuree = () => { const d = duree(f.coucher.value, f.lever.value); if (d) f.sommeil.value = String(d).replace('.', ','); };
     f.querySelectorAll('[data-maintenant]').forEach((b) => b.addEventListener('click', () => { f[b.dataset.maintenant].value = heure(new Date()); majDuree(); }));
     async function enregistrerChampForm(champ) {

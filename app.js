@@ -104,8 +104,9 @@ async function dessinerRaccourcis() {
     const now = new Date(), cible = sommeil.jourDeLaNuit(aujourd, sommeil.heure(now));
     const nuit = (await sommeil.lireNuits()).find((x) => x.date === cible) ?? {};
     const matin = (await sommeil.lireNuits()).find((x) => x.date === aujourd) ?? {}, fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
-    actions.push({ id: 'sommeil-coucher', titre: fait('coucher') ? 'Couchée à ' + nuit.coucher : 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
-    actions.push({ id: 'sommeil-lever', titre: fait('lever') ? 'Levée à ' + matin.lever : 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
+    if (!fait('coucher')) actions.push({ id: 'sommeil-coucher', titre: 'Enregistrer le coucher', detail: 'Sommeil', icone: 'lune' });
+    if (!fait('lever')) actions.push({ id: 'sommeil-lever', titre: 'Enregistrer le lever', detail: 'Sommeil', icone: 'soleil' });
+    if (!matin.forme) actions.push({ id: 'sommeil-forme', titre: 'Noter ma forme', detail: 'Sommeil', html: sommeil.batterie(3) });
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { journalVisible } = await import('./garde-robe/donnees.js');
@@ -132,13 +133,16 @@ async function dessinerRaccourcis() {
     }
   } catch { /* pas encore de données de cycle */ }
   if (!section.isConnected) return;
-  liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-') ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>` : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b><small>${x.detail}</small></span><span class="raccourci-fleche" aria-hidden="true">›</span></button></li>`).join('');
+  liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-') ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${x.html ?? svg(x.icone)}</span></button></li>` : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b><small>${x.detail}</small></span><span class="raccourci-fleche" aria-hidden="true">›</span></button></li>`).join('');
   section.hidden = !actions.length;
 }
 $('#liste-raccourcis').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-raccourci]'); if (!b) return;
   const id = b.dataset.raccourci;
-  if (id === 'sommeil-coucher' || id === 'sommeil-lever') {
+  if (id === 'sommeil-forme') {
+    const sommeil = await import('./sante/sommeil.js');
+    await sommeil.ouvrirForme(svg, dessinerRaccourcis);
+  } else if (id === 'sommeil-coucher' || id === 'sommeil-lever') {
     const champ = id === 'sommeil-coucher' ? 'coucher' : 'lever';
     const input = document.createElement('input'); input.type = 'time'; input.className = 'so-choix-heure'; input.setAttribute('aria-label', champ === 'coucher' ? 'Heure de coucher' : 'Heure de lever');
     document.body.append(input);

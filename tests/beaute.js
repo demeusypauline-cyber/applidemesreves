@@ -245,9 +245,9 @@ const tous = (p) => p.evaluate(async () => {
   ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.sommeil === 7.5 && o.forme === 4), 'Santé › Sommeil : heures et forme enregistrées');
   const hs = await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); return [m.duree('23:00', '07:00'), m.duree('00:30', '08:00'), m.jourDeLaNuit('2026-12-09', '23:10'), m.jourDeLaNuit('2026-12-09', '00:40')]; });
   ok(hs[0] === 8 && hs[1] === 7.5 && hs[2] === '2026-12-10' && hs[3] === '2026-12-09', 'Sommeil : durée de la nuit (même après minuit) et jour où elle est rangée');
-  await p.click('#so-coucher'); await p.waitForSelector('#so-coucher:has-text("Couchée à")'); await p.click('#so-lever'); await p.waitForSelector('#so-lever:has-text("Levée à")');
+  await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); await m.enregistrerHeureSommeil('coucher'); await m.enregistrerHeureSommeil('lever'); });
   const nuits = (await tous(p)).filter((o) => o.nature === 'sante-jour');
-  ok(nuits.some((o) => o.coucherReel && /^\d\d:\d\d$/.test(o.coucher)) && nuits.some((o) => o.leverReel && /^\d\d:\d\d$/.test(o.lever) && o.sommeil > 0), 'Sommeil : « Je me couche » et « Je me lève » notent l’heure (le reste vient des heures par défaut)');
+  ok(nuits.some((o) => o.coucherReel && /^\d\d:\d\d$/.test(o.coucher)) && nuits.some((o) => o.leverReel && /^\d\d:\d\d$/.test(o.lever) && o.sommeil > 0), 'Sommeil : les raccourcis coucher et lever de l’accueil notent l’heure (le reste vient des heures par défaut)');
   await p.goto(ADRESSE + '#/parametres/sommeil'); await p.reload(); await p.waitForSelector('#so-horaires');
   await p.fill('#so-horaires [name=coucher0]', '22:30'); await p.dispatchEvent('#so-horaires [name=coucher0]', 'change'); await p.waitForTimeout(300);
   ok((await tous(p)).some((o) => o.id === 'sante-horaires' && o.coucher[0] === '22:30' && o.lever[0] === '07:00' && o.coucher.length === 7), 'Paramètres › Sommeil : heures par défaut de la semaine gardées');
@@ -262,6 +262,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/sante/humeur'); await p.reload(); await p.waitForSelector('#hu-jours');
   await p.click('[data-choix="5"]'); await p.click('#hu-jours .so-case[aria-current="date"]'); await p.waitForTimeout(400);
   ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.humeur === 5 && o.sommeil === 7.5 && o.forme === 4), 'Santé › Humeur : enregistrée sans toucher au sommeil ni à la forme');
+  ok(await p.$('#hu-histo li') !== null, 'Santé › Humeur : l’historique des humeurs est affiché sous la grille');
   // Santé › Corps : poids, taille, pas
   await p.goto(ADRESSE + '#/sante/corps'); await p.reload(); await p.waitForSelector('#co-form');
   await p.fill('#co-form [name=poids]', '60,5'); await p.fill('#co-form [name=pas]', '8000'); await p.fill('#co-form [name=taille]', '165'); await p.click('#co-form button[type=submit]'); await p.waitForSelector('.co-carte');

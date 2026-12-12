@@ -6,6 +6,7 @@ import { HUMEURS, visage, reprendreHumeurs } from './sommeil.js';
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
 const fr = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const dateCourte = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const moy = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 
 export async function afficherHumeur(conteneur, svg) {
@@ -22,7 +23,7 @@ export async function afficherHumeur(conteneur, svg) {
     <div class="cy-grille" role="grid" aria-labelledby="hu-mois"><div class="cy-entete" role="row">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="hu-jours" class="cy-jours"></div></div>
     <div class="so-humeurs" role="group" aria-label="Choisir une humeur">${HUMEURS.map((h, i) => `<button type="button" class="so-humeur" data-choix="${i + 1}" aria-pressed="false" title="${h}" aria-label="${h}">${visage(i + 1)}</button>`).join('')}</div>
     <div class="so-moyennes"><span><b id="hu-m7">—</b> sur 7 jours</span><span><b id="hu-m30">—</b> sur 30 jours</span></div>
-  </section></div>`;
+  </section><ul class="co-liste" id="hu-histo"></ul></div>`;
   const ecran = conteneur.querySelector('.gr');
   function dessiner() {
     const [a, m] = mois.split('-').map(Number), auj = aujourdhui();
@@ -38,6 +39,7 @@ export async function afficherHumeur(conteneur, svg) {
     ecran.querySelectorAll('[data-choix]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.choix) === choix)));
     const depuis = (n) => [...par].filter(([d]) => d >= iso(new Date(Date.now() - n * 864e5))).map(([, h]) => h);
     const m7 = moy(depuis(7)), m30 = moy(depuis(30));
+    ecran.querySelector('#hu-histo').innerHTML = fiches.filter((j) => j.humeur).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 14).map((j) => `<li><span>${dateCourte(j.date)}</span><span>${HUMEURS[j.humeur - 1]}</span><span>${visage(j.humeur)}</span></li>`).join('');
     ecran.querySelector('#hu-m7').textContent = m7 ? fr(m7) + ' / 5' : '—';
     ecran.querySelector('#hu-m30').textContent = m30 ? fr(m30) + ' / 5' : '—';
   }
