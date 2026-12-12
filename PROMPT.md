@@ -352,3 +352,4 @@ Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (ic
 ## Méthode des J : drapeau les jours d'examen dans la grille de régularité
 Chaque jour d'examen (date d'examen d'une matière, onglet Matières) porte un petit drapeau noir (liseré blanc pour rester lisible sur les cases foncées) dans la grille « Régularité ». Toucher la case ou la survoler donne « Examen : matière(s) ».
 Les vagues « examen » se posent maintenant sur toutes les couleurs, « Avancé » compris : parts « Avancé (examen) » et « Avancé (examen, prévision) » dans le graphique de charge et dans la barre (13 morceaux au total).
+Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le graphique) pour rester visibles sur 10 px de haut.
