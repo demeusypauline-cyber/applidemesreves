@@ -284,7 +284,7 @@ export async function reprendreGuerreDesClans() {
 
 export const GENRES = {
   livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
-  webtoons: { nature: 'webtoon', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'webtoon', photo: true, un: 'webtoon', nouveau: 'Nouveau webtoon', premier: 'Mon premier webtoon', finis: 'Lus', objectif: 'webtoonsParAn', objectifDepart: null, sansParties: true },
+  webtoons: { nature: 'webtoon', statuts: ['En cours', 'En pause', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'webtoon', photo: true, un: 'webtoon', nouveau: 'Nouveau webtoon', premier: 'Mon premier webtoon', finis: 'Lus', objectif: 'webtoonsParAn', objectifDepart: null, sansParties: true },
   films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
 };
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -323,7 +323,7 @@ export function prochainEpisode(e) {
 }
 const progression = (e) => {
   if (e.saisons?.length) { const t = e.saisons.reduce((a, x) => a + x.eps, 0); return t ? `${e.saisons.reduce((a, x) => a + (x.vus?.length ?? 0), 0)} / ${t} ép.` : ''; }
-  return e.volumes > 1 ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} vol.` : '';
+  return e.volumes > 1 ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} ${e.nature === 'film' ? 'films' : 'livres'}` : '';
 };
 // Statut du titre déduit de ses parties : Vu / Lu quand tout est fait, En cours dès que quelque chose est commencé.
 // Dates : début = la plus ancienne, fin = la plus récente quand tout est fait.
@@ -493,7 +493,8 @@ function ouvrirElement(svg, genre, element, apres) {
   const classe = (st) => st === genre.fini ? 'fini' : st === 'En cours' ? 'cours' : st === 'Abandonné' ? 'abandon' : 'attente';
   const partie = () => aEpisodes(typeActuel()) ? saisons[ouverte - 1] : (parties[ouverte] ??= { statut: genre.attente });
   const nbParties = () => aEpisodes(typeActuel()) ? saisons.length : volumes;
-  const nomPartie = (n) => `${aEpisodes(typeActuel()) ? 'Saison' : 'Volume'} ${n}`;
+  const motPartie = () => (aEpisodes(typeActuel()) ? 'Saison' : genre.nature === 'film' ? 'Film' : 'Livre');   // « Film 1, Film 2… » à la place de « Volume 1 »
+  const nomPartie = (n) => `${motPartie()} ${n}`;
   const etoiles = (n, nom, valeur) => nom
     ? `<div class="lo-etoiles" data-n="${valeur ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="${nom}" value="${i}" ${valeur === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>`
     : `<div class="lo-etoiles lo-etoiles-lecture-seule" data-n="${valeur ?? 0}" aria-hidden="true">${[1, 2, 3, 4, 5].map(() => `<label>${svg('etoile')}</label>`).join('')}</div>`;
@@ -539,8 +540,8 @@ function ouvrirElement(svg, genre, element, apres) {
         ${serie ? `<div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
     };
     zone.innerHTML = `${Array.from({ length: total }, (_, i) => carte(i + 1)).join('')}
-      <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${serie ? 'Saison' : 'Volume'}</span></button></div>
-      ${corbeille.length ? `<div class="lo-corbeille">${svg('corbeille')}${corbeille.map((c, i) => `<button type="button" class="gr-pilule gr-pilule-claire" data-remettre="${i}"><span>Remettre ${echapper(c.partie.titre || `${c.saison ? 'Saison' : 'Volume'} ${c.numero}`)}</span></button>`).join('')}</div>` : ''}`;
+      <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${motPartie()}</span></button></div>
+      ${corbeille.length ? `<div class="lo-corbeille">${svg('corbeille')}${corbeille.map((c, i) => `<button type="button" class="gr-pilule gr-pilule-claire" data-remettre="${i}"><span>Remettre ${echapper(c.partie.titre || `${c.saison ? 'Saison' : motPartie()} ${c.numero}`)}</span></button>`).join('')}</div>` : ''}`;
     if (serie) for (let n = 1; n <= total; n++) eps(n);
   }
   // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)

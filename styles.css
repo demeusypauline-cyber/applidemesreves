@@ -2013,54 +2013,72 @@ p { text-wrap: pretty; }
 .lo-choix .gr-puce[hidden] { display: none; }
 
 
-/* Accueil compact : grille de sphères, puis raccourcis réellement dus aujourd'hui. */
+/* Accueil, à notre DA : sphères en aplats (les 5 couleurs se répètent dans l'ordre), icône dans un rond blanc,
+   puis « À faire aujourd'hui » : ronds-icônes pour le sommeil, cartes blanches pour le reste. Aucune ombre, aucun dégradé. */
 #accueil { max-inline-size: 760px; margin-inline: auto; }
 #accueil .entete { margin-block-end: 0.9rem; }
 #accueil .accueil-titre { margin-block-end: 1.15rem; }
-.zones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-.zone {
-  min-block-size: 6rem; padding: 10px 5px; gap: 7px;
+.zones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.zones > li { --zone-fond: var(--jaune-beurre); --zone-texte: #000; }
+.zones > li:nth-child(5n + 2) { --zone-fond: var(--blush); }
+.zones > li:nth-child(5n + 3) { --zone-fond: var(--framboise); --zone-texte: var(--creme); }
+.zones > li:nth-child(5n + 4) { --zone-fond: var(--rose-doux); }
+.zones > li:nth-child(5n) { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+.zones .zone {
+  min-block-size: 6.25rem; padding: 12px 6px; gap: 8px; border: 0; border-radius: 20px; box-shadow: none; overflow: visible;
   flex-direction: column; justify-content: center; text-align: center;
-  border-radius: 17px;
+  background: var(--zone-fond); color: var(--zone-texte);
 }
-.zone .motif {
-  inline-size: 2.45rem; block-size: 2.45rem;
+.zones .zone::before, .zones .zone::after { display: none; }
+.zones .zone .motif { inline-size: 2.6rem; block-size: 2.6rem; border-radius: 999px; background: var(--surface); color: var(--framboise); box-shadow: none; }
+.zones .zone .motif svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.zones .zone-nom {
+  order: 2; flex: 0 1 auto; max-inline-size: 100%; white-space: normal; text-wrap: balance;
+  font: 700 .8rem/1.15 var(--police); letter-spacing: 0; color: var(--zone-texte);
 }
-.zone .motif svg { inline-size: 1.25rem; block-size: 1.25rem; }
-.zone-nom {
-  order: 2; flex: 0 1 auto; max-inline-size: 100%;
-  white-space: normal; font-size: 0.76rem; line-height: 1.15;
-  text-wrap: balance;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .zones > li { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+  :root:not([data-theme="clair"]) .zones .zone .motif { background: var(--creme); color: var(--wine); }
 }
-.zone::after { display: none; }
-.raccourcis { margin-block-start: 1.35rem; }
-.raccourcis h2 { margin: 0 0 9px 2px; font-size: 0.9rem; color: var(--texte-2); font-weight: 600; }
-.raccourcis ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.raccourci {
-  display: flex; align-items: center; gap: 12px; inline-size: 100%;
-  min-block-size: 58px; padding: 8px 13px; border: 1px solid var(--trait);
-  border-radius: 15px; background: var(--surface); color: var(--texte);
-  text-align: start; font: inherit; cursor: pointer;
-}
-.raccourci:active { scale: .99; }
-.raccourci-icone { display: grid; place-items: center; inline-size: 36px; block-size: 36px; flex: none; border-radius: 11px; background: var(--surface-2); color: var(--accent); }
-.raccourci-icone svg { inline-size: 19px; block-size: 19px; }
-.raccourci-texte { display: grid; gap: 1px; flex: 1; min-inline-size: 0; }
-.raccourci-texte b { font-size: .88rem; font-weight: 600; }
-.raccourci-texte small { color: var(--texte-2); font-size: .75rem; }
-.raccourci-fleche { color: var(--texte-2); font-size: 1.35rem; line-height: 1; }
+:root[data-theme="sombre"] .zones > li { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+:root[data-theme="sombre"] .zones .zone .motif { background: var(--creme); color: var(--wine); }
 @media (min-width: 560px) {
   .zones { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .zone { min-block-size: 6.5rem; }
-  .zone-nom { font-size: .82rem; }
+  .zones .zone { min-block-size: 6.75rem; }
+  .zones .zone-nom { font-size: .86rem; }
 }
 
-/* Les deux actions sommeil sont des boutons compacts, côte à côte, avec uniquement leur pictogramme. */
-.raccourcis ul { grid-template-columns: repeat(2, 58px) minmax(0, 1fr); }
-.raccourcis li:not(.raccourci-item-sommeil) { grid-column: 1 / -1; }
-.raccourci-sommeil { inline-size: 58px; min-block-size: 58px; justify-content: center; padding: 8px; }
-.raccourci-sommeil .raccourci-icone { inline-size: 40px; block-size: 40px; }
-.raccourci-sommeil .raccourci-icone svg { inline-size: 23px; block-size: 23px; }
+.raccourcis { margin-block-start: 1.5rem; }
+.raccourcis h2 { margin: 0 0 10px 2px; font: 800 1.05rem/1.2 var(--police); color: var(--texte); }
+.raccourcis ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.raccourcis li:not(.raccourci-item-sommeil) { flex: 1 1 100%; }
+.raccourci {
+  display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 60px; padding: 9px 14px;
+  border: 0; border-radius: 20px; background: var(--surface); color: var(--texte);
+  text-align: start; font: inherit; cursor: pointer; box-shadow: none;
+}
+.raccourci:active { scale: .98; }
+.raccourci-icone { display: grid; place-items: center; inline-size: 40px; block-size: 40px; flex: none; border-radius: 999px; background: var(--blush); color: var(--framboise); }
+.raccourci-icone svg { inline-size: 21px; block-size: 21px; }
+.raccourci-texte { display: grid; gap: 1px; flex: 1; min-inline-size: 0; }
+.raccourci-texte b { font-size: .92rem; font-weight: 700; }
+.raccourci-texte small { color: var(--texte-2); font-size: .76rem; }
+.raccourci-fleche { color: var(--framboise); font-size: 1.35rem; line-height: 1; }
+/* sommeil : de simples ronds blancs à contour rose doux, avec le seul pictogramme */
+.raccourci-sommeil { inline-size: 60px; block-size: 60px; min-block-size: 0; padding: 0; justify-content: center; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--rose-doux); }
+.raccourci-sommeil .raccourci-icone { inline-size: 44px; block-size: 44px; background: transparent; }
+.raccourci-sommeil .raccourci-icone svg { inline-size: 26px; block-size: 26px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) :is(.raccourci, .raccourci-icone) { color: var(--creme); }
+  :root:not([data-theme="clair"]) .raccourci { background: var(--wine); }
+  :root:not([data-theme="clair"]) .raccourci-icone { background: var(--creme); color: var(--wine); }
+  :root:not([data-theme="clair"]) .raccourci-sommeil .raccourci-icone { background: transparent; color: var(--creme); }
+  :root:not([data-theme="clair"]) .raccourci-fleche { color: var(--creme); }
+}
+:root[data-theme="sombre"] .raccourci { background: var(--wine); color: var(--creme); }
+:root[data-theme="sombre"] .raccourci-icone { background: var(--creme); color: var(--wine); }
+:root[data-theme="sombre"] .raccourci-sommeil .raccourci-icone { background: transparent; color: var(--creme); }
+:root[data-theme="sombre"] .raccourci-fleche, :root[data-theme="sombre"] .raccourci-texte small { color: var(--creme); }
 .so-choix-heure { position: fixed; inset: 0 auto auto 0; inline-size: 2px; block-size: 2px; opacity: .01; z-index: 10000; }
 .so-historique .co-liste li { grid-template-columns: auto minmax(0, 1fr) 24px; gap: 8px; padding: 10px 14px 10px 12px; align-items: center; }
 .so-h-date { white-space: nowrap; font-weight: 700; font-size: 0.82em; }

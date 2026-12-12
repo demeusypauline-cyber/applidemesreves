@@ -120,7 +120,7 @@ async function dessinerRaccourcis() {
     for (const moment of ['Matin', 'Soir']) {
       const etapes = (routine.etapes ?? []).filter((e) => e.moment === moment && e.jours?.includes(jour));
       if (etapes.length && etapes.some((e) => !faits.has(e.id))) actions.push({
-        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: 'skincare'
+        id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `Beauté · ${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length} étapes`, icone: moment === 'Matin' ? 'maquillage' : 'routines'
       });
     }
   } catch { /* routine non configurée ou données indisponibles */ }
@@ -520,6 +520,8 @@ dessinerAccueil();
 // Rattrapage de la finalisation à 18 h et vérification au retour dans l'application.
 async function verifierSommeilAccueil() { try { const m = await import('./sante/sommeil.js'); await m.verifierFinalisationSommeil(); await dessinerRaccourcis(); } catch { /* stockage indisponible */ } }
 verifierSommeilAccueil();
+// à minuit, l'accueil passe au nouveau jour même si l'appli reste ouverte
+(function minuit() { const n = new Date(), p = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5); setTimeout(() => { verifierSommeilAccueil(); minuit(); }, p - n); })();
 window.addEventListener('focus', verifierSommeilAccueil);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
 function programmerFinalisationSommeil() {

@@ -1236,3 +1236,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .param-zone .panneau h2 { font-size: 1rem; margin: 0 0 8px; }
 .param-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface); color: var(--texte); text-decoration: none; }
 .param-ligne .chevron { inline-size: 1.2rem; block-size: 1.2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* « Dernier épisode lu » : une petite case, pas un champ pleine largeur */
+.lo-dernier-ep { inline-size: max-content; max-inline-size: 100%; justify-self: start; }
+.lo-dernier-ep input { inline-size: 5rem; text-align: center; }

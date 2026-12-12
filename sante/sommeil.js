@@ -97,7 +97,13 @@ export async function finaliserNuit(date = aujourdhui()) {
   const nuit = { ...ancien, lever, leverReel: !!ancien.leverReel, sommeil: ancien.sommeilAuto === false ? ancien.sommeil : duree(ancien.coucher, lever), sommeilAuto: ancien.sommeilAuto !== false, finalisee: true, modifie: Date.now() };
   await enregistrerObjet(nuit); return true;
 }
-export async function verifierFinalisationSommeil(instant = new Date()) { const jour = iso(instant), date = instant.getHours() >= 18 ? jour : decaler(jour, -1); return finaliserNuit(date); }
+// Toutes les nuits passées restées sans lever (jour sauté, appli non ouverte) sont terminées avec les heures par défaut.
+export async function verifierFinalisationSommeil(instant = new Date()) {
+  const jour = iso(instant), limite = instant.getHours() >= 18 ? jour : decaler(jour, -1);
+  let fait = false;
+  for (const n of (await lireNuits()).filter((j) => j.coucher && !j.finalisee && j.date <= limite).sort((a, b) => (a.date < b.date ? -1 : 1))) fait = (await finaliserNuit(n.date)) || fait;
+  return fait;
+}
 export async function afficherSommeil(conteneur, svg) {
   const lire = lireNuits;
   await reprendreHumeurs();
