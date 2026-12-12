@@ -79,11 +79,11 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
 export async function finaliserNuit(date = aujourdhui()) {
   const ancien = (await lireNuits()).find((j) => j.date === date);
   if (!ancien?.coucher || ancien.finalisee) return false;
-  const horaires = await lireHoraires(), lever = ancien.leverReel ? ancien.lever : parDefaut(horaires, date).lever;
+  const horaires = await lireHoraires(), lever = ancien.lever && ancien.leverReel !== false ? ancien.lever : parDefaut(horaires, date).lever;
   const nuit = { ...ancien, lever, leverReel: !!ancien.leverReel, sommeil: ancien.sommeilAuto === false ? ancien.sommeil : duree(ancien.coucher, lever), sommeilAuto: ancien.sommeilAuto !== false, finalisee: true, modifie: Date.now() };
   await enregistrerObjet(nuit); return true;
 }
-export async function verifierFinalisationSommeil(instant = new Date()) { if (instant.getHours() < 18) return false; return finaliserNuit(iso(instant)); }
+export async function verifierFinalisationSommeil(instant = new Date()) { const jour = iso(instant), date = instant.getHours() >= 18 ? jour : decaler(jour, -1); return finaliserNuit(date); }
 export async function afficherSommeil(conteneur, svg) {
   const lire = lireNuits;
   await reprendreHumeurs();
