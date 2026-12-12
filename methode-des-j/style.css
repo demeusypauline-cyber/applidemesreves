@@ -878,7 +878,7 @@ header h1 { color:var(--bord2); }
 .primary,.fab { background:var(--bord);border-color:var(--bord); }
 #toast { background:var(--bord2); }
 
-.mixbar{display:flex;gap:2px;block-size:8px;margin-top:8px;border-radius:4px;overflow:hidden}
+.mixbar{display:flex;gap:2px;block-size:10.4px;margin-top:8px;border-radius:4px;overflow:hidden}
 .mixbar[hidden]{display:none}
 .mixbar i{display:block;min-inline-size:2px;block-size:100%}
 .mixtot{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;color:var(--ink,inherit)}

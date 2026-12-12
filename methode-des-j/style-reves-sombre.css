@@ -750,7 +750,7 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 /* Courbe de l’oubli : utiliser toute la largeur de la carte. */
 .dcard.ctr.wide canvas{max-width:none;width:100%;margin:0}
 
-.mixbar{display:flex;gap:2px;block-size:8px;margin-top:8px;border-radius:4px;overflow:hidden}
+.mixbar{display:flex;gap:2px;block-size:10.4px;margin-top:8px;border-radius:4px;overflow:hidden}
 .mixbar[hidden]{display:none}
 .mixbar i{display:block;min-inline-size:2px;block-size:100%}
 .mixtot{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-weight:700;color:var(--ink,inherit)}
