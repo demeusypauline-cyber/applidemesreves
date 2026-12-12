@@ -343,5 +343,8 @@ Dans la charge des jours à venir, les exos en retard prévus étaient blancs (c
 ## Méthode des J : barre des états sous la charge à venir
 Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (icône horloge) et une fine barre (8 px) qui répartit, en proportion de temps, tous les états affichés dans le graphique (En retard, Prévu, Avancé, Examen, leurs versions prévision, Autres matières), mêmes couleurs que la légende. Survol / titre de chaque part : état, temps, pourcentage. Suit le filtre et la période du graphique (`drawCharge` renvoie `mix`).
 
-## Méthode des J : ajouter un exo = « À faire » seulement
-La fiche d'un exo n'a plus ni « Niveau de réussite » ni « Fait le » (ni à l'ajout ni à la modification). Un nouvel exo est toujours « Ajouté · pas encore de note » (À faire). Modifier la fiche (intitulé, semestre, matière, durée, note texte) ne touche jamais à la note chiffrée, à la date, ni à l'historique : tout passe par le bouton « Fait » (qui ajoute une révision datée) et son annulation. Seul l'import Excel crée des exos déjà notés.
+## Méthode des J : fiche d'un exo (corriger la note, jamais la date)
+- Un nouvel exo est toujours « Ajouté · pas encore de note » (À faire) : pas de niveau ni de date à l'ajout.
+- Dans la fiche d'un exo déjà noté, « Niveau de réussite » se corrige, **imports Excel compris** (la dernière ligne d'historique, même figée, prend la nouvelle note ; la date et les anciennes lignes ne bougent pas).
+- « Fait le » n'apparaît jamais : la date ne change que par le bouton « Fait » (et son annulation). Un exo « À faire » reçoit sa première note par « Fait ».
+- Seul l'import Excel crée des exos déjà notés.
