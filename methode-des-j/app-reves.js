@@ -632,7 +632,7 @@
   }
 
   /* ---------- vue : tableau de bord ---------- */
-  var C_LATE = '#D5306D', C_EXAM = '#F5E8AA', C_NORM = '#EF92C1', C_AV = '#72263D', C_PV = '#F8D8E6', C_PVL = '#E0608F', C_AVP = '#F8D8E6'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
+  var C_LATE = '#D5306D', C_EXAM = '#F5E8AA', C_NORM = '#EF92C1', C_AV = '#72263D', C_PV = '#D9D4D6', C_PVL = '#8F878B', C_AVP = '#B9B2B5'; /* exo avancé (avant sa date prévue) : rose clair ; en prévision : gris clair */
   var C_NIV = [0, 1, 2, 3, 4, 5].map(function (v) { return scale(v); });
   var JS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
   function dcard(title, extra) { var c = el('div', 'dcard' + (extra ? ' ' + extra : '')); if (title) c.appendChild(el('h2', '', title)); return c; }
@@ -1158,7 +1158,7 @@
         g.save(); rr(x0, B - th, ww, th + 6, Math.min(6, ww / 2)); g.clip();
         [[late[j], C_LATE, 0], [lateEx[j], C_LATE, 1], [av[j], C_AV, 0], [nm[j], C_NORM, 0], [ex[j], C_NORM, 1], [pvL[j], C_PVL, 0], [pvLE[j], C_PVL, 2], [pvE[j], C_PV, 2], [pv[j], C_PV, 0], [avP[j], C_AVP, 0], [gh[j], '#F8D8E6', 0]].forEach(function (s) {
           if (!s[0]) return; var hh = (B - T) * s[0] / mx * ANIM; g.fillStyle = s[1]; g.fillRect(x0, yy - hh, ww, hh);
-          if (s[2]) { g.save(); g.beginPath(); g.rect(x0, yy - hh, ww, hh); g.clip(); waves(g, x0, yy - hh, ww, hh, s[2] === 2 ? '#F8D8E6' : '#F8D8E6', 5, 1.6, 1.2); g.restore(); }
+          if (s[2]) { g.save(); g.beginPath(); g.rect(x0, yy - hh, ww, hh); g.clip(); waves(g, x0, yy - hh, ww, hh, s[2] === 2 ? '#F0EDEE' : '#F8D8E6', 5, 1.6, 1.2); g.restore(); }
           g.fillStyle = '#FFFFFF'; g.fillRect(x0, yy - hh, ww, 1);
           yy -= hh;
         });

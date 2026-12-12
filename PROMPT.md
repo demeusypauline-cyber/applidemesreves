@@ -337,8 +337,8 @@ Le script retient l'identifiant du dossier (propriété `DOSSIER_ID`) ; s'il exi
 ## Méthode des J : la date d'un exo ne change que par le bouton « Fait »
 Dans la fiche « Modifier l'exercice », « Fait le » est désactivé pour un exo existant et Enregistrer ne touche jamais à `evalue` ni à l'historique : changer l'intitulé, la matière, la note ou le temps laisse la date intacte. Seul « Fait » (et une annulation) la modifie. Pour un nouvel exo, la date reste modifiable.
 
-## Méthode des J : « En retard (prévision) » visible
-Dans la charge des jours à venir, les exos en retard prévus étaient blancs (clair) ou noirs (sombre), donc invisibles sur le fond et dans la légende. Maintenant framboise clair `#E0608F` (clair) et `#A62A59` (sombre), entre « En retard » (`#D5306D`) et les couleurs de prévision.
+## Méthode des J : les prévisions en nuances de gris
+Dans la charge à venir (graphique, légende et fine barre), les trois états de prévision sont des gris de la couleur du fond, pas des roses : en retard = le plus foncé, avancé = moyen, prévu = clair, examen en vagues sur gris. Clair : `#8F878B` / `#B9B2B5` / `#D9D4D6` ; sombre : `#8A7F86` / `#6A5E65` / `#4A3F46`. Les états réels (En retard, Prévu, Avancé) restent roses.
 
 ## Méthode des J : barre des états sous la charge à venir
 Sous « Charge de révision à venir » : une ligne « Temps total : XhYY » (icône horloge) et une fine barre (10,4 px) qui répartit, en proportion de temps, tous les états affichés dans le graphique (En retard, Prévu, Avancé, Examen, leurs versions prévision, Autres matières), mêmes couleurs que la légende. Survol / titre de chaque part : état, temps, pourcentage. Suit le filtre et la période du graphique (`drawCharge` renvoie `mix`).
