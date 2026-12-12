@@ -100,7 +100,7 @@ export async function afficherDressing(conteneur, svg) {
         const photo = await vignette(o);
         const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
         return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
-          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}${palettesDe(o).length ? `<span class="gr-dans-palette" title="Dans ma palette : ${palettesDe(o).join(', ')}">${svg('coche')}</span>` : ''}</span>
+          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}${palettesDe(o).length ? `<span class="gr-dans-palette" title="Dans ma palette : ${palettesDe(o).join(', ')}">${svg('feuille')}</span>` : ''}</span>
           <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
         </button></li>`;
       };
