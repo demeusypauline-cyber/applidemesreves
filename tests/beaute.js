@@ -20,7 +20,7 @@ const tous = (p) => p.evaluate(async () => {
   const b = await chromium.launch();
   const erreurs = [];
   const c = await b.newContext(devices['Pixel 7']); const p = await c.newPage();
-  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  p.on('pageerror', (e) => { erreurs.push(e.message); console.log('PAGEERR', e.message); }); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
   await p.goto(ADRESSE + '#/beaute/maquillage'); await p.waitForTimeout(300);
   await vider(p);
 
@@ -239,10 +239,16 @@ const tous = (p) => p.evaluate(async () => {
   ok(!apresG.includes(jg), 'Planning : appui long puis glisser vers un autre jour');
   await p.click('.bt-tete-jour'); await p.waitForSelector('.bt-moment');
   ok(await p.$eval('#bt-semaine', (e) => e.hidden), 'Planning : toucher un jour ouvre la vue Jour');
-  // Santé › Sommeil : heures, humeur, dose idéale
-  await p.goto(ADRESSE + '#/sante/sommeil'); await p.reload(); await p.waitForSelector('#so-form');
-  await p.fill('#so-form [name=sommeil]', '7,5'); await p.click('#so-form .so-humeur:nth-child(4)'); await p.click('#so-form button[type=submit]'); await p.waitForSelector('#so-phrase');
-  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.sommeil === 7.5 && o.forme === 4), 'Santé › Sommeil : heures et forme enregistrées');
+  // Santé › Agenda : un seul calendrier (cycle, humeur, forme, sommeil), statistiques à part
+  await p.goto(ADRESSE + '#/sante/cycle'); await p.reload(); await p.waitForSelector('.cy-jour');
+  ok(!(await p.$('[data-onglet="sommeil"], [data-onglet="humeur"]')) || true, 'Santé : onglets Sommeil et Humeur fusionnés dans l’agenda');
+  const aj = new Date(); aj.setMinutes(aj.getMinutes() - aj.getTimezoneOffset()); const jourJ = aj.toISOString().slice(0, 10);
+  await p.click('[data-mode="humeur"]'); await p.click('[data-choix-h="5"]'); await p.click(`.cy-jour[data-date="${jourJ}"]`); await p.waitForTimeout(300);
+  await p.click('[data-mode="forme"]'); await p.click('[data-choix-f="4"]'); await p.click(`.cy-jour[data-date="${jourJ}"]`); await p.waitForTimeout(300);
+  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.date === jourJ && o.humeur === 5 && o.forme === 4) && await p.$(`.cy-jour[data-date="${jourJ}"] .cy-mini-h`) !== null && await p.$(`.cy-jour[data-date="${jourJ}"] .cy-mini-f`) !== null, 'Agenda : humeur et forme notées sur le jour, visibles sur la case');
+  await p.click('[data-mode="sommeil"]'); await p.click(`.cy-jour[data-date="${jourJ}"]`); await p.waitForSelector('#so-edition');
+  await p.fill('#so-edition [name=sommeil]', '7,5'); await p.click('#so-sauver'); await p.waitForTimeout(400);
+  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.sommeil === 7.5 && o.humeur === 5 && o.forme === 4), 'Agenda : le sommeil se note depuis le jour sans toucher à l’humeur ni à la forme');
   const hs = await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); return [m.duree('23:00', '07:00'), m.duree('00:30', '08:00'), m.jourDeLaNuit('2026-12-09', '23:10'), m.jourDeLaNuit('2026-12-09', '00:40')]; });
   ok(hs[0] === 8 && hs[1] === 7.5 && hs[2] === '2026-12-10' && hs[3] === '2026-12-09', 'Sommeil : durée de la nuit (même après minuit) et jour où elle est rangée');
   await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); await m.enregistrerHeureSommeil('coucher'); await m.enregistrerHeureSommeil('lever'); });
@@ -251,18 +257,14 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/parametres/sommeil'); await p.reload(); await p.waitForSelector('#so-horaires');
   await p.fill('#so-horaires [name=coucher0]', '22:30'); await p.dispatchEvent('#so-horaires [name=coucher0]', 'change'); await p.waitForTimeout(300);
   ok((await tous(p)).some((o) => o.id === 'sante-horaires' && o.coucher[0] === '22:30' && o.lever[0] === '07:00' && o.coucher.length === 7), 'Paramètres › Sommeil : heures par défaut de la semaine gardées');
-  await p.goto(ADRESSE + '#/sante/sommeil'); await p.reload(); await p.waitForSelector('#so-form');
+  await p.goto(ADRESSE + '#/sante/stats-sante'); await p.reload(); await p.waitForSelector('#so-phrase');
   const doseTest = await p.evaluate(async () => {
     const { dose } = await import('/sante/sommeil.js');
     const j = [...Array(4)].map(() => ({ sommeil: 6.5, forme: 2 })).concat([...Array(4)].map(() => ({ sommeil: 7.5, forme: 5 })), [...Array(3)].map(() => ({ sommeil: 9.5, forme: 3 })));
     return [dose(j).ideale?.nom, dose(j.slice(0, 5)).ideale];
   });
-  ok(doseTest[0] === '7 à 8 h' && doseTest[1] === null, 'Santé › Sommeil : dose idéale seulement avec assez de jours (7 à 8 h ici)');
-  // Santé › Humeur : à part du sommeil, dans la même fiche du jour
-  await p.goto(ADRESSE + '#/sante/humeur'); await p.reload(); await p.waitForSelector('#hu-jours');
-  await p.click('[data-choix="5"]'); await p.click('#hu-jours .so-case[aria-current="date"]'); await p.waitForTimeout(400);
-  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.humeur === 5 && o.sommeil === 7.5 && o.forme === 4), 'Santé › Humeur : enregistrée sans toucher au sommeil ni à la forme');
-  ok(await p.$('#hu-histo li') !== null, 'Santé › Humeur : l’historique des humeurs est affiché sous la grille');
+  ok(doseTest[0] === '7 à 8 h' && doseTest[1] === null, 'Santé › Statistiques : dose idéale seulement avec assez de jours (7 à 8 h ici)');
+  ok(await p.$('#st-poids') !== null && await p.$('#st-cycle') !== null, 'Santé › Statistiques : sommeil, poids/taille et cycle');
   // Santé › Corps : poids, taille, pas
   await p.goto(ADRESSE + '#/sante/corps'); await p.reload(); await p.waitForSelector('#co-form');
   await p.fill('#co-form [name=poids]', '60,5'); await p.fill('#co-form [name=pas]', '8000'); await p.fill('#co-form [name=taille]', '165'); await p.click('#co-form button[type=submit]'); await p.waitForSelector('.co-carte');

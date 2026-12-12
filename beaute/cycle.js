@@ -1,11 +1,11 @@
-// Beauté › Cycle : calendrier des règles et de l'ovulation (inspiré des applis de suivi des règles).
+// Santé › Agenda (ex Beauté › Cycle) : un seul calendrier pour le cycle, l'humeur, la forme et le sommeil. Calendrier des règles et de l'ovulation (inspiré des applis de suivi des règles).
 // Je note les jours de règles, si je le sais le jour d'ovulation, les jours « humhum » (petit cœur), si j'ai pleuré (larme)
 // et ma journée, bonne :) ou mauvaise :( ; l'appli calcule mon cycle moyen et prévoit
 // les prochaines règles, l'ovulation (14 jours avant les règles suivantes) et la période fertile (5 jours avant, 1 après).
 // Une fiche par jour noté (id « cycle-AAAA-MM-JJ », nature « cycle »), rangée avec les objets de la garde-robe :
 // synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs.
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
-import { reprendreHumeurs } from '../sante/sommeil.js';
+import { reprendreHumeurs, HUMEURS, FORMES, visage, batterie, lireNuits, ouvrirNuit, idNuit } from '../sante/sommeil.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -72,8 +72,9 @@ export function calculer(jours, fin = aujourdhui()) {
 export async function afficherCycle(conteneur, svg) {
   await reprendreHumeurs();   // l'humeur est passée dans Santé › Sommeil
   let jours = await joursCycle();
+  let fiches = await lireNuits();   // fiches du jour de Santé : humeur, forme, coucher, lever
   let mois = aujourdhui().slice(0, 7);
-  let mode = 'regles';
+  let mode = 'regles', choixH = 3, choixF = 3;
   conteneur.innerHTML = `
     <div class="gr bt-cycle">
       <section class="gr-tuiles" id="cy-resume"></section>
@@ -88,7 +89,11 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-puce" data-mode="humhum" aria-pressed="false" aria-label="Humhum"><i class="cy-coeur" aria-hidden="true">♥</i></button>
           <button type="button" class="gr-puce" data-mode="pleure" aria-pressed="false" aria-label="Pleuré"><span class="cy-larme">${svg('larme')}</span></button>
           <button type="button" class="gr-puce" data-mode="mal" aria-pressed="false" aria-label="Douleur"><span class="cy-mal">${svg('eclair')}</span></button>
+          <button type="button" class="gr-puce" data-mode="humeur" aria-pressed="false" aria-label="Humeur" title="Humeur">${visage(4)}</button>
+          <button type="button" class="gr-puce" data-mode="forme" aria-pressed="false" aria-label="Forme" title="Forme">${batterie(4)}</button>
+          <button type="button" class="gr-puce" data-mode="sommeil" aria-pressed="false" aria-label="Sommeil : coucher et lever" title="Sommeil">${svg('lune')}</button>
         </div>
+        <div class="so-humeurs cy-choix" id="cy-choix" role="group" hidden></div>
       </section>
     </div>`;
   const ecran = conteneur.querySelector('.gr');
@@ -115,16 +120,30 @@ export async function afficherCycle(conteneur, svg) {
       const d = plus(premier, j - 1);
       const t = c.etat.get(d) ?? '';
       const nom = { regles: 'règles', prevues: 'règles prévues', ovulation: 'ovulation', 'ovulation-prevue': 'ovulation prévue', fertile: 'période fertile' }[t];
-      const x = parDate.get(d) ?? {};
+      const x = parDate.get(d) ?? {}, sj = fiches.find((f) => f.date === d) ?? {};
       const marques = [x.humhum && '<i class="cy-coeur">♥</i>', x.pleure && `<i class="cy-larme">${svg('larme')}</i>`, x.mal && `<i class="cy-mal">${svg('eclair')}</i>`].filter(Boolean);
-      const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur'].filter(Boolean);
-      cases.push(`<button type="button" class="cy-jour" data-date="${d}" data-t="${t}" ${t === 'regles' && x.regles && x.moment ? `data-p="${x.moment}"` : ''} ${x.humhum ? 'data-h' : ''} ${d === auj ? 'aria-current="date"' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}">${j}${marques.length ? `<span class="cy-marques" aria-hidden="true">${marques.join('')}</span>` : ''}</button>`);
+      const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur', sj.humeur && 'humeur ' + HUMEURS[sj.humeur - 1].toLowerCase(), sj.forme && 'forme ' + FORMES[sj.forme - 1].toLowerCase(), sj.coucher && `couché à ${sj.coucher}`, sj.lever && `levé à ${sj.lever}`].filter(Boolean);
+      cases.push(`<button type="button" class="cy-jour" data-date="${d}" data-t="${t}" ${t === 'regles' && x.regles && x.moment ? `data-p="${x.moment}"` : ''} ${x.humhum ? 'data-h' : ''} ${d === auj ? 'aria-current="date"' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}">${j}${marques.length ? `<span class="cy-marques" aria-hidden="true">${marques.join('')}</span>` : ''}${sj.humeur ? `<span class="cy-mini cy-mini-h" aria-hidden="true">${visage(sj.humeur)}</span>` : ''}${sj.forme ? `<span class="cy-mini cy-mini-f" aria-hidden="true">${batterie(sj.forme)}</span>` : ''}${sj.sommeil || sj.coucher ? '<i class="cy-lune" aria-hidden="true"></i>' : ''}</button>`);
     }
     ecran.querySelector('#cy-jours').innerHTML = cases.join('');
     ecran.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    const choix = ecran.querySelector('#cy-choix');
+    choix.hidden = mode !== 'humeur' && mode !== 'forme';
+    choix.innerHTML = mode === 'humeur' ? HUMEURS.map((h, i) => `<button type="button" class="so-humeur" data-choix-h="${i + 1}" aria-pressed="${choixH === i + 1}" title="${h}" aria-label="${h}">${visage(i + 1)}</button>`).join('')
+      : mode === 'forme' ? FORMES.map((h, i) => `<button type="button" class="so-humeur" data-choix-f="${i + 1}" aria-pressed="${choixF === i + 1}" title="${h}" aria-label="${h}">${batterie(i + 1)}</button>`).join('') : '';
+  }
+
+  async function noterSante(date, champ, valeur) {
+    const du = fiches.find((j) => j.date === date) ?? {}, t = Date.now();
+    const n = { ...du, id: idNuit(date), nature: 'sante-jour', date, cree: du.cree ?? t, modifie: t };
+    if (du[champ] === valeur) delete n[champ]; else n[champ] = valeur;   // retoucher le même choix l'efface
+    await enregistrerObjet(n); fiches = await lireNuits(); dessiner();
   }
 
   async function basculer(date) {
+    if (mode === 'humeur') return noterSante(date, 'humeur', choixH);
+    if (mode === 'forme') return noterSante(date, 'forme', choixF);
+    if (mode === 'sommeil') return ouvrirNuit(svg, date, async () => { fiches = await lireNuits(); dessiner(); });
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
     // règles : un toucher = le matin, un deuxième = le soir, un troisième = rien (les jours entre le premier et le dernier jour noté se remplissent tout seuls)
     const n = mode === 'regles' && j.regles ? (j.moment === 'soir' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: 'soir', modifie: Date.now() })
@@ -139,9 +158,11 @@ export async function afficherCycle(conteneur, svg) {
     const b = e.target.closest('[data-mois]');
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
     const md = e.target.closest('[data-mode]'); if (md) { mode = mode === md.dataset.mode ? 'regles' : md.dataset.mode; return dessiner(); }   // sans pastille choisie, un toucher note les règles ; retoucher la pastille active la désactive
+    const h = e.target.closest("[data-choix-h]"); if (h) { choixH = Number(h.dataset.choixH); return dessiner(); }
+    const f = e.target.closest("[data-choix-f]"); if (f) { choixF = Number(f.dataset.choixF); return dessiner(); }
     const j = e.target.closest('.cy-jour'); if (j) basculer(j.dataset.date);
   });
-  const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); dessiner(); };
+  const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); fiches = await lireNuits(); dessiner(); };
   window.addEventListener('gr-synchronise', rafraichir);
   dessiner();
 }

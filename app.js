@@ -37,10 +37,9 @@ export const spheres = [
     { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
   ] },
   { id: 'sante', nom: 'Santé', couleur: 'var(--blush)', onglets: [
-    { id: 'cycle', nom: 'Cycle', icone: 'jour', vue: 'cycle' },
+    { id: 'cycle', nom: 'Agenda', icone: 'jour', vue: 'cycle' },
     { id: 'corps', nom: 'Corps', icone: 'sante', vue: 'corps' },
-    { id: 'sommeil', nom: 'Sommeil', icone: 'lune', vue: 'sommeil' },
-    { id: 'humeur', nom: 'Humeur', icone: 'humeur', vue: 'humeur' },
+    { id: 'stats-sante', nom: 'Statistiques', icone: 'stats', vue: 'stats-sante' },
   ] },
   { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
     { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
@@ -85,7 +84,8 @@ function lireAdresse() {
   const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId === 'beaute' && ongletId === 'cycle' ? 'sante' : ancienId;   // anciennes adresses : Cinémathèque, Cycle
   const sphere = spheres.find((s) => s.id === sphereId);
   if (!sphere) return { sphere: null, onglet: null };
-  const onglet = sphere.onglets.find((o) => o.id === ongletId) ?? sphere.onglets[0];
+  const ancienOnglet = sphere.id === 'sante' && ['sommeil', 'humeur'].includes(ongletId) ? 'cycle' : ongletId;   // Sommeil et Humeur sont dans l'agenda
+  const onglet = sphere.onglets.find((o) => o.id === ancienOnglet) ?? sphere.onglets[0];
   return { sphere, onglet };
 }
 
@@ -257,8 +257,7 @@ const VUES = {
   'voyages': (c) => import('./voyages/voyages.js').then((m) => m.afficherVoyages(c, svg)),
   'valise-type': (c) => import('./voyages/valise.js').then((m) => m.afficherValise(c, svg, { type: true })),
   'corps': (c) => import('./sante/corps.js').then((m) => m.afficherCorps(c, svg)),
-  'sommeil': (c) => import('./sante/sommeil.js').then((m) => m.afficherSommeil(c, svg)),
-  'humeur': (c) => import('./sante/humeur.js').then((m) => m.afficherHumeur(c, svg)),
+  'stats-sante': (c) => import('./sante/statistiques.js').then((m) => m.afficherStatistiquesSante(c, svg)),
   'parfums': (c) => import('./beaute/parfums.js').then((m) => m.afficherParfums(c, svg)),
 };
 // Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
