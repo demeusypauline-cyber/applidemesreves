@@ -1083,7 +1083,7 @@
   }
   function expectNote(pl, gap) { return pl > 5 ? curveAt(6, gap - interval(pl)) : curveAt(pl, gap); }
   function drawCharge(cv, L, t, ax, extra, noDraw, opt) {
-    opt = opt || {}; var N = opt.N || 42, LOG = [], av = [], avP = [], late = [], lateEx = [], ex = [], nm = [], pv = [], pvL = [], pvE = [], pvLE = [], cnt = []; for (var i = 0; i < N; i++) { av.push(0); avP.push(0); late.push(0); lateEx.push(0); ex.push(0); nm.push(0); pv.push(0); pvL.push(0); pvE.push(0); pvLE.push(0); cnt.push(0); }
+    opt = opt || {}; var N = opt.N || 42, LOG = [], av = [], avP = [], avE = [], avPE = [], late = [], lateEx = [], ex = [], nm = [], pv = [], pvL = [], pvE = [], pvLE = [], cnt = []; for (var i = 0; i < N; i++) { av.push(0); avP.push(0); late.push(0); lateEx.push(0); ex.push(0); nm.push(0); pv.push(0); pvL.push(0); pvE.push(0); pvLE.push(0); cnt.push(0); }
     var RET = true, vc = 0, FIL = !opt.all && !data.reglages.chargeSeul && !!(data.reglages.semestres.length || (data.reglages.matieres || []).length), gh = []; for (var i2 = 0; i2 < N; i2++) gh.push(0); /* FIL : filtre actif → tout est simulé, les autres matières sont dessinées en fantôme */ SIML = {}; SIMG = {}; DEFC = null;
     var cand = [];
     data.ex.forEach(function (x, i) { if ((opt.all || FIL || visible(x)) && x.evalue) cand.push({ x: x, r: revision(x), ex: modeExam(x), i: i, m: mins(x) }); });
@@ -1110,7 +1110,7 @@
           }
         }
         if (hid) gh[d] += o.m; /* autre matière : fantôme */
-        else if (o.r >= t + d + 1) { if (o.v) avP[d] += o.m; else av[d] += o.m; } /* avancé depuis un jour suivant */
+        else if (o.r >= t + d + 1) { if (o.v) { if (o.ex) avPE[d] = (avPE[d] || 0) + o.m; else avP[d] += o.m; } else if (o.ex) avE[d] = (avE[d] || 0) + o.m; else av[d] += o.m; } /* avancé depuis un jour suivant */
         else if (o.v) { if (o.r < t + d) { if (o.ex) pvLE[d] += o.m; else pvL[d] += o.m; } else if (o.ex) pvE[d] += o.m; else pv[d] += o.m; } else if (o.r < t + d) { if (o.ex) lateEx[d] += o.m; else late[d] += o.m; } else if (o.ex) ex[d] += o.m; else nm[d] += o.m;
       };
       var elig = function (o) { return !done[o.i] && o.r < t + d + 1 && !(d === 0 && o.x && o.x.reporte === todayISO()) && examNum(o.x.semestre, o.x.matiere) !== t + d; }; /* jour de l'examen : rien dans cette matière, comme dans plan() */
@@ -1136,12 +1136,12 @@
     if (cand.some(function (o) { return !o.v && !done[o.i] && o.r < t + N - 1 && !(FIL && !visible(o.x)); })) lastLate = N - 1; /* exos jamais pris dans la période : le retard n'est pas résorbé */
     var res = { lastLate: lastLate, N: N, log: LOG };
     var sm = function (a) { return a.reduce(function (p, q) { return p + q; }, 0); };
-    res.mix = [['En retard', sm(late), C_LATE], ['En retard (examen)', sm(lateEx), C_LATE, '#F8D8E6'], ['Avancé', sm(av), C_AV], ['Prévu', sm(nm), C_NORM], ['Prévu (examen)', sm(ex), C_NORM, '#F8D8E6'], ['En retard (prévision)', sm(pvL), C_PVL], ['En retard (examen, prévision)', sm(pvLE), C_PVL, '#F0EDEE'], ['Examen (prévision)', sm(pvE), C_PV, '#F0EDEE'], ['Prévu (prévision)', sm(pv), C_PV], ['Avancé (prévision)', sm(avP), C_AVP], ['Autres matières (fantôme)', sm(gh), '#F8D8E6']].filter(function (s) { return s[1] > 0; });
+    res.mix = [['En retard', sm(late), C_LATE], ['En retard (examen)', sm(lateEx), C_LATE, '#F8D8E6'], ['Avancé', sm(av), C_AV], ['Avancé (examen)', sm(avE), C_AV, '#F8D8E6'], ['Prévu', sm(nm), C_NORM], ['Prévu (examen)', sm(ex), C_NORM, '#F8D8E6'], ['En retard (prévision)', sm(pvL), C_PVL], ['En retard (examen, prévision)', sm(pvLE), C_PVL, '#F0EDEE'], ['Examen (prévision)', sm(pvE), C_PV, '#F0EDEE'], ['Prévu (prévision)', sm(pv), C_PV], ['Avancé (prévision)', sm(avP), C_AVP], ['Avancé (examen, prévision)', sm(avPE), C_AVP, '#F0EDEE'], ['Autres matières (fantôme)', sm(gh), '#F8D8E6']].filter(function (s) { return s[1] > 0; });
     if (noDraw) return res;
     var w = 4 + N * 40 + 4, h = 210, dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; cv.style.width = w + 'px';
     var g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
-    var tot = late.map(function (_, i) { return gh[i] + av[i] + avP[i] + late[i] + lateEx[i] + ex[i] + nm[i] + pv[i] + pvL[i] + pvE[i] + pvLE[i]; }), mx = Math.max.apply(null, tot.concat([60]));
+    var tot = late.map(function (_, i) { return gh[i] + av[i] + (avE[i] || 0) + (avPE[i] || 0) + avP[i] + late[i] + lateEx[i] + ex[i] + nm[i] + pv[i] + pvL[i] + pvE[i] + pvLE[i]; }), mx = Math.max.apply(null, tot.concat([60]));
     var step = 60; [60, 120, 240, 360, 480, 720, 1440].some(function (c) { step = c; return mx / c <= 6; }); mx = Math.ceil(mx / step) * step;
     var L0 = 4, B = h - 46, T = 8, bw = (w - L0 - 4) / N;
     function rr(x, y, w2, h2, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w2, h2, r); else g.rect(x, y, w2, h2); }
@@ -1159,7 +1159,7 @@
       var x0 = L0 + j * bw + bw * 0.16, ww = bw * 0.68, yy = B, th = (B - T) * tot[j] / mx * ANIM;
       if (th > 0) {
         g.save(); rr(x0, B - th, ww, th + 6, Math.min(6, ww / 2)); g.clip();
-        [[late[j], C_LATE, 0], [lateEx[j], C_LATE, 1], [av[j], C_AV, 0], [nm[j], C_NORM, 0], [ex[j], C_NORM, 1], [pvL[j], C_PVL, 0], [pvLE[j], C_PVL, 2], [pvE[j], C_PV, 2], [pv[j], C_PV, 0], [avP[j], C_AVP, 0], [gh[j], '#F8D8E6', 0]].forEach(function (s) {
+        [[late[j], C_LATE, 0], [lateEx[j], C_LATE, 1], [av[j], C_AV, 0], [avE[j] || 0, C_AV, 1], [nm[j], C_NORM, 0], [ex[j], C_NORM, 1], [pvL[j], C_PVL, 0], [pvLE[j], C_PVL, 2], [pvE[j], C_PV, 2], [pv[j], C_PV, 0], [avP[j], C_AVP, 0], [avPE[j] || 0, C_AVP, 2], [gh[j], '#F8D8E6', 0]].forEach(function (s) {
           if (!s[0]) return; var hh = (B - T) * s[0] / mx * ANIM; g.fillStyle = s[1]; g.fillRect(x0, yy - hh, ww, hh);
           if (s[2]) { g.save(); g.beginPath(); g.rect(x0, yy - hh, ww, hh); g.clip(); waves(g, x0, yy - hh, ww, hh, s[2] === 2 ? '#F0EDEE' : '#F8D8E6', 5, 1.6, 1.2); g.restore(); }
           g.fillStyle = '#FFFFFF'; g.fillRect(x0, yy - hh, ww, 1);
