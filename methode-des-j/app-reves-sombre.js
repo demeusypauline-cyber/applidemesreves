@@ -805,9 +805,10 @@
         var libre = P.budget < 1e9 ? Math.max(0, P.budget - P.fait - tot) : 0;
         bjTxt.textContent = (P.budget >= 1e9 ? 'Sans limite' : 'Budget : ' + hmj(P.budget)) + ' · déjà fait : ' + hmj(P.fait) + ' · prévu : ' + hmj(tot) + (libre ? ' · libre : ' + hmj(libre) : '');
         bjBar.textContent = '';
+        if (P.fait > 0) { var fa = el('i'); fa.style.flex = String(P.fait); fa.style.backgroundColor = '#000'; fa.title = 'Déjà fait : ' + hmj(P.fait); bjBar.appendChild(fa); }   /* la barre noire efface ce qui est déjà fait : il reste à droite ce qu'il y a à faire */
         rc.mix.filter(function (s) { return s[1] > 0; }).forEach(function (s) { var i = el('i'); i.style.flex = String(s[1]); i.style.backgroundColor = s[2]; if (s[3]) i.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'6\' height=\'10\'%3E%3Cpath d=\'M3 0Q0 2.5 3 5T3 10\' fill=\'none\' stroke=\'%23' + s[3].slice(1) + '\' stroke-width=\'1.2\'/%3E%3C/svg%3E")'; i.title = s[0] + ' : ' + hmj(s[1]); bjBar.appendChild(i); });
         if (libre) { var l = el('i'); l.style.flex = String(libre); l.style.backgroundColor = '#D9D4D6'; l.title = 'Libre : ' + hmj(libre); bjBar.appendChild(l); }
-        bjBar.hidden = !(tot + libre);
+        bjBar.hidden = !(P.fait + tot + libre);
         bjBar.setAttribute('role', 'img'); bjBar.setAttribute('aria-label', 'Répartition du budget du jour : ' + rc.mix.filter(function (s) { return s[1] > 0; }).map(function (s) { return s[0] + ' ' + hmj(s[1]); }).join(', '));
       };
     }
