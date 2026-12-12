@@ -2053,3 +2053,13 @@ p { text-wrap: pretty; }
   .zone { min-block-size: 6.5rem; }
   .zone-nom { font-size: .82rem; }
 }
+
+/* Les deux actions sommeil sont des boutons compacts, côte à côte, avec uniquement leur pictogramme. */
+.raccourcis ul { grid-template-columns: repeat(2, 58px) minmax(0, 1fr); }
+.raccourcis li:not(.raccourci-item-sommeil) { grid-column: 1 / -1; }
+.raccourci-sommeil { inline-size: 58px; min-block-size: 58px; justify-content: center; padding: 8px; }
+.raccourci-sommeil .raccourci-icone { inline-size: 40px; block-size: 40px; }
+.raccourci-sommeil .raccourci-icone svg { inline-size: 23px; block-size: 23px; }
+.so-choix-heure { position: fixed; inset: 0 auto auto 0; inline-size: 2px; block-size: 2px; opacity: .01; z-index: 10000; }
+.so-historique .co-liste li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 40px; }
+.so-historique .co-liste li > button { border: 0; background: transparent; color: var(--accent); cursor: pointer; }
