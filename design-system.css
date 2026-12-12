@@ -1279,3 +1279,20 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Cartes du dressing et de la beauté : taille fixe, quelle que soit la largeur de la fenêtre */
 .gr-grille .gr-defile { grid-template-columns: repeat(auto-fill, 9.5rem); justify-content: start; gap: 12px; }
 .gr-grille .gr-defile > li { inline-size: 9.5rem; }
+
+/* Saisons : choisie = couleur pleine, anneau noir épais et coche ; pas choisie = couleur pâle, sans anneau */
+.gr-puce[data-teinte]:not(:has(input:checked)), .gr-puce-anneau[data-teinte]:not([aria-pressed="true"]) { opacity: .45; }
+.gr-puce[data-teinte]:has(input:checked), .gr-puce-anneau[data-teinte][aria-pressed="true"] { opacity: 1; box-shadow: inset 0 0 0 3px #000 !important; font-weight: 700; }
+.gr-puce[data-teinte]:has(input:checked)::before, .gr-puce-anneau[data-teinte][aria-pressed="true"]::before { content: "✓"; margin-inline-end: 4px; font-weight: 800; }
+
+/* Tenue du jour : l'épingle épinglée est jaune beurre (la coche de sélection reste framboise) */
+.gr-epingle[aria-pressed="true"] { background: var(--jaune-beurre) !important; color: var(--wine) !important; box-shadow: inset 0 0 0 2px var(--wine); }
+
+/* Cases adaptées à ce qu'on y écrit : un chiffre ou deux = petite case, une heure = moyenne, une date = taille d'une date */
+.gr-champ:has(> input[type="number"], > input[type="date"], > input[type="time"]) { inline-size: fit-content; max-inline-size: 100%; align-self: flex-start; justify-self: start; }
+.gr-champ > input[type="number"] { inline-size: 6rem; max-inline-size: 100%; text-align: center; }
+.gr-champ > input[name="jour"], .gr-champ > input[name="djour"] { inline-size: 4.5rem; }
+.gr-champ > input[name="annee"], .gr-champ > input[name="dannee"] { inline-size: 5.5rem; }
+.gr-champ > input[type="time"] { inline-size: 7.5rem; max-inline-size: 100%; }
+.gr-champ > input[type="date"] { inline-size: 11rem; max-inline-size: 100%; }
+.gr-champ > input[type="month"] { inline-size: 11rem; max-inline-size: 100%; }
