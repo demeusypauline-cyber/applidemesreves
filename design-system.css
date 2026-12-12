@@ -1245,3 +1245,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .re-statut { display: inline-grid; vertical-align: middle; margin-inline-start: 6px; }
 .re-statut svg { inline-size: 18px; block-size: 18px; fill: currentColor; stroke: currentColor; }
 .re-anniv .re-statut { margin-inline-start: 0; }
+.re-statuts { display: grid; gap: 6px; }
+.re-statuts .gr-puce { align-items: flex-start; text-align: start; gap: 8px; border-radius: 14px; }
+.re-statuts .gr-puce .re-statut { margin: 0; flex: none; }
+.re-statuts .gr-puce small { display: block; font-weight: 400; font-size: .78rem; color: var(--wine); }
+.re-statuts input { flex: none; }

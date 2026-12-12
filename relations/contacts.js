@@ -42,9 +42,23 @@ export const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' 
 const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
 // Statut vis-à-vis de moi : un cœur de couleur (couleurs demandées par Pauline)
-export const STATUTS = [['meilleur', 'Meilleur·e ami·e', '#D5306D'], ['tres-bon', 'Très bon·ne ami·e', '#F28C28'], ['ami', 'Ami·e', '#F2C500'],
-  ['copine', 'Copine', '#3FA34D'], ['pote', 'Pote', '#2F7DE1'], ['connaissance', 'Connaissance', '#8A4FD6'], ['famille', 'Famille', '#7EC8F2']];
-export const coeurStatut = (c, svg) => { const s = STATUTS.find(([k]) => k === c.statut); return s ? `<span class="re-statut" style="color:${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${svg('coeur')}</span>` : ''; };
+export const STATUTS = [
+  ['copain-planete', 'Meilleur copain de la planète', '#F5E8AA', 'coeur', ''],
+  ['crush', 'Crush', '#E0457B', 'coeurSensUnique', ''],
+  ['mims', 'T’es trop mims', '#A0693E', 'ours', ''],
+  ['ex', 'Ex', '#8A8A8A', 'coeur', ''],
+  ['sugar', 'Sugar dady', '#C9A227', 'sous', ''],
+  ['chiant', 'T’es chiant mais vas-y je t’aime quand même', '#D98E04', 'abeille', ''],
+  ['famille', 'Famille', '#7EC8F2', 'coeur', ''],
+  ['meilleur', 'Meilleure amie', '#D5306D', 'coeur', 'En général ne redescend plus dans le classement, sinon c’est qu’il y a eu erreur.'],
+  ['ennemie', 'Ennemie jurée', '#3B4252', 'pique', 'Parce qu’il faut être plus proche de ses ennemis que de ses amies.'],
+  ['tres-bon', 'Très bonne amie', '#F28C28', 'coeur', 'Personnes qui auront toujours une place dans ma vie. Ne devraient pas descendre en dessous de bleu.'],
+  ['ami', 'Amie', '#F2C500', 'coeur', 'Bonne pote de classe, aime faire des sorties ensemble mais pas juste toutes les deux ; à voir si ça dure ou si ça se perd.'],
+  ['copine', 'Copine', '#3FA34D', 'coeur', 'Contact régulier, bonne entente, mais pas envie de sortir avec elle ; ou contact irrégulier, ancienne très bonne pote qu’il faut que je revoie.'],
+  ['pote', 'Pote', '#2F7DE1', 'coeur', 'Ancienne bonne amie sans vrai contact pour le moment, j’aimerais la revoir ; ou personne appréciable, peut-être qu’en se connaissant mieux on deviendrait amies.'],
+  ['connaissance', 'Connaissance', '#8A4FD6', 'coeur', 'Personne appréciable mais je me fiche de la perdre de vue ou non ; ou ancienne amie perdue de vue que je reverrai peut-être un jour.'],
+];
+export const coeurStatut = (c, svg) => { const s = STATUTS.find(([k]) => k === c.statut); return s ? `<span class="re-statut" style="color:${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${svg(s[3])}</span>` : ''; };
 
 // Avatar : la photo si elle existe, sinon les initiales dans un rond
 const urls = new Map();
@@ -319,7 +333,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="figurant" ${c.figurant ? 'checked' : ''}>Figurant·e : juste un nom</label></div>
     <fieldset class="gr-groupe"><legend>Tags</legend><div class="gr-puces">${[...new Set([...connus, ...(c.tags ?? [])])].map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(c.tags ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-champ"><span class="sr">Nouveau tag</span><input name="nouveauTag" autocomplete="off" placeholder="Nouveau tag (ex. Famille, Classe 2A)"></label></fieldset>
-    <fieldset class="gr-groupe"><legend>Pour moi, c’est…</legend><div class="gr-puces"><label class="gr-puce"><input type="radio" name="statut" value="" ${!c.statut ? 'checked' : ''}>—</label>${STATUTS.map(([k, nom, col]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${c.statut === k ? 'checked' : ''}><span class="re-statut" style="color:${col}">${svg('coeur')}</span>${nom}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe"><legend>Pour moi, c’est…</legend><div class="re-statuts"><label class="gr-puce"><input type="radio" name="statut" value="" ${!c.statut ? 'checked' : ''}>Aucun</label>${STATUTS.map(([k, nom, col, ico, aide]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${c.statut === k ? 'checked' : ''}><span class="re-statut" style="color:${col}">${svg(ico)}</span><span>${nom}${aide ? `<small>${aide}</small>` : ''}</span></label>`).join('')}</div></fieldset>
     <fieldset class="gr-groupe"><legend>Lui écrire</legend><div class="gr-puces">${RYTHMES.map(([n, nom]) => `<label class="gr-puce"><input type="radio" name="rythme" value="${n}" ${(c.rythme ?? 0) === n ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
     <div class="gr-actions">${contact ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
