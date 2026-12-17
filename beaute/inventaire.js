@@ -56,7 +56,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       const u = await photo(o.id);
       return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}">
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg(rayon === 'Parfum' ? 'beaute' : rayon === 'Maquillage' ? 'maquillage' : 'skincare')}</span>
-        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${peremption(o)?.etat === 'perime' ? '<span class="gr-etiquette" data-statut="2">Périmé</span>' : peremption(o)?.etat === 'bientot' ? '<span class="gr-etiquette" data-statut="1">Bientôt</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
+        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${(o.achats ?? 1) > 1 ? `<span class="gr-etiquette" aria-label="Acheté ${o.achats} fois">×${o.achats}</span>` : ''}${peremption(o)?.etat === 'perime' ? '<span class="gr-etiquette" data-statut="2">Périmé</span>' : peremption(o)?.etat === 'bientot' ? '<span class="gr-etiquette" data-statut="1">Bientôt</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
       </button></li>`;
     };
     // une ligne qui défile par type, dans l'ordre de la liste ; les produits finis à la fin
@@ -119,6 +119,10 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
         <label class="gr-champ">Ouvert le<input name="ouverture" type="date" value="${echapper(o.ouverture ?? '')}"></label>
         <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
       </div>
+      <div class="gr-champ bt-achats"><span>Achats</span><div class="bt-pas">
+        <button type="button" class="gr-icone gr-icone-discrete" id="bt-achats-moins" aria-label="Un achat de moins">${svg('moins')}</button>
+        <output id="bt-achats-n" aria-live="polite">${o.achats ?? 1}</output>
+        <button type="button" class="gr-icone gr-icone-discrete" id="bt-achats-plus" aria-label="Un achat de plus">${svg('plus')}</button></div></div>
       <label class="gr-champ">Durée après ouverture (mois)<input name="pao" type="number" inputmode="numeric" min="1" max="60" step="1" value="${o.pao ?? ''}"></label>
       <label class="gr-champ">Notes<textarea name="notes" rows="2">${echapper(o.notes)}</textarea></label>
       <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
@@ -141,6 +145,10 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     photo = await reduirePhoto(f); montrer(URL.createObjectURL(photo));
   });
   dlg.querySelector('#bt-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrer(''); });
+  let achats = o.achats ?? 1;   // nombre de fois que ce produit a été acheté
+  const majAchats = (n) => { achats = Math.min(99, Math.max(1, n)); dlg.querySelector('#bt-achats-n').textContent = achats; };
+  dlg.querySelector('#bt-achats-moins').addEventListener('click', () => majAchats(achats - 1));
+  dlg.querySelector('#bt-achats-plus').addEventListener('click', () => majAchats(achats + 1));
   dlg.querySelector('#bt-racheter')?.addEventListener('click', async (e) => {   // un produit à racheter part dans Maison › Courses
     const bouton = e.currentTarget;
     const nom = [o.nom, o.marque].filter(Boolean).join(' · ');
@@ -157,7 +165,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
       ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), lieu: texte('nouveauLieu') || d.get('lieu') || 'Chez moi', mini: d.get('mini') === '1', etat: d.get('etat') ?? 'En cours',
       ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones'), moments: d.getAll('moments') } : {}),
       ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
-      ouverture: d.get('ouverture') || null, pao: d.get('pao') === '' ? null : Number(d.get('pao')), prix: d.get('prix') === '' ? null : Number(d.get('prix')),
+      ouverture: d.get('ouverture') || null, pao: d.get('pao') === '' ? null : Number(d.get('pao')), achats, prix: d.get('prix') === '' ? null : Number(d.get('prix')),
       notes: texte('notes'), lien: texte('lien'), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };

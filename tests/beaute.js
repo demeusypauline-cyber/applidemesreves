@@ -58,6 +58,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(per.join() === 'perime,bientot,ok,,', 'Péremption : périmé, bientôt, correct, sans durée, produit fini (' + per.join() + ')');
   const inc = await p.evaluate(async () => { const { incompatibilites } = await import('./beaute/routine.js'); return [incompatibilites([['Rétinal'], ['Acide glycolique']]).map((c) => c.join('+')).join(), incompatibilites([['Rétinal'], ['Niacinamide']]).length, incompatibilites([['Acide glycolique'], ['Vitamine C']]).length, incompatibilites([['Rétinol'], ['Vitamine C']]).join('|')]; });
   ok(inc.join(';') === 'Rétinal+Acide glycolique;0;0;Rétinol,Vitamine C', 'Actifs à éviter ensemble : rétinoïde + acide ou vitamine C (' + inc.join(';') + ')');
+  // Nombre d'achats : compteur dans la fiche, étiquette ×N sur la carte
+  await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('.gr-carte');
+  await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
+  await p.click('#bt-achats-plus'); await p.click('#bt-achats-plus'); await p.click('#bt-achats-moins');
+  ok(await p.$eval('#bt-achats-n', (e) => e.textContent) === '2', 'Achats : compteur 1 → 3 → 2');
+  await p.click('#bt-dlg-produit [data-fermer]'); await p.waitForTimeout(400);
+  ok((await tous(p)).some((o) => o.nature === 'beaute' && o.achats === 2) && (await p.$$eval('.gr-etiquette', (l) => l.some((e) => e.textContent === '×2'))), 'Achats : enregistré, ×2 sur la carte');
   // Produit à racheter : part dans Maison › Courses, une seule fois
   await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('.gr-carte');
   await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
