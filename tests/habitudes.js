@@ -32,6 +32,13 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   await p.click('[data-coche]'); await p.waitForTimeout(200);
   ok((await p.getAttribute('[data-coche]', 'aria-pressed')) === 'false', 'Un toucher de plus la remet à zéro');
   for (const o of ['series', 'stats']) { await p.goto(ADRESSE + '#/habitudes/' + o); await p.waitForTimeout(400); ok((await p.$$('.hb')).length === 1, 'L’onglet ' + o + ' s’affiche'); }
+  const tj = await p.evaluate(async () => {
+    const { tauxParJour } = await import('./habitudes/habitudes.js');
+    const h = { id: 'a', cible: 1, debut: '2026-01-05', repos: [0] };   // débute un lundi, repos le dimanche
+    const jours = new Map([['2026-01-05', { a: 1 }], ['2026-01-12', { a: 1 }], ['2026-01-06', {}], ['2026-01-13', { a: 1 }]]);
+    return tauxParJour([h], jours, '2026-01-18', 2).map((x) => x === null ? '-' : Math.round(x * 100));
+  });
+  ok(tj.join() === '100,50,0,0,0,0,-', 'Réussite par jour de la semaine : lundi 100 %, mardi 50 %, dimanche en repos (' + tj.join() + ')');
   ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';'));
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

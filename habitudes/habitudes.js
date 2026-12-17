@@ -134,11 +134,24 @@ export async function afficherHabitudesSeries(conteneur, svg) {
 }
 
 // ---------- Stats ----------
-export async function afficherHabitudesStats(conteneur) {
+// Réussite selon le jour de la semaine (lundi = 0) sur les n dernières semaines : jours faits / jours attendus (hors repos, depuis le début de l'habitude)
+export function tauxParJour(habitudes, jours, auj, n = 12) {
+  const faits = Array(7).fill(0), attendus = Array(7).fill(0);
+  for (const h of habitudes) for (let i = 0; i < n * 7; i++) {
+    const d = decaler(auj, -i);
+    if (d < (h.debut ?? d) || estRepos(h, d) || (d === auj && !estFait(h, jours, d))) continue;
+    const k = (new Date(d + 'T12:00:00').getDay() + 6) % 7;
+    attendus[k]++; if (estFait(h, jours, d)) faits[k]++;
+  }
+  return attendus.map((a, k) => (a ? faits[k] / a : null));
+}
+export async function afficherHabitudesStats(conteneur, svg) {
   const { habitudes, jours } = await charger(), auj = aujourdhui();
   if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute une habitude dans « Aujourd’hui ».</span></div></div>`; return; }
   const semaines = [];
   for (let i = 7; i >= 0; i--) { const l = decaler(lundiDe(auj), -7 * i); semaines.push([l, tauxSemaine(habitudes, jours, l, auj)]); }
   conteneur.innerHTML = `<div class="gr hb"><h2 class="hb-titre-graphe">Réussite par semaine</h2>
-    <div class="hb-barres" role="img" aria-label="Taux de réussite des 8 dernières semaines">${semaines.map(([l, t]) => `<div class="hb-barre"><span class="hb-valeur">${t == null ? '' : Math.round(t * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${t == null ? 0 : Math.round(t * 100)}%"></span></span><small>${new Date(l + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>`).join('')}</div></div>`;
+    <div class="hb-barres" role="img" aria-label="Taux de réussite des 8 dernières semaines">${semaines.map(([l, t]) => `<div class="hb-barre"><span class="hb-valeur">${t == null ? '' : Math.round(t * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${t == null ? 0 : Math.round(t * 100)}%"></span></span><small>${new Date(l + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>`).join('')}</div>
+    <h2 class="hb-titre-graphe">${svg('jour')}<span class="sr">Réussite selon le jour de la semaine</span></h2>
+    <div class="hb-barres" role="img" aria-label="Réussite selon le jour de la semaine">${(() => { const t = tauxParJour(habitudes, jours, auj), connus = t.filter((x) => x !== null), faible = connus.length > 1 ? t.indexOf(Math.min(...connus)) : -1; return t.map((x, k) => `<div class="hb-barre${k === faible ? ' hb-faible' : ''}"><span class="hb-valeur">${x == null ? '' : Math.round(x * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${x == null ? 0 : Math.round(x * 100)}%"></span></span><small>${['L', 'M', 'M', 'J', 'V', 'S', 'D'][k]}</small></div>`).join(''); })()}</div></div>`;
 }

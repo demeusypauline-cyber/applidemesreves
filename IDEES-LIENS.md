@@ -16,3 +16,4 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Journal › Gratitude : trois lumières du jour dans la page (fait, v354). À relier : humeur du jour (Santé) affichée sur la page ; lumières relues dans « À cette date ».
 - Objectifs ↔ Habitudes : une habitude tenue N jours peut alimenter la progression d'un objectif mesurable.
 - Objectifs ↔ Finances : un objectif chiffré (épargne) suit le solde d'une épargne.
+- Habitudes ↔ Santé : habitude « dormir avant X » alimentée par l'heure de coucher notée. Habitudes ↔ Sport : une séance notée coche l'habitude « bouger ».
