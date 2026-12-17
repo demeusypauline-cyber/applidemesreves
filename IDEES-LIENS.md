@@ -20,3 +20,4 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Maison ↔ Santé/Voyages : arroser les plantes avant un départ ; Repas ↔ Finances : total estimé des courses.
 - Finances ↔ Garde-robe/Beauté : les achats (prix des pièces et produits) pourraient alimenter les dépenses ; Finances ↔ Voyages : budget voyage = enveloppe dédiée ; Épargne ↔ Objectifs.
 - Voyages ↔ Finances : le budget voyage et ses postes pourraient devenir une enveloppe ; Voyages ↔ Maison : « Courrier et plantes » → tâche d'arrosage ; Voyages ↔ Garde-robe : capsule.
+- Relations ↔ Finances : budget cadeaux par personne et par occasion ; Relations ↔ Journal : souvenirs avec une personne ; Relations ↔ Sport : partenaires de badminton = contacts.

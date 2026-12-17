@@ -38,6 +38,8 @@ export function retard(c, auj = aujourdhui()) {
   const ecoule = jours(c.dernierContact, auj);
   return ecoule >= c.rythme ? { jours: ecoule } : null;
 }
+// Noter un échange : dernier contact + frise des 30 dernières dates (une seule entrée par jour).
+export const noterContact = (c, date = aujourdhui()) => ({ dernierContact: date, historique: [...(c.historique ?? []).filter((d) => d !== date), date].slice(-30) });
 export const dansTexte = (n) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} j`);
 const ilYa = (d) => { const n = jours(d, aujourdhui()); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
@@ -98,7 +100,7 @@ export async function afficherContacts(conteneur, svg) {
       ${prochain ? `<button type="button" class="gr-tuile gr-tuile-teinte" data-ouvrir="${prochain.c.id}" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('gateau')}</span><h2>Anniversaire</h2><b>${echapper(prochain.c.prenom)}</b><span>${dansTexte(prochain.p.dans)}</span></button>` : ''}
       <button type="button" class="gr-tuile gr-tuile-teinte" id="re-a-ecrire" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('message')}</span><h2>À écrire</h2><b>${aEcrire.length}</b></button>` : '';
     ecran.querySelector('#re-outils').innerHTML = contacts.length ? `
-      <label class="gr-champ re-recherche"><span class="sr">Chercher</span><input type="search" id="re-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>
+      <div class="re-barre"><label class="gr-champ re-recherche"><span class="sr">Chercher</span><input type="search" id="re-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label><button type="button" class="gr-icone gr-icone-discrete" id="re-importer" aria-label="Importer des contacts (.vcf)">${svg('importer')}</button><input type="file" id="re-fichier" accept=".vcf,text/vcard,text/x-vcard" hidden></div>
       ${tags.length ? `<div class="gr-puces lo-filtres" role="group" aria-label="Tags">${[null, ...tags].map((t) => `<button type="button" class="gr-puce" data-tag="${echapper(t ?? '')}" aria-pressed="${t === tag}">${echapper(t ?? 'Tout')}<small>${t ? contacts.filter((c) => c.tags?.includes(t)).length : contacts.length}</small></button>`).join('')}</div>` : ''}` : '';
     await dessinerListe();
   }
@@ -113,6 +115,14 @@ export async function afficherContacts(conteneur, svg) {
 
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); await dessiner(); };
   ecran.addEventListener('input', (e) => { if (e.target.id === 're-chercher') { cherche = e.target.value; dessinerListe(); } });
+  ecran.addEventListener('click', (e) => { if (e.target.closest('#re-importer')) ecran.querySelector('#re-fichier').click(); });
+  ecran.addEventListener('change', async (e) => {
+    if (e.target.id !== 're-fichier' || !e.target.files[0]) return;
+    const { lireVcf, sansDoublon } = await import('./vcard.js');
+    const neufs = sansDoublon(lireVcf(await e.target.files[0].text()), contacts); e.target.value = '';
+    for (const c of neufs) await enregistrerObjet({ id: nouvelId(), nature: 'contact', ...c, cree: Date.now(), modifie: Date.now() });
+    await recharger();
+  });
   ecran.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-tag]'); if (t) { tag = t.dataset.tag || null; return dessiner(); }
     if (e.target.closest('#re-a-ecrire')) return ouvrirAEcrire(svg, contacts, recharger);
@@ -295,6 +305,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${sectionsFiche(svg, c, contacts, liens)}
       <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
         <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
+        ${(c.historique ?? []).length > 1 ? `<ul class="re-frise" aria-label="Derniers échanges">${[...c.historique].slice(-6).reverse().map((d) => `<li>${dateCourte(d)}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
       <section class="re-bloc"><h2>${svg('cadeau')}Idées cadeaux</h2>
         ${idees.length ? `<ul class="re-cadeaux">${idees.map(ligneCadeau).join('')}</ul>` : ''}
@@ -308,7 +319,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   }
   dlg.onclick = async (e) => {
     if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
-    if (e.target.closest('#re-contacte')) return garder({ dernierContact: aujourdhui() });
+    if (e.target.closest('#re-contacte')) return garder(noterContact(c));
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);
     const li = e.target.closest('[data-lien]'); if (li) return ouvrirLien(svg, { lien: liens.find((l) => l.id === li.dataset.lien), depuis: c.id, contacts }, apresLien);
     const rm = e.target.closest('[data-retirer-moment]'); if (rm) return garder({ moments: (c.moments ?? []).filter((m) => m.id !== rm.dataset.retirerMoment) });
@@ -411,7 +422,7 @@ async function ouvrirAEcrire(svg, contacts, apres) {
   };
   dlg.onclick = async (e) => {
     const k = e.target.closest('[data-contacte]');
-    if (k) { const c = contacts.find((x) => x.id === k.dataset.contacte); await enregistrerObjet({ ...c, dernierContact: aujourdhui(), modifie: Date.now() }); contacts = await contactsVisibles(); await dessiner(contacts.filter((x) => retard(x))); return apres(); }
+    if (k) { const c = contacts.find((x) => x.id === k.dataset.contacte); await enregistrerObjet({ ...c, ...noterContact(c), modifie: Date.now() }); contacts = await contactsVisibles(); await dessiner(contacts.filter((x) => retard(x))); return apres(); }
     const o = e.target.closest('[data-ouvrir]'); if (o) { dlg.close(); ouvrirFiche(svg, contacts.find((x) => x.id === o.dataset.ouvrir), contacts, apres); }
   };
   await dessiner(contacts.filter((x) => retard(x)).sort(triNom));

@@ -162,6 +162,17 @@ const tous = (p) => p.evaluate(async () => {
   await p.waitForSelector('#re-supprimer'); await p.click('#re-supprimer'); await p.waitForTimeout(300);
   ok(!(await p.$('.re .lo-carte:has-text("Bob")')), 'Supprimer une fiche');
 
+  const vc = await p.evaluate(async () => { const v = await import('./relations/vcard.js'), c = await import('./relations/contacts.js');
+    const f = 'BEGIN:VCARD\nVERSION:3.0\nN:Test;Alice;;;\nFN:Alice Test\nTEL;TYPE=CELL:01 02 03 04 05\nEMAIL:alice@example.test\nBDAY:1990-04-12\nEND:VCARD\nBEGIN:VCARD\nFN:Bob Exemple\nBDAY:--0305\nEND:VCARD\nBEGIN:VCARD\nN:Test;Alice;;;\nBDAY:19900412\nEND:VCARD\n';
+    const l = v.lireVcf(f), n = v.sansDoublon(l, [{ prenom: 'Bob', nom: 'Exemple', anniversaire: { jour: 5, mois: 3, annee: null } }]);
+    return { nb: l.length, a: l[0], b: l[1].anniversaire, neufs: n.map((x) => x.prenom).join(','), h: c.noterContact({ historique: ['2026-03-01'] }, '2026-03-05').historique.join(',') }; });
+  ok(vc.nb === 3 && vc.a.prenom === 'Alice' && vc.a.telephone === '01 02 03 04 05' && vc.a.mail === 'alice@example.test' && vc.a.anniversaire.annee === 1990, 'Import vCard : prénom, nom, téléphone, mail, naissance lus');
+  ok(vc.b.mois === 3 && vc.b.annee === null, 'Import vCard : anniversaire sans année (--MMJJ)');
+  ok(vc.neufs === 'Alice', 'Import vCard : 3 cartes dont 1 déjà présente et 1 doublon dans le fichier = 1 ajoutée (' + vc.neufs + ')');
+  ok(vc.h === '2026-03-01,2026-03-05', 'Historique des échanges : une date de plus (' + vc.h + ')');
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('#re-importer');
+  await p.setInputFiles('#re-fichier', { name: 'c.vcf', mimeType: 'text/vcard', buffer: Buffer.from('BEGIN:VCARD\nN:Importee;Zoe;;;\nEND:VCARD\n') }); await p.waitForTimeout(600);
+  ok(/Zoe Importee/.test(await p.textContent('#re-liste')), 'Le fichier .vcf choisi ajoute la personne à la liste');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
