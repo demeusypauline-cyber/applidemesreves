@@ -5,6 +5,7 @@
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
 
@@ -49,6 +50,14 @@ export const nbFinisCetteAnnee = (elements, genre, annee = aujourdhui().slice(0,
   if (genre.nature === 'livre' && e.volumes) return n + Object.values(e.parties ?? {}).filter((p) => p.statut === genre.fini && (p.fin ?? e.fin ?? '').startsWith(annee)).length;
   return n + (e.statut === genre.fini && (e.fin ?? '').startsWith(annee) ? 1 : 0);
 }, 0);
+
+// Nombre de titres finis par mois sur les n derniers mois (du plus ancien au mois courant), d'après la date de fin.
+export function finisParMois(elements, genre, mois = aujourdhui().slice(0, 7), n = 6) {
+  const [a, m] = mois.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => { const d = new Date(a, m - 1 - (n - 1 - i), 1), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); return { mois: k, nb: elements.filter((e) => e.statut === genre.fini && (e.fin ?? '').startsWith(k)).length }; });
+}
+// Tirage au sort parmi une liste (indice injectable pour les tests).
+export const auHasard = (liste, tirage = Math.random()) => (liste.length ? liste[Math.min(liste.length - 1, Math.floor(tirage * liste.length))] : null);
 
 let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
 // Étiquettes et genres sont les mêmes dans toute la Cinémathèque (livres, webtoons, films, séries, animés).
@@ -108,6 +117,12 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
         <span class="lo-texte"><b>${echapper(e.titre)}</b>${sousTitre ? `<small>${echapper(sousTitre)}</small>` : ''}${e.note || e.etiquettes?.length ? `<span class="lo-ligne">${e.note ? etoiles(svg, e.note) : ''}${(e.etiquettes ?? []).map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</span>` : ''}</span></button>${geste}</li>`;
   }
 
+  function courbeFinis(visibles) {
+    const mois = finisParMois(visibles, genre), maxi = Math.max(1, ...mois.map((x) => x.nb)), L = 300, H = 100, bas = 20;
+    if (mois.filter((x) => x.nb > 0).length < 2) return '';
+    const pts = mois.map((x, i) => [20 + i * (L - 40) / (mois.length - 1), H - bas - (x.nb / maxi) * (H - bas - 14)]);
+    return `<section class="lo-courbe"><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${genre.finis} par mois">${droite(pts, L, H, 'sa-l1', H - bas)}${mois.map((x, i) => `<text class="sa-axe" x="${pts[i][0].toFixed(1)}" y="${H - 4}">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short' })}</text>`).join('')}</svg></section>`;
+  }
   function dessiner() {
     connues = partage.etiquettes;
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
@@ -127,6 +142,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${genre.premier}</span></button></div>`
       : `${genre.types && !typeImpose ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
          <div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div>
+         ${filtre === genre.fini ? courbeFinis(visibles) : ''}${filtre === genre.attente && liste.length > 1 ? `<div class="gr-actions"><span></span><span></span><button type="button" class="gr-icone gr-icone-discrete" id="lo-hasard" aria-label="Tirer au sort un titre à ${genre.attente.toLowerCase()}">${svg('etoile')}</button></div>` : ''}
          <ul class="lo-cartes">${[...liste].sort(tri).map(carte).join('')}</ul>`;
     chargerPochettes();
   }
@@ -141,6 +157,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); await chargerPartage(); dessiner(); };
   const garder = async (e, changement) => { await enregistrerObjet({ ...e, ...changement, modifie: Date.now() }); await recharger(); };
   ecran.addEventListener('click', async (ev) => {
+    if (ev.target.closest('#lo-hasard')) { const l = elements.filter((e) => e.statut === genre.attente && (!typeFiltre || e.type === typeFiltre)), t = auHasard(l); if (t) ecran.querySelector(`[data-ouvrir="${t.id}"]`)?.click(); return; }
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
     const wep = ev.target.closest('[data-webtoon-ep]');

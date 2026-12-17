@@ -230,6 +230,11 @@ const tous = (p) => p.evaluate(async () => {
   await p.fill('#lo-dlg [name=avis]', 'texte à annuler'); await p.waitForTimeout(800);
   await p.click('#lo-dlg #lo-annuler'); await p.waitForTimeout(400);
   ok((await tous(p)).find((x) => x.titre === titreOuvert).avis !== 'texte à annuler', 'Annuler une fiche existante : retour à son état d’ouverture');
+  const cm = await p.evaluate(async () => { const m = await import('./loisir/collection.js'), g = m.GENRES.films;
+    const f = m.finisParMois([{ statut: 'Vu', fin: '2026-03-02' }, { statut: 'Vu', fin: '2026-03-20' }, { statut: 'Vu', fin: '2026-01-05' }, { statut: 'À voir', fin: '2026-03-09' }], g, '2026-03', 4);
+    return { f: f.map((x) => x.mois + ':' + x.nb).join(','), h0: m.auHasard(['a', 'b', 'c'], 0), h1: m.auHasard(['a', 'b', 'c'], 0.999), vide: m.auHasard([]) }; });
+  ok(cm.f === '2025-12:0,2026-01:1,2026-02:0,2026-03:2', 'Titres finis par mois (' + cm.f + ')');
+  ok(cm.h0 === 'a' && cm.h1 === 'c' && cm.vide === null, 'Tirage au sort : bornes et liste vide');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
