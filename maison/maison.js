@@ -69,6 +69,42 @@ export async function afficherCourses(conteneur, svg) {
   await dessiner();
 }
 
+// ---------- Repas ----------
+// Planning de la semaine (midi / soir). Nature « repas-jour » {jour, moment, nom, ingredients (une ligne par ingrédient)}.
+export const lundi = (d) => plus(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+const base = (l) => String(l).trim().toLowerCase().replace(/^\d+\s+/, '');
+// Ingrédients de la semaine à ajouter aux courses : additionnés, sans ceux déjà présents (non cochés) dans la liste.
+export function aAjouterAuxCourses(repas, existants) {
+  const deja = new Set(existants.filter((a) => !a.coche).map((a) => base(a.nom)));
+  const lignes = repas.flatMap((r) => String(r.ingredients ?? '').split('\n'));
+  return fusionnerCourses(lignes).filter((l) => !deja.has(base(l)));
+}
+export async function afficherRepas(conteneur, svg) {
+  let debut = lundi(auj());
+  const jourLong = (d) => new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' }).format(new Date(d + 'T12:00:00'));
+  const dessiner = async () => {
+    const tous = await charger('repas-jour'), fin = plus(debut, 6), semaine = tous.filter((r) => r.jour >= debut && r.jour <= fin);
+    const jours = Array.from({ length: 7 }, (_, i) => plus(debut, i));
+    const titre = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(new Date(debut + 'T12:00:00'));
+    conteneur.innerHTML = `<div class="gr ma"><div class="bt-jour"><button type="button" class="gr-icone gr-icone-discrete" data-decaler="-1" aria-label="Semaine précédente">${svg('monter')}</button><h1>Semaine du ${titre}</h1><button type="button" class="gr-icone gr-icone-discrete" data-decaler="1" aria-label="Semaine suivante">${svg('monter')}</button></div>
+      <ul class="hb-liste ma-repas">${jours.map((j) => `<li class="hb-ligne ma-jour${j === auj() ? ' ma-aujourdhui' : ''}"><span class="hb-nom ma-nomjour">${jourLong(j)}</span>${['midi', 'soir'].map((m) => { const r = semaine.find((x) => x.jour === j && x.moment === m); return `<button type="button" class="gr-pilule ma-repas-case${r ? '' : ' ma-vide'}" data-jour="${j}" data-moment="${m}" aria-label="${m === 'midi' ? 'Midi' : 'Soir'} ${jourLong(j)}">${r ? `<span>${echapper(r.nom)}</span>` : svg(m === 'midi' ? 'soleil' : 'lune')}</button>`; }).join('')}</li>`).join('')}</ul>
+      ${semaine.some((r) => (r.ingredients ?? '').trim()) ? `<div class="gr-actions"><span></span><span></span><button type="button" class="gr-icone gr-icone-discrete" id="ma-vers-courses" aria-label="Ajouter les ingrédients de la semaine aux courses">${svg('boutique')}</button></div>` : ''}</div>`;
+    conteneur.querySelectorAll('[data-decaler]').forEach((b) => { b.onclick = () => { debut = plus(debut, 7 * Number(b.dataset.decaler)); dessiner(); }; });
+    conteneur.querySelectorAll('[data-jour]').forEach((b) => {
+      const r = semaine.find((x) => x.jour === b.dataset.jour && x.moment === b.dataset.moment);
+      b.onclick = () => fenetre(svg, 'ma-dlg-repas', r ? 'Repas' : 'Nouveau repas', `<label class="gr-champ">Repas<input name="nom" required autocomplete="off" value="${echapper(r?.nom ?? '')}"></label><label class="gr-champ">Ingrédients (un par ligne)<textarea name="ingredients" rows="4">${echapper(r?.ingredients ?? '')}</textarea></label>`, {
+        existant: !!r, apres: dessiner, supprimer: () => supprimerAnnulable(r, r.nom, svg),
+        enregistrer: async (f) => { if (!f.nom.value.trim()) return false; await enregistrerObjet({ ...(r ?? { id: nouvelId(), nature: 'repas-jour', jour: b.dataset.jour, moment: b.dataset.moment, cree: Date.now() }), nom: f.nom.value.trim(), ingredients: f.ingredients.value.trim(), modifie: Date.now() }); } });
+    });
+    conteneur.querySelector('#ma-vers-courses')?.addEventListener('click', async (e) => {
+      const bouton = e.currentTarget, nouveaux = aAjouterAuxCourses(semaine, await charger('article'));
+      for (const nom of nouveaux) await ecrireObjet({ id: nouvelId(), nature: 'article', nom, coche: false, cree: Date.now(), modifie: Date.now() });
+      bouton.setAttribute('aria-pressed', 'true'); if (navigator.vibrate) navigator.vibrate(15);
+    });
+  };
+  await dessiner();
+}
+
 // ---------- Plantes ----------
 export async function afficherPlantes(conteneur, svg) {
   const dessiner = async () => {

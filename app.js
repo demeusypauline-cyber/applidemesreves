@@ -80,6 +80,7 @@ export const spheres = [
   { id: 'maison', nom: 'Maison', icone: 'foyer', couleur: 'var(--blush)', onglets: [
     { id: 'menage', nom: 'Ménage', icone: 'afaire', vue: 'maison-menage' },
     { id: 'courses', nom: 'Courses', icone: 'boutique', vue: 'maison-courses' },
+    { id: 'repas', nom: 'Repas', icone: 'gateau', vue: 'maison-repas' },
     { id: 'plantes', nom: 'Plantes', icone: 'feuille', vue: 'maison-plantes' },
   ] },
   { id: 'inspiration', nom: 'Inspiration', icone: 'etoile', couleur: 'var(--wine)', onglets: [
@@ -385,6 +386,7 @@ const VUES = {
   'finances-epargne': (c) => import('./finances/finances.js').then((m) => m.afficherEpargne(c, svg)),
   'maison-menage': (c) => import('./maison/maison.js').then((m) => m.afficherMenage(c, svg)),
   'maison-courses': (c) => import('./maison/maison.js').then((m) => m.afficherCourses(c, svg)),
+  'maison-repas': (c) => import('./maison/maison.js').then((m) => m.afficherRepas(c, svg)),
   'maison-plantes': (c) => import('./maison/maison.js').then((m) => m.afficherPlantes(c, svg)),
   'inspiration-idees': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherIdees(c, svg)),
   'inspiration-citations': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherCitations(c, svg)),

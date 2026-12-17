@@ -1658,6 +1658,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Maison */
 .ma-ajout { display: flex; gap: 8px; align-items: end; margin-block-end: 12px; } .ma-ajout .gr-champ { flex: 1; }
 .ma-calme .hb-nom { color: var(--texte-2); }
+.ma-jour { gap: 6px; } .ma-nomjour { flex: 0 0 3.8em; white-space: nowrap; text-transform: capitalize; } .ma-aujourdhui .ma-nomjour { color: var(--framboise); font-weight: 700; }
+.ma-repas-case { flex: 1 1 0; width: 0; min-width: 0; padding-inline: 8px; min-height: 40px; justify-content: center; } .ma-jour { min-width: 0; } .ma-repas-case span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ma-repas-case.ma-vide { opacity: .6; }
 .ma-arroser { border-color: #8DBBF2; color: #8DBBF2; } .ma-arroser svg { stroke-width: 2; } .ma-arroser.ma-soif { border-color: var(--framboise); color: var(--framboise); }
 
 /* Accueil en groupes repliables */

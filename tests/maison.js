@@ -30,6 +30,16 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   await p.goto(ADRESSE + '#/maison/plantes'); await p.waitForTimeout(500);
   await p.click('#ma-ajouter, [data-ajouter]'); await p.fill('#ma-dlg-plante input[name=nom]', 'Monstera'); await p.click('#ma-dlg-plante [type=submit]'); await p.waitForTimeout(400);
   ok(/Dans 7 j/.test(await p.textContent('.ma')), 'Une plante neuve est arrosée aujourd’hui');
+  const rp = await p.evaluate(async () => { const m = await import('./maison/maison.js'); return { lun: m.lundi('2026-03-11'), dim: m.lundi('2026-03-15'), liste: m.aAjouterAuxCourses([{ ingredients: '2 tomates\npâtes' }, { ingredients: 'Tomates\nriz' }], [{ nom: 'pâtes', coche: false }, { nom: 'riz', coche: true }]).join(',') }; });
+  ok(rp.lun === '2026-03-09' && rp.dim === '2026-03-09', 'Une semaine commence le lundi (' + rp.lun + ', ' + rp.dim + ')');
+  ok(rp.liste === '3 tomates,riz', 'Courses de la semaine : additionnées, sans ce qui est déjà à acheter (' + rp.liste + ')');
+  await p.goto(ADRESSE + '#/maison/repas'); await p.waitForTimeout(500);
+  ok(await p.locator('.ma-repas-case').count() === 14, 'Repas : 7 jours × midi et soir');
+  await p.locator('.ma-repas-case').first().click(); await p.fill('#ma-dlg-repas input[name=nom]', 'Salade'); await p.fill('#ma-dlg-repas textarea', '2 tomates\nlaitue'); await p.click('#ma-dlg-repas [type=submit]'); await p.waitForTimeout(400);
+  ok(/Salade/.test(await p.textContent('.ma-repas')), 'Le repas saisi apparaît dans la semaine');
+  await p.click('#ma-vers-courses'); await p.waitForTimeout(400);
+  await p.goto(ADRESSE + '#/maison/courses'); await p.waitForTimeout(500);
+  ok(/2 tomates/.test(await p.textContent('.ma-liste')) && /laitue/.test(await p.textContent('.ma-liste')), 'Les ingrédients arrivent dans les courses');
   ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';'));
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();
