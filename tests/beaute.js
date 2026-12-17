@@ -300,6 +300,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$$eval('#sa-stats .sa-barre', (l) => l.length) >= 5 && await p.$('#sa-stats .sa-ideal') !== null, 'Sommeil : histogramme des 7 jours avec la ligne idéale en pointillé');
   await p.click('[data-periode="30"]'); await p.waitForTimeout(200);
   ok(await p.$('#sa-stats .sa-ligne') !== null, 'Sommeil : le mois s’affiche en courbe');
+  ok(await p.$('#sa-stats path[fill^="url(#sa-degrade"]') !== null, 'Sommeil : un dégradé sous la courbe');
+  const presence = await p.evaluate(async () => {
+    const { probaAuLit } = await import('./sante/statistiques.js');
+    const n = [{ coucher: '23:00', lever: '07:00' }, { coucher: '00:30', lever: '08:00' }];
+    return [probaAuLit(n, 21 * 60), probaAuLit(n, 24 * 60), probaAuLit(n, 24 * 60 + 45), probaAuLit(n, 31 * 60), probaAuLit(n, 33 * 60), probaAuLit([], 600)];
+  });
+  ok(presence.join() === '0,0.5,1,0.5,0,0', 'Couchée selon l’heure : 23 h puis 0 h 30 couchées, 7 h puis 8 h levées (' + presence.join() + ')');
   await p.click('[data-periode="365"]'); await p.waitForTimeout(200);
   ok(await p.$('#sa-stats .sa-svg') !== null && await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Sommeil : l’année s’affiche sans défilement');
   ok(await p.$('#sa-stats #sa-degrade') !== null, 'Sommeil : courbe lissée avec remplissage dégradé');

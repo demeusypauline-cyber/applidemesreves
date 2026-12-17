@@ -22,7 +22,8 @@ const hdec = (h) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padSt
 
 const tuile = (nom, valeur, sous, icone, svg) => `<div class="sa-tuile"><span class="sa-ico">${svg(icone)}</span><h3>${nom}</h3><b>${valeur}</b>${sous ? `<small>${sous}</small>` : ''}</div>`;
 const carte = (titre, corps, icone, svg) => `<section class="sa-carte"><h2>${icone ? svg(icone) : ''}${titre}</h2>${corps}</section>`;
-const vide = (t) => `<p class="sa-vide">${t}</p>`;
+// état vide : trois points, le message reste pour les lecteurs d'écran (aucune phrase affichée)
+const vide = (t) => `<p class="sa-vide" role="status"><svg class="sa-vide-svg" viewBox="0 0 40 8" aria-hidden="true"><circle cx="8" cy="4" r="2.6"/><circle cx="20" cy="4" r="2.6"/><circle cx="32" cy="4" r="2.6"/></svg><span class="sr">${t}</span></p>`;
 
 // courbe lissée en tracé de Bézier (Catmull-Rom) pour la courbe de présence au lit
 function lisse(pts) {
@@ -30,15 +31,20 @@ function lisse(pts) {
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
-    d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    const bas = Math.max(p1[1], p2[1]), haut = Math.min(p1[1], p2[1]), borne = (y) => Math.min(bas, Math.max(haut, y));   // la courbe ne dépasse jamais ses deux points : pas de bosse au-dessus de 100 % ni sous 0 %
+    d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${borne(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${borne(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
   }
   return d;
 }
-// courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés
-function droite(pts, L, H, couleur = 'sa-l1') {
-  let d = '', depuis = null;
-  for (const p of pts) { if (p === null) { depuis = null; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; }
-  return `<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
+// courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés.
+// Sous chaque tronçon : le même dégradé doux que la courbe de présence au lit (couleur de la courbe → transparent, jusqu'à la base).
+function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
+  let d = '', depuis = null; const troncons = []; let cours = [];
+  for (const p of pts) { if (p === null) { depuis = null; if (cours.length) troncons.push(cours); cours = []; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; cours.push(p); }
+  if (cours.length) troncons.push(cours);
+  const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur;
+  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})"/>`).join('');
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity=".85"/><stop offset="1" stop-color="${teinte}" stop-opacity=".12"/></linearGradient></defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
 }
 
 /* ----- Sommeil ----- */
@@ -111,7 +117,7 @@ function dureeLongue(nuits, ideale, auj, nb) {
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Sommeil sur ${annee ? 'l’année' : 'le mois'}">
     <text class="sa-axe sa-axe-g" x="8" y="${haut}">${max} h</text><text class="sa-axe sa-axe-g" x="8" y="${H - bas - 3}">${min} h</text>
     ${ideale ? `<line class="sa-ideal" x1="8" x2="${L - 8}" y1="${y(ideale).toFixed(1)}" y2="${y(ideale).toFixed(1)}"/>` : ''}
-    ${droite(pts, L, H)}
+    ${droite(pts, L, H, 'sa-l1', H - bas)}
     <text class="sa-axe sa-axe-g" x="10" y="${H - 5}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 5}">${dateCourte(jours.at(-1))}</text></svg>`;
 }
 function horairesSemaine(h30) {
@@ -123,7 +129,7 @@ function horairesSemaine(h30) {
     if (pleins.length < 2) return '';
     const mn = Math.min(...pleins) - 20, mx = Math.max(...pleins) + 20, x = (i) => 24 + (i / 6) * (L - 48), y = (v) => H - bas - ((v - mn) / (mx - mn)) * (H - bas - haut);
     const pts = valeurs.map((v, i) => (v === null ? null : [x(i), y(v)]));
-    return `<h3 class="sa-sous">${nom}</h3><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, cls)}
+    return `<h3 class="sa-sous">${nom}</h3><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, cls, H - bas)}
       ${valeurs.map((v, i) => `<text class="sa-axe" x="${x(i)}" y="${H - 4}">${jours[i]}</text>${v === null ? '' : `<text class="sa-val" x="${x(i)}" y="${(y(v) - 7).toFixed(1)}">${hhmm(v).replace(' h ', 'h')}</text>`}`).join('')}</svg>`;
   };
   return dessin(par((j) => coucherMin(j.coucher)), 'sa-l1', 'Coucher') + dessin(par((j) => minutes(j.lever)), 'sa-l2', 'Lever');
@@ -131,19 +137,25 @@ function horairesSemaine(h30) {
 function repartition(nuits, auj) {
   const l = nuits.filter((j) => j.date > plus(auj, -90) && j.date <= auj && j.sommeil > 0);
   if (!l.length) return vide('Note quelques nuits pour voir la répartition.');
-  return `<ul class="sa-barres">${TRANCHES.map((t) => { const n = l.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).length, p = Math.round((n / l.length) * 100); return `<li><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('')}</ul><p class="sa-note">100 % = tous mes jours notés (les jours sans nuit notée ne comptent pas).</p>`;
+  return `<ul class="sa-barres">${TRANCHES.map((t) => { const n = l.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).length, p = Math.round((n / l.length) * 100); return `<li><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('')}</ul>`;
+}
+// Part des nuits où j'étais couchée à l'instant t (minutes depuis 0 h de la veille du lever : 20 h = 1200, 6 h le lendemain = 1800).
+// Un coucher avant midi compte pour la nuit suivante (après minuit) ; un lever est toujours le lendemain du coucher du soir.
+export function probaAuLit(nuits, t) {
+  if (!nuits.length) return 0;
+  return nuits.filter((j) => { const c = coucherMin(j.coucher), v = minutes(j.lever) + (minutes(j.lever) + 1440 > c ? 1440 : 2880); return c <= t && v > t; }).length / nuits.length;
 }
 function presenceAuLit(h30) {
   const l = h30.filter((j) => j.coucher && j.lever);
   if (l.length < 3) return vide('Il faut au moins 3 nuits avec coucher et lever pour tracer cette courbe.');
   const L = 320, H = 150, bas = 22, haut = 16, t0 = 20 * 60, t1 = 36 * 60;
-  const proba = (t) => l.filter((j) => coucherMin(j.coucher) <= t && minutes(j.lever) + 1440 > t).length / l.length;
-  const pts = []; for (let t = t0; t <= t1; t += 30) pts.push([10 + ((t - t0) / (t1 - t0)) * (L - 20), H - bas - proba(t) * (H - bas - haut)]);
+  const proba = (t) => probaAuLit(l, t);
+  const pts = []; for (let t = t0; t <= t1; t += 15) pts.push([10 + ((t - t0) / (t1 - t0)) * (L - 20), H - bas - proba(t) * (H - bas - haut)]);
   const d = lisse(pts), base = H - bas;
   const heures = [20, 22, 24, 26, 28, 30, 32, 34, 36];
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Probabilité d’être couchée selon l’heure">
     <defs><linearGradient id="sa-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity=".85"/><stop offset="1" stop-color="var(--rose-doux)" stop-opacity=".12"/></linearGradient></defs>
-    <text class="sa-axe sa-axe-g" x="8" y="${haut - 3}">100 %</text>
+    <text class="sa-axe sa-axe-g" x="8" y="${haut - 3}">100 %</text><text class="sa-axe sa-axe-g" x="8" y="${base - 3}">0 %</text>
     <path d="${d}L${pts.at(-1)[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#sa-degrade)"/><path class="sa-ligne sa-l1" d="${d}"/>
     ${heures.map((h) => `<text class="sa-axe" x="${(10 + ((h * 60 - t0) / (t1 - t0)) * (L - 20)).toFixed(1)}" y="${H - 6}">${h % 24}h</text>`).join('')}</svg>`;
 }
@@ -182,10 +194,10 @@ export function htmlNote(champ, nuits, svg) {
   let plus_ = '';
   if (champ === 'forme') {
     const d = dose(nuits);
-    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.n ? t.n + ' j' : '—'}</b></li>`).join('')}</ul><p class="sa-note">${d.ideale ? `Je suis la plus en forme avec ${d.ideale.nom.toLowerCase()} de sommeil.` : `Encore ${Math.max(0, 10 - d.complets)} jour${10 - d.complets > 1 ? 's' : ''} avec sommeil et forme notés pour trouver ma dose idéale.`}</p>`, 'lune', svg);
+    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.n ? t.n + ' j' : '—'}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? fr(m7) + ' / 5' : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', fr(m30) + ' / 5', '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
-    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${droite(pts, L, H)}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
+    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${droite(pts, L, H, 'sa-l1', H - bas)}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
     ${carte('Répartition', `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}`;
 }
 
@@ -204,7 +216,7 @@ export async function htmlCycle(jours, svg) {
     const L = 320, H = 130, my = 18, t0 = new Date(points[0].date + 'T12:00:00').getTime(), t1 = new Date(points.at(-1).date + 'T12:00:00').getTime() || t0 + 1;
     const mn = Math.min(...points.map((p) => p.v)), mx = Math.max(...points.map((p) => p.v)), pas = mx - mn || 1;
     const pts = points.map((p) => [12 + ((new Date(p.date + 'T12:00:00').getTime() - t0) / ((t1 - t0) || 1)) * (L - 24), H - my - ((p.v - mn) / pas) * (H - 2 * my)]);
-    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H)}<text class="sa-axe sa-axe-g" x="10" y="12">${fr(mx)} ${unite}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${fr(mn)} ${unite}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 4}">${dateCourte(points.at(-1).date)}</text></svg>`;
+    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, 'sa-l1', H - my)}<text class="sa-axe sa-axe-g" x="10" y="12">${fr(mx)} ${unite}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${fr(mn)} ${unite}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 4}">${dateCourte(points.at(-1).date)}</text></svg>`;
   };
   const dernier = pesees.at(-1);
   const corps = pesees.length ? `<div class="sa-tuiles">${tuile('Poids', fr(dernier.poids) + ' kg', '', 'sante', svg)}${taille ? tuile('IMC', fr(imc(dernier.poids, taille)), '', 'cible', svg) : ''}</div>

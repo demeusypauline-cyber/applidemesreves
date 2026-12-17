@@ -1438,6 +1438,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-val { font: 700 10px var(--police); fill: currentColor; text-anchor: middle; }
 .sa-barre { fill: var(--framboise); }
 .sa-vide-pt { fill: currentColor; opacity: .35; }
+.sa-vide-svg { inline-size: 40px; block-size: 8px; fill: currentColor; opacity: .35; display: block; margin: 8px 0; }
 .sa-ideal { stroke: var(--sa-ideal); stroke-width: 1.6; stroke-dasharray: 4 4; }
 .sa-ligne { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sa-ligne.sa-l1 { stroke: var(--framboise); } .sa-ligne.sa-l2 { stroke: var(--sa-l2); }
