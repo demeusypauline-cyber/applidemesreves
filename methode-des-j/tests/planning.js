@@ -5,9 +5,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + 
   const b = await chromium.launch();
   for (const w of [412, 820, 1280]) {
     const p = await b.newPage({ viewport: { width: w, height: 860 } }); const errs = [];
-    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text() + ' ' + m.location().url); });
     await p.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.clear(); sessionStorage.setItem('mes-exercices-sess', '1'); } });
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
+    await p.goto('http://localhost:8765/methode-des-j/'); await p.waitForTimeout(300);
     const D = () => p.evaluate(() => JSON.parse(localStorage.getItem('mes-exercices-v1')).planning);
     const noScroll = async m => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} pas de défilement latéral : ${m}`);
     await p.click('#tabs button[data-view=plan]'); await p.waitForTimeout(250);

@@ -1,4 +1,3 @@
-@font-face{font-family:'Chancery';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/chancery.woff) format('woff')}
 :root{--bord:#D5306D;--bord2:#AA1945;--rose:#EF92C1;--rose2:#F8D8E6;--rose3:#FFF1F5;--bg:#FFF8F4;--ink:#38252E;--muted:#927783;--line:#EBC4D3;--ok:#AA1945;--warn:#c0392b;--card:#fff}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}

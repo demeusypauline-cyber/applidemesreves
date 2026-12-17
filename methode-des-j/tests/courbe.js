@@ -5,7 +5,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + 
 const H = (id, ago, g, a, n, ts) => ({ id, ts: ts || 0, jour: iso(-ago), avant: { succes: a, evalue: iso(-ago - g) }, niveau: n, m: 5 });
 async function page(b, d) {
   const p = await b.newPage(); await p.addInitScript(s => { localStorage.clear(); localStorage.setItem('mes-exercices-v1', s); sessionStorage.setItem('mes-exercices-sess', '1'); }, JSON.stringify(d));
-  await p.goto('http://localhost:8765/?test'); await p.waitForFunction(() => window.__t); return p;
+  await p.goto('http://localhost:8765/methode-des-j/?test'); await p.waitForFunction(() => window.__t); return p;
 }
 (async () => {
   const b = await chromium.launch();
