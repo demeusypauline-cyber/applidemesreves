@@ -1,0 +1,55 @@
+// Recherche globale de l'accueil : une fenêtre, un champ ; trouve sphères, onglets et fiches (jamais la santé : elle reste privée).
+import { tousLesObjets } from './donnees.js';
+import { preparerFenetre, echapper } from './commun.js';
+
+const INTERDITS = new Set(['sante-jour', 'sante-reglage', 'cycle', 'corps', 'chiffre', 'reglages', 'reglages-loisir', 'reglages-sport', 'beaute-jour', 'beaute-peau-config', 'beaute-routine', 'voyage-reglage', 'voyage-type', 'marque', 'couleur', 'port']);
+const routeDe = (o) => {
+  switch (o.nature) {
+    case undefined: case null: return ['#/garde-robe/dressing', 'Dressing'];
+    case 'tenue': return ['#/garde-robe/tenues', 'Tenues'];
+    case 'beaute': return [o.rayon === 'Parfum' ? '#/beaute/parfums' : o.rayon === 'Maquillage' ? '#/beaute/maquillage' : '#/beaute/skin-care', 'Beauté'];
+    case 'contact': return ['#/relations/contacts', 'Contacts'];
+    case 'livre': return ['#/cinematheque/livres', 'Livres'];
+    case 'webtoon': return ['#/cinematheque/webtoons', 'Webtoons'];
+    case 'film': return [o.type === 'Série' ? '#/cinematheque/series' : o.type === 'Animé' ? '#/cinematheque/animes' : '#/cinematheque/films', o.type ?? 'Film'];
+    case 'voyage': return ['#/voyages/liste', 'Voyages'];
+    case 'memo': return ['#/journal/memos', 'Mémos'];
+    case 'page-journal': return ['#/journal/pages', 'Journal'];
+    case 'liste-perso': return ['#/journal/listes', 'Listes'];
+    case 'sujet': return ['#/journal/explorer', 'À explorer'];
+    case 'objectif': case 'projet': case 'tache': return ['#/objectifs/objectifs', 'Objectifs'];
+    case 'plante': return ['#/maison/plantes', 'Plantes'];
+    case 'tache-maison': return ['#/maison/menage', 'Ménage'];
+    case 'idee': return ['#/inspiration/idees', 'Idées'];
+    case 'citation': return ['#/inspiration/citations', 'Citations'];
+    case 'habitude': return ['#/habitudes/aujourdhui', 'Habitudes'];
+    case 'lien': return ['#/relations/contacts', 'Liens'];
+    default: return null;
+  }
+};
+const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? o.texte?.slice(0, 40) ?? '';
+const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
+const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export async function ouvrirRecherche(svg, spheres) {
+  const d = preparerFenetre('gr-recherche-globale');
+  d.innerHTML = `<form method="dialog" class="gr-form">
+    <div class="gr-entete"><h1>Rechercher</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-recherche">${svg('recherche')}<input type="search" id="rg-champ" aria-label="Rechercher" placeholder="Rechercher partout" autocomplete="off" enterkeyhint="search"></label>
+    <ul class="rg-resultats" id="rg-liste"></ul></form>`;
+  const objets = (await tousLesObjets()).filter((o) => !o.supprime && !INTERDITS.has(o.nature)).map((o) => ({ o, r: routeDe(o), t: sans(texteDe(o)) })).filter((x) => x.r);
+  const portes = spheres.filter((s) => !s.cache).flatMap((s) => [{ nom: s.nom, lien: '#/' + s.id, genre: 'Sphère' }, ...s.onglets.map((t) => ({ nom: t.nom, lien: `#/${s.id}/${t.id}`, genre: s.nom }))]);
+  const liste = d.querySelector('#rg-liste'), champ = d.querySelector('#rg-champ');
+  const dessiner = () => {
+    const q = sans(champ.value.trim());
+    if (!q) { liste.innerHTML = ''; return; }
+    const a = portes.filter((p) => sans(p.nom).includes(q)).slice(0, 5);
+    const b = objets.filter((x) => x.t.includes(q)).slice(0, 25).map((x) => ({ nom: nomDe(x.o) || '(sans nom)', lien: x.r[0], genre: x.r[1] }));
+    const tout = [...a, ...b];
+    liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
+  };
+  champ.addEventListener('input', dessiner);
+  d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
+  liste.addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });
+  d.showModal(); champ.focus();
+}

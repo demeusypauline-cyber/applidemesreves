@@ -1,0 +1,28 @@
+// Inspiration : filtre des idées, citation du jour (jeu inventé) et parcours. Lancer : node tests/inspiration.js
+const { chromium } = require('playwright');
+const ADRESSE = process.env.ADRESSE || 'http://localhost:8765/index.html';
+let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 800 } });
+  const erreurs = []; p.on('pageerror', (e) => erreurs.push(e.message));
+  await p.goto(ADRESSE); await p.waitForTimeout(300);
+  const r = await p.evaluate(async () => {
+    const m = await import('./inspiration/inspiration.js');
+    const idees = [{ titre: 'Peindre le salon', etiquette: 'Déco' }, { titre: 'Week-end à Lisbonne', texte: 'billets', etiquette: 'Voyage' }, { titre: 'Robe verte', etiquette: 'Tenue' }];
+    const cit = [{ id: 'a', texte: 'A' }, { id: 'b', texte: 'B' }, { id: 'c', texte: 'C' }];
+    return { deco: m.filtrerIdees(idees, 'Déco', '').length, mot: m.filtrerIdees(idees, '', 'billets').map((i) => i.titre).join(), tout: m.filtrerIdees(idees, '', '').length,
+      vide: m.citationDuJour([], '2026-03-10'), memeJour: m.citationDuJour(cit, '2026-03-10').id === m.citationDuJour(cit, '2026-03-10').id, dansListe: ['a', 'b', 'c'].includes(m.citationDuJour(cit, '2026-03-11').id) };
+  });
+  ok(r.deco === 1 && r.tout === 3, 'Filtre par étiquette');
+  ok(r.mot === 'Week-end à Lisbonne', 'Recherche dans le texte (' + r.mot + ')');
+  ok(r.vide === null, 'Pas de citation : pas de citation du jour');
+  ok(r.memeJour && r.dansListe, 'La citation du jour est stable sur la journée');
+  await p.goto(ADRESSE + '#/inspiration/idees'); await p.waitForTimeout(500);
+  await p.click('#in-ajouter, [data-ajouter]'); await p.fill('#in-dlg-idee input[name=titre]', 'Faire un herbier'); await p.click('#in-dlg-idee [type=submit]'); await p.waitForTimeout(400);
+  ok(/herbier/.test(await p.textContent('.in-cartes')), 'L’idée créée apparaît');
+  await p.goto(ADRESSE + '#/inspiration/citations'); await p.waitForTimeout(500);
+  await p.click('#in-ajouter, [data-ajouter]'); await p.fill('#in-dlg-citation textarea[name=texte]', 'Vis tes rêves'); await p.click('#in-dlg-citation [type=submit]'); await p.waitForTimeout(400);
+  ok((await p.$$('.in-jour')).length === 1, 'La citation du jour s’affiche');
+  ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';'));
+  await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
+})();

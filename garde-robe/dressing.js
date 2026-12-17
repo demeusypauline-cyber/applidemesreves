@@ -1,0 +1,216 @@
+// Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
+// N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
+const AU_DRESSING = ['Dressing', 'À rajuster'];
+import { palettesDe, NOMS_PALETTES } from './palettes.js';
+import { TEINTES_SAISON, TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
+import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
+import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
+import { proposer } from './propositions.js';
+import { lireVie } from './vie.js';
+import { ranger } from './pieces.js';
+import { ouvrirFicheObjet } from './fiche-objet.js';
+
+const CLE_FILTRES = 'reves-dressing-filtres';
+const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
+const garderFiltres = (f) => garder(CLE_FILTRES, f);
+// groupes de filtres : clé dans l'objet -> titre affiché
+const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['familles', 'Couleur'], ['couleurs', 'Nuance'], ['saisons', 'Saison'],
+  ['occasions', 'Occasion'], ['linge', 'Linge'], ['palettes', 'Palette'], ['marque', 'Marque'], ['offertPar', 'Offert par']];
+
+function correspond(objet, filtres, recherche) {
+  // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
+  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), palettes: palettesDe(objet), linge: objet.type === 'Vêtement' ? lingeDe(objet) : null }, filtres)) return false;
+  if (recherche) {
+    const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ').toLowerCase();
+    if (!texte.includes(recherche.toLowerCase())) return false;
+  }
+  return true;
+}
+
+export async function afficherDressing(conteneur, svg) {
+  const auDressing = async () => (await objetsVisibles()).filter((o) => AU_DRESSING.includes(o.statut));
+  let objets = await auDressing();
+  let filtres = lireFiltres();
+  let recherche = '';
+  let selection = null;   // mode « Créer une tenue » : pièces choisies
+  const urls = new Map();   // photos affichées
+
+  conteneur.innerHTML = `
+    <div class="gr">
+      <div class="gr-barre">
+        <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Rechercher" enterkeyhint="search"></label>
+        <button type="button" class="gr-bouton-filtres gr-bouton-plein" id="gr-tenue-du-jour" aria-label="Tenue du jour" title="Tenue du jour">${svg('jour')}</button>
+        <button type="button" class="gr-bouton-filtres" id="gr-creer-tenue" aria-label="Créer une tenue" title="Créer une tenue">${svg('tenue')}</button>
+        <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
+      </div>
+      <section class="gr-propositions" id="gr-propositions" hidden></section>
+      <div class="gr-actifs" id="gr-actifs"></div>
+      <ul class="gr-grille" id="gr-grille"></ul>
+      <button type="button" class="gr-plus" id="gr-ajouter" aria-label="Ajouter un objet">${svg('plus')}</button>
+      <div class="gr-barre-selection" id="gr-barre-selection" hidden>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-annuler-selection" aria-label="Annuler">${svg('fermer')}</button>
+        <button type="button" class="gr-pilule" id="gr-valider-selection" disabled>Créer la tenue</button>
+      </div>
+    </div>`;
+
+  const dlgFiltres = preparerFenetre('gr-dlg-filtres');
+
+  async function vignette(o) {
+    if (!urls.has(o.id)) { const p = await lirePhoto(o.id); urls.set(o.id, p ? URL.createObjectURL(p) : ''); }
+    return urls.get(o.id);
+  }
+
+  // tenues proposées à l'ouverture : tant que la tenue du jour n'est pas notée, sans recherche, filtre ni sélection
+  let decalage = 0, propositions = [];
+  async function dessinerPropositions() {
+    const zone = conteneur.querySelector('#gr-propositions'); if (!zone) return;
+    const { aujourdhui } = await import('./tenue-du-jour.js');
+    const [tenues, journal, vie] = await Promise.all([tenuesVisibles(), journalVisible(), lireVie()]);
+    const note = journal.some((j) => j.date === aujourdhui() && j.pieces?.length);
+    propositions = note || recherche || selection || Object.keys(filtres).length ? [] : proposer({ objets, tenues, vie, decalage });
+    zone.hidden = !propositions.length;
+    if (!propositions.length) { zone.innerHTML = ''; return; }
+    const parId = new Map(objets.map((o) => [o.id, o]));
+    // une carte par tenue : son nom, ses pièces dans l'ordre haut, bas, chaussures, accessoires (photo + nom), et « Je la porte »
+    const cartes = await Promise.all(propositions.map(async (p, i) => {
+      const { principaux, accessoires } = ranger(p.pieces.map((id) => parId.get(id)).filter(Boolean));
+      const pieces = [...['haut', 'bas', 'chaussures'].map((r) => principaux[r]).filter(Boolean), ...accessoires];
+      const lignes = await Promise.all(pieces.map(async (o) => { const u = await vignette(o);
+        return `<span class="gr-prop-piece"><span class="gr-prop-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span><span>${echapper(o.intitule)}</span></span>`; }));
+      return `<li><button type="button" class="gr-carte gr-proposition" data-proposition="${i}">
+        <b class="gr-prop-titre">${echapper(p.nom || `Tenue ${i + 1}`)}</b>
+        <span class="gr-prop-pieces">${lignes.join('')}</span>
+        <span class="gr-prop-action">${svg('coche')}<span>Je la porte</span></span></button></li>`;
+    }));
+    zone.innerHTML = `<div class="gr-titre-groupe"><h2>Pour aujourd’hui</h2>
+      <button type="button" class="gr-icone gr-icone-discrete" id="gr-autres-propositions" aria-label="Autres propositions">${svg('synchro')}</button></div>
+      <ul class="gr-defile">${cartes.join('')}</ul>`;
+  }
+
+  async function dessinerGrille() {
+    dessinerPropositions();
+    const liste = objets.filter((o) => correspond(o, filtres, recherche)).sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0));
+    const grille = conteneur.querySelector('#gr-grille');
+    if (!objets.length) {
+      grille.innerHTML = `<li class="gr-vide"><p>Ton dressing est vide.</p><button type="button" class="gr-pilule" data-ajouter>Ajouter un objet</button></li>`;
+    } else if (!liste.length) {
+      grille.innerHTML = `<li class="gr-vide"><p>Aucun objet avec ces filtres.</p><button type="button" class="gr-pilule gr-pilule-claire" data-tout>Tout afficher</button></li>`;
+    } else {
+      const carte = async (o) => {
+        const photo = await vignette(o);
+        const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
+        return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
+          <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}${palettesDe(o).length ? `<span class="gr-dans-palette" title="Dans ma palette : ${palettesDe(o).join(', ')}">${palettesDe(o).includes('Hiver') ? svg('flocon') : ''}${palettesDe(o).some((n) => n !== 'Hiver') ? svg('feuille') : ''}</span>` : ''}</span>
+          <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
+        </button></li>`;
+      };
+      // regroupé par catégorie, dans l'ordre de la liste (hauts, bas, robes, vestes, accessoires…), puis « Autres »
+      const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length);
+      // une ligne qui défile par catégorie
+      const rangees = await Promise.all(groupes.map(async ([cat, l]) => `<li class="gr-rangee">
+        <div class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></div>
+        <ul class="gr-defile">${(await Promise.all(l.map(carte))).join('')}</ul></li>`));
+      grille.innerHTML = rangees.join('');
+    }
+    // filtres actifs en puces (un toucher les retire)
+    const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
+    conteneur.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
+    conteneur.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
+      `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}"${cle === 'saisons' && TEINTES_SAISON[v] ? ` data-teinte style="--teinte:${TEINTES_SAISON[v]}"` : ''} aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
+  }
+
+  // ---------- fiche d'un objet ----------
+  const ouvrirObjet = (objet) => ouvrirFicheObjet({ svg, objets, vignette }, objet, {
+    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => AU_DRESSING.includes(x.statut)); dessinerGrille(); },
+    supprime(id) { objets = objets.filter((x) => x.id !== id); urls.delete(id); dessinerGrille(); },
+  });
+
+  // ---------- filtres ----------
+  function ouvrirFiltres() {
+    const valeurs = {
+      type: TYPES.filter((t) => t === 'Vêtement' || objets.some((o) => o.type === t)), categorie: CATEGORIES.filter((c) => objets.some((o) => o.categorie === c)),
+      familles: Object.keys(FAMILLES).filter((f) => objets.some((o) => o.couleurs?.some((c) => familleDe(c) === f))),
+      couleurs: nuancesRangees().filter((c) => objets.some((o) => o.couleurs?.includes(c))),
+      saisons: SAISONS, occasions: OCCASIONS, linge: LINGE, palettes: NOMS_PALETTES.filter((n) => objets.some((o) => palettesDe(o).includes(n))),
+      marque: [...new Set(objets.map((o) => o.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+      offertPar: [...new Set(objets.map((o) => o.offertPar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+    };
+    dlgFiltres.setAttribute('aria-labelledby', 'gr-titre-filtres');
+    dlgFiltres.innerHTML = `
+      <form method="dialog" class="gr-form">
+        <div class="gr-entete"><h1 id="gr-titre-filtres">Filtres</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+        ${GROUPES.filter(([cle]) => valeurs[cle].length).map(([cle, titre]) => `<fieldset class="gr-groupe"><legend>${titre}</legend>${puces(cle, valeurs[cle], filtres[cle] ?? [], { pastilles: cle === 'couleurs' || cle === 'familles' })}</fieldset>`).join('')}
+        <div class="gr-actions">
+          <button type="button" class="gr-lien" id="gr-effacer">Tout effacer</button>
+          <span></span>
+          <button type="submit" class="gr-pilule">Afficher</button>
+        </div>
+      </form>`;
+    dlgFiltres.querySelector('#gr-effacer').addEventListener('click', () => dlgFiltres.querySelectorAll('input').forEach((i) => { i.checked = false; }));
+    dlgFiltres.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = new FormData(e.target);
+      filtres = Object.fromEntries(GROUPES.map(([cle]) => [cle, d.getAll(cle)]).filter(([, v]) => v.length));
+      garderFiltres(filtres); dlgFiltres.close(); dessinerGrille();
+    });
+    dlgFiltres.showModal();
+  }
+
+  // ---------- événements ----------
+  conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
+  conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
+  conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirObjet(null));
+  // « Créer une tenue » : toucher les pièces, puis valider ; l'onglet Tenues s'ouvre sur le compositeur déjà rempli
+  function majSelection() {
+    const n = selection?.size ?? 0;
+    conteneur.querySelector('.gr').classList.toggle('gr-en-selection', !!selection);
+    conteneur.querySelector('#gr-barre-selection').hidden = !selection;
+    conteneur.querySelector('#gr-ajouter').hidden = !!selection;
+    const valider = conteneur.querySelector('#gr-valider-selection');
+    valider.disabled = !n; valider.textContent = n ? `Créer la tenue (${n})` : 'Créer la tenue';
+  }
+  conteneur.querySelector('#gr-creer-tenue').addEventListener('click', () => { selection = new Set(); majSelection(); dessinerGrille(); });
+  conteneur.querySelector('#gr-annuler-selection').addEventListener('click', () => { selection = null; majSelection(); dessinerGrille(); });
+  conteneur.querySelector('#gr-valider-selection').addEventListener('click', () => {
+    try { sessionStorage.setItem('reves-tenue-brouillon', JSON.stringify([...selection])); } catch { /* ignoré */ }
+    document.querySelector('#onglets a[href="#/garde-robe/tenues"]')?.click();
+  });
+  conteneur.querySelector('#gr-tenue-du-jour').addEventListener('click', async () => (await import('./tenue-du-jour.js')).ouvrirTenueDuJour(svg));
+  const ecran = conteneur.querySelector('.gr');   // écouteurs sur l'écran, pas sur le conteneur partagé par les onglets
+  ecran.addEventListener('click', (e) => {
+    const carte = e.target.closest('.gr-carte');
+    if (carte && selection) {
+      const id = carte.dataset.id;
+      if (selection.has(id)) selection.delete(id); else selection.add(id);
+      carte.setAttribute('aria-pressed', String(selection.has(id)));
+      return majSelection();
+    }
+    if (e.target.closest('#gr-autres-propositions')) { decalage++; return dessinerPropositions(); }
+    const prop = e.target.closest('[data-proposition]');
+    if (prop) {
+      const p = propositions[prop.dataset.proposition];
+      return import('./tenue-du-jour.js').then((m) => m.ouvrirTenueDuJour(svg, p.tenue ? { tenue: p.tenue } : { pieces: p.pieces }));
+    }
+    if (carte) return ouvrirObjet(objets.find((o) => o.id === carte.dataset.id));
+    if (e.target.closest('[data-ajouter]')) return ouvrirObjet(null);
+    if (e.target.closest('[data-tout]')) { filtres = {}; garderFiltres(filtres); return dessinerGrille(); }
+    const actif = e.target.closest('.gr-actif');
+    if (actif) {
+      const { cle, valeur } = actif.dataset;
+      filtres[cle] = (filtres[cle] ?? []).filter((v) => v !== valeur);
+      if (!filtres[cle].length) delete filtres[cle];
+      garderFiltres(filtres); dessinerGrille();
+    }
+  });
+  // après une synchronisation qui a rapporté des changements de l'autre appareil
+  const rafraichir = async () => {
+    if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir);
+    objets = await auDressing(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); dessinerGrille();
+  };
+  window.addEventListener('gr-synchronise', rafraichir);
+  // tenue du jour notée, linge changé… : les propositions suivent
+  const suivre = () => { if (!ecran.isConnected) return window.removeEventListener('gr-modifie', suivre); auDressing().then((l) => { objets = l; dessinerPropositions(); }); };
+  window.addEventListener('gr-modifie', suivre);
+  await dessinerGrille();
+}
+

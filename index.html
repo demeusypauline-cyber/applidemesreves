@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes rêves</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g64ZcX0poqnIudAgKRzDsu1TKzGuOGfdFPd4PP6I3Js=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob: https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#F0EDEE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mes rêves">
+  <script>try { var t = localStorage.getItem('reves-theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="design-system.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <!-- Écran principal : une zone par sphère de vie -->
+  <main id="accueil" class="vue" aria-labelledby="titre-accueil">
+    <header class="entete accueil-tete">
+      <p class="marque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.7 5.3 2.6 8.3 10 10c-7.4 1.7-9.3 4.7-10 10c-.7-5.3-2.6-8.3-10-10c7.4-1.7 9.3-4.7 10-10z" /></svg>Mes Rêves</p>
+      <span class="accueil-outils"><button type="button" class="bouton-parametres" id="bouton-recherche" aria-label="Rechercher"></button><a class="bouton-parametres" id="bouton-parametres" href="#/parametres" aria-label="Paramètres"></a></span>
+    </header>
+    <div class="accueil-titre">
+      <h1 id="titre-accueil" tabindex="-1">Bienvenue !<svg class="coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5c-1.4-1.3-8.6-6.3-8.6-11.2c0-3 2.2-5 4.6-5c1.8 0 3.2 1.1 4 2.6c.8-1.5 2.3-2.7 4.2-2.7c2.4 0 4.5 1.9 4.4 4.9c-.2 4.6-5.5 8.4-8.4 11.6" /></svg></h1>
+      <p class="accroche">Organise tes envies, vis tes rêves.</p>
+    </div>
+    <div id="taches-accueil" class="ob-jour-zone"></div>
+    <div id="zones" class="groupes"></div>
+    <section class="jour" id="raccourcis" aria-labelledby="jour-titre">
+      <h2 id="jour-titre"></h2>
+      <div id="jour-glisse" class="jour-glisse"></div>
+      <ul id="liste-raccourcis"></ul>
+      <div id="jour-budget" class="jour-budget"></div>
+      <div id="jour-reveil"></div>
+      <div id="jour-forme"></div>
+      <div id="jour-humeur"></div>
+      <div id="jour-cycle"></div>
+    </section>
+  </main>
+
+  <!-- Vue d'une sphère : contenu + barre d'onglets propre à la sphère -->
+  <section id="sphere" class="vue" hidden aria-labelledby="titre-sphere">
+    <header class="entete entete-sphere" id="entete-sphere">
+      <button class="bouton-maison" id="bouton-maison" type="button" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0" /> <path d="M5 12l6 6" /> <path d="M5 12l6 -6" /></svg>
+      </button>
+      <h1 id="titre-sphere" tabindex="-1"></h1>
+      <span class="motif" id="motif-sphere"></span>
+    </header>
+    <div class="contenu" id="contenu"></div>
+    <iframe id="mdj" class="appli-integree" title="Méthode des J" hidden></iframe>
+    <nav class="onglets" id="onglets" aria-label="Onglets de la sphère"></nav>
+  </section>
+</body>
+</html>

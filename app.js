@@ -1,0 +1,691 @@
+// L'appli de mes rêves — squelette.
+// Un écran principal avec une zone par sphère ; chaque sphère a sa propre barre d'onglets ;
+// le bouton maison ramène à l'écran principal. Adresse : #/<sphère>/<onglet>.
+
+import { icones } from './icones.js';
+
+// Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
+document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLDialogElement) e.preventDefault(); }, true);
+
+// Les sphères et leurs onglets. Sur l'accueil, les 5 couleurs se répètent dans l'ordre, de gauche à droite et de haut en bas
+// (Pauline, 6 décembre 2026) : jaune beurre, blush, framboise, rose doux, wine, puis jaune beurre, blush, framboise…
+// Les onglets sont provisoires : ils seront remplis sphère par sphère.
+export const spheres = [
+  { id: 'objectifs', nom: 'Objectifs', couleur: 'var(--jaune-beurre)', onglets: [
+    { id: 'objectifs', nom: 'Objectifs', icone: 'cible', vue: 'objectifs' },
+    { id: 'planning', nom: 'Planning', icone: 'planning', mdj: 'plan' },
+    { id: 'suivi', nom: 'Suivi', icone: 'suivi', vue: 'suivi' },
+  ] },
+  { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
+    { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
+    { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
+    { id: 'cadeaux', nom: 'Cadeaux', icone: 'cadeau', vue: 'cadeaux-relations' },
+    { id: 'arbre', nom: 'Mon arbre', icone: 'arbre', vue: 'arbre-relations' },
+    { id: 'agenda', nom: 'Agenda', icone: 'planning', vue: 'agenda-relations' },
+  ] },
+  { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', couleur: 'var(--framboise)', onglets: [
+    { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
+    { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
+    { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'stats' },
+    { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'wishlist' },
+    { id: 'vente', nom: 'Vente', icone: 'vente', vue: 'vente' },
+  ] },
+  { id: 'beaute', nom: 'Beauté', couleur: 'var(--rose-doux)', onglets: [
+    { id: 'skin-care', nom: 'Skin care', icone: 'skincare', vue: 'skin-care' },
+    { id: 'maquillage', nom: 'Maquillage', icone: 'maquillage', vue: 'maquillage' },
+    { id: 'parfums', nom: 'Parfums', icone: 'beaute', vue: 'parfums' },
+    { id: 'routines', nom: 'Routines', icone: 'routines', vue: 'routines' },
+  ] },
+  { id: 'sante', nom: 'Santé', couleur: 'var(--blush)', onglets: [
+    { id: 'cycle', nom: 'Agenda', icone: 'jour', vue: 'cycle' },
+  ] },
+  { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', couleur: 'var(--wine)', onglets: [
+    { id: 'tableau-de-bord', nom: 'Tableau de bord', icone: 'tableau', mdj: 'dash' },
+    { id: 'a-faire', nom: 'À faire', icone: 'afaire', mdj: 'today' },
+    { id: 'exos', nom: 'Exos', icone: 'exercice', mdj: 'exos' },
+    { id: 'matieres', nom: 'Matières', icone: 'matieres', mdj: 'mats' },
+  ] },
+  // Paramètres : un seul endroit pour toute l'appli, une zone par onglet. Ouvert par l'engrenage de l'accueil.
+  { id: 'sport', nom: 'Sport', icone: 'sport', couleur: 'var(--jaune-beurre)', onglets: [
+    { id: 'sports', nom: 'Mes sports', icone: 'sport', vue: 'sports' },
+  ] },
+  { id: 'cinematheque', nom: 'Cinémathèque', icone: 'camera', couleur: 'var(--blush)', onglets: [
+    { id: 'livres', nom: 'Livres', icone: 'livre', vue: 'livres' },
+    { id: 'webtoons', nom: 'Webtoons', icone: 'webtoon', vue: 'webtoons' },
+    { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
+    { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
+    { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
+  ] },
+  { id: 'voyages', nom: 'Voyages', icone: 'avion', couleur: 'var(--jaune-beurre)', onglets: [
+    { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },
+    { id: 'valise-type', nom: 'Valise-type', icone: 'valise', vue: 'valise-type' },
+  ] },
+  { id: 'journal', nom: 'Journal', icone: 'journal', couleur: 'var(--framboise)', onglets: [
+    { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
+    { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
+    { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
+    { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
+  ] },
+  { id: 'habitudes', nom: 'Habitudes', icone: 'flamme', couleur: 'var(--wine)', onglets: [
+    { id: 'aujourdhui', nom: 'Aujourd’hui', icone: 'jour', vue: 'habitudes-jour' },
+    { id: 'series', nom: 'Séries', icone: 'flamme', vue: 'habitudes-series' },
+    { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'habitudes-stats' },
+  ] },
+  { id: 'finances', nom: 'Finances', icone: 'portefeuille', couleur: 'var(--jaune-beurre)', onglets: [
+    { id: 'budget', nom: 'Budget', icone: 'stats', vue: 'finances-budget' },
+    { id: 'depenses', nom: 'Dépenses', icone: 'boutique', vue: 'finances-depenses' },
+    { id: 'abonnements', nom: 'Abonnements', icone: 'planning', vue: 'finances-abonnements' },
+    { id: 'epargne', nom: 'Épargne', icone: 'cible', vue: 'finances-epargne' },
+  ] },
+  { id: 'bien-etre', nom: 'Bien-être', icone: 'lotus', couleur: 'var(--rose-doux)', onglets: [
+    { id: 'respirer', nom: 'Respirer', icone: 'lotus', vue: 'bienetre-respirer' },
+    { id: 'mediter', nom: 'Méditer', icone: 'chrono', vue: 'bienetre-mediter' },
+    { id: 'gratitude', nom: 'Gratitude', icone: 'coeur', vue: 'bienetre-gratitude' },
+  ] },
+  { id: 'maison', nom: 'Maison', icone: 'foyer', couleur: 'var(--blush)', onglets: [
+    { id: 'menage', nom: 'Ménage', icone: 'afaire', vue: 'maison-menage' },
+    { id: 'courses', nom: 'Courses', icone: 'boutique', vue: 'maison-courses' },
+    { id: 'plantes', nom: 'Plantes', icone: 'feuille', vue: 'maison-plantes' },
+  ] },
+  { id: 'inspiration', nom: 'Inspiration', icone: 'etoile', couleur: 'var(--wine)', onglets: [
+    { id: 'idees', nom: 'Idées', icone: 'envie', vue: 'inspiration-idees' },
+    { id: 'citations', nom: 'Citations', icone: 'coeur', vue: 'inspiration-citations' },
+  ] },
+  { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
+    { id: 'general', nom: 'Général', icone: 'reglages' },
+    { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
+    { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
+  ] },
+];
+
+const svg = (nom) => `<svg viewBox="0 0 24 24" aria-hidden="true">${icones[nom] ?? ''}</svg>`;
+const $ = (sel) => document.querySelector(sel);
+
+function lireAdresse() {
+  const [, ancienId, ongletId] = location.hash.split('/');
+  const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId === 'beaute' && ongletId === 'cycle' ? 'sante' : ancienId;   // anciennes adresses : Cinémathèque, Cycle
+  const sphere = spheres.find((s) => s.id === sphereId);
+  if (!sphere) return { sphere: null, onglet: null };
+  const ancienOnglet = sphere.id === 'sante' ? 'cycle' : ongletId;   // Santé n'a qu'un écran : l'agenda (corps, sommeil, humeur et statistiques y sont)
+  const onglet = sphere.onglets.find((o) => o.id === ancienOnglet) ?? sphere.onglets[0];
+  return { sphere, onglet };
+}
+
+const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6" /></svg>';
+
+// ---------- Encadré du jour (accueil) : la date, puis ce qui est utile à cette heure-ci ----------
+const dateLocale = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const hier = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+async function dessinerRaccourcis() {
+  const section = $('#raccourcis'), liste = $('#liste-raccourcis');
+  if (!section || !liste) return;
+  const aujourd = dateLocale();
+  $('#jour-titre').textContent = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+  const actions = [];
+  const now = new Date(), h = now.getHours();   // seulement ce qui est utile à l'heure qu'il est
+  let sommeil = null, nuitJour = {};
+  etatSommeil = { auLit: false, source: '', date: aujourd, heure: '' };
+  try {
+    sommeil = await import('./sante/sommeil.js');
+    await sommeil.verifierFinalisationSommeil();
+    const cible = sommeil.jourDeLaNuit(aujourd, sommeil.heure(now)), nuits = await sommeil.lireNuits();
+    const nuit = nuits.find((x) => x.date === cible) ?? {}, matin = nuits.find((x) => x.date === aujourd) ?? {};
+    nuitJour = matin;
+    const fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
+    // curseur à glisser : vers la droite je me couche, vers la gauche je me lève (heure réelle, rien d'inventé)
+    const ok = (o, c) => o?.[c] && o[c + 'Reel'] !== false;
+    if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
+    else if (h >= 12 && ok(nuit, 'coucher')) etatSommeil = { auLit: true, source: 'soir', date: cible, heure: nuit.coucher };
+    else etatSommeil = { auLit: false, source: '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };
+  } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
+  try {
+    const { lireRoutine, journalBeaute, etapesDuJour } = await import('./beaute/routine.js');
+    const [routine, journal] = await Promise.all([lireRoutine(), journalBeaute()]);
+    // matin : de 6 h à midi ; soir : de 18 h à 3 h (après minuit, c'est encore le soir d'hier)
+    for (const [moment, ouvert, date] of [['Matin', h >= 6 && h < 12, aujourd], ['Soir', h >= 18 || h < 3, h < 3 ? hier() : aujourd]]) {
+      if (!ouvert) continue;
+      const fiche = journal.find((x) => x.date === date), faits = new Set(fiche?.faits ?? []);
+      const etapes = etapesDuJour(routine, fiche, date, moment);
+      if (etapes.length && etapes.some((e) => !faits.has(e.id))) actions.push({ id: moment.toLowerCase(), titre: `Routine ${moment.toLowerCase()}`, detail: `${etapes.filter((e) => faits.has(e.id)).length}/${etapes.length}`, icone: 'routines' });
+    }
+  } catch { /* routine non configurée ou données indisponibles */ }
+  try {
+    const { journalVisible } = await import('./garde-robe/donnees.js');
+    const ports = await journalVisible();
+    if (!ports.some((x) => x.date === aujourd)) actions.push({ id: 'tenue', titre: 'Tenue du jour', icone: 'garderobe' });
+  } catch { /* une donnée indisponible ne bloque pas l'accueil */ }
+  let jours = [], cycle = null;
+  try {
+    const { joursCycle, calculer } = await import('./beaute/cycle.js');
+    jours = await joursCycle(); cycle = calculer(jours, aujourd);
+    const ecart = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
+    if (cycle.prochainesRegles && ecart(cycle.prochainesRegles) <= 2 && !jours.some((x) => x.date === aujourd && x.regles)) {
+      actions.push({ id: 'cycle', titre: 'Actualiser mon cycle', icone: 'jour' });
+    }
+  } catch { /* pas encore de données de cycle */ }
+  try {   // habitudes restantes, ménage du jour, plantes à arroser
+    const { tousLesObjets } = await import('./garde-robe/donnees.js');
+    const tous = (await tousLesObjets()).filter((o) => !o.supprime);
+    const [hb, ma] = await Promise.all([import('./habitudes/habitudes.js'), import('./maison/maison.js')]);
+    const faitsDuJour = tous.find((o) => o.id === 'hab-' + aujourd)?.faits ?? {};
+    const restantes = tous.filter((o) => o.nature === 'habitude' && (faitsDuJour[o.id] ?? 0) < hb.cible(o) && !hb.estRepos(o, aujourd)).length;
+    if (restantes) actions.push({ id: 'habitudes', titre: 'Habitudes', detail: `${restantes} à faire`, icone: 'flamme' });
+    const dues = tous.filter((o) => o.nature === 'tache-maison' && ma.joursRestants(o, aujourd) <= 0).length;
+    if (dues) actions.push({ id: 'menage', titre: 'Ménage', detail: `${dues} à faire`, icone: 'afaire' });
+    const soif = tous.filter((o) => o.nature === 'plante' && ma.joursRestants({ ...o, debut: aujourd }, aujourd) <= 0).length;
+    if (soif) actions.push({ id: 'plantes', titre: 'Plantes', detail: `${soif} à arroser`, icone: 'larme' });
+  } catch { /* les nouvelles sphères n'ont pas encore de données */ }
+  if (!section.isConnected) return;
+  liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
+    ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
+    : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
+  liste.hidden = !actions.length;
+  const g = $('#jour-glisse');
+  if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : ''}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
+  // comment je me suis réveillée : un réveil (obligée) ou de mon plein gré ; sert à trouver ma durée de sommeil idéale
+  $('#jour-reveil').innerHTML = sommeil && nuitJour.lever && nuitJour.leverReel !== false && nuitJour.reveil === undefined && h < 18
+    ? `<div class="jour-choix" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="so-humeur" data-jour-reveil="spontane" title="Réveil spontané" aria-label="Réveil spontané" aria-pressed="false">${svg('soleil')}</button><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="false">${svg('reveil')}</button><button type="button" class="so-humeur" data-jour-reveil="exterieur" title="Réveil par un évènement extérieur" aria-label="Réveil par un évènement extérieur" aria-pressed="false">${svg('telephone')}</button></div>` : '';
+  // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
+  if (sommeil) {
+    const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
+    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, sommeil.batterie, 'Ma fatigue');
+    $('#jour-humeur').innerHTML = ligne('humeur', sommeil.HUMEURS, sommeil.visage, 'Mon humeur');
+  }
+  // mon cycle, de trois jours avant à trois jours après
+  const zoneCycle = $('#jour-cycle');
+  if (cycle && cycle.periodes.length) {
+    const plusJ = (n) => { const d = new Date(aujourd + 'T12:00:00'); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+    zoneCycle.innerHTML = `<a class="jour-cycle" href="#/sante/cycle" aria-label="Mon cycle, de trois jours avant à trois jours après">${[-3, -2, -1, 0, 1, 2, 3].map((n) => {
+      const d = plusJ(n), t = cycle.etat.get(d) ?? '', x = jours.find((j) => j.date === d);
+      return `<span class="jour-cycle-j"><small>${new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</small><span class="sa-j" data-t="${t}" ${t === 'regles' && x?.regles && x.moment ? `data-p="${x.moment}"` : ''} ${n === 0 ? 'aria-current="date"' : ''}><span class="sa-n">${Number(d.slice(8))}</span></span></span>`;
+    }).join('')}</a>`;
+  } else zoneCycle.innerHTML = '';
+  demanderBudget();
+}
+
+// Budget du jour : le même que « Aujourd'hui » dans Méthode des J. Méthode des J tourne dans un cadre caché et envoie ses chiffres ; rien n'y est modifié.
+let cadreBudget = null;
+function demanderBudget() {
+  const envoyer = () => { try { cadreBudget.contentWindow.postMessage('reves-budget', location.origin); } catch { /* cadre pas prêt */ } };
+  if (cadreBudget) return envoyer();
+  cadreBudget = document.createElement('iframe');
+  cadreBudget.title = 'Méthode des J (budget du jour)'; cadreBudget.hidden = true; cadreBudget.tabIndex = -1; cadreBudget.setAttribute('aria-hidden', 'true');
+  cadreBudget.addEventListener('load', () => { envoyer(); setTimeout(envoyer, 600); setTimeout(envoyer, 1800); });
+  cadreBudget.src = 'methode-des-j/index.html';
+  document.body.append(cadreBudget);
+}
+const hm = (m) => { m = Math.round(m); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
+let dernierBudget = null;
+let etatSommeil = { auLit: false, source: '', date: '', heure: '' };
+function dessinerBudget(b = dernierBudget) {
+  if (!b) return; dernierBudget = b;
+  document.querySelectorAll('.jour-budget').forEach((zone) => dessinerBudgetDans(zone, b));
+}
+function dessinerBudgetDans(zone, b) {
+  const prevu = b.mix.reduce((p, s) => p + s.m, 0);
+  if (!(b.fait + prevu + b.libre)) { zone.innerHTML = ''; return; }
+  const hachure = (c) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10'%3E%3Cpath d='M3 0Q0 2.5 3 5T3 10' fill='none' stroke='%23${c.slice(1)}' stroke-width='1.2'/%3E%3C/svg%3E")`;
+  const seg = [b.fait > 0 ? `<i class="fait" style="flex:${b.fait}" title="Déjà fait : ${hm(b.fait)}"></i>` : '',
+    ...b.mix.map((s) => `<i style="flex:${s.m};background-color:${s.c};${s.h ? `background-image:${hachure(s.h)}` : ''}" title="${s.nom} : ${hm(s.m)}"></i>`),
+    b.libre ? `<i class="libre" style="flex:${b.libre}" title="Libre : ${hm(b.libre)}"></i>` : ''].join('');
+  zone.innerHTML = `<a class="jour-budget-lien" href="#/parametres/methode-des-j" aria-label="Modifier le planning"><p class="jour-budget-texte">${svg('methodej')}<span>Budget du jour · ${b.budget === null ? 'sans limite' : hm(b.budget)} · fait ${hm(b.fait)} · prévu ${hm(prevu)}</span></p><div class="jour-barre" role="img" aria-label="Répartition du budget du jour">${seg}</div></a>`;
+}
+window.addEventListener('message', (e) => { if (e.origin === location.origin && [...document.querySelectorAll('iframe')].some((fr) => fr.contentWindow === e.source) && e.data?.type === 'reves-budget') dessinerBudget(e.data.budget); });
+
+$('#raccourcis').addEventListener('click', async (e) => {
+  const rv = e.target.closest('[data-jour-reveil]');
+  if (rv) { const sommeil = await import('./sante/sommeil.js'); await sommeil.noterReveil(rv.dataset.jourReveil); return dessinerRaccourcis(); }
+  const c = e.target.closest('[data-jour-forme],[data-jour-humeur]');
+  if (c) {
+    const sommeil = await import('./sante/sommeil.js'), champ = c.dataset.jourForme ? 'forme' : 'humeur';
+    await sommeil.noterJour(champ, Number(c.dataset.jourForme ?? c.dataset.jourHumeur));
+    return dessinerRaccourcis();
+  }
+});
+async function changerSommeil() {
+  const m = await import('./sante/sommeil.js'), e = etatSommeil;
+  try {
+    if (!e.auLit) await m.enregistrerHeureSommeil('coucher', new Date());
+    else if (e.source === 'soir') await m.annulerCoucher(e.date);
+    else await m.enregistrerHeureSommeil('lever', new Date());
+    navigator.vibrate?.(30);
+  } catch (err) { console.error('Enregistrement sommeil impossible', err); }
+  await dessinerRaccourcis();
+}
+(() => {
+  const zone = $('#jour-glisse'); let depart = null, max = 0, bouton = null;
+  zone.addEventListener('pointerdown', (ev) => {
+    bouton = ev.target.closest('.glisse-bouton'); if (!bouton) return;
+    const piste = bouton.parentElement; max = piste.clientWidth - bouton.offsetWidth - 8; depart = ev.clientX; bouton.setPointerCapture(ev.pointerId); bouton.classList.add('tire');
+  });
+  zone.addEventListener('pointermove', (ev) => {
+    if (depart === null) return;
+    const dx = ev.clientX - depart, x = etatSommeil.auLit ? Math.min(0, Math.max(-max, dx)) : Math.max(0, Math.min(max, dx));
+    bouton.style.transform = `translateX(${x}px)`; bouton.dataset.x = x;
+  });
+  const fin = async () => {
+    if (depart === null) return;
+    const x = Math.abs(Number(bouton.dataset.x || 0)), assez = max > 0 && x > max * 0.6; depart = null;
+    bouton.classList.remove('tire'); bouton.style.transform = ''; delete bouton.dataset.x;
+    if (assez) await changerSommeil();
+  };
+  zone.addEventListener('pointerup', fin); zone.addEventListener('pointercancel', fin);
+  zone.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.glisse')) { ev.preventDefault(); changerSommeil(); } });
+})();
+$('#liste-raccourcis').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-raccourci]'); if (!b) return;
+  const id = b.dataset.raccourci;
+  if (id === 'tenue') {
+    const { ouvrirTenueDuJour } = await import('./garde-robe/tenue-du-jour.js');
+    await ouvrirTenueDuJour(svg);
+    document.querySelector('#gr-dlg-jour')?.addEventListener('close', dessinerRaccourcis, { once: true });
+  } else if (id === 'matin' || id === 'soir') {
+    // la routine s'ouvre sur ce seul moment de la journée
+    try { sessionStorage.setItem('routine-moment', id === 'matin' ? 'Matin' : 'Soir'); } catch { /* ignoré */ }
+    location.hash = '#/beaute/routines';
+  } else if (id === 'habitudes' || id === 'menage' || id === 'plantes') {
+    location.hash = id === 'habitudes' ? '#/habitudes/aujourdhui' : id === 'menage' ? '#/maison/menage' : '#/maison/plantes';
+  } else if (id === 'cycle') {
+    location.hash = '#/sante/cycle';
+  }
+});
+
+function dessinerAccueil() {
+  import('./objectifs/jour.js').then((m) => m.afficherJour($('#taches-accueil'), svg));
+  $('#bouton-parametres').innerHTML = svg('reglages');
+  $('#bouton-recherche').innerHTML = svg('recherche');
+  $('#bouton-recherche').onclick = () => import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres));
+  // une tuile par sphère, comme une icône d'application : l'icône seule (le nom reste en info-bulle et pour la lecture d'écran)
+  // sphères réunies en groupes repliables (l'état replié est gardé) ; une sphère hors groupe va dans « Autres »
+  const GROUPES = [['Moi', ['sante', 'bien-etre', 'garde-robe', 'beaute', 'sport', 'journal']], ['Mes projets', ['objectifs', 'habitudes', 'methode-des-j']], ['Mon quotidien', ['maison', 'finances', 'voyages']], ['Mes envies', ['relations', 'cinematheque', 'inspiration']]];
+  const visibles = spheres.filter((s) => !s.cache), places = new Set(GROUPES.flatMap((g) => g[1]));
+  const groupes = GROUPES.map(([nom, ids]) => [nom, ids.map((id) => visibles.find((s) => s.id === id)).filter(Boolean)]);
+  const autres = visibles.filter((s) => !places.has(s.id)); if (autres.length) groupes.push(['Autres', autres]);
+  let replies = []; try { replies = JSON.parse(localStorage.getItem('reves-accueil-replies') ?? '[]'); } catch { /* ignoré */ }
+  let rang = 0;
+  $('#zones').innerHTML = groupes.filter(([, l]) => l.length).map(([nom, liste], g) => `
+    <section class="groupe" data-groupe="${g}">
+      <h2 class="groupe-titre"><button type="button" class="groupe-bascule" aria-expanded="${!replies.includes(nom)}" data-nom="${nom}"><span>${nom}</span>${svg('monter')}</button></h2>
+      <ul class="zones"${replies.includes(nom) ? ' hidden' : ''}>${liste.map((s) => `
+        <li style="--i:${rang}" data-c="${rang++ % 5}">
+          <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}" aria-label="${s.nom}" title="${s.nom}">
+            <span class="motif">${svg(s.icone ?? s.id)}</span>
+            <span class="zone-nom">${s.nom}</span>
+          </a>
+        </li>`).join('')}</ul>
+    </section>`).join('');
+  $('#zones').onclick = (e) => {
+    const b = e.target.closest('.groupe-bascule'); if (!b) return;
+    const ferme = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!ferme)); b.closest('.groupe').querySelector('.zones').hidden = ferme;
+    replies = ferme ? [...replies, b.dataset.nom] : replies.filter((n) => n !== b.dataset.nom);
+    try { localStorage.setItem('reves-accueil-replies', JSON.stringify(replies)); } catch { /* ignoré */ }
+  };
+}
+
+function dessinerSphere(sphere, onglet) {
+  const vue = $('#sphere');
+  vue.style.setProperty('--couleur', sphere.couleur);
+  $('#titre-sphere').textContent = sphere.nom;
+  $('#titre-sphere').classList.toggle('titre-long', sphere.nom.length > 13);   // un nom long tient sur une ligne
+  $('#motif-sphere').innerHTML = svg(sphere.icone ?? sphere.id);
+  $('#onglets').hidden = sphere.id === 'sport' || sphere.id === 'parametres' || sphere.onglets.length < 2;   // Paramètres, Sport, Santé : un seul écran, pas de barre d'onglets
+  $('#onglets').innerHTML = sphere.onglets.map((o) => `
+    <a class="onglet" href="#/${sphere.id}/${o.id}" ${o.id === onglet.id ? 'aria-current="page"' : ''}>
+      ${svg(o.icone)}<span>${o.nom}</span>
+    </a>`).join('');
+  if (onglet.mdj) {
+    vue.classList.add('avec-appli');
+    $('#contenu').hidden = true;
+    $('#contenu').innerHTML = '';
+    ouvrirMdj(onglet.mdj);
+    return;
+  }
+  vue.classList.remove('avec-appli');
+  cacherMdj();
+  $('#contenu').hidden = false;
+  if (sphere.id === 'parametres' && !onglet.mdj) { dessinerParametres(onglet.id); return; }
+  if (onglet.vue) { afficherVue(onglet.vue); return; }
+  $('#contenu').innerHTML = `
+    <div class="panneau" data-onglet="${onglet.id}">
+      <h2>${onglet.nom}</h2>
+      <p class="vide">À construire.</p>
+    </div>`;
+}
+
+// ---------- Vues construites (chargées à la demande) ----------
+// les écrans de la garde-robe chargent d'abord mes couleurs ajoutées
+const avecCouleurs = (f) => (c) => Promise.all([import('./garde-robe/couleurs.js').then((m) => m.chargerCouleurs()), import('./garde-robe/reglages.js').then((m) => m.chargerReglages())]).then(() => f(c));
+const VUES = {
+  'dressing': avecCouleurs((c) => import('./garde-robe/dressing.js').then((m) => m.afficherDressing(c, svg))),
+  'tenues': avecCouleurs((c) => import('./garde-robe/tenues.js').then((m) => m.afficherTenues(c, svg))),
+  'stats': avecCouleurs((c) => import('./garde-robe/stats.js').then((m) => m.afficherStats(c, svg))),
+  'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
+  'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
+  'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
+  // Relations : une fiche d'identité par personne, rangées par tags
+  'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
+  'agenda-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherAgenda(c, svg)),
+  'arbre-relations': (c) => import('./relations/arbre.js').then((m) => m.afficherArbre(c, svg)),
+  'cadeaux-relations': (c) => import('./relations/cadeaux.js').then((m) => m.afficherCadeaux(c, svg)),
+  'tags-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherTags(c, svg)),
+  // Objectifs : mes objectifs SMART
+  'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
+  'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
+  // Cinémathèque : livres, films, séries et animés (même écran de collection)
+  'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
+  'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Film')),
+  'series': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Série')),
+  'webtoons': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'webtoons')),
+  'animes': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Animé')),
+  // Journal : mon bullet journal
+  'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),
+  'habitudes-jour': (c) => import('./habitudes/habitudes.js').then((m) => m.afficherHabitudesJour(c, svg)),
+  'habitudes-series': (c) => import('./habitudes/habitudes.js').then((m) => m.afficherHabitudesSeries(c, svg)),
+  'habitudes-stats': (c) => import('./habitudes/habitudes.js').then((m) => m.afficherHabitudesStats(c, svg)),
+  'finances-budget': (c) => import('./finances/finances.js').then((m) => m.afficherBudget(c, svg)),
+  'finances-depenses': (c) => import('./finances/finances.js').then((m) => m.afficherDepenses(c, svg)),
+  'finances-abonnements': (c) => import('./finances/finances.js').then((m) => m.afficherAbonnements(c, svg)),
+  'finances-epargne': (c) => import('./finances/finances.js').then((m) => m.afficherEpargne(c, svg)),
+  'bienetre-respirer': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherRespirer(c, svg)),
+  'bienetre-mediter': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherMediter(c, svg)),
+  'bienetre-gratitude': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherGratitude(c, svg)),
+  'maison-menage': (c) => import('./maison/maison.js').then((m) => m.afficherMenage(c, svg)),
+  'maison-courses': (c) => import('./maison/maison.js').then((m) => m.afficherCourses(c, svg)),
+  'maison-plantes': (c) => import('./maison/maison.js').then((m) => m.afficherPlantes(c, svg)),
+  'inspiration-idees': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherIdees(c, svg)),
+  'inspiration-citations': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherCitations(c, svg)),
+  'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
+  'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),
+  // Sport : catalogue des sports, puis espace dédié au badminton
+  'sports': (c) => import('./sport/index.js').then((m) => m.afficherSports(c, svg)),
+  'seances': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'seances')),
+  'matchs': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'matchs')),
+  'classement': (c) => import('./sport/classement.js').then((m) => m.afficherClassement(c, svg)),
+  'explorer': (c) => import('./loisir/explorer.js').then((m) => m.afficherExplorer(c, svg)),
+  // Beauté : inventaire de mes produits, un écran par rayon
+  'skin-care': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Skin care')),
+  'maquillage': (c) => import('./beaute/inventaire.js').then((m) => m.afficherInventaire(c, svg, 'Maquillage')),
+  'routines': (c) => import('./beaute/routine.js').then((m) => m.afficherRoutine(c, svg)),
+  'cycle': (c) => import('./beaute/cycle.js').then((m) => m.afficherCycle(c, svg)),
+  'voyages': (c) => import('./voyages/voyages.js').then((m) => m.afficherVoyages(c, svg)),
+  'valise-type': (c) => import('./voyages/valise.js').then((m) => m.afficherValise(c, svg, { type: true })),
+  'parfums': (c) => import('./beaute/parfums.js').then((m) => m.afficherParfums(c, svg)),
+};
+// Chaque vue dessine dans son propre cadre : si on change vite d'onglet, un ancien chargement qui finit en retard
+// dessine dans un cadre déjà retiré de la page et ne remplace pas l'onglet affiché.
+function afficherVue(nom) {
+  const cadre = document.createElement('div'); cadre.className = 'cadre-vue';
+  $('#contenu').replaceChildren(cadre);
+  Promise.resolve().then(() => VUES[nom]?.(cadre)).catch(() => { cadre.innerHTML = '<div class="panneau"><p class="vide">Impossible d’ouvrir cette partie.</p></div>'; });
+}
+
+// ---------- Paramètres › Garde-robe : sauvegarde ----------
+function dessinerParametresGardeRobe(c) {
+  const cibleListes = c.querySelector('#gr-mes-listes');
+  import('./garde-robe/mes-listes.js').then((m) => { if (cibleListes.isConnected) m.afficherMesListes(cibleListes, svg); });
+}
+// Paramètres › Synchronisation et sauvegarde : un seul endroit pour toutes les sphères
+function dessinerParametresSynchro(c) {
+  c.innerHTML = `
+    <div class="panneau">
+      <h2>Synchronisation Drive (toutes les sphères sauf Méthode des J)</h2>
+      <form class="gr-pile" id="gr-form-synchro">
+        <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
+        <label class="gr-champ">Clé secrète<input type="password" id="gr-cle" autocomplete="off" spellcheck="false"></label>
+        <label class="gr-champ">Phrase de chiffrement (santé, finances, journal)<input type="password" id="gr-phrase" autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
+        <p class="gr-message" id="gr-etat-synchro" role="status"></p>
+      </form>
+    </div>
+    <div class="panneau">
+      <h2>Sauvegarde de toutes les sphères</h2>
+      <div class="gr-pile">
+        <label class="gr-champ">Mot de passe de la sauvegarde (facultatif : chiffre le fichier)<input type="password" id="gr-mdp" autocomplete="new-password" spellcheck="false"></label>
+        <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter ma garde-robe</span></button>
+        <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
+        <p class="gr-message" id="gr-message" role="status"></p>
+      </div>
+    </div>
+    <div class="panneau">
+      <h2>Méthode des J</h2>
+      <a class="param-ligne" href="#/parametres/methode-des-j"><span>Sa propre synchronisation et ses sauvegardes</span></a>
+    </div>`;
+  // synchronisation Drive
+  import('./garde-robe/synchro.js').then((s) => {
+    if (!c.isConnected) return;
+    const etat = $('#gr-etat-synchro');
+    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; if (s.phraseFausse()) etat.textContent += ' · La phrase de chiffrement n’est pas celle des autres appareils : santé, finances et journal ne sont pas envoyés.'; };
+    $('#gr-adresse').value = s.adresse(); dire();
+    window.addEventListener('gr-synchro-faite', dire);
+    $('#gr-form-synchro').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = $('#gr-adresse').value.trim();
+      if ($('#gr-cle').value.trim()) s.changerCle($('#gr-cle').value);
+      if ($('#gr-phrase').value.trim()) s.changerPhrase($('#gr-phrase').value);
+      if (url !== s.adresse()) { s.changerAdresse(url); s.demarrerSynchroAuto(); }
+      if (!url) { etat.textContent = ''; return; }
+      etat.textContent = 'Synchronisation…';
+      try { const r = await s.synchroniser(); if (r.etat === 'hors-ligne') etat.textContent = 'Pas de connexion Internet.'; else dire(); }
+      catch (err) { etat.textContent = /Clé/.test(err.message) ? 'La clé secrète est refusée (ou absente du script Drive).' : 'La synchronisation a échoué. Vérifie l’adresse.'; }
+    });
+  });
+  $('#gr-exporter').addEventListener('click', async () => {
+    const { exporter } = await import('./garde-robe/donnees.js');
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(await exporter($('#gr-mdp').value));
+    lien.download = `garde-robe-${new Date().toISOString().slice(0, 10)}.json`;
+    lien.click();
+    $('#gr-message').textContent = 'Sauvegarde téléchargée.';
+  });
+  // Importer : on ajoute toujours à la garde-robe (fusion, le plus récent l'emporte) ; jamais de remplacement
+  $('#gr-importer').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const { importer } = await import('./garde-robe/donnees.js');
+    try {
+      const n = await importer(f, $('#gr-mdp').value);
+      $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.`;
+    } catch (err) { $('#gr-message').textContent = err.message; }
+  });
+}
+// ---------- Paramètres › Général ----------
+const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
+function lireTheme() { try { return localStorage.getItem('reves-theme') || 'auto'; } catch { return 'auto'; } }
+function appliquerTheme(choix) {
+  const racine = document.documentElement;
+  if (choix === 'auto') delete racine.dataset.theme; else racine.dataset.theme = choix;
+  try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
+  // couleur de la barre d'état du téléphone
+  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
+  clair.content = choix === 'sombre' ? '#000000' : '#F0EDEE';
+  sombre.content = choix === 'clair' ? '#F0EDEE' : '#000000';
+  // Méthode des J suit le même thème
+  const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
+  if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
+  // Méthode des J recharge ses couleurs (le code qui dessine les graphiques a une version claire et une sombre)
+  if ($('#mdj').getAttribute('src')) $('#mdj').contentWindow?.location.reload();
+}
+// Paramètres : une seule liste défilante, des titres et des traits entre les zones (plus d'onglets)
+function dessinerParametres(ancre) {
+  const actuel = lireTheme();
+  const zone = (id, titre, corps) => `<section class="param-zone" id="param-${id}" aria-labelledby="param-t-${id}"><h2 class="param-titre" id="param-t-${id}">${titre}</h2>${corps}</section>`;
+  $('#contenu').innerHTML = `<div class="param-liste">
+    ${zone('apparence', 'Apparence', `<div class="choix" role="radiogroup" aria-label="Thème">
+      ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
+    </div>`)}
+    ${zone('synchro', 'Synchronisation et sauvegarde', '<div id="param-sy"></div>')}
+    ${zone('garde-robe', 'Garde-robe', '<div id="param-gr"><div id="gr-mes-listes"></div></div>')}
+    ${zone('methode-des-j', 'Méthode des J', `<a class="param-ligne" href="#/parametres/methode-des-j"><span>Planning, niveaux, apparence et règles</span></a>`)}
+  </div>`;
+  $('#contenu').querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
+    appliquerTheme(b.dataset.themeChoix);
+    $('#contenu').querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+  dessinerParametresSynchro($('#param-sy'));
+  dessinerParametresGardeRobe($('#param-gr'));
+  if (ancre && ancre !== 'general') requestAnimationFrame(() => $('#param-' + (ancre === 'garde-robe' ? 'synchro' : ancre))?.scrollIntoView({ block: 'start' }));
+}
+
+// ---------- Méthode des J (version 197, copiée telle quelle dans methode-des-j/) ----------
+// Un seul cadre pour toute l'appli : Méthode des J et Objectifs › Planning montrent la même instance,
+// donc les données sont toujours à jour. Les onglets de la sphère appuient sur les boutons de vue de Méthode des J.
+let vueMdj = null;
+function piloterMdj(redessiner = false) {
+  const doc = $('#mdj').contentDocument;
+  const bouton = doc?.querySelector(`#tabs button[data-view="${vueMdj}"]`);
+  // redessiner : en revenant dans Méthode des J, réappuyer sur la vue affichée pour que les graphiques
+  // dessinés pendant qu'elle était cachée (largeur 0) soient refaits à la bonne taille.
+  if (bouton && (redessiner || bouton.getAttribute('aria-pressed') !== 'true')) bouton.click();
+}
+function ouvrirMdj(vue) {
+  const cadre = $('#mdj');
+  // le Planning montre les tenues de la Garde-robe : lui demander de les relire
+  if (vue === 'plan') try { cadre.contentWindow?.postMessage('reves-tenues', location.origin); } catch { /* ignoré */ }
+  const revient = cadre.hidden;
+  vueMdj = vue;
+  cadre.hidden = false;
+  if (!cadre.getAttribute('src')) {
+    cadre.addEventListener('load', () => {
+      piloterMdj();
+      cadre.classList.add('pret');
+      suivreMdj(cadre.contentDocument);
+    });
+    cadre.src = 'methode-des-j/index.html';
+  } else {
+    piloterMdj(revient);
+  }
+}
+// Quand Méthode des J change de vue elle-même (ex. « Ouvrir À faire » depuis le Planning),
+// les onglets de la sphère suivent.
+function suivreMdj(doc) {
+  const barre = doc?.querySelector('#tabs');
+  if (!barre) return;
+  new MutationObserver(() => {
+    const v = barre.querySelector('button[aria-pressed="true"]')?.dataset.view;
+    if (!v || v === vueMdj || $('#mdj').hidden) return;
+    for (const s of spheres) {
+      const o = s.onglets.find((x) => x.mdj === v);
+      if (o) { vueMdj = v; remplacerAdresse(`#/${s.id}/${o.id}`); return; }
+    }
+  }).observe(barre, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+}
+
+function cacherMdj() {
+  const cadre = $('#mdj');
+  if (cadre.hidden) return;
+  cadre.hidden = true;
+  // en quittant : fermer une fenêtre restée ouverte dans Méthode des J
+  cadre.contentDocument?.querySelectorAll('dialog[open]').forEach((d) => d.close());
+}
+
+let etat = { sphere: null, onglet: null };
+
+function appliquer(nouvel) {
+  const accueil = $('#accueil');
+  const vueSphere = $('#sphere');
+  if (nouvel.sphere) {
+    dessinerSphere(nouvel.sphere, nouvel.onglet);
+    accueil.hidden = true;
+    vueSphere.hidden = false;
+  } else {
+    cacherMdj();
+    vueSphere.hidden = true;
+    accueil.hidden = false;
+    dessinerRaccourcis();
+  }
+  // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
+  const barre = document.querySelector('meta[name="theme-color"]');
+  if (barre && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
+  etat = nouvel;
+}
+
+function naviguer() {
+  const nouvel = lireAdresse();
+  const avant = etat;
+  const ouverture = !avant.sphere && nouvel.sphere;
+  const fermeture = avant.sphere && !nouvel.sphere;
+  const changeOnglet = avant.sphere && nouvel.sphere && avant.sphere === nouvel.sphere;
+
+  let type = 'fondu';
+  if (ouverture) type = 'ouverture';
+  else if (fermeture) type = 'fermeture';
+  else if (changeOnglet) {
+    const ordre = (o) => nouvel.sphere.onglets.indexOf(o);
+    type = ordre(nouvel.onglet) >= ordre(avant.onglet) ? 'avant' : 'arriere';
+  }
+
+  const focus = () => (nouvel.sphere ? (changeOnglet ? null : $('#titre-sphere')) : $('#titre-accueil'))?.focus({ preventScroll: true });
+
+  if (!document.startViewTransition || document.visibilityState !== 'visible' || !avant.sphere && !nouvel.sphere) {
+    appliquer(nouvel);
+    focus();
+    return;
+  }
+
+  // ouverture / fermeture : glissement doux ; changement d'onglet : le contenu glisse dans le sens de la barre
+  const transition = document.startViewTransition({ update: () => appliquer(nouvel), types: [type] });
+  transition.ready.catch(() => {});   // animation interrompue (page cachée, autre navigation) : sans conséquence
+  transition.finished.finally(focus);
+}
+
+// Historique : toujours [accueil, sphère]. Changer d'onglet remplace l'entrée au lieu d'en ajouter une,
+// donc le bouton retour du téléphone ramène à l'accueil, exactement comme le bouton maison.
+$('#onglets').addEventListener('click', (e) => {
+  const lien = e.target.closest('a.onglet');
+  if (!lien) return;
+  e.preventDefault();
+  remplacerAdresse(lien.getAttribute('href'));
+});
+
+// Change d'adresse sans ajouter d'étape à l'historique, en gardant le repère « venu de l'accueil ».
+function remplacerAdresse(adresse) {
+  history.replaceState(history.state, '', adresse);
+  naviguer();
+}
+
+$('#bouton-maison').addEventListener('click', () => {
+  if (etat.sphere?.id === 'parametres' && etat.onglet?.mdj) { remplacerAdresse('#/parametres/general'); return; }   // des réglages de Méthode des J vers la liste
+  if (history.state?.depuisAccueil) history.back();
+  else location.replace('#/');
+});
+
+window.addEventListener('hashchange', () => {
+  // Une sphère ouverte depuis l'accueil : marquer l'entrée pour que le bouton maison fasse « retour ».
+  if (lireAdresse().sphere && !etat.sphere) history.replaceState({ depuisAccueil: true }, '');
+  naviguer();
+  // (rappel « À ne pas oublier » retiré le 5 décembre 2026)
+});
+
+dessinerAccueil();
+// Rattrapage de la finalisation à 18 h et vérification au retour dans l'application.
+async function verifierSommeilAccueil() { try { const m = await import('./sante/sommeil.js'); await m.verifierFinalisationSommeil(); await dessinerRaccourcis(); } catch { /* stockage indisponible */ } }
+verifierSommeilAccueil();
+// à minuit, l'accueil passe au nouveau jour même si l'appli reste ouverte
+(function minuit() { const n = new Date(), p = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5); setTimeout(() => { verifierSommeilAccueil(); minuit(); }, p - n); })();
+window.addEventListener('focus', verifierSommeilAccueil);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
+function programmerFinalisationSommeil() {
+  const maintenant = new Date(), prochain = new Date(maintenant); prochain.setHours(18, 0, 0, 0);
+  if (prochain <= maintenant) prochain.setDate(prochain.getDate() + 1);
+  setTimeout(async () => { await verifierSommeilAccueil(); programmerFinalisationSommeil(); }, prochain - maintenant);
+}
+programmerFinalisationSommeil();
+if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
+// synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
+try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
+etat = lireAdresse();
+// Ouverture directe sur une sphère : glisser l'accueil dessous, pour que « retour » y mène.
+if (etat.sphere) {
+  const adresse = location.hash;
+  history.replaceState(null, '', '#/');
+  history.pushState({ depuisAccueil: true }, '', adresse);
+}
+appliquer(etat);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
+{ let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18].includes(h)) dessinerRaccourcis(); } }, 60000); }

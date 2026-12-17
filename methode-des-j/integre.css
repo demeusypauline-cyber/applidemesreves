@@ -1,0 +1,284 @@
+/* Intégration de Méthode des J — identité framboise, rose doux, blush, jaune beurre et crème. */
+
+/* La barre d'onglets de la sphère remplace celle de Méthode des J. */
+html.integre #tabs { display: none; }
+html.integre body {
+  padding-top: 0; padding-bottom: 16px;
+  background: var(--bg);
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-width: none;
+}
+html.integre::-webkit-scrollbar, html.integre body::-webkit-scrollbar { display: none; }
+
+/* En-tête : le titre est déjà dans l'en-tête de la sphère ; on garde seulement les boutons Filtres et Menu, à droite. */
+html.integre header { background: transparent !important; padding: 6px 12px 0 !important; min-height: 0; justify-content: flex-end !important; }
+html.integre header h1 { display: none; }
+html.integre .hbtns { margin-inline-start: auto; }
+
+/* Cartes éditoriales : contours fins, rayons maîtrisés, ombres discrètes. */
+html.integre { --ombre-carte: 0 6px 20px rgb(213 48 109 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04); }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); } }
+html.integre.theme-sombre { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); }
+html.integre :is(.card, .kpi, .dcard) { border-radius: 18px !important; border: 1px solid var(--b-trait) !important; box-shadow: var(--ombre-carte) !important; }
+html.integre :is(input, select, textarea) { border-radius: 14px; }
+html.integre dialog { border-radius: 22px; }
+html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow:none !important; }
+
+/* Boutons : secondaires sur fond surface, actions principales framboise. */
+html.integre { --b-trait: rgb(213 48 109 / 0.28); --b-texte: #D5306D; --b-fond: #fff; --b-plein: #D5306D; --b-sur-plein: #fff; }
+@media (prefers-color-scheme: dark) {
+  html.integre:not(.theme-clair) { --b-trait: rgb(213 48 109 / 0.35); --b-texte: #EF92C1; --b-fond: #2B222B; }
+}
+html.integre.theme-sombre { --b-trait: rgb(213 48 109 / 0.35); --b-texte: #EF92C1; --b-fond: #2B222B; }
+
+html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn),
+html.integre #menuBtn, html.integre #filtBtn {
+  background: var(--b-fond) !important; background-image: none !important;
+  border: 1px solid var(--b-trait) !important; color: var(--b-texte) !important;
+}
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 12px !important; }
+html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg button.on, .seg .on, .on) {
+  background: var(--b-plein) !important; background-image: none !important;
+  border-color: transparent !important; color: var(--b-sur-plein) !important;
+}
+html.integre .danger { background: var(--b-fond) !important; }
+
+/* Fenêtres, champs et choix segmentés : composants cohérents avec l'application. */
+html.integre { --b-piste: #F8D8E6; --b-texte-2: #927783; --b-encre: #38252E; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; } }
+html.integre.theme-sombre { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; }
+
+/* Fenêtres : fond crème, contour fin et ombre sobre. */
+html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow:none !important; }
+html.integre dialog::backdrop { background:rgb(0 0 0 / .4); }
+/* Lignes de menu : hiérarchie claire et métadonnées discrètes. */
+html.integre .row { border-radius: 16px !important; padding: 12px 14px !important; }
+html.integre .row small { color: var(--b-texte-2) !important; opacity: 1 !important; }
+/* Choix du niveau : surfaces distinctes et état actif framboise. */
+html.integre #doneBtns > * { background: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; border-radius: 18px !important; color: var(--b-encre) !important; box-shadow: none !important; }
+html.integre #doneBtns > :active { background: var(--b-piste) !important; }
+/* champs : contour blush, framboise au focus */
+html.integre :is(input, select, textarea) { background-color: var(--b-fond) !important; border: 1px solid var(--b-trait) !important; color: var(--b-encre) !important; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-plein) !important; outline: 3px solid var(--p-blush) !important; }
+/* choix segmentés (Jour / Semaine / Mois / Année…) : piste blush, choix actif framboise plein */
+html.integre .pseg { background: var(--b-piste) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; padding: 4px !important; }
+html.integre .pseg > button { background: transparent !important; border: 0 !important; color: var(--b-texte-2) !important; border-radius: 999px !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; box-shadow:none !important; }
+html.integre dialog :is(.actions, .mhead, .exhead) { background: var(--b-fond) !important; }
+
+/* En-tête du tableau de bord (cœurs + date) : de l'air, plus de chevauchement avec les boutons */
+html.integre .dhead { margin: 6px 4px 18px !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important; }
+html.integre .dhead .hh { margin: 0 !important; transform: scale(0.8); transform-origin: left center; }
+html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !important; letter-spacing: -0.01em !important; text-align: left !important; padding: 0 !important; white-space: normal !important; }
+
+/* Tenues de la Garde-robe dans le planning (affichage seulement) : rose de la sphère, point en anneau */
+.integre .pchip.pte { --pc: #D5306D; cursor: default; }
+.integre .pblk.pte { --pc: #D5306D; cursor: default; background: var(--p-blush); min-height: 0; align-items: center; }
+.integre .pdots s.te { background: transparent; box-shadow:inset 0 0 0 1.5px var(--framboise); }
+
+/* Nouvelle DA (5 décembre 2026) : même voix que l'accueil de l'appli — titres en serif lie-de-vin, grands chiffres
+   en serif, aplats sans dégradé, puces et boutons arrondis en pilule. Visuel seulement : aucun calcul touché. */
+html.integre { --b-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; --b-vin: #72263D; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-vin: #F8EDF2; } }
+html.integre.theme-sombre { --b-vin: #F8EDF2; }
+html.integre :is(main h2, dialog h2, .card > h3) { font-family: var(--b-serif); font-weight: 600; color: var(--b-vin); letter-spacing: -.01em; }
+html.integre main h2 { font-size: 1.25rem; }
+html.integre .kpi b { font-family: var(--b-serif); color: var(--b-vin); }
+html.integre :is(.card, .kpi, .dcard) { background-image: none !important; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .primary, .chip, .danger) { border-radius: 999px !important; }
+
+/* Couche éditoriale (5 décembre 2026) : comme le reste de l'appli — filets fins, pas d'ombre, titres serif fins,
+   puces choisies en lie-de-vin. Visuel seulement : aucun calcul ni couleur de niveau touché. */
+html.integre :is(.card, .kpi, .dcard) { border-radius: 16px !important; border-color: var(--p-blush) !important; box-shadow: none !important; }
+html.integre :is(main h2, dialog h2, .card > h3) { font-weight: 400; }
+html.integre .kpi b { font-weight: 400; }
+html.integre :is(.abtn, .chgo, .qbtn, .plain, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn { border-color: var(--p-blush) !important; color: var(--b-vin) !important; }
+html.integre .pseg > button[aria-pressed=true] { box-shadow: none !important; }
+html.integre .fab { box-shadow: none !important; }
+html.integre dialog { border-radius: 18px; box-shadow:none !important; }
+/* Choix segmentés et champs comme dans l'appli : piste à filet fin, actif lie-de-vin */
+html.integre .pseg { background: transparent !important; box-shadow:inset 0 0 0 1px var(--p-blush) !important; }
+html.integre .pseg > button[aria-pressed=true] { background: var(--b-vin) !important; color: var(--b-fond) !important; }
+html.integre :is(input, select, textarea) { border-color: var(--p-blush) !important; border-radius: 10px; }
+html.integre :is(input, select, textarea):focus { border-color: var(--b-vin) !important; outline: 0 !important; }
+
+/* Couche aplats (5 décembre 2026) : comme l'accueil et les autres sphères — cartes en aplat blush doux sans contour,
+   coins 24 px, chiffres clés en aplats beurre / blush / rose, boutons secondaires en aplat, texte lie-de-vin.
+   Visuel seulement : aucun calcul touché. */
+html.integre { --a-blush-doux: #FBE6EC; --a-blush: #F8D8E6; --a-beurre: #F5E8AA; --a-rose: #EF92C1; --a-vin: #72263D; --a-encre: #34232C; --a-texte-2: #806B75; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; } }
+html.integre.theme-sombre { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; }
+html.integre { --ink: var(--a-encre) !important; --muted: var(--a-texte-2) !important; --bord2: var(--a-vin) !important; --b-vin: var(--a-vin); }
+html.integre :is(.card, .dcard) { background: var(--a-blush-doux) !important; border: 0 !important; border-radius: 24px !important; }
+html.integre .kpi { border: 0 !important; border-radius: 24px !important; background: var(--a-blush) !important; }
+html.integre .kpi:nth-child(3n + 1) { background: var(--a-beurre) !important; }
+html.integre .kpi:nth-child(3n) { background: var(--a-rose) !important; }
+html.integre :is(main h2, dialog h2, .card > h3, .dcard > h2, .kpi b) { color: var(--a-vin) !important; }
+html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn), html.integre #menuBtn, html.integre #filtBtn {
+  background: var(--b-fond) !important; border-color: transparent !important; color: var(--a-vin) !important;
+}
+html.integre .card :is(.abtn:not(.main), .chgo, .qbtn, .plain, .btn, .row) { background: var(--b-fond) !important; }
+html.integre :is(.chip[aria-pressed=true], .seg button.on, .seg .on) { background: var(--a-vin) !important; color: var(--b-fond) !important; }
+html.integre .pseg { background: var(--a-blush-doux) !important; box-shadow: none !important; }
+html.integre :is(input, select, textarea) { background: var(--a-blush-doux) !important; border-color: transparent !important; }
+html.integre details { background: var(--a-blush-doux); border-radius: 24px; border: 0 !important; }
+html.integre :is(.abtn.main, .primary, .fab), html.integre .card :is(.abtn.main, .primary), html.integre .dcard :is(.abtn.main, .primary) { background: var(--b-plein) !important; color: var(--b-sur-plein) !important; }
+html.integre .kpi :is(span, small, label, p) { color: var(--a-encre) !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--a-rose) !important; }
+
+/* ===== Palette stricte (5 décembre 2026) : seulement crème, blush, framboise, wine, rose doux, jaune beurre, noir et blanc.
+   Aucun mélange, aucun dégradé, aucune ombre. Jetons fixés ici, en dernier. Visuel seulement : aucun calcul touché. */
+html.integre {
+  --creme: #FFF8F4; --blush: #F8D8E6; --framboise: #D5306D; --wine: #72263D; --rose-doux: #EF92C1; --jaune-beurre: #F5E8AA;
+  --gris: #F0EDEE; --fond: var(--gris); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
+  --bord: var(--framboise) !important; --bord2: var(--wine) !important; --rose: var(--rose-doux) !important; --rose2: var(--blush) !important; --rose3: #fff !important;
+  --bg: var(--gris) !important; --ink: #000 !important; --muted: var(--wine) !important; --line: var(--blush) !important; --ok: var(--wine) !important; --warn: var(--framboise) !important; --card: var(--blush) !important;
+  --b-trait: transparent; --b-texte: var(--wine); --b-fond: #fff; --b-plein: var(--framboise); --b-sur-plein: #fff; --b-piste: var(--blush); --b-texte-2: var(--wine); --b-encre: #000; --b-vin: var(--wine);
+  --a-blush-doux: var(--blush); --a-blush: var(--blush); --a-beurre: var(--jaune-beurre); --a-rose: var(--rose-doux); --a-vin: var(--wine); --a-encre: #000; --a-texte-2: var(--wine);
+  --ombre-carte: none;
+}
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) {
+  --fond: #000; --surface: var(--wine); --texte: var(--creme); --texte-2: var(--blush); --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+  --bg: #000 !important; --ink: var(--creme) !important; --muted: var(--blush) !important; --line: var(--wine) !important; --card: var(--wine) !important; --rose2: var(--wine) !important; --rose3: var(--wine) !important; --ok: var(--blush) !important; --bord2: var(--blush) !important;
+  --b-fond: #000; --b-texte: var(--creme); --b-piste: var(--wine); --b-texte-2: var(--blush); --b-encre: var(--creme); --b-vin: var(--creme);
+  --a-blush-doux: var(--wine); --a-blush: var(--wine); --a-beurre: var(--wine); --a-rose: var(--wine); --a-vin: var(--creme); --a-encre: var(--creme); --a-texte-2: var(--blush);
+} }
+html.integre.theme-sombre {
+  --fond: #000; --surface: var(--wine); --texte: var(--creme); --texte-2: var(--blush); --p-blush: var(--wine); --p-rose: var(--wine); --p-beurre: var(--wine);
+  --bg: #000 !important; --ink: var(--creme) !important; --muted: var(--blush) !important; --line: var(--wine) !important; --card: var(--wine) !important; --rose2: var(--wine) !important; --rose3: var(--wine) !important; --ok: var(--blush) !important; --bord2: var(--blush) !important;
+  --b-fond: #000; --b-texte: var(--creme); --b-piste: var(--wine); --b-texte-2: var(--blush); --b-encre: var(--creme); --b-vin: var(--creme);
+  --a-blush-doux: var(--wine); --a-blush: var(--wine); --a-beurre: var(--wine); --a-rose: var(--wine); --a-vin: var(--creme); --a-encre: var(--creme); --a-texte-2: var(--blush);
+}
+html.integre *, html.integre *::before, html.integre *::after { box-shadow: none !important; text-shadow: none !important; }
+
+/* ===== DA graphique (5 décembre 2026) : comme le reste de l'appli — Inter très gras, cartes blanches sur crème,
+   chiffres clés en aplats pleins (framboise, rose doux, blush, jaune beurre), pilules à contour, action principale framboise. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter-variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+html.integre, html.integre body, html.integre :is(button, input, select, textarea) { font-family: "Inter", system-ui, sans-serif !important; }
+html.integre :is(main h2, dialog h2, .card > h3, .dcard > h2, h1) { font-weight: 800 !important; letter-spacing: -.03em; color: var(--texte) !important; }
+html.integre { --card: #fff !important; --a-blush-doux: #fff; }
+html.integre :is(.card, .dcard) { background: var(--surface) !important; border-radius: 20px !important; }
+html.integre .kpi { border-radius: 20px !important; color: #000 !important; }
+html.integre .kpi:nth-child(4n + 1) { background: var(--framboise) !important; }
+html.integre .kpi:nth-child(4n + 1), html.integre .kpi:nth-child(4n + 1) * { color: #fff !important; }
+html.integre .kpi:nth-child(4n + 2) { background: var(--rose-doux) !important; }
+html.integre .kpi:nth-child(4n + 3) { background: var(--blush) !important; }
+html.integre .kpi:nth-child(4n) { background: var(--jaune-beurre) !important; }
+html.integre .kpi b { font-weight: 500 !important; color: inherit !important; }
+html.integre :is(.abtn:not(.main), .chgo, .qbtn, .plain, .btn, .row, .pen, .xbtn) { background: var(--surface) !important; box-shadow: inset 0 0 0 2px var(--jaune-beurre) !important; color: #000 !important; border-radius: 10px !important; font-weight: 600 !important; }
+html.integre :is(.abtn.main, .primary, .fab), html.integre .card :is(.abtn.main, .primary), html.integre .dcard :is(.abtn.main, .primary) { border-radius: 10px !important; font-weight: 700 !important; box-shadow: none !important; }
+html.integre .fab { border-radius: 18px !important; }
+html.integre :is(.chip, .seg button) { background: var(--surface) !important; box-shadow: inset 0 0 0 2px var(--rose-doux) !important; color: #000 !important; border-radius: 999px !important; font-weight: 600 !important; }
+html.integre :is(.chip[aria-pressed=true], .seg button.on, .seg .on), html.integre .pseg > button[aria-pressed=true] { background: var(--wine) !important; box-shadow: none !important; color: #fff !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--blush) !important; color: #000 !important; box-shadow: none !important; }
+html.integre :is(input, select, textarea) { background: var(--surface) !important; border: 2px solid var(--blush) !important; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --card: var(--wine) !important; } html.integre:not(.theme-clair) :is(.card, .dcard) { background: var(--wine) !important; } }
+html.integre.theme-sombre { --card: var(--wine) !important; }
+html.integre.theme-sombre :is(.card, .dcard) { background: var(--wine) !important; }
+html.integre { --b-serif: "Inter", system-ui, sans-serif !important; }
+
+/* Toujours du blanc entre les couleurs et le gris (5 décembre 2026) : anneau blanc sur les boutons posés sur le fond. */
+/* (anneau blanc retiré le 5 décembre 2026) */
+/* Mode sombre : boutons secondaires en wine, texte crème (le texte noir était illisible). */
+html.integre.theme-sombre :is(.abtn, .chgo, .qbtn, .plain, .btn, .row, .pen, .xbtn):not(.main, .primary) { background: var(--wine) !important; color: var(--creme) !important; }
+
+/* Plus de jaune beurre (5 décembre 2026) : 2e tuile en jaune, bouton du haut en jaune. */
+html.integre .kpi:nth-child(4n + 2) { background: var(--jaune-beurre) !important; }
+html.integre .kpi:nth-child(4n + 3) { background: var(--rose-doux) !important; }
+html.integre .kpi:nth-child(4n) { background: var(--blush) !important; }
+html.integre header .icon, html.integre #menuBtn { background: var(--jaune-beurre) !important; color: #000 !important; }
+
+html.integre.theme-sombre .pn { color: var(--creme) !important; }
+/* Couleur sur le Planning (5 décembre 2026) : le résumé du jour en aplat jaune beurre */
+html.integre:not(.theme-sombre) .pl-resume { background: var(--jaune-beurre) !important; }
+html.integre:not(.theme-sombre) .pl-resume .bar { background: #fff !important; }
+/* Fenêtre ouverte : écran du dessous flouté et grisé (5 décembre 2026) */
+html.integre dialog::backdrop { background: rgb(240 237 238 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+html.integre.theme-sombre dialog::backdrop { background: rgb(0 0 0 / .55) !important; }
+
+/* ===== Moins de fioritures (5 décembre 2026, « trop de fioritures ») :
+   pas de cœurs, date en Inter gras comme les autres titres, trois boutons du haut identiques et discrets. */
+html.integre .hh, html.integre .bravo .bart { display: none !important; }
+html.integre :is(.dhead .dhd, .bravo .btxt) { font-family: "Inter", system-ui, sans-serif !important; font-weight: 800 !important; font-size: 1.6rem !important; letter-spacing: -.03em !important; color: var(--texte) !important; text-align: left !important; }
+html.integre .dhead { justify-content: flex-start !important; }
+html.integre :is(header .icon, #menuBtn, #filtBtn, .hbtns .editbtn, .dhead .editbtn) { background: var(--surface) !important; border: 0 !important; box-shadow: none !important; color: #000 !important; width: 40px !important; height: 40px !important; border-radius: 999px !important; display: grid !important; place-items: center !important; padding: 0 !important; }
+html.integre :is(.hbtns .editbtn, .dhead .editbtn).on { background: var(--framboise) !important; color: #fff !important; }
+html.integre.theme-sombre :is(header .icon, #menuBtn, #filtBtn, .hbtns .editbtn, .dhead .editbtn):not(.on) { background: var(--wine) !important; color: var(--creme) !important; }
+/* Réglages de Méthode des J : icônes des rubriques dans des pastilles de couleur (5 décembre 2026) */
+html.integre .drow .dic { display: grid !important; place-items: center !important; width: 40px !important; height: 40px !important; border-radius: 999px !important; color: #000 !important; flex: none; }
+html.integre .drow:nth-child(4n + 1) .dic { background: var(--jaune-beurre) !important; }
+html.integre .drow:nth-child(4n + 2) .dic { background: var(--rose-doux) !important; }
+html.integre .drow:nth-child(4n + 3) .dic { background: var(--blush) !important; }
+html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important; color: #fff !important; }
+
+/* Contraste : résumé « Historique » lisible en sombre */
+.theme-sombre .hist summary{color:var(--creme,#FFF8F4)}
+
+/* Chiffres clés centrés */
+html.integre :is(.kpi, .kpi3) { text-align: center; }
+@media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF8F4)}}
+/* Régularité : chaque case du calendrier a un contour fin, pour voir la grille même les jours vides (6 décembre 2026) */
+/* Grille de régularité : contour gris neutre sur chaque case, y compris les jours sans révision. */
+html.integre .hc{box-shadow:none;box-sizing:border-box;border:1px solid #F0EDEE;background-clip:border-box;background-origin:border-box;}
+html.integre.theme-sombre .hc{border-color:#666}
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .hc{border-color:#666} }
+
+/* Prochains examens : encadrés blancs (noirs en sombre) avec un contour net, plus de gris */
+html.integre .exr { background: #fff !important; border: 1.5px solid var(--a-vin) !important; }
+html.integre.theme-sombre .exr { background: #000 !important; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .exr { background: #000 !important; } }
+
+/* Planning : tenue du jour = petits ronds avec les photos des pièces (pas de noms) */
+.integre .ptph { display: flex; flex-wrap: wrap; gap: 4px; }
+.integre .ptph img { inline-size: 32px; block-size: 32px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1.5px var(--wine, #72263D); }
+
+/* Année : les jours sans rien de prévu apparaissent en gris (sinon les petits agendas disparaissent) */
+.integre .pmg i.l0, .integre .pmg i:not([class]) { background: #D9D4D4; }
+html.integre.theme-sombre .pmg i.l0, html.integre.theme-sombre .pmg i:not([class]) { background: rgb(255 248 244 / .22); }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .pmg i.l0, html.integre:not(.theme-clair) .pmg i:not([class]) { background: rgb(255 248 244 / .22); } }
+
+/* === 15 décembre 2026 === */
+/* Chiffres clés : trois cartes pleines aux couleurs de l'appli, le chiffre s'adapte à la place */
+html.integre .kpis3 { gap: 10px; }
+html.integre .kpi3 { align-items: center; justify-content: center; min-block-size: 104px; padding: 12px 8px; border-radius: 24px; color: #000; container-type: inline-size; }
+html.integre .kpi3:nth-child(1) { background: var(--jaune-beurre); }
+html.integre .kpi3:nth-child(2) { background: var(--rose-doux); }
+html.integre .kpi3:nth-child(3) { background: var(--blush); }
+html.integre .kpi3 small { color: #000; font-size: .62rem; letter-spacing: .06em; }
+html.integre .kpi3 b { color: #000; font-size: clamp(1.3rem, 24cqi, 2.2rem); line-height: 1.1; white-space: nowrap; }
+html.integre .kpi3 span { color: #000; }
+html.integre .kpi3 u { display: none; }
+html.integre.theme-sombre .kpi3 { background: var(--wine) !important; color: var(--creme); }
+html.integre.theme-sombre .kpi3 :is(small, b, span) { color: var(--creme); }
+@media (prefers-color-scheme: dark) {
+  html.integre:not(.theme-clair) .kpi3 { background: var(--wine) !important; color: var(--creme); }
+  html.integre:not(.theme-clair) .kpi3 :is(small, b, span) { color: var(--creme); }
+}
+/* Prochains examens : la barre vide a le gris du fond */
+html.integre .exr { background: var(--surface); }
+html.integre .exr .trk { background: var(--fond); }
+/* Chronos : réveil seul au départ, croix et pause plus grandes */
+html.integre .chrono .chgo { padding: 8px 14px; }
+html.integre .chrono .chpp { inline-size: 40px; block-size: 40px; }
+html.integre .chrono .chx { inline-size: 36px; block-size: 36px; opacity: 1; }
+html.integre .chrono.on { gap: 8px; padding: 3px 8px 3px 14px; }
+html.integre .chrono.on .chtime { font-size: 1.05rem; }
+/* Exo fait : coche épaisse sur rose doux ; reporter : rond blush */
+html.integre .abtn.main { background: var(--rose-doux); color: #000; }
+html.integre .abtn.main svg { stroke-width: 3.6; }
+html.integre .abtn.soft.ico { background: var(--blush); border-color: transparent; color: #000; }
+/* Onglet Exos : liste simplifiée par semestre et matière */
+html.integre .xsem { margin: 18px 4px 8px; font-size: .95rem; color: var(--texte); }
+html.integre .xgrp { padding-block: 14px 8px; }
+html.integre .xrow { display: flex; align-items: center; gap: 10px; inline-size: 100%; padding: 8px 0; border: 0; background: none; color: var(--texte); text-align: start; font: inherit; }
+html.integre .xrow .niv { flex: none; margin: 0; }
+html.integre .xnom { min-inline-size: 0; overflow-wrap: anywhere; }
+/* fenêtres : même taille partout, fermées seulement par la croix (15 décembre 2026) */
+html.integre dialog:not(.full) { width: min(calc(100vw - 24px), 34rem); height: min(calc(100dvh - 48px), 46rem); max-height: none; }
+/* l'examen du Planning reprend l'affichage du tableau de bord : nom en gras, J-n et date en bordeaux */
+html.integre .pex .ptt { font-weight: 800; }
+html.integre .pex .pjj { color: var(--bord); font-weight: 800; font-size: .95rem; }
+
+/* Toutes les fenêtres ont la même taille que dans le reste de l'appli */
+html.integre dialog, html.integre dialog.full { inline-size: min(calc(100vw - 24px), 34rem) !important; max-inline-size: none !important; block-size: min(calc(100dvh - 48px), 46rem) !important; max-block-size: none !important; overflow-y: auto; border-radius: 22px !important; margin: auto !important; padding: 16px 18px !important; }

@@ -1,0 +1,2104 @@
+/* L'appli de mes rêves — identité visuelle : framboise, rose doux, blush, jaune beurre et crème. */
+:root {
+  color-scheme: light dark;
+  /* Palette officielle — répartition indicative des surfaces et accents */
+  --creme: #FFF8F4;           /* 54 % — fond dominant */
+  --blush: #F8D8E6;           /* 20 % — surfaces douces */
+  --wine: #72263D;            /* 10 % — titres et contrastes */
+  --framboise-profond: var(--wine);
+  --framboise: #D5306D;       /* 8 % — actions et signature */
+  --rose-doux: #EF92C1;        /* 4 % — accent secondaire */
+  --jaune-beurre: #F5E8AA;    /* 4 % — accent secondaire, même poids que le rose doux */
+  --rose-sphere: var(--framboise);
+
+  /* Thème clair */
+  --fond: var(--creme);
+  --surface: #FFFEFC;
+  --surface-2: var(--blush);  /* blush : pistes, puces et surfaces secondaires */
+  --texte: #38252E;           /* encre prune */
+  --texte-2: #927783;         /* prune doux */
+  --trait: rgb(56 37 46 / 0.07);
+  --accent: var(--framboise); /* framboise : action et sélection */
+  --sur-accent: #FFFFFF;
+  --ombre: 0 6px 20px rgb(213 48 109 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04);
+  --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
+  --fond-pastel: #FFF8F4;
+
+  --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --marge: 1.1rem;
+  --rayon-int: 14px;
+  --rayon: calc(var(--rayon-int) + 8px);   /* rayon concentrique */
+  --cible: 44px;
+  --sortie: cubic-bezier(0.22, 1, 0.36, 1);
+  --deplacement: cubic-bezier(0.65, 0, 0.35, 1);
+  --duree: 300ms;
+  --duree-sortie: 240ms;
+  --barre: 4.5rem;
+}
+
+/* Thème sombre : prune très foncé, mêmes accents. Automatique ou forcé dans Paramètres › Général. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --fond: #201820; --surface: #2B222B; --surface-2: #432936;
+    --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(248 237 242 / 0.08);
+    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
+  }
+}
+:root[data-theme="sombre"] {
+  --fond: #201820; --surface: #2B222B; --surface-2: #432936;
+  --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(248 237 242 / 0.08);
+  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
+  color-scheme: dark;
+}
+:root[data-theme="clair"] { color-scheme: light; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scrollbar-width: none;
+  scroll-padding-bottom: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+html::-webkit-scrollbar { display: none; }
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background: var(--fond);
+  color: var(--texte);
+  font: 400 1rem/1.5 var(--police);
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 { text-wrap: balance; margin: 0; }
+h1 { font: 700 1.6rem/1.2 var(--police); letter-spacing: -0.01em; }
+h2 { font: 600 1.05rem/1.3 var(--police); }
+[tabindex="-1"]:focus { outline: none; }
+.rose { color: var(--accent); }
+
+svg {
+  inline-size: 1.5rem; block-size: 1.5rem;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.vue {
+  min-block-size: 100dvh;
+  padding: max(var(--marge), env(safe-area-inset-top, 0px)) max(var(--marge), env(safe-area-inset-right, 0px)) var(--marge) max(var(--marge), env(safe-area-inset-left, 0px));
+}
+.vue[hidden] { display: none; }
+
+.entete { display: flex; align-items: center; gap: 0.75rem; min-block-size: 3.5rem; margin-block-end: var(--marge); }
+.etoile { color: var(--accent); margin-inline-start: 0.25rem; font-size: 0.9em; }
+
+/* ---------- Écran principal ---------- */
+
+#accueil .entete { justify-content: space-between; margin-block: 0.75rem 1.25rem; }
+#accueil h1 { font-size: 1.75rem; }
+
+.zones { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+/* une carte pastel par sphère : icône dans un rond blanc, nom, chevron */
+.zone {
+  display: flex; align-items: center; gap: 14px;
+  min-block-size: 4.75rem;
+  padding: 14px 16px;
+  border-radius: var(--rayon);
+  background: var(--p-blush);
+  box-shadow: var(--ombre);
+  transition: scale 120ms var(--sortie);
+}
+.zone:active { scale: 0.98; }
+.motif {
+  flex: none; display: grid; place-items: center;
+  inline-size: 3rem; block-size: 3rem; border-radius: 999px;
+  background: var(--surface); color: var(--couleur);
+  box-shadow:none;
+}
+.motif svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.zone-nom { order: 2; flex: 1; min-inline-size: 0; white-space: nowrap; font: 600 1rem/1.25 var(--police); color: var(--texte); }
+.zone .motif { order: 1; }
+.zone::after { /* chevron › */
+  content: ''; order: 3; flex: none; inline-size: 0.55rem; block-size: 0.55rem;
+  border-block-start: 2px solid var(--couleur); border-inline-end: 2px solid var(--couleur);
+  rotate: 45deg; margin-inline-end: 4px; opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zones li { animation: entree var(--duree) var(--sortie) both; animation-delay: calc(var(--i) * 30ms); }
+}
+@keyframes entree { from { opacity: 0; translate: 0 10px; } }
+
+.bouton-parametres {
+  display: grid; place-items: center;
+  min-inline-size: var(--cible); min-block-size: var(--cible);
+  border-radius: 999px; color: var(--accent);
+  transition: scale 120ms var(--sortie), background-color 150ms var(--sortie);
+}
+.bouton-parametres:active { scale: 0.95; background: var(--surface-2); }
+
+/* ---------- Vue sphère ---------- */
+
+#sphere { padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + var(--marge)); }
+
+.entete-sphere { container-type: inline-size; }
+.entete-sphere h1 { font-size: clamp(1.35rem, 7cqi, 1.6rem); min-inline-size: 0; }
+.entete-sphere .motif { display: none; }
+
+/* bouton retour (maison) : rond rose pâle, icône rose */
+.bouton-maison {
+  flex: none; display: grid; place-items: center;
+  inline-size: var(--cible); block-size: var(--cible);
+  border: 0; border-radius: 999px;
+  background: var(--surface-2); color: var(--accent);
+  cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.bouton-maison svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.bouton-maison:active { scale: 0.94; }
+
+.panneau {
+  padding: 1.1rem;
+  border-radius: var(--rayon);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+/* un seul élément peut porter ce nom d'animation : la première carte du contenu */
+#contenu > .panneau:first-child, .cadre-vue > .panneau:first-child { view-transition-name: panneau; }
+.cadre-vue { display: contents; }
+.vide { margin: 0.35rem 0 0; color: var(--texte-2); }
+
+/* Barre d'onglets : blanche, onglet actif en rose */
+.onglets {
+  position: fixed; inset-inline: 0; inset-block-end: 0;
+  display: flex; justify-content: space-around;
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  background: var(--surface);
+  border-start-start-radius: 24px; border-start-end-radius: 24px;
+  box-shadow:none;
+  view-transition-name: onglets;
+}
+.onglet {
+  flex: 1 1 0; min-inline-size: 0; min-block-size: var(--cible);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 6px 2px 4px;
+  color: var(--texte-2);
+  font: 500 0.68rem/1.2 var(--police); text-align: center;
+  transition: scale 120ms var(--sortie), color 200ms var(--deplacement);
+}
+.onglet span { overflow-wrap: anywhere; }
+.onglet svg { inline-size: 1.4rem; block-size: 1.4rem; }
+.onglet:active { scale: 0.95; }
+.onglet[aria-current="page"] { color: var(--accent); }
+.onglet[aria-current="page"] svg { fill: var(--creme); }
+
+/* ---------- Choix segmentés (ex. thème) : piste rose pâle, choix actif en rose plein ---------- */
+.choix { display: flex; gap: 4px; margin-block-start: 0.85rem; padding: 4px; border-radius: 999px; background: var(--surface-2); }
+.choix button {
+  flex: 1 1 0; min-block-size: 40px; padding: 0 0.75rem;
+  border: 0; border-radius: 999px;
+  background: transparent; color: var(--texte-2); font: 500 0.9rem var(--police); cursor: pointer;
+  transition: scale 120ms var(--sortie), background-color 150ms var(--deplacement), color 150ms var(--deplacement);
+}
+.choix button:active { scale: 0.97; }
+.choix button[aria-checked="true"] { background: var(--accent); color: var(--sur-accent); box-shadow:none; }
+
+/* ---------- Transitions entre vues ---------- */
+
+::view-transition-group(*) { animation-duration: var(--duree); animation-timing-function: var(--deplacement); }
+::view-transition-old(root) { animation: sortie var(--duree-sortie) var(--deplacement) both; }
+::view-transition-new(root) { animation: entree var(--duree) var(--sortie) both; }
+@keyframes sortie { to { opacity: 0; } }
+::view-transition-old(sphere), ::view-transition-new(sphere) { block-size: 100%; object-fit: cover; }
+
+html:active-view-transition-type(avant)::view-transition-old(panneau) { animation: vers-gauche var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(avant)::view-transition-new(panneau) { animation: depuis-droite var(--duree) var(--sortie) both; }
+html:active-view-transition-type(arriere)::view-transition-old(panneau) { animation: vers-droite var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(arriere)::view-transition-new(panneau) { animation: depuis-gauche var(--duree) var(--sortie) both; }
+/* ouvrir une sphère : elle arrive en glissant doucement depuis la droite ; la fermer : l'accueil revient depuis la gauche.
+   Seulement transparence et déplacement (fluides sur téléphone). */
+html:active-view-transition-type(ouverture)::view-transition-old(root) { animation: vers-gauche-doux var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(ouverture)::view-transition-new(root) { animation: depuis-droite-doux var(--duree) var(--sortie) both; }
+html:active-view-transition-type(fermeture)::view-transition-old(root) { animation: vers-droite-doux var(--duree-sortie) var(--deplacement) both; }
+html:active-view-transition-type(fermeture)::view-transition-new(root) { animation: depuis-gauche-doux var(--duree) var(--sortie) both; }
+@keyframes vers-gauche-doux { to { opacity: 0; translate: -6% 0; } }
+@keyframes depuis-droite-doux { from { opacity: 0; translate: 8% 0; } }
+@keyframes vers-droite-doux { to { opacity: 0; translate: 6% 0; } }
+@keyframes depuis-gauche-doux { from { opacity: 0; translate: -8% 0; } }
+html:active-view-transition-type(ouverture)::view-transition-new(onglets) { animation: monte var(--duree) var(--sortie) both; }
+html:active-view-transition-type(fermeture)::view-transition-old(onglets) { animation: descend var(--duree-sortie) var(--deplacement) both; }
+
+@keyframes vers-gauche { to { opacity: 0; translate: -20px 0; } }
+@keyframes depuis-droite { from { opacity: 0; translate: 20px 0; } }
+@keyframes vers-droite { to { opacity: 0; translate: 20px 0; } }
+@keyframes depuis-gauche { from { opacity: 0; translate: -20px 0; } }
+@keyframes monte { from { translate: 0 100%; } }
+@keyframes descend { to { translate: 0 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .zone, .bouton-maison, .onglet, .bouton-parametres { transition: none; }
+}
+
+/* ---------- Appli intégrée (Méthode des J) ---------- */
+#sphere.avec-appli {
+  display: flex; flex-direction: column;
+  block-size: 100dvh; min-block-size: 0;
+  padding-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px));
+}
+#sphere.avec-appli[hidden] { display: none; }
+#sphere.avec-appli .entete { margin-block-end: 0; }
+.appli-integree {
+  flex: 1; min-block-size: 0;
+  inline-size: calc(100% + 2 * var(--marge));
+  margin-inline: calc(-1 * var(--marge));
+  border: 0; display: block;
+  background: transparent;
+  opacity: 0; transition: opacity var(--duree) var(--sortie);
+}
+.appli-integree.pret { opacity: 1; }
+.appli-integree[hidden] { display: none; }
+
+/* ================= Garde-robe (DA rose doux) ================= */
+.gr { display: flex; flex-direction: column; gap: 12px; }
+.gr-barre { display: flex; gap: 10px; }
+.gr-recherche {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 14px;
+  background: var(--surface); border-radius: 999px; box-shadow: var(--ombre); color: var(--texte-2);
+}
+.gr-recherche svg { inline-size: 1.2rem; block-size: 1.2rem; flex: none; }
+.gr-recherche input { flex: 1; min-inline-size: 0; inline-size: 100%; border: 0; background: transparent; color: var(--texte); font: inherit; font-size: max(1rem, 1em); outline: none; }
+.gr-bouton-filtres {
+  position: relative; flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px;
+  border: 0; border-radius: 999px; background: var(--surface); color: var(--accent); box-shadow: var(--ombre); cursor: pointer;
+}
+.gr-bouton-filtres svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.gr-bouton-filtres b:not(:empty) {
+  position: absolute; inset-block-start: -2px; inset-inline-end: -2px; min-inline-size: 20px; block-size: 20px; padding-inline: 5px;
+  border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.72rem/20px var(--police); text-align: center;
+}
+.gr-actifs { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-actifs:empty { display: none; }
+.gr-actif {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent); font: 500 0.85rem var(--police); cursor: pointer;
+}
+.gr-actif span { font-size: 1.1em; line-height: 1; }
+
+.gr-grille { list-style: none; margin: 0; padding: 0 0 80px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); }
+.gr-carte {
+  inline-size: 100%; display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: start;
+  border: 0; border-radius: var(--rayon); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); cursor: pointer; font: inherit;
+  transition: scale 120ms var(--sortie);
+}
+.gr-carte:active { scale: 0.98; }
+.gr-photo {
+  display: grid; place-items: center; aspect-ratio: 1; inline-size: 100%;
+  background: var(--p-blush); color: var(--rose-sphere);
+}
+.gr-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.gr-photo svg { inline-size: 2.2rem; block-size: 2.2rem; opacity: 0.6; }
+.gr-infos { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; min-inline-size: 0; }
+.gr-infos b { font-weight: 600; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-infos > span:not(.gr-couleurs) { color: var(--texte-2); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-couleurs { display: flex; gap: 4px; margin-block-start: 4px; min-block-size: 12px; }
+.gr-pastille { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 999px; background: var(--c); box-shadow:inset 0 0 0 1px var(--p-blush); flex: none; }
+
+.gr-vide { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 16px; border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); text-align: center; }
+.gr-vide p { margin: 0; color: var(--texte-2); }
+
+/* bouton + rose (au-dessus de la barre d'onglets) */
+.gr-plus {
+  position: fixed; inset-inline-end: max(var(--marge), env(safe-area-inset-right, 0px)); inset-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + 14px);
+  display: grid; place-items: center; inline-size: 56px; block-size: 56px; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--sur-accent); box-shadow:none; cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-plus svg { inline-size: 1.6rem; block-size: 1.6rem; stroke-width: 2.2; }
+.gr-plus:active { scale: 0.94; }
+
+/* boutons pilule (DA) */
+.gr-pilule {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 48px; padding: 0 20px;
+  border: 0; border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.95rem var(--police); cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-pilule svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.gr-pilule:active { scale: 0.97; }
+.gr-pilule-claire { background: var(--surface); color: var(--accent); box-shadow:inset 0 0 0 1px var(--p-blush); }
+.gr-danger { background: var(--surface); color: var(--framboise); box-shadow:inset 0 0 0 1px var(--p-blush); }
+.gr-lien { border: 0; background: none; color: var(--texte-2); font: 500 0.85rem var(--police); text-decoration: underline; cursor: pointer; min-block-size: 44px; }
+.gr-pile { display: flex; flex-direction: column; gap: 10px; margin-block-start: 0.85rem; }
+.gr-message { margin: 0; color: var(--texte-2); font-size: 0.9rem; }
+.gr-message:empty { display: none; }
+
+/* fenêtres (fiche objet, filtres) */
+.gr-fenetre {
+  inline-size: min(100% - 24px, 34rem); max-block-size: min(90dvh, 52rem); padding: 0;
+  border: 0; border-radius: 26px; background: var(--surface); color: var(--texte); box-shadow:none;
+}
+.gr-fenetre:modal { overscroll-behavior: contain; }
+.gr-fenetre::backdrop { background:rgb(0 0 0 / .4); overflow: hidden; overscroll-behavior: contain; }
+.gr-form { display: flex; flex-direction: column; gap: 14px; padding: 20px 18px 0; }
+.gr-form h1 { font-size: 1.3rem; }
+.gr-zone-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gr-photo.grande { inline-size: 9rem; border-radius: var(--rayon); overflow: hidden; }
+.gr-champ { display: flex; flex-direction: column; gap: 6px; font: 500 0.85rem var(--police); color: var(--texte); min-inline-size: 0; }
+.gr-champ :is(input, select) {
+  min-block-size: 48px; padding: 0 14px; border: 1px solid var(--p-blush); border-radius: 14px;
+  background: var(--surface); color: var(--texte); font: inherit; font-weight: 400; font-size: max(1rem, 1em); inline-size: 100%;
+}
+.gr-champ :is(input, select):focus { outline: 3px solid var(--p-blush); border-color: var(--accent); }
+.gr-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gr-groupe { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.gr-groupe legend { padding: 0; margin-block-end: 8px; font: 500 0.85rem var(--police); }
+.gr-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); color: var(--texte); font: 500 0.85rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie), color 150ms var(--sortie); }
+.gr-puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.gr-puce:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
+.gr-puce[data-teinte] { background: var(--p-blush); }
+.gr-puce[data-teinte]:has(input:checked) { background: var(--teinte); color: var(--texte-2); }
+.gr-puce:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-actions {
+  position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-inline: -18px; padding: 12px 18px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--surface); border-block-start: 1px solid var(--trait);
+}
+.gr-actions > span { flex: 1; }
+.gr-grille > li { display: flex; }
+.gr-grille > li > .gr-carte { flex: 1; }
+
+/* Tenues : mosaïque des pièces, statut, choix des pièces */
+.gr-mosaique { display: grid; gap: 2px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; }
+.gr-mosaique > span { display: grid; place-items: center; min-block-size: 0; overflow: hidden; background: var(--p-blush); }
+.gr-mosaique[data-n="1"] > span { grid-area: 1 / 1 / 3 / 3; }
+.gr-mosaique[data-n="2"] > span { grid-row: 1 / 3; }
+.gr-mosaique[data-n="3"] > span:first-child { grid-row: 1 / 3; }
+.gr-mosaique svg { inline-size: 1.6rem; block-size: 1.6rem; }
+.gr-etiquette { align-self: flex-start; margin-block-start: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--accent); font: 500 0.75rem var(--police); }
+.gr-etiquette[data-statut="1"] { background: var(--p-beurre); color: var(--framboise); }
+.gr-etiquette[data-statut="2"] { background: var(--p-blush); color: var(--texte-2); }
+.gr-pieces { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gr-pieces:empty { display: none; }
+.gr-pieces li { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 16px; background: var(--surface-2); }
+.gr-pieces .gr-photo { inline-size: 44px; flex: none; border-radius: 12px; overflow: hidden; }
+.gr-pieces .gr-photo svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.gr-pieces li > span:nth-child(2) { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+.gr-retirer { flex: none; inline-size: 44px; block-size: 44px; border: 0; border-radius: 999px; background: none; color: var(--texte-2); font-size: 1.4rem; cursor: pointer; }
+.gr-recherche-fenetre { box-shadow:inset 0 0 0 1px var(--p-blush); }
+.gr-choix { padding-block-end: 4px; grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr)); }
+.gr-carte-choix { position: relative; box-shadow: inset 0 0 0 1px var(--trait); }
+.gr-carte-choix input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.gr-carte-choix:has(input:checked) { box-shadow: inset 0 0 0 3px var(--accent); }
+.gr-carte-choix:has(input:checked)::after {
+  content: "✓"; position: absolute; inset-block-start: 6px; inset-inline-end: 6px; display: grid; place-items: center; inline-size: 26px; block-size: 26px;
+  border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.85rem var(--police);
+}
+.gr-carte-choix:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-compte { font: 500 0.9rem var(--police); color: var(--texte-2); }
+
+/* Stats : tuiles, jauge d'utilisation, listes en barres (une seule teinte rose) */
+.gr-stats { padding-block-end: 24px; }
+.gr-tenue-du-jour { align-self: flex-start; }
+.gr-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gr-tuile, .gr-stat { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 14px 16px; min-inline-size: 0; }
+.gr-tuile { display: flex; flex-direction: column; gap: 6px; }
+.gr-tuile-large { grid-column: 1 / -1; }
+.gr-tuile h2, .gr-stat h2 { margin: 0; font: 500 0.85rem var(--police); color: var(--texte-2); }
+.gr-tuile b { font: 700 1.5rem var(--police); color: var(--texte); font-variant-numeric: tabular-nums; }
+.gr-tuile > span:last-child { color: var(--texte-2); font-size: 0.8rem; }
+.gr-jauge { position: relative; display: block; block-size: 10px; border-radius: 999px; background: var(--surface-2); }
+.gr-jauge i { display: block; block-size: 100%; border-radius: 999px; background: var(--accent); }
+.gr-jauge s { position: absolute; inset-block: -3px; inline-size: 2px; border-radius: 2px; background: var(--texte); }
+.gr-stat h2 { margin-block-end: 10px; }
+.gr-barres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gr-barres li { display: grid; grid-template-columns: minmax(0, 9rem) 1fr auto; align-items: center; gap: 10px; font-size: 0.85rem; }
+.gr-barre-nom { display: flex; align-items: center; gap: 6px; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-barre-piste { display: block; block-size: 8px; }
+.gr-barre-piste i { display: block; block-size: 100%; border-radius: 0 4px 4px 0; background: var(--accent); }
+.gr-barres b { font-weight: 600; font-variant-numeric: tabular-nums; min-inline-size: 2ch; text-align: end; }
+
+/* Wishlist : choix Envies / Rupture, total, lignes, règles avant d'acheter */
+.gr-segments { margin: 0; }
+.choix button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); box-shadow:none; }
+.gr-liste { list-style: none; margin: 0; padding: 0 0 80px; display: flex; flex-direction: column; gap: 10px; }
+.gr-liste > li { position: relative; display: flex; }
+.gr-ligne {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; text-align: start;
+  border: 0; border-radius: var(--rayon); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); font: inherit; cursor: pointer;
+  transition: scale 120ms var(--sortie);
+}
+.gr-liste > li:has(.gr-lien-boutique) .gr-ligne { padding-inline-end: 56px; }
+.gr-ligne:active { scale: 0.98; }
+.gr-ligne .gr-photo { inline-size: 64px; flex: none; border-radius: 16px; overflow: hidden; }
+.gr-ligne .gr-photo svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.gr-ligne .gr-infos { flex: 1; padding: 0; }
+.gr-prix { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gr-lien-boutique {
+  position: absolute; inset-inline-end: 6px; inset-block-start: 50%; translate: 0 -50%; display: grid; place-items: center;
+  inline-size: 44px; block-size: 44px; border-radius: 999px; color: var(--accent);
+}
+.gr-lien-boutique svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.gr-depasse { background: var(--p-blush); color: var(--texte-2); }
+.gr-entete-achat { display: flex; align-items: center; gap: 14px; }
+.gr-entete-achat .gr-photo { inline-size: 72px; flex: none; border-radius: 18px; overflow: hidden; }
+.gr-entete-achat h1 { margin: 0; }
+.gr-entete-achat span { color: var(--texte-2); font-size: 0.9rem; }
+.gr-regles { display: flex; flex-direction: column; gap: 8px; }
+.gr-regle { position: relative; display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0 14px; border-radius: 16px; background: var(--surface-2); font-size: 0.92rem; cursor: pointer; }
+.gr-regle input { appearance: none; flex: none; inline-size: 22px; block-size: 22px; margin: 0; border-radius: 7px; background: var(--surface); box-shadow:inset 0 0 0 1.5px var(--p-rose); display: grid; place-items: center; cursor: pointer; }
+.gr-regle input:checked { background: var(--accent); box-shadow: none; }
+.gr-regle input:checked::after { content: "✓"; color: var(--sur-accent); font: 600 0.8rem var(--police); }
+.gr-regle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gr-alerte { margin: 0; padding: 12px 14px; border-radius: 16px; font-size: 0.9rem; background: var(--p-blush); }
+.gr-alerte[data-ok="false"] { background: var(--p-blush); }
+.gr-pilule:disabled { opacity: 0.45; cursor: not-allowed; scale: 1; }
+
+/* Tenue du jour : vêtements à cocher, épingles, barre d'action collée en bas */
+.gr-jour-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gr-jour-champs .gr-champ { min-inline-size: 0; }
+.gr-jour-titre { margin: 4px 0 8px; font: 500 0.85rem var(--police); color: var(--texte-2); }
+#gr-jour-vetements .gr-choix { padding-block-end: 8px; }
+.gr-choix > li { position: relative; }
+.gr-epingle {
+  position: absolute; inset-block-start: 6px; inset-inline-start: 6px; display: grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--surface); color: var(--texte-2); cursor: pointer;
+}
+.gr-epingle svg { inline-size: 1.05rem; block-size: 1.05rem; }
+.gr-epingle[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+#gr-dlg-jour .gr-entete { position: sticky; inset-block-start: 0; z-index: 2; margin: -20px -18px 0; padding: 16px 18px 10px; background: var(--surface); }
+.gr-actions-collees { position: sticky; inset-block-end: 0; z-index: 1; margin-inline: -18px; padding: 12px 18px max(12px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow:none; }
+
+/* Stats : anneau des couleurs (familles dedans, nuances autour) et sa légende */
+.gr-anneau-nombre { font: 600 15px var(--police); fill: var(--texte); }
+.gr-anneau-unite { font: 500 7px var(--police); fill: var(--texte-2); }
+
+/* Fiche d'un objet : ajouter une couleur */
+.gr-ajout-couleur { padding: 0; inline-size: 36px; justify-content: center; border: 0; color: var(--texte-2); }
+.gr-ajout-couleur svg { inline-size: 1.1rem; block-size: 1.1rem; }
+.gr-ajout-couleur[aria-expanded="true"] { background: var(--accent); color: var(--sur-accent); }
+.gr-nouvelle-couleur { display: flex; gap: 8px; align-items: center; margin-block-end: 10px; }
+.gr-nouvelle-couleur[hidden] { display: none; }
+.gr-nouvelle-couleur input[type="color"] { flex: none; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.gr-nouvelle-couleur input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.gr-nouvelle-couleur input[type="color"]::-webkit-color-swatch { border: 1px solid var(--p-blush); border-radius: 999px; }
+.gr-nouvelle-couleur input:not([type]) { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0 14px; border: 1px solid var(--p-blush); border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; }
+.gr-nouvelle-couleur .gr-pilule { flex: none; }
+
+/* Stats : tenues du jour (journal) */
+.gr-journal { display: flex; flex-direction: column; gap: 10px; }
+.gr-journal .gr-liste { padding: 0; }
+.gr-journal .gr-ligne { box-shadow: none; background: var(--fond); padding: 10px 12px; }
+.gr-ronds { display: flex; flex: none; }
+.gr-rond { display: grid; place-items: center; inline-size: 34px; block-size: 34px; margin-inline-start: -8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 2px var(--fond); color: var(--texte-2); font: 600 0.7rem var(--police); }
+.gr-rond:first-child { margin-inline-start: 0; }
+.gr-rond img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.gr-rond svg { inline-size: 1rem; block-size: 1rem; }
+
+/* Dressing : pièce à rajuster */
+.gr-a-rajuster { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: var(--p-blush); color: var(--texte-2); }
+
+/* Marques (carte en bas de Stats) */
+.gr-marques { display: flex; flex-direction: column; gap: 10px; }
+.gr-marques-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gr-marques-tete h2 { margin: 0 !important; }
+.gr-marques .gr-liste { padding: 0; }
+.gr-marques .gr-ligne { box-shadow: none; background: var(--fond); }
+.gr-filtre-marques { margin: 0; }
+.gr-ligne-marque { min-block-size: 64px; padding: 12px 16px; }
+.gr-note { color: var(--texte-2); font-size: 0.8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
+.gr-etiquette[data-avis] { flex: none; align-self: center; margin: 0; }
+.gr-etiquette[data-avis="1"] { background: var(--p-blush); color: var(--framboise); }
+.gr-etiquette[data-avis="2"], .gr-etiquette[data-avis="3"] { background: var(--p-beurre); color: var(--framboise); }
+.gr-champ textarea {
+  padding: 12px 14px; border: 1px solid var(--p-blush); border-radius: 14px; resize: vertical;
+  background: var(--surface); color: var(--texte); font: inherit; font-weight: 400; font-size: max(1rem, 1em); inline-size: 100%;
+}
+.gr-champ textarea:focus { outline: 3px solid var(--p-blush); border-color: var(--accent); }
+/* Dressing : une ligne qui défile par catégorie */
+#gr-grille:has(> .gr-rangee) { display: flex; flex-direction: column; gap: 14px; }
+.gr-grille > li.gr-rangee { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.gr-titre-groupe { display: flex; align-items: baseline; gap: 8px; }
+.gr-defile {
+  list-style: none; display: flex; gap: 12px; margin: 0 calc(-1 * var(--marge)); padding: 2px var(--marge) 10px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--marge); scrollbar-width: none;
+}
+.gr-defile::-webkit-scrollbar { display: none; }
+.gr-defile > li { flex: none; inline-size: min(9.5rem, 42%); display: flex; scroll-snap-align: start; }
+.gr-defile > li > .gr-carte { flex: 1; }
+.gr-titre-groupe h2 { margin: 0; font: 700 1.05rem var(--police); }
+.gr-titre-groupe span { color: var(--texte-2); font-size: 0.85rem; }
+
+/* Dressing : boutons Tenue du jour / Créer une tenue, mode sélection */
+.gr-boutons { display: flex; gap: 8px; flex-wrap: wrap; }
+.gr-boutons .gr-pilule { flex: 1 1 auto; padding-inline: 14px; }
+.gr-carte[aria-pressed] { position: relative; }
+.gr-carte[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent), var(--ombre); }
+.gr-carte[aria-pressed="true"]::after {
+  content: "✓"; position: absolute; inset-block-start: 6px; inset-inline-end: 6px; display: grid; place-items: center; inline-size: 26px; block-size: 26px;
+  border-radius: 999px; background: var(--accent); color: var(--sur-accent); font: 600 0.85rem var(--police);
+}
+.gr-barre-selection {
+  position: fixed; inset-inline: max(var(--marge), env(safe-area-inset-left, 0px)); inset-block-end: calc(var(--barre) + env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex; gap: 8px; padding: 8px; border-radius: 999px; background: var(--surface); box-shadow:none; z-index: 2;
+}
+.gr-barre-selection[hidden] { display: none; }
+.gr-barre-selection .gr-pilule:last-child { flex: 1; }
+
+/* Composer une tenue : trois lignes qui défilent, la pièce au centre est choisie */
+.gr-compo { display: flex; flex-direction: column; gap: 10px; margin-inline: -18px; }
+.gr-compo-rangee h2 { margin: 0 18px 4px; font: 500 0.85rem var(--police); color: var(--texte-2); }
+.gr-carrousel {
+  --case: 7.5rem;
+  list-style: none; margin: 0; display: flex; gap: 10px; padding: 4px calc(50% - var(--case) / 2) 8px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.gr-carrousel::-webkit-scrollbar { display: none; }
+.gr-carrousel > li { flex: none; inline-size: var(--case); scroll-snap-align: center; cursor: pointer; }
+.gr-case { display: flex; flex-direction: column; gap: 4px; opacity: 0.45; scale: 0.88; transition: opacity 150ms var(--sortie), scale 150ms var(--sortie); }
+.gr-carrousel > li[aria-current="true"] .gr-case { opacity: 1; scale: 1; }
+.gr-case .gr-photo { border-radius: 18px; overflow: hidden; }
+.gr-carrousel > li[aria-current="true"] .gr-photo { box-shadow: 0 0 0 3px var(--accent); }
+.gr-case b { font-size: 0.78rem; font-weight: 500; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-aucun { color: var(--texte-2); font: 500 0.85rem var(--police); }
+.gr-compositeur { padding: 0 0 24px; }
+.gr-compositeur .gr-compo { margin-inline: calc(-1 * var(--marge)); }
+.gr-compositeur .gr-compo-rangee h2 { margin-inline: var(--marge); }
+.gr-compositeur .gr-entete h1 { margin: 0; }
+.gr-pulse { animation: gr-pulse 600ms var(--sortie); }
+@keyframes gr-pulse { 40% { scale: 1.18; } }
+.gr-compo-vide { margin-inline: auto; color: var(--texte-2); font-size: 0.85rem; padding: 12px 0; }
+
+/* Carte d'une tenue : haut, bas, chaussures en long, accessoires autour */
+.gr-silhouette { display: grid; grid-template-columns: 1fr 2.6fr 1fr; gap: 6px; padding: 10px 8px 0; background: var(--p-blush); }
+.gr-sil-corps { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-block-end: 8px; }
+.gr-sil-corps > span { inline-size: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface); }
+.gr-sil-corps > .gr-sil-chaussures { inline-size: 72%; aspect-ratio: 4 / 3; }
+.gr-sil-acc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.gr-sil-acc > span { inline-size: 100%; max-inline-size: 2.6rem; aspect-ratio: 1; border-radius: 999px; overflow: hidden; display: grid; place-items: center; background: var(--surface); box-shadow:none; }
+.gr-silhouette img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.gr-silhouette svg { inline-size: 1.2rem; block-size: 1.2rem; color: var(--rose-sphere); opacity: 0.6; }
+
+/* Boutons-icônes : actions peu fréquentes en icône discrète, en-tête de fenêtre avec × */
+.gr-icone {
+  flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent); cursor: pointer; transition: scale 120ms var(--sortie), color 150ms var(--sortie);
+}
+.gr-icone svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.gr-icone:active { scale: 0.94; }
+.gr-icone[hidden] { display: none; }
+.gr-icone-discrete { background: transparent; color: var(--texte-2); }
+.gr-icone-discrete[aria-pressed="true"] { color: var(--accent); background: var(--surface-2); }
+.gr-entete { display: flex; align-items: center; gap: 4px; margin-block-end: -4px; }
+.gr-entete h1 { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-entete > span { flex: 1; }
+.gr-entete-achat .gr-entete-texte { flex: 1; min-inline-size: 0; }
+.gr-entete-achat > .gr-icone { align-self: flex-start; }
+.gr-bouton-plein { background: var(--accent); color: var(--sur-accent); }
+.gr-zone-photo .gr-icone { margin-block-start: -4px; }
+.gr-barre-selection .gr-icone { block-size: 48px; inline-size: 48px; }
+
+/* Stats : barres doubles (occasions : possédé / porté) */
+.gr-c-a { --c: var(--accent); }
+.gr-c-b { --c: var(--framboise-profond); }
+.gr-vue-barres .gr-barre-piste i { background: var(--c); }
+
+/* Stats : carte « À faire » (en tête) */
+#gr-dlg-afaire .gr-liste { padding-block-end: 8px; }
+
+/* Stats : groupes (Utilisation, Répartition, Argent) ; sur tablette, cartes côte à côte */
+.gr-groupe-stats, .gr-groupe-corps { display: flex; flex-direction: column; gap: 12px; }
+.gr-titre-groupe { margin: 8px 4px 0; font: 600 1.05rem var(--police); color: var(--texte); }
+@media (min-width: 640px) {
+  .gr-groupe-corps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .gr-groupe-corps > * { min-inline-size: 0; }
+  .gr-groupe-corps > .gr-tuiles, .gr-groupe-corps > .gr-utilisation:only-child { grid-column: 1 / -1; }
+  .gr-groupe-corps > .gr-tuiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .gr-groupe-corps > .gr-tuiles > :last-child:nth-child(odd) { grid-column: auto; }
+}
+.gr-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Stats plus visuelles : anneau d'utilisation, tuiles teintées, vignettes, saisons, barre empilée */
+.gr-utilisation { display: flex; align-items: center; gap: 16px; }
+.gr-anneau-utilisation { inline-size: 120px; block-size: 120px; flex: none; }
+.gr-piste-anneau { fill: none; stroke: var(--surface-2); stroke-width: 12; }
+.gr-arc-anneau { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; }
+.gr-repere-anneau { stroke: var(--texte); stroke-width: 2.5; stroke-linecap: round; }
+.gr-anneau-utilisation .gr-anneau-nombre { font: 700 22px var(--police); fill: var(--texte); }
+.gr-utilisation > div { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.gr-utilisation h2 { margin: 0 0 4px; }
+.gr-utilisation b { font: 700 1.25rem var(--police); font-variant-numeric: tabular-nums; }
+.gr-utilisation span { color: var(--texte-2); font-size: 0.8rem; }
+.gr-objectif { display: inline-flex; align-items: center; gap: 6px; }
+.gr-objectif::before { content: ""; inline-size: 2.5px; block-size: 12px; border-radius: 2px; background: var(--texte); }
+
+.gr-tuile-teinte { position: relative; background: var(--surface); }   /* DA : cartes blanches, la couleur seulement dans le rond de l'icône */
+.gr-tuile-icone { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 999px; background: var(--p-blush); color: var(--texte-2); }
+.gr-tuile-icone svg { inline-size: 18px; block-size: 18px; }
+
+.gr-rangee { list-style: none; margin: 0 -16px; padding: 2px 16px 4px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gr-rangee::-webkit-scrollbar { display: none; }
+.gr-rangee li { flex: none; scroll-snap-align: start; }
+.gr-vignette { position: relative; display: flex; flex-direction: column; gap: 6px; inline-size: 100px; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.gr-vignette:active { scale: 0.97; }
+.gr-vignette-photo { display: grid; place-items: center; inline-size: 100px; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: var(--p-blush); }
+.gr-vignette-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.gr-vignette-photo > span { padding: 8px; font: 600 0.8rem/1.2 var(--police); text-align: center; color: var(--texte-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-vignette-badge { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: var(--surface); box-shadow: var(--ombre); font: 700 0.75rem var(--police); font-variant-numeric: tabular-nums; }
+.gr-vignette-nom { font-size: 0.78rem; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+.gr-empilee { display: flex; gap: 2px; block-size: 18px; }
+.gr-empilee i { display: block; min-inline-size: 4px; background: var(--t); }
+.gr-empilee i:first-child { border-start-start-radius: 9px; border-end-start-radius: 9px; }
+.gr-empilee i:last-child { border-start-end-radius: 9px; border-end-end-radius: 9px; }
+.gr-empilee-legende { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.gr-empilee-legende li { display: flex; align-items: center; gap: 8px; }
+.gr-empilee-legende span { flex: 1; }
+.gr-empilee-legende b { font-variant-numeric: tabular-nums; }
+
+/* barres plus épaisses */
+.gr-barre-piste { block-size: 12px; }
+.gr-barre-piste i { border-radius: 0 6px 6px 0; }
+
+/* Paramètres › Garde-robe › Mes listes */
+.gr-mes-listes h3 { margin: 12px 0 6px; font: 600 0.95rem var(--police); color: var(--texte-2); }
+.gr-liste-modifiable { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gr-ligne-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gr-ligne-liste > input { flex: 1 1 10rem; }
+.gr-ligne-liste > select { flex: 0 1 8.5rem; }
+.gr-actions-liste { display: flex; margin-inline-start: auto; }
+.gr-actions-liste .gr-icone:disabled { opacity: 0.3; cursor: default; }
+.gr-saisie {
+  min-inline-size: 0; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--p-blush); border-radius: 12px;
+  background: var(--surface); color: var(--texte); font: 400 max(1rem, 1em) var(--police);
+}
+.gr-saisie:focus { outline: 3px solid var(--p-blush); border-color: var(--accent); }
+.gr-ajout-liste { display: flex; gap: 6px; }
+.gr-ajout-liste input { flex: 1; }
+.gr-message-listes { position: sticky; inset-block-end: 12px; margin-inline: auto; padding: 10px 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--ombre); color: var(--texte); inline-size: fit-content; }
+@media (min-width: 720px) { .gr-ligne-liste { flex-wrap: nowrap; } }
+
+/* Stats : tuiles d'action (Tenue du jour, À trier, À vendre, Sans photo) qui mènent à une liste ou une page */
+.gr-tuile-lien { position: relative; border: 0; font: inherit; color: var(--texte); text-align: start; cursor: pointer; transition: scale 120ms var(--sortie); }
+.gr-tuile-lien:active { scale: 0.97; }
+.gr-tuile-lien::after {
+  content: ""; position: absolute; inset-block-start: 22px; inset-inline-end: 18px; inline-size: 8px; block-size: 8px;
+  border: solid var(--texte-2); border-width: 2px 2px 0 0; rotate: 45deg;
+}
+.gr-tuile-lien h2 { margin: 0; }
+@media (min-width: 640px) { .gr-tuiles-liens { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .gr-tuiles-liens > :last-child:nth-child(odd) { grid-column: auto; } }
+
+/* Stats › Par couleur : anneau global, puis couleurs précises d'une famille ; puces cliquables seulement */
+.gr-anneau-vue { display: grid; gap: 14px; justify-items: center; }
+.gr-anneau-vue[hidden] { display: none; }
+.gr-anneau-vue svg { inline-size: min(100%, 14rem); aspect-ratio: 1; block-size: auto; overflow: visible; }
+.gr-anneau-vue path { stroke: var(--texte-2); stroke-width: 0.4; cursor: pointer; transition: opacity 150ms var(--sortie); }
+.gr-anneau-vue path.gr-pale { opacity: 0.18; }
+.gr-puces-anneau { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.gr-puce-anneau { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--texte); font: 500 0.85rem var(--police); cursor: pointer; }
+.gr-puce-anneau[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+.gr-puce-anneau[aria-pressed="true"] .gr-pastille { box-shadow: 0 0 0 2px var(--sur-accent); }
+.gr-puce-anneau[data-zoom=""] { font-size: 1.1rem; color: var(--texte-2); }
+
+/* Stats › Par occasion : détail d'une occasion en barres (possédé rose, porté bleu) */
+.gr-vue-barres { justify-items: stretch; }
+.gr-vue-barres .gr-puces-anneau { justify-content: flex-start; }
+.gr-puce-info { cursor: default; background: transparent; }
+.gr-choix-barres { display: grid; gap: 14px; }
+
+/* Fiche d'une pièce : sa vie (ports, dernière fois, coût par utilisation, tenues) */
+.gr-vie { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--fond); }
+.gr-vie-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.gr-vie-chiffre { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.gr-vie-chiffre b { font: 700 1.05rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
+.gr-vie-chiffre span { font-size: 0.75rem; color: var(--texte-2); }
+.gr-vie-tenues { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-vie-tenues svg, .gr-incomplete svg { inline-size: 1rem; block-size: 1rem; }
+#gr-composer { color: var(--accent); }
+.gr-champs-vente { display: flex; flex-direction: column; gap: 10px; }
+.gr-champs-vente[hidden] { display: none; }
+/* Tenue avec une pièce plus au dressing : petit signal pêche, la tenue garde sa trace */
+.gr-incomplete { display: inline-flex; align-items: center; gap: 3px; inline-size: fit-content; padding: 2px 8px; border-radius: 999px; background: var(--p-blush); color: var(--texte); font: 600 0.75rem var(--police); }
+
+/* Linge : Déjà porté (lavande), Au lavage (bleu) */
+.gr-linge { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; }
+.gr-linge[data-linge="1"] { background: var(--p-blush); color: var(--framboise); }
+.gr-linge[data-linge="2"] { background: var(--p-blush); color: var(--texte-2); }
+.gr-ligne-linge { display: flex; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); }
+.gr-ligne-linge .gr-photo { flex: none; inline-size: 56px; block-size: 56px; border-radius: 16px; overflow: hidden; }
+.gr-ligne-linge .gr-photo svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.gr-ligne-linge .gr-puces { margin-block-start: 6px; }
+.gr-ligne-linge .gr-puce { min-block-size: 32px; padding: 0 10px; font-size: 0.78rem; }
+
+/* Tenues proposées à l'ouverture (haut du Dressing) */
+.gr-propositions { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.gr-propositions .gr-titre-groupe { align-items: center; justify-content: space-between; }
+.gr-propositions .gr-titre-groupe .gr-icone { min-block-size: 36px; min-inline-size: 36px; }
+.gr-propositions .gr-carte .gr-silhouette { flex: 1; padding-block-end: 10px; }
+
+/* Beauté : produit en réserve (lavande) */
+.bt-reserve { align-self: flex-start; margin: 2px 0 0; font-size: 0.7rem; background: var(--p-blush); color: var(--framboise); }
+
+/* Beauté › Routines : jour, étapes à cocher, remarque, journal ; éditeur de la routine */
+.bt-jour { display: flex; align-items: center; gap: 4px; }
+.bt-jour h1 { flex: 1; margin: 0; text-align: center; font: 600 1.05rem var(--police); text-wrap: balance; }
+.bt-jour [data-decaler="-1"] svg { rotate: -90deg; }
+.bt-jour [data-decaler="1"] svg { rotate: 90deg; }
+.bt-jour [disabled] { opacity: 0.3; }
+.bt-moments { display: grid; gap: 14px; min-inline-size: 0; }
+@media (min-width: 640px) { .bt-moments { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; } }
+.bt-moment .gr-titre-groupe { margin: 0 0 6px; justify-content: space-between; }
+.bt-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bt-etape { position: relative; display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 6px 0; cursor: pointer; }
+.bt-etape input { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; }
+.bt-coche { flex: none; inline-size: 28px; block-size: 28px; border-radius: 999px; box-shadow: inset 0 0 0 2.5px var(--texte); background: var(--blanc, #fff); transition: background-color 150ms var(--sortie); }
+.bt-etape input:checked ~ .bt-coche { background: var(--framboise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l9 -9'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: inset 0 0 0 2.5px var(--texte); }
+.bt-etape input:focus-visible ~ .bt-coche { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bt-etape input:checked ~ .gr-infos b { color: var(--texte-2); text-decoration: line-through; }
+.bt-etape .gr-infos { flex: 1; min-inline-size: 0; }
+.bt-etape .gr-rond { margin: 0; }
+.bt-titre { margin: 0 0 8px; font: 700 1.05rem var(--police); }
+.bt-texte { white-space: pre-line; overflow-wrap: anywhere; }
+.bt-edit-moment { display: grid; gap: 10px; }
+.bt-edit-moment legend { font: 700 1rem var(--police); margin-block-end: 6px; }
+.bt-edit-etape { display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--surface-2); min-inline-size: 0; }
+.bt-edit-haut { display: flex; gap: 4px; align-items: center; min-inline-size: 0; }
+.bt-edit-nom, .bt-edit-produit { min-block-size: 44px; padding: 0 12px; border: 1px solid var(--p-blush); border-radius: 12px; background: var(--surface); color: var(--texte); font: inherit; font-size: max(1rem, 1em); min-inline-size: 0; }
+.bt-edit-nom { flex: 1; }
+.bt-edit-produit { inline-size: 100%; }
+.bt-edit-jours { display: flex; gap: 4px; flex-wrap: wrap; }
+.bt-puce-jour { min-block-size: 36px; min-inline-size: 36px; padding: 0; justify-content: center; }
+.bt-ajout-etape { justify-self: start; border: 0; }
+.bt-ajout-etape svg { inline-size: 1rem; block-size: 1rem; }
+
+/* Beauté › Cycle : calendrier du mois (règles rose, ovulation lavande, prévisions pâles) */
+.bt-cycle .gr-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 10px; }
+.cy-grille { display: grid; gap: 4px; margin-block: 8px 12px; }
+.cy-entete, .cy-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cy-entete span { text-align: center; font: 500 0.75rem var(--police); color: var(--texte-2); }
+.cy-jour { aspect-ratio: 1; min-block-size: 40px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--texte); font: 500 0.9rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie); }
+.cy-jour[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--texte); }
+.cy-jour[data-t="regles"] { background: var(--rose-sphere); color: #fff; }
+.cy-jour[data-t="prevues"] { background: var(--p-blush); outline: 1.5px dashed var(--rose-sphere); outline-offset: -2px; }
+.cy-jour[data-t="ovulation"] { background: var(--rose-doux); color: #fff; }
+.cy-jour[data-t="ovulation-prevue"] { background: var(--p-rose); }
+.cy-jour[data-t="fertile"] { background: var(--p-blush); }
+.cy-jour:active { scale: 0.94; }
+.cy-pastille { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 999px; flex: none; }
+.cy-pastille[data-t="regles"] { background: var(--rose-sphere); }
+.cy-pastille[data-t="prevues"] { background: var(--p-blush); }
+.cy-pastille[data-t="ovulation"] { background: var(--rose-doux); }
+.cy-pastille[data-t="ovulation-prevue"] { background: var(--p-rose); }
+.cy-pastille[data-t="fertile"] { background: var(--p-blush); }
+.cy-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-block-start: 10px; font: 500 0.78rem var(--police); color: var(--texte-2); }
+.cy-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.cy-jour { position: relative; }
+.cy-marques { position: absolute; inset-block-end: 1px; inset-inline: 0; display: flex; justify-content: center; align-items: center; gap: 2px; line-height: 1; pointer-events: none; }
+.cy-marques i { font-style: normal; font-size: 0.6rem; }
+.cy-coeur { font-style: normal; color: var(--rose-sphere); }
+.cy-larme svg { inline-size: 0.6rem; block-size: 0.6rem; color: var(--framboise); fill: currentColor; stroke: none; display: block; }
+.cy-mode .cy-larme svg { inline-size: 0.9rem; block-size: 0.9rem; }
+.cy-h { font-weight: 700; letter-spacing: -0.05em; }
+.cy-h[data-humeur="bonne"] { color: var(--texte-2); }
+.cy-h[data-humeur="mauvaise"] { color: var(--framboise); }
+.cy-jour[data-t="regles"] .cy-marques i, .cy-jour[data-t="ovulation"] .cy-marques i, .cy-jour[data-t="regles"] .cy-larme svg, .cy-jour[data-t="ovulation"] .cy-larme svg { color: #fff; }
+.cy-mode { display: flex; flex-wrap: wrap; gap: 6px; }
+.cy-mode .gr-puce { border: 0; }
+.cy-mode .gr-puce[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+.cy-mode .gr-puce[aria-pressed="true"] :is(.cy-coeur, .cy-larme svg) { color: inherit; }
+.cy-humeur { min-inline-size: 48px; justify-content: center; font-weight: 700; }
+
+/* Objectifs : cartes avec barre d'avancement (repère foncé = attendu aujourd'hui), formulaire SMART */
+.ob-liste { display: grid; gap: 12px; min-inline-size: 0; }
+.ob .gr-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ob-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 640px) { .ob-cartes { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.ob-carte { inline-size: 100%; display: grid; gap: 10px; text-align: start; border: 0; font: inherit; color: var(--texte); cursor: pointer; transition: scale 120ms var(--sortie); }
+.ob-carte:active { scale: 0.98; }
+.ob-carte-fixe { cursor: default; }
+.ob-carte-fixe:active { scale: 1; }
+.ob-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ob-tete b { font: 600 1rem var(--police); text-wrap: balance; min-inline-size: 0; overflow-wrap: anywhere; }
+.ob-etat { flex: none; margin: 0; }
+.ob-etat[data-etat="En avance"], .ob-etat[data-etat="Atteint"] { background: var(--p-blush); color: var(--texte-2); }
+.ob-etat[data-etat="En retard"], .ob-etat[data-etat="Dépassé"] { background: var(--p-blush); color: var(--texte-2); }
+.ob-etat[data-etat="Abandonné"] { background: var(--surface-2); color: var(--texte-2); }
+.ob-barre { position: relative; display: block; block-size: 10px; border-radius: 999px; background: var(--p-beurre); }
+.ob-barre i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--jaune-beurre); }
+.ob-carte[data-etat="Atteint"] .ob-barre i { background: var(--framboise-profond); }
+.ob-barre em { position: absolute; inset-block: -3px; inline-size: 2px; margin-inline-start: -1px; border-radius: 2px; background: var(--texte); }
+.ob-chiffres { display: flex; justify-content: space-between; gap: 8px; font: 500 0.85rem var(--police); color: var(--texte-2); }
+.ob-rythme { font: 600 0.9rem var(--police); }
+.ob-noter { display: flex; align-items: flex-end; gap: 10px; }
+.ob-noter .gr-champ { flex: 1; }
+.ob-historique { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ob-historique li { display: flex; justify-content: space-between; padding: 6px 0; border-block-end: 1px solid var(--trait); font-size: 0.9rem; }
+.ob-rappel { margin: 0; display: grid; gap: 8px; }
+.ob-rappel div { display: flex; gap: 10px; align-items: baseline; }
+.ob-rappel dt, .ob-partie legend i, .ob-lettres span { flex: none; display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 999px; background: var(--p-beurre); color: var(--texte); font: 700 0.85rem var(--police); font-style: normal; }
+.ob-rappel dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ob-statut { min-block-size: 44px; padding: 0 12px; border: 1px solid var(--p-blush); border-radius: 12px; background: var(--surface); color: var(--texte); font: inherit; }
+.ob-lettres { display: flex; justify-content: center; gap: 10px; }
+.ob-lettres span { inline-size: 40px; block-size: 40px; font-size: 1.05rem; transition: background-color 200ms var(--sortie), scale 200ms var(--sortie); }
+.ob-lettres span[data-ok] { background: var(--jaune-beurre); scale: 1.08; }
+.ob-partie { display: grid; gap: 8px; }
+.ob-partie legend { display: flex; align-items: center; gap: 8px; margin-block-end: 6px; font: 700 1rem var(--police); }
+.ob-partie[data-ok] legend i { background: var(--jaune-beurre); }
+.ob-trois { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .ob-lettres span { transition: none; scale: 1 !important; } }
+
+/* ================= DA éditoriale framboise — décembre 2026 ================= */
+:root {
+  --framboise: #D5306D;
+  --rose-doux: #EF92C1;
+  --blush: #F8D8E6;
+  --framboise-profond: #AA1945;
+  --jaune-beurre: #F5E8AA;
+  --creme: #FFF8F4;
+
+  --fond: var(--creme);
+  --surface: #FFFFFF;
+  --surface-2: var(--blush);
+  --texte: #38252E;
+  --texte-2: #927783;
+  --trait: rgb(90 43 62 / 0.10);
+  --accent: var(--framboise);
+  --sur-accent: #FFFFFF;
+  --ombre: 0 8px 26px rgb(170 25 69 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
+  --rose-sphere: var(--framboise);
+  --police-titre: Georgia, 'Times New Roman', serif;
+  --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --fond: #201820;
+    --surface: #2B222B;
+    --surface-2: #432936;
+    --texte: #F8EDF2;
+    --texte-2: #BBA5B0;
+    --trait: rgb(248 237 242 / 0.10);
+    --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
+  }
+}
+:root[data-theme="sombre"] {
+  --fond: #201820;
+  --surface: #2B222B;
+  --surface-2: #432936;
+  --texte: #F8EDF2;
+  --texte-2: #BBA5B0;
+  --trait: rgb(248 237 242 / 0.10);
+  --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
+}
+h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025em; }
+#accueil h1 { font-size: clamp(1.9rem, 5vw, 2.35rem); }
+.entete-sphere h1 { font-family: var(--police-titre); }
+.zone-nom { font-weight: 500; }
+.zone { background: var(--p-blush); }
+.zone .motif { color: var(--framboise); }
+.etoile { color: var(--framboise); }
+.bouton-parametres, .onglet[aria-current="page"] { color: var(--framboise); }
+.onglets { box-shadow:none; }
+.choix button[aria-checked="true"],
+.gr-puce-anneau[aria-pressed="true"],
+.cy-mode .gr-puce[aria-pressed="true"] { background: var(--framboise); }
+.gr-plus { background: var(--framboise); box-shadow:none; }
+.gr-pilule { background: var(--framboise); }
+.gr-pilule-claire { color: var(--framboise); box-shadow:inset 0 0 0 1px var(--p-blush); }
+.gr-recherche, .gr-carte, .gr-vide, .gr-ligne-linge { box-shadow: var(--ombre); }
+.gr-photo { background: var(--p-blush); color: var(--framboise); }
+.gr-fenetre { box-shadow:none; }
+.gr-champ :is(input, select), .gr-saisie, .bt-edit-nom, .bt-edit-produit, .ob-statut {
+  border-color: var(--p-blush);
+}
+.gr-champ :is(input, select):focus, .gr-saisie:focus {
+  outline-color: var(--p-blush);
+  border-color: var(--framboise);
+}
+.gr-pastille { box-shadow:inset 0 0 0 1px var(--p-blush); }
+@media (min-width: 640px) {
+  .vue { padding-inline: clamp(1.5rem, 4vw, 3.5rem); }
+  #accueil .zones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  #sphere:not(.avec-appli) { max-inline-size: 1120px; margin-inline: auto; }
+}
+@media (min-width: 960px) {
+  #accueil .zones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  :root { --marge: 0.85rem; }
+  .gr-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+}
+
+/* ================= Garde-robe — refonte visuelle affirmée =================
+   On passe d'un inventaire en rangées défilantes à un vrai dressing éditorial :
+   photos en grille, sections lisibles, propositions mises en avant.
+*/
+#sphere:has(.gr) {
+  background:var(--fond);
+}
+#sphere:has(.gr) .entete-sphere {
+  padding-block-end: 0.9rem;
+  border-block-end: 1px solid var(--trait);
+  margin-block-end: 1.15rem;
+}
+#sphere:has(.gr) .entete-sphere h1 {
+  font: 600 clamp(1.75rem, 7vw, 2.35rem)/1.05 var(--police-titre);
+  letter-spacing: -0.035em;
+}
+#sphere:has(.gr) .bouton-maison {
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+.gr { gap: 18px; }
+.gr-barre { gap: 8px; align-items: center; }
+.gr-recherche {
+  min-block-size: 50px;
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+  box-shadow: none;
+  background: var(--surface);
+}
+.gr-bouton-filtres {
+  inline-size: 46px;
+  block-size: 46px;
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+  box-shadow: none;
+  color: var(--framboise-profond);
+}
+.gr-bouton-filtres.gr-bouton-plein {
+  background: var(--framboise);
+  border-color: var(--framboise);
+  color: white;
+}
+.gr-bouton-filtres.gr-bouton-plein svg { stroke-width: 2; }
+.gr-actif {
+  background: var(--p-blush);
+  color: var(--framboise-profond);
+  border: 1px solid var(--p-blush);
+}
+.gr-propositions {
+  padding: 16px;
+  border: 1px solid var(--p-blush);
+  border-radius: 20px;
+  background:var(--p-blush);
+  gap: 12px;
+}
+.gr-propositions .gr-titre-groupe {
+  margin: 0;
+  align-items: center;
+}
+.gr-propositions .gr-titre-groupe h2 {
+  color: var(--framboise-profond);
+  font: 600 1.35rem/1.1 var(--police-titre);
+  letter-spacing: -.02em;
+}
+.gr-propositions .gr-titre-groupe .gr-icone {
+  color: var(--framboise-profond);
+  border: 1px solid var(--p-blush);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.gr-propositions .gr-defile { gap: 10px; }
+.gr-propositions .gr-defile > li { inline-size: min(12rem, 72%); }
+.gr-propositions .gr-carte {
+  border: 1px solid var(--p-blush);
+  border-radius: 16px;
+  box-shadow:none;
+}
+#gr-grille:has(> .gr-rangee) { gap: 22px; }
+.gr-grille > li.gr-rangee {
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  gap: 10px;
+}
+.gr-rangee {
+  display: block;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.gr-rangee .gr-titre-groupe {
+  margin: 0 0 10px;
+  padding-block-end: 7px;
+  border-block-end: 1px solid var(--trait);
+  align-items: baseline;
+}
+.gr-rangee .gr-titre-groupe h2 {
+  color: var(--texte);
+  font: 600 1.25rem/1.15 var(--police-titre);
+  letter-spacing: -.015em;
+}
+.gr-rangee .gr-titre-groupe span {
+  margin-inline-start: auto;
+  color: var(--framboise);
+  font: 600 .78rem var(--police);
+  font-variant-numeric: tabular-nums;
+}
+.gr-defile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
+.gr-defile > li {
+  inline-size: auto;
+  min-inline-size: 0;
+}
+.gr-carte {
+  border: 1px solid var(--fond);
+  border-radius: 16px;
+  box-shadow:none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.gr-carte:active {
+  scale: .985;
+  box-shadow:none;
+}
+.gr-photo {
+  aspect-ratio: 4 / 5;
+  background:var(--p-blush);
+  color: var(--framboise);
+}
+.gr-infos { padding: 11px 12px 13px; gap: 4px; }
+.gr-infos b {
+  color: var(--texte);
+  font: 600 .92rem/1.25 var(--police);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.gr-infos > span:not(.gr-couleurs) {
+  font-size: .76rem;
+}
+.gr-couleurs { margin-block-start: 5px; }
+.gr-pastille { inline-size: 13px; block-size: 13px; }
+.gr-plus {
+  inline-size: 58px;
+  block-size: 58px;
+  border-radius: 18px;
+  background: var(--framboise);
+  box-shadow:none;
+}
+.gr-pilule {
+  border-radius: 13px;
+  background: var(--framboise);
+}
+.gr-pilule-claire {
+  background: var(--surface);
+  color: var(--framboise-profond);
+}
+.gr-fenetre {
+  border-radius: 22px;
+}
+.gr-entete h1, .gr-form h1 {
+  font: 600 1.65rem/1.1 var(--police-titre);
+  letter-spacing: -.025em;
+}
+.gr-groupe legend {
+  color: var(--framboise-profond);
+  font-weight: 600;
+}
+@media (min-width: 560px) {
+  .gr-defile { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .gr-propositions .gr-defile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .gr-defile { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gr-propositions .gr-defile { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .gr-barre { gap: 6px; }
+  .gr-bouton-filtres { inline-size: 42px; block-size: 44px; }
+  .gr-defile { gap: 9px; }
+  .gr-infos { padding: 9px 10px 11px; }
+}
+
+}
+
+/* Objectifs › Suivi : la grille de la vie (une case par semaine, une ligne par année) */
+.vie-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vie-depart { display: grid; gap: 14px; }
+.vie-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vie-tete h2 { margin: 0; }
+.vie-types { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px 4px; }
+.vie-types .gr-puce { gap: 6px; }
+.vie-types small { opacity: 0.7; font-size: 0.75rem; }
+.vie-etat { min-block-size: 1.4em; margin: 4px 0 8px; font-size: 0.85rem; }
+.vie-grille { display: grid; gap: 1px; inline-size: 100%; }
+.vie-ligne { position: relative; display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 1px; }
+.vie-ligne[data-age]:not([data-age="0"]) { margin-block-start: 3px; }
+.vie-ligne[data-age]::before { content: attr(data-age); position: absolute; inset-inline-end: calc(100% + 2px); font-size: 0.55rem; line-height: 1; opacity: 0.6; }
+.vie-grille i { aspect-ratio: 1; border-radius: 1.5px; background: var(--surface-2); cursor: pointer; }
+.vie-grille i[data-e="vecue"] { background: var(--p-rose); }
+.vie-grille i[style*="--c"] { background: var(--c); }
+.vie-grille i[style*="--c"]:not([data-e]) { background: var(--framboise); }
+.vie-grille i[data-e="maintenant"] { background: var(--accent); }
+.vie-grille i[data-ev] { box-shadow: inset 0 0 0 1.5px var(--texte); }
+.vie-grille i[data-premier] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vie-periodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vie-periodes li { display: flex; align-items: center; gap: 10px; }
+.vie-periodes li > span:not(.vie-epingle) { flex: 1; min-inline-size: 0; }
+.vie-epingle { display: inline-grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 999px; background: var(--p-beurre); flex: none; }
+.vie-epingle svg { inline-size: 16px; block-size: 16px; }
+.vie-edit-types { display: grid; gap: 8px; }
+.vie-edit-type { display: flex; align-items: center; gap: 8px; }
+.vie-teinte { inline-size: 32px; block-size: 32px; border-radius: 999px; border: 0; color: transparent; appearance: none; cursor: pointer; flex: none; }
+.vie-teinte option { color: var(--texte); background: var(--surface); }
+.sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .vie-grille i[data-e="maintenant"] { animation: vie-battement 1.6s ease-in-out infinite; }
+  @keyframes vie-battement { 50% { opacity: 0.45; } }
+}
+
+
+/* ================= Système visuel global — toutes les sphères =================
+   Même identité éditoriale framboise, avec les couleurs de sphère conservées
+   comme repères secondaires. Aucun comportement applicatif n'est modifié.
+*/
+:root {
+  --fond: #FFF8F4;
+  --surface: #FFFFFF;
+  --surface-2: #F8E7ED;
+  --texte: #38252E;
+  --texte-2: #927783;
+  --trait: rgb(90 43 62 / .11);
+  --accent: #D5306D;
+  --sur-accent: #FFFFFF;
+  --ombre: 0 10px 30px rgb(93 43 63 / .065), 0 2px 6px rgb(56 37 46 / .035);
+  --ombre-flottante: 0 14px 34px rgb(170 25 69 / .16);
+  --rayon-int: 16px;
+  --rayon: 24px;
+  --police-titre: Georgia, 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --fond: #201820;
+    --surface: #2B222B;
+    --surface-2: #432936;
+    --texte: #F8EDF2;
+    --texte-2: #BBA5B0;
+    --trait: rgb(248 237 242 / .11);
+    --ombre: 0 10px 30px rgb(0 0 0 / .20);
+    --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
+  }
+}
+:root[data-theme="sombre"] {
+  --fond: #201820;
+  --surface: #2B222B;
+  --surface-2: #432936;
+  --texte: #F8EDF2;
+  --texte-2: #BBA5B0;
+  --trait: rgb(248 237 242 / .11);
+  --ombre: 0 10px 30px rgb(0 0 0 / .20);
+  --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
+}
+
+/* Fond et hiérarchie générale */
+body {
+  background:var(--fond);
+}
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -.035em; }
+h2 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -.018em; }
+p { text-wrap: pretty; }
+::selection { background: var(--p-blush); color: var(--framboise-profond); }
+
+/* Accueil : tableau de bord chaleureux, cartes plus structurées */
+#accueil {
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  padding-block-start: max(2rem, env(safe-area-inset-top, 0px));
+}
+#accueil .entete {
+  align-items: flex-start;
+  margin-block: .4rem 1.8rem;
+}
+#accueil h1 {
+  max-inline-size: 15ch;
+  font: 600 clamp(2.15rem, 6vw, 3.15rem)/1.02 var(--police-titre);
+  letter-spacing: -.045em;
+}
+#accueil h1 .rose { color: var(--framboise); }
+#accueil .etoile { font-size: .62em; vertical-align: top; }
+.bouton-parametres {
+  inline-size: 46px;
+  block-size: 46px;
+  margin-inline-start: auto;
+  background: var(--surface);
+  color: var(--framboise-profond);
+  box-shadow: var(--ombre);
+}
+.bouton-parametres svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.zones { gap: 14px; }
+.zone {
+  position: relative;
+  min-block-size: 100px;
+  padding: 18px 18px 18px 20px;
+  gap: 14px;
+  border: 1px solid var(--trait);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+  transition: transform 180ms var(--sortie), box-shadow 180ms var(--sortie);
+}
+.zone::before {
+  content: "";
+  position: absolute;
+  inset-block: 18px;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--couleur);
+}
+.zone:active { scale: .985; box-shadow: var(--ombre-flottante); }
+.zone .motif {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 16px;
+  background: var(--p-blush);
+  color: var(--couleur);
+  box-shadow: none;
+}
+.zone .motif svg { inline-size: 1.4rem; block-size: 1.4rem; }
+.zone-nom {
+  color: var(--texte);
+  font: 600 1.15rem/1.2 var(--police-titre);
+  letter-spacing: -.015em;
+}
+.zone::after { inline-size: .48rem; block-size: .48rem; opacity: .48; }
+@media (min-width: 640px) {
+  #accueil .zones { gap: 18px; }
+  .zone { min-block-size: 116px; padding: 22px; }
+  .zone .motif { inline-size: 54px; block-size: 54px; }
+}
+
+/* En-tête commun à chaque sphère */
+#sphere:not(.avec-appli) {
+  background:var(--p-blush);
+}
+.entete-sphere {
+  min-block-size: 58px;
+  gap: 12px;
+  padding-block-end: 14px;
+  margin-block-end: 18px;
+  border-block-end: 1px solid var(--trait);
+}
+.entete-sphere h1 {
+  font: 600 clamp(1.8rem, 6vw, 2.45rem)/1.02 var(--police-titre);
+  letter-spacing: -.04em;
+}
+.bouton-maison {
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--trait);
+  background: var(--surface);
+  color: var(--framboise-profond);
+  box-shadow: var(--ombre);
+}
+.bouton-maison svg { inline-size: 1.2rem; block-size: 1.2rem; }
+#motif-sphere {
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  margin-inline-start: auto;
+  border-radius: 14px;
+  background: var(--p-blush);
+  color: var(--couleur);
+}
+#motif-sphere svg { inline-size: 1.25rem; block-size: 1.25rem; }
+
+/* Navigation basse : sobre, lisible, active nettement identifiable */
+.onglets {
+  padding: 8px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  border-block-start: 1px solid var(--trait);
+  border-start-start-radius: 20px;
+  border-start-end-radius: 20px;
+  background: var(--surface);
+  box-shadow:none;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.onglet {
+  position: relative;
+  min-block-size: 50px;
+  gap: 4px;
+  padding: 5px 3px 4px;
+  font-size: .66rem;
+  font-weight: 500;
+}
+.onglet svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.onglet[aria-current="page"] { color: var(--framboise); font-weight: 700; }
+.onglet[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -8px;
+  inline-size: 26px;
+  block-size: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--framboise);
+}
+
+/* Composants communs des sphères : sections, cartes et statistiques */
+#contenu { min-inline-size: 0; }
+.gr { gap: 18px; }
+.gr > h2, .gr-titre-groupe h2 {
+  color: var(--texte);
+  font: 600 1.35rem/1.12 var(--police-titre);
+  letter-spacing: -.02em;
+}
+.gr-titre-groupe {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.gr-titre-groupe h2 { margin: 0; }
+.gr-stat, .gr-tuile, .gr-vide, .vie-carte, .ob-carte {
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+  box-shadow: var(--ombre);
+}
+.gr-tuile, .gr-stat { padding: 16px; }
+.gr-tuile h2, .gr-stat h2 {
+  color: var(--texte-2);
+  font: 500 .82rem/1.3 var(--police);
+  letter-spacing: .01em;
+}
+.gr-tuile b { font: 600 1.8rem/1.1 var(--police-titre); color: var(--framboise-profond); }
+.gr-vide {
+  padding: 30px 20px;
+  border-style: dashed;
+  background: var(--fond);
+}
+.gr-vide p { color: var(--texte-2); }
+
+/* Champs et interactions harmonisés dans les sphères Beauté, Objectifs, etc. */
+.gr-champ { gap: 7px; font-size: .84rem; font-weight: 600; }
+.gr-champ :is(input, select, textarea),
+.gr-saisie, .bt-edit-nom, .bt-edit-produit, .ob-statut {
+  min-block-size: 48px;
+  border: 1px solid var(--trait);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow:none;
+}
+.gr-champ :is(input, select, textarea):focus,
+.gr-saisie:focus, .bt-edit-nom:focus, .bt-edit-produit:focus, .ob-statut:focus {
+  outline: 3px solid var(--p-blush);
+  border-color: var(--framboise);
+}
+.gr-puce, .gr-regle, .gr-etiquette {
+  border: 1px solid var(--trait);
+}
+.gr-puce { background: var(--surface-2); }
+.gr-puce:has(input:checked),
+.gr-puce[aria-pressed="true"] { background: var(--framboise); color: white; border-color: var(--framboise); }
+.gr-pilule {
+  min-block-size: 46px;
+  border-radius: 13px;
+  background: var(--framboise);
+  box-shadow:none;
+  font-weight: 600;
+}
+.gr-pilule-claire {
+  background: var(--surface);
+  color: var(--framboise-profond);
+  border: 1px solid var(--p-blush);
+  box-shadow: none;
+}
+.gr-danger { background: var(--surface); }
+.gr-plus {
+  border-radius: 18px;
+  background: var(--framboise);
+  box-shadow: var(--ombre-flottante);
+}
+.gr-fenetre {
+  border: 1px solid var(--trait);
+  border-radius: 24px;
+  box-shadow:none;
+}
+.gr-fenetre::backdrop { background: var(--p-rose); backdrop-filter: blur(3px); }
+.gr-form { gap: 16px; }
+.gr-form h1, .gr-entete h1 {
+  font: 600 1.7rem/1.08 var(--police-titre);
+  letter-spacing: -.03em;
+}
+.gr-actions, .gr-actions-collees {
+  border-block-start: 1px solid var(--trait);
+  box-shadow:none;
+}
+
+/* Vues Objectifs : progression et données mises en valeur sans surcharge */
+.ob-carte {
+  padding: 16px;
+  border: 1px solid var(--trait);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+.ob-tete b { font: 600 1.12rem/1.2 var(--police-titre); }
+.ob-barre { block-size: 9px; border-radius: 999px; overflow: hidden; }
+.ob-barre i { border-radius: inherit; background: var(--framboise); }
+.ob-statut { padding-inline: 12px; }
+.vie-carte { padding: 16px; background: var(--surface); }
+.vie-tete h2 { font: 600 1.25rem var(--police-titre); }
+
+/* Vues Beauté : inventaires, routines et cycle */
+.bt-routine, .bt-jour, .bt-moment, .bt-etape, .bt-ligne-jour {
+  border-radius: 16px;
+}
+.bt-routine, .bt-jour, .bt-etape {
+  border-color: var(--trait);
+}
+.bt-titre { font-family: var(--police-titre); }
+.bt-moments { border-radius: 14px; }
+.cy-jour { border-radius: 10px; }
+.cy-legende { font-size: .76rem; }
+
+/* Petits écrans : conserver de l'air sans réduire les zones tactiles */
+@media (max-width: 380px) {
+  .entete-sphere { gap: 9px; }
+  .entete-sphere h1 { font-size: 1.7rem; }
+  #motif-sphere { inline-size: 36px; block-size: 36px; }
+  .onglet { font-size: .61rem; }
+  .gr-tuile, .gr-stat { padding: 13px; }
+}
+@media (min-width: 640px) {
+  #sphere:not(.avec-appli) .entete-sphere { margin-block-end: 22px; }
+  .gr { gap: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone, .gr-carte, .gr-ligne, .gr-pilule, .gr-plus { transition: none !important; }
+}
+
+
+/* Palette complète : framboise + rose doux + blush + jaune beurre + crème.
+   Le jaune beurre sert aux repères et aux moments positifs, pas aux gros aplats.
+   Le rose doux et le blush structurent les surfaces secondaires.
+*/
+:root {
+  --jaune: var(--jaune-beurre);
+  --rose-sphere: var(--rose-doux);
+  --fond-pastel: var(--creme);
+  --pastel-melange: 18%;
+  --trait: rgb(170 25 69 / .13);
+}
+:root[data-theme="sombre"] {
+  --jaune: #8C7540;
+  --rose-sphere: #C96F9A;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --jaune: #8C7540;
+    --rose-sphere: #C96F9A;
+  }
+}
+
+/* Une présence lisible des cinq teintes dès l'accueil */
+.zone {
+  border-color: var(--p-blush);
+  background:var(--p-blush);
+}
+.zone:nth-child(3n + 2) {
+  background:var(--p-beurre);
+}
+.zone:nth-child(3n) {
+  background:var(--p-blush);
+}
+.zone .motif {
+  background: var(--p-blush);
+}
+.zone:nth-child(3n + 2) .motif {
+  background: var(--p-beurre);
+  color: var(--framboise-profond);
+}
+.zone:nth-child(3n) .motif {
+  background: var(--p-blush);
+}
+#accueil h1 .rose { color: var(--framboise); }
+
+/* Rose doux et blush deviennent de vraies surfaces secondaires */
+:where(.gr-barre, .gr-filtres, .gr-filtres-actifs, .choix, .pseg, .gr-vie) {
+  background-color: var(--p-blush);
+}
+:where(.gr-puce, .gr-regle, .gr-etiquette, .gr-puce-anneau, .gr-linge) {
+  border-color: var(--p-blush);
+}
+.gr-puce, .gr-regle, .gr-puce-anneau { background: var(--p-blush); }
+.gr-puce:has(input:checked), .gr-puce[aria-pressed="true"],
+.gr-puce-anneau[aria-pressed="true"] { background: var(--framboise); }
+
+/* Jaune beurre : repères visuels récurrents dans les différentes sphères */
+.gr-tuile:nth-child(4n + 2),
+.gr-stat:nth-child(4n + 2),
+.ob-carte:nth-child(4n + 2),
+.vie-carte:nth-child(4n + 2) {
+  background:var(--p-beurre);
+}
+.gr-etiquette[data-statut="1"],
+.gr-etiquette[data-avis="2"], .gr-etiquette[data-avis="3"],
+.ob-barre {
+  background: var(--p-beurre);
+}
+.ob-barre i, .ob-lettres span[data-ok], .ob-partie[data-ok] legend i {
+  background: var(--jaune-beurre);
+}
+.vie-epingle, .ob-rappel dt, .ob-partie legend i, .ob-lettres span {
+  background: var(--p-beurre);
+  color: var(--framboise-profond);
+}
+.gr-propositions, .gr-proposition, .gr-idee, .gr-conseil {
+  border-color: var(--p-blush);
+}
+
+/* Les actions secondaires ne sont plus toutes blanches : rose poudré subtil */
+.gr-pilule-claire, .gr-bouton-secondaire, .bt-reserve {
+  background: var(--p-blush);
+  color: var(--framboise-profond);
+}
+.gr-vide {
+  background:var(--p-blush);
+}
+.gr-vide :is(svg, .gr-icone) { color: var(--framboise); }
+
+/* En-têtes et séparateurs : détail rose doux, titre framboise profond */
+.entete-sphere { border-color: var(--p-blush); }
+.entete-sphere h1 { color: var(--framboise-profond); }
+.gr-titre-groupe h2, .gr-form h1, .gr-entete h1, .vie-tete h2 {
+  color: var(--framboise-profond);
+}
+.gr-titre-groupe::after {
+  content: "";
+  align-self: center;
+  inline-size: 22px;
+  block-size: 3px;
+  margin-inline-start: 2px;
+  border-radius: 9px;
+  background: var(--rose-doux);
+}
+::selection { background: var(--rose-doux); color: var(--framboise-profond); }
+
+/* Objectifs › Suivi : choix de la vue, puis temps par projet (chrono) */
+.su { display: flex; flex-direction: column; gap: 14px; }
+.su-vues .gr-puce svg { inline-size: 18px; block-size: 18px; }
+.pj-cartes, .pj-archives { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pj-archives { display: flex; flex-wrap: wrap; gap: 6px; }
+.pj-carte { display: flex; align-items: center; gap: 12px; }
+.pj-ouvrir { flex: 1; min-inline-size: 0; display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.pj-ouvrir b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-temps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.85rem; }
+.pj-live { font: 700 1.1rem var(--police); font-variant-numeric: tabular-nums; color: var(--texte); }
+.pj-barre { display: block; block-size: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.pj-barre i { display: block; block-size: 100%; border-radius: 999px; background: var(--c); }
+.pj-chrono { flex: none; display: grid; place-items: center; inline-size: 52px; block-size: 52px; border: 0; border-radius: 999px; background: var(--p-blush); color: var(--texte); cursor: pointer; transition: scale 120ms ease; }
+.pj-chrono svg { inline-size: 22px; block-size: 22px; }
+.pj-chrono[aria-pressed="true"] { background: var(--c); color: #fff; }
+.pj-chrono:active { scale: 0.94; }
+.pj-carte[data-actif] { outline: 2px solid var(--c); outline-offset: -2px; }
+.pj-ajout { display: flex; gap: 8px; align-items: center; }
+.pj-ajout input { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface); color: var(--texte); font: inherit; font-size: max(1rem, 1em); }
+.pj-ajout input[type=number] { flex: 0 0 90px; }
+@media (prefers-reduced-motion: reduce) { .pj-chrono { transition: none; } }
+
+/* Loisir › Livres, Films et séries : collection (cartes blanches, couleur seulement dans le rond de l'icône) */
+.lo-filtres .gr-puce small { margin-inline-start: 6px; opacity: 0.7; font-size: 0.75rem; }
+.lo-cartes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+@media (min-width: 640px) { .lo-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lo-carte { display: flex; align-items: center; gap: 10px; }
+.lo-ouvrir { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.lo-icone { flex: none; display: grid; place-items: center; inline-size: 42px; block-size: 42px; border-radius: 999px; background: var(--p-blush); color: var(--framboise-profond); }
+.lo-icone svg { inline-size: 22px; block-size: 22px; }
+.lo-texte { min-inline-size: 0; display: grid; gap: 2px; }
+.lo-texte b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-texte small { color: var(--texte-2); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-etoiles-lecture { display: flex; gap: 1px; }
+.lo-etoiles-lecture svg { inline-size: 14px; block-size: 14px; color: var(--jaune-beurre); stroke: var(--texte-2); }
+.lo-etoiles-lecture [data-pleine] svg { fill: var(--jaune-beurre); }
+.lo-geste { flex: none; display: inline-flex; align-items: center; gap: 4px; min-block-size: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--p-blush); color: var(--framboise-profond); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.lo-geste svg { inline-size: 18px; block-size: 18px; }
+.lo-geste:active { scale: 0.96; }
+.lo-tuile-but { border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.lo-tuile-but .pj-barre { margin-block-start: 6px; }
+.lo-etoiles { display: flex; gap: 4px; }
+.lo-etoiles label { position: relative; display: grid; place-items: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
+.lo-etoiles input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.lo-etoiles svg { inline-size: 30px; block-size: 30px; stroke: var(--texte-2); fill: none; }
+.lo-etoiles input:focus-visible + .sr + svg { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.lo-etoiles[data-n="1"] label:nth-child(-n+1) svg, .lo-etoiles[data-n="2"] label:nth-child(-n+2) svg, .lo-etoiles[data-n="3"] label:nth-child(-n+3) svg,
+.lo-etoiles[data-n="4"] label:nth-child(-n+4) svg, .lo-etoiles[data-n="5"] label:nth-child(-n+5) svg { fill: var(--jaune-beurre); }
+[hidden].lo-fin, [hidden].lo-episodes, [hidden].lo-pages { display: none; }
+.vie-erreur { margin: 0; color: var(--framboise); font-size: .85rem; }
+.vie-erreur:empty { display: none; }
+.vie-jours .gr-puce { min-inline-size: 40px; justify-content: center; padding: 0 10px; }
+.vie-tete h2 { margin-inline-end: auto; }
+
+
+/* Sport › Classement individuel */
+.sp-classement-entete { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:1.35rem 0 .7rem; }
+.sp-classement-entete h2 { margin:0; font-size:1.12rem; }
+.sp-classement-entete p { margin:.2rem 0 0; color:var(--texte-2); font-size:.78rem; }
+.sp-classement-entete .gr-pilule { flex-shrink:0; }
+.sp-cl-liste { display:grid; gap:8px; padding:0; margin:0; list-style:none; }
+.sp-cl-joueur { display:flex; align-items:center; gap:11px; padding:13px 14px; }
+.sp-cl-rang { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; background:var(--surface-2); color:var(--wine); font-weight:700; font-size:.85rem; }
+.sp-cl-identite { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.sp-cl-identite b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sp-cl-identite small { color:var(--texte-2); font-size:.72rem; }
+.sp-cl-joueur > strong { font-family:var(--police-editoriale); font-size:1.15rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.sp-cl-diff { min-width:35px; text-align:right; font-size:.75rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.sp-cl-diff.positif { color:#39815E; }
+.sp-cl-diff.negatif { color:var(--framboise); }
+.sp-cl-note { margin:1rem 2px; color:var(--texte-2); font-size:.78rem; line-height:1.5; }
+.sp-cl-equipe-titre { margin:2px 0 -7px; color:var(--wine); font-size:.86rem; font-weight:700; }
+.sp-classement .gr-tuiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media (max-width:380px) { .sp-classement-entete { align-items:flex-start; flex-direction:column; } }
+
+
+/* Sphère Sport : accueil des disciplines et navigation interne */
+.sp-accueil { padding-bottom:24px; }
+.sp-intro { margin:4px 2px 18px; }
+.sp-intro h2, .sp-badminton-titre h2 { margin:0; font:500 1.45rem var(--police-editoriale); color:var(--texte); }
+.sp-intro p, .sp-badminton-titre p { margin:4px 0 0; color:var(--texte-2); font-size:.86rem; }
+.sp-sports { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sp-sport-carte { min-height:132px; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px; border:1px solid var(--trait); border-radius:22px; background:var(--surface); color:var(--texte); text-align:left; box-shadow:none; }
+.sp-sport-carte:active { transform:scale(.985); }
+.sp-sport-icone { display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:15px; background:var(--jaune-beurre); color:var(--wine); }
+.sp-sport-icone svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.sp-sport-texte { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.sp-sport-texte b { font-size:.98rem; }
+.sp-sport-texte small { color:var(--texte-2); font-size:.72rem; }
+.sp-sport-fleche { position:absolute; }
+.sp-sport-carte { position:relative; }
+.sp-sport-fleche { right:15px; bottom:14px; color:var(--texte-2); font-size:1.3rem; }
+.sp-sport-ajouter { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; border:1px dashed var(--rose-doux); border-radius:18px; background:transparent; color:var(--wine); font-weight:600; }
+.sp-sport-ajouter svg, .sp-retour-sports svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.sp-retour-sports { display:inline-flex; align-items:center; gap:8px; padding:8px 0; margin:0 0 14px; border:0; background:transparent; color:var(--wine); font-size:.84rem; font-weight:600; }
+.sp-badminton-titre { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.sp-badminton-titre .sp-sport-icone { width:50px; height:50px; }
+.sp-sous-onglets { display:flex; gap:6px; padding:4px; margin:0 0 16px; border-radius:16px; background:var(--surface-2); }
+.sp-sous-onglets button { flex:1; min-height:40px; padding:8px 6px; border:0; border-radius:12px; background:transparent; color:var(--texte-2); font-size:.8rem; font-weight:600; }
+.sp-sous-onglets button.actif { background:var(--surface); color:var(--wine); box-shadow:inset 0 0 0 1px var(--trait); }
+.sp-equipes { display:grid; gap:8px; padding:12px; border-radius:16px; background:var(--surface-2); }
+.sp-equipe-titre { margin:3px 0 -3px; color:var(--wine); font-size:.82rem; font-weight:700; }
+.sp-equipes[hidden] { display:none; }
+@media (max-width:360px) { .sp-sports { gap:8px; } .sp-sport-carte { padding:12px; min-height:120px; } }
+
+
+/* Badminton : saisie des matchs en double, lisible sur mobile */
+.sp-match-saisie { margin-top:10px; }
+.sp-match-saisie .sp-equipes { gap:12px; padding:12px; }
+.sp-match-saisie .sp-equipe { min-width:0; padding:11px; border:1px solid var(--trait); border-radius:14px; background:var(--surface); }
+.sp-match-saisie .sp-equipe-titre { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; color:var(--wine); font-size:.88rem; }
+.sp-match-saisie .sp-equipe-titre small { color:var(--texte-2); font-size:.7rem; font-weight:500; }
+.sp-match-saisie .sp-scores { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:8px; padding:10px; border-radius:14px; background:var(--surface-2); }
+.sp-match-saisie .sp-scores .gr-champ { min-width:0; text-align:center; font-size:.72rem; }
+.sp-match-saisie .sp-scores input { min-height:52px; padding:8px 4px; text-align:center; font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.sp-score-separateur { padding-bottom:14px; color:var(--texte-2); font-size:1.2rem; font-weight:700; }
+.sp-match-saisie .gr-champ input { width:100%; min-width:0; }
+.sp-match-saisie .gr-deux { gap:8px; }
+.sp-match-saisie .sp-elo-aide { display:block; min-height:1em; margin-top:3px; color:var(--texte-2); font-size:.68rem; }
+@media (max-width:380px) {
+  .sp-match-saisie .sp-equipes { padding:9px; gap:9px; }
+  .sp-match-saisie .sp-equipe { padding:9px; }
+  .sp-match-saisie .sp-scores { gap:5px; padding:8px; }
+  .sp-match-saisie .sp-scores .gr-champ { font-size:.66rem; }
+}
+
+/* Sport : pas de barre de navigation en bas (Pauline, 9 décembre 2026) ; le bouton + et les marges descendent */
+.onglets[hidden] { display: none; }
+:root:has(#onglets[hidden]) { --barre: 0px; }
+
+/* Routine skin care : photo carrée arrondie, puis le nom du produit, la coche à droite (Pauline, 9 décembre 2026) */
+.bt-photo { flex: none; display: grid; place-items: center; inline-size: 68px; block-size: 68px; border-radius: 14px; overflow: hidden; background: var(--blanc, #fff); color: var(--framboise); box-shadow: inset 0 0 0 1.5px var(--texte); }
+.bt-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bt-photo svg { inline-size: 1.7rem; block-size: 1.7rem; }
+
+/* Collections : grilles de volumes, de saisons et d'épisodes (chacun a son statut et ses dates) */
+.lo-grille-num { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-block: 10px; }
+.lo-grille-num:empty { display: none; }
+.lo-num { min-block-size: 44px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--texte); font: 500 0.95rem var(--police); cursor: pointer; transition: background-color 150ms var(--sortie), scale 150ms var(--sortie); }
+.lo-num[data-s="fini"] { background: var(--framboise); color: #fff; }
+.lo-num[data-s="cours"] { background: var(--p-blush); color: var(--framboise-profond); }
+.lo-num[data-s="abandon"] { background: var(--surface-2); color: var(--texte-2); text-decoration: line-through; }
+.lo-num[aria-pressed="true"]:not(.lo-ep) { box-shadow: inset 0 0 0 2px var(--texte); }
+.lo-num:active { scale: 0.94; }
+.lo-partie { display: grid; gap: 10px; }
+.lo-partie h2 { margin: 0; font-size: 1rem; }
+.lo-saisons-actions { justify-content: flex-start; gap: 8px; }
+
+/* Textes sur une seule ligne : titre de sphère long, étapes de routine, tuiles de chiffres à deux colonnes */
+#sphere #titre-sphere.titre-long { font-size: clamp(1.4rem, 6.3vw, 2rem) !important; white-space: nowrap; }
+.bt-etape .gr-infos > span, .bt-etape .gr-infos b { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; }
+.bt-etape .gr-infos b { font-size: clamp(.82rem, 3.8vw, 1rem); line-height: 1.25; }
+.bt-etape .gr-infos > span { font-size: clamp(.74rem, 3.3vw, .88rem); line-height: 1.25; }
+#bt-date { white-space: nowrap; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) { grid-template-columns: minmax(0, 1fr) !important; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > .gr-tuile-icone { justify-self: center; }
+.gr-tuiles > .gr-tuile:not(.gr-tuile-lien):has(> .gr-tuile-icone + h2) > h2 { font-size: 0.85rem !important; white-space: nowrap; }
+
+/* Noms de produits et de pièces sur les cartes : une seule ligne */
+.gr-carte .gr-infos b { display: block !important; -webkit-line-clamp: unset !important; white-space: nowrap !important; text-overflow: ellipsis; overflow: hidden !important; }
+@media (max-width: 400px) { .gr-carte .gr-infos { padding-inline: 10px; } .gr-carte .gr-infos b { font-size: 0.82rem; } }
+
+/* Beauté › Routines : bascule Jour / Semaine et semainier (une ligne par produit, une colonne par jour) */
+.bt-vues { display: flex; justify-content: center; gap: 8px; }
+.bt-vues [aria-pressed="true"] { background: var(--framboise); color: #fff; }
+.bt-vues svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.bt-semaine { display: grid; gap: 2px; min-inline-size: 0; }
+.bt-semaine[hidden], .bt-bas[hidden], .bt-moments[hidden] { display: none; }
+.bt-rang { display: grid; gap: 2px; padding-block: 6px; border-block-end: 1px solid var(--blush); }
+.bt-rang-nom { display: flex; align-items: center; gap: 6px; min-inline-size: 0; }
+.bt-rang-nom b { font: 600 .78rem var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-mini { flex: none; inline-size: 30px; block-size: 30px; border-radius: 8px; overflow: hidden; background: var(--blanc, #fff); box-shadow: inset 0 0 0 1.5px var(--texte); }
+.bt-mini img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bt-rang-tete { position: sticky; top: 0; background: var(--creme); z-index: 1; }
+.bt-tete-jour { display: grid; justify-items: center; gap: 1px; padding: 3px 0; border: 0; border-radius: 10px; background: none; color: var(--texte); font: inherit; cursor: pointer; }
+.bt-tete-jour span { font: 600 .7rem var(--police); }
+.bt-tete-jour b { font: 700 .9rem var(--police); }
+.bt-tete-jour[data-aujourdhui="true"] { background: var(--framboise); color: #fff; }
+.bt-case { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; min-block-size: 30px; align-content: center; border-radius: 8px; }
+.bt-case[data-aujourdhui="true"] { background: var(--p-blush); }
+.bt-marque { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; background: none; color: var(--texte); cursor: pointer; }
+.bt-marque svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bt-marque[data-fait="true"][data-moment="Matin"] svg { fill: var(--jaune-beurre); }
+.bt-marque[data-fait="true"][data-moment="Soir"] svg { fill: var(--framboise); }
+.bt-marque[data-fait="true"][data-moment="Corps"] svg { fill: var(--rose-doux); }
+.bt-marque[data-fait="false"] svg { opacity: .8; }
+.bt-marque[disabled] { cursor: default; }
+.bt-marque[disabled] svg { opacity: .35; }
+.bt-legende { display: flex; justify-content: center; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding-block: 10px; }
+.bt-legende i { font: normal .8rem var(--police); margin-inline-end: 6px; }
+.bt-jour [data-mois="-1"] svg { rotate: -90deg; }
+.bt-jour [data-mois="1"] svg { rotate: 90deg; }
+.bt-cases { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.bt-rang-nom b { font: 600 .85rem var(--police); }
+.bt-case { min-block-size: 28px; }
+.bt-moment-conseille .gr-puce svg { inline-size: 1.4rem; block-size: 1.4rem; display: block; }
+/* Cycle : un jour de règles commencé le soir ou fini le matin = case coupée en deux (haut matin, bas soir) */
+.cy-jour { position: relative; isolation: isolate; }
+.cy-jour[data-p] { background: var(--surface-2); color: var(--texte); font-weight: 700; box-shadow: inset 0 0 0 2px var(--rose-sphere); }
+.cy-jour[data-p]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--rose-sphere); }
+.cy-jour[data-p="soir"]::before { clip-path: inset(50% 0 0 0); }
+.cy-jour[data-p="matin"]::before { clip-path: inset(0 0 50% 0); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; } }
+:root[data-theme="dark"] .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; }
+.bt-puce-moment svg { inline-size: 1.2rem; block-size: 1.2rem; vertical-align: -0.25em; margin-inline-end: 4px; }
+.bt-moment-ico { display: inline-flex; align-items: center; gap: 4px; }
+.bt-moment-ico svg { inline-size: 1rem; block-size: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bt-extra { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+.bt-marque-extra { cursor: default; }
+.bt-marque-extra svg { stroke-dasharray: 2.5 2; }
+#bt-extras:empty { display: none; }
+.bt-etape .gr-infos > span { -webkit-line-clamp: 3; line-clamp: 3; }
+@media (max-width: 420px) {
+  .bt-photo { inline-size: 56px; block-size: 56px; border-radius: 12px; }
+  .bt-etape { gap: 8px; }
+  .bt-coche { inline-size: 26px; block-size: 26px; }
+}
+/* Planning : 3 jours visibles, on défile (aimant), matin / soir / corps par jour */
+.bt-plan { --gap: 8px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 2 * var(--gap)) / 3); gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-block-end: 8px; min-inline-size: 0; }
+.bt-plan.bt-deplace { scroll-snap-type: none; overflow-x: hidden; touch-action: none; }
+.bt-plan-jour { scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; padding: 6px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px transparent; }
+.bt-plan-jour[data-aujourdhui="true"] { box-shadow: inset 0 0 0 2px var(--framboise); }
+.bt-plan-jour.bt-cible { box-shadow: inset 0 0 0 3px var(--texte); }
+.bt-plan-jour .bt-tete-jour { justify-self: center; inline-size: 100%; }
+.bt-plan-moment { border-radius: 12px; padding: 6px; min-inline-size: 0; }
+.bt-plan-moment[data-moment="Matin"] { background: var(--p-beurre); }
+.bt-plan-moment[data-moment="Soir"] { background: var(--p-rose); }
+.bt-plan-moment[data-moment="Corps"] { background: var(--p-blush); }
+.bt-plan-moment h3 { margin: 0 0 4px; line-height: 0; color: var(--texte); }
+.bt-plan-moment h3 svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.bt-plan-moment ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bt-puce-plan { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; background: var(--creme); color: var(--texte); text-align: center; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x; }
+.bt-puce-plan b { font: 600 clamp(.68rem, 2.9vw, .82rem) var(--police); line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.bt-puce-plan .bt-mini { inline-size: 36px; block-size: 36px; display: grid; place-items: center; color: var(--framboise); }
+.bt-puce-plan .bt-mini svg { inline-size: 1.2rem; block-size: 1.2rem; }
+.bt-puce-extra { box-shadow: inset 0 0 0 1.5px var(--texte); border-style: dashed; cursor: default; }
+.bt-soulevee { position: relative; z-index: 5; scale: 1.06; box-shadow: inset 0 0 0 2px var(--texte); cursor: grabbing; }
+.bt-plan-vide { text-align: center; margin: 8px 0; color: var(--texte-2); }
+
+/* Ma peau : un bouton par symptôme, 3 niveaux (léger, moyen, fort) en pastilles pleines */
+.bt-peau { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bt-symptome { inline-size: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--texte); font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--texte); }
+.bt-symptome b { font: 600 clamp(.82rem, 3.8vw, 1rem) var(--police); min-inline-size: 0; }
+.bt-niveau { display: flex; gap: 6px; flex: none; }
+.bt-niveau i { inline-size: 16px; block-size: 16px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--texte); background: transparent; }
+.bt-symptome[data-niveau="1"] .bt-niveau i:nth-child(-n+1), .bt-symptome[data-niveau="2"] .bt-niveau i:nth-child(-n+2), .bt-symptome[data-niveau="3"] .bt-niveau i { background: var(--framboise); }
+.bt-symptome:not([data-niveau="0"]) { background: var(--p-rose); }
+.bt-symptome:active { scale: .98; }
+#bt-ajouter-symptome, #bt-ajouter-extra { color: var(--texte); box-shadow: inset 0 0 0 1.5px var(--texte); }
+/* Livres, films, séries : un encadré par saison ou volume (titre, statut, dates, note, épisodes) */
+.lo-decoupe .lo-statut-global, .lo-decoupe .lo-episodes, .lo-decoupe .lo-pages, .lo-decoupe .lo-dates, .lo-decoupe .lo-note-globale { display: none; }
+.lo-encadre { display: grid; gap: 10px; background: var(--surface-2); border-radius: 16px; padding: 12px; box-shadow: inset 0 0 0 1.5px var(--texte); }
+.lo-encadre-titre { margin: 0; font: 700 1rem var(--police); }
+.lo-encadre { padding: 0; }
+.lo-encadre-ouvert { padding: 12px; }
+.lo-resume { display: grid; gap: 8px; inline-size: 100%; padding: 12px; border: 0; background: none; color: var(--texte); font: inherit; text-align: start; cursor: pointer; border-radius: 16px; }
+.lo-resume b { font: 700 1.05rem var(--police); overflow-wrap: anywhere; }
+.lo-pastille { justify-self: start; padding: 4px 12px; border-radius: 999px; font: 600 .8rem var(--police); box-shadow: inset 0 0 0 1.5px var(--texte); background: var(--creme); }
+.lo-pastille[data-s="fini"] { background: var(--framboise); color: #fff; box-shadow: none; }
+.lo-pastille[data-s="cours"] { background: var(--p-blush); }
+.lo-dates-mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.lo-dates-mini i { font: normal 500 .78rem var(--police); padding: 3px 10px; border-radius: 8px; background: var(--creme); box-shadow: inset 0 0 0 1.5px var(--texte); }
+.lo-note-mini { color: var(--framboise); letter-spacing: 2px; font-size: 1rem; }
+.lo-encadre-haut { display: flex; align-items: center; gap: 8px; }
+.lo-encadre-haut .gr-icone svg { rotate: 0deg; }
+.lo-titre-partie { flex: 1; min-inline-size: 0; font: 700 1.05rem var(--police); background: var(--creme); }
+.lo-boite { display: grid; gap: 2px; padding: 6px 10px; border-radius: 12px; background: var(--creme); box-shadow: inset 0 0 0 1.5px var(--texte); }
+.lo-boite span { font: 600 .75rem var(--police); }
+.lo-boite input { border: 0; background: transparent; padding: 0; min-block-size: 28px; }
+.lo-grille-ep { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; margin-block: 4px; }
+.lo-ep { min-block-size: 30px; border-radius: 8px; font-size: .75rem; }
+
+/* Planning : moment conseillé (soleil / lune) et avertissement si le produit est placé à l'autre moment */
+.bt-puce-plan { position: relative; }
+.bt-conseil { display: inline-flex; gap: 3px; }
+.bt-conseil svg { inline-size: 14px; block-size: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.bt-puce-plan[data-alerte="true"] { box-shadow: inset 0 0 0 2.5px var(--texte); background: var(--jaune-beurre); }
+.bt-alerte { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; line-height: 0; color: var(--texte); }
+.bt-alerte svg { inline-size: 18px; block-size: 18px; fill: var(--jaune-beurre); stroke: currentColor; stroke-width: 2; }
+.bt-lieux { margin-block: 4px 8px; }
+.bt-lieux [aria-pressed="true"] { background: var(--framboise); color: #fff; }
+.lo-encadre { min-inline-size: 0; }
+.lo-encadre > *, .lo-encadre-ouvert > * { min-inline-size: 0; }
+.lo-encadre-ouvert .gr-puces { flex-wrap: wrap; }
+.lo-encadre-ouvert .gr-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lo-boite input { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; font-size: .85rem; }
+.lo-titre-partie { box-sizing: border-box; }
+/* encadrés fermés : plus compacts, titre et statut sur une ligne */
+.lo-grilles { display: grid; gap: 6px; }
+.lo-resume { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 8px 12px; }
+.lo-resume b { font-size: .95rem; }
+.lo-resume .lo-pastille { padding: 2px 10px; font-size: .74rem; }
+.lo-resume .lo-dates-mini, .lo-resume .lo-note-mini { grid-column: 1 / -1; }
+.lo-resume .lo-dates-mini i { font-size: .72rem; padding: 1px 8px; }
+.lo-resume .lo-note-mini { font-size: .85rem; letter-spacing: 1px; line-height: 1; }
+.lo-encadre { border-radius: 12px; }
+
+/* encadrés blancs qui ressortent (contour noir et ombre pleine) ; pastille de statut comme une puce choisie */
+.lo-encadre { background: transparent; box-shadow: 0 0 0 2px var(--texte), 0 4px 0 var(--texte); margin-block-end: 4px; }
+.lo-pastille, .lo-pastille[data-s] { background: var(--accent); color: var(--sur-accent); box-shadow: none; font: 600 .78rem var(--police); padding: 4px 12px; }
+.lo-note-mini { color: var(--framboise); }
+.lo-pastille, .lo-pastille[data-s] { background: var(--framboise); color: #fff; }
+
+/* mêmes étoiles et même pastille fermées ou ouvertes : seule la taille change */
+.lo-note-mini { letter-spacing: normal; font-size: inherit; }
+.lo-etoiles-lecture-seule { pointer-events: none; transform-origin: left center; }
+.lo-resume .lo-etoiles-lecture-seule { zoom: .7; }
+.lo-resume .lo-pastille { zoom: .8; padding-inline: 14px; pointer-events: none; }
+.lo-pastille input { position: absolute; opacity: 0; pointer-events: none; }
+/* espace entre les blocs d'un groupe (puces, champs) : rien n'est collé */
+.gr-groupe:not(.lo-encadre) > * + * { margin-block-start: 10px; }
+.lo-etiquettes .gr-puces { margin-block-end: 6px; }
+.lo-titre-partie { border: 1.5px solid var(--rose-doux); border-radius: 12px; padding: 8px 12px; min-block-size: 40px; outline-offset: 2px; }
+/* un élément « hidden » ne doit jamais s'afficher (ex. la barre blanche vide de propositions du Dressing) */
+[hidden] { display: none !important; }
+
+/* corbeille des volumes / saisons retirés (7 jours) */
+.lo-corbeille { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.lo-corbeille > svg { inline-size: 20px; block-size: 20px; color: var(--texte); }
+
+/* Santé › Corps */
+.co-carte { display: flex; align-items: baseline; gap: 12px; margin-top: 16px; }
+.co-carte b { font-size: 1.6rem; }
+.co-courbe { inline-size: 100%; block-size: auto; color: var(--texte); margin-top: 8px; }
+.co-liste { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.co-liste li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 10px 12px; background: var(--blanc); border: 1px solid var(--texte); border-radius: 12px; }
+
+/* Genre et étiquettes : seulement les choix faits ; « Choisir » déplie la liste dans l'esthétique de l'appli */
+.lo-choix { align-items: center; }
+.lo-choix:not(.ouvert) .gr-puce:not(:has(input:checked)) { display: none; }
+.lo-choix.ouvert { padding: 12px; background: var(--blanc); border: 1px solid #000; border-radius: 14px; box-shadow: 3px 3px 0 #000; }
+.lo-choix-bouton { gap: 6px; }
+.lo-choix-plus svg { inline-size: 16px; block-size: 16px; }
+.lo-choix.ouvert .lo-choix-plus { display: none; }
+.lo-etiquettes.ouvert .lo-nouvelle { margin-block-start: 12px; }
+
+/* Tenues du jour : semainier du lundi au dimanche, les pièces en carrés de haut en bas (accessoires, haut, bas, chaussures) */
+.gr-sem-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 8px 12px; font-weight: 600; }
+.gr-sem-nav [data-semaine="-1"] svg { rotate: -90deg; }
+.gr-sem-nav [data-semaine="1"] svg { rotate: 90deg; }
+.gr-semainier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.gr-sem-jour { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 3px; border: 1px solid var(--texte); border-radius: 12px; background: var(--blanc); color: var(--texte); font: inherit; cursor: pointer; min-inline-size: 0; }
+.gr-sem-jour b { font-size: 0.75rem; text-align: center; }
+.gr-sem-jour i { font-style: normal; font-size: 0.8rem; font-weight: 600; text-align: center; }
+.gr-sem-auj { background: var(--jaune-beurre); box-shadow: 2px 2px 0 var(--texte); }
+.gr-sem-piece { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--p-blush); border: 1px solid var(--texte); }
+.gr-sem-piece img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.gr-sem-piece svg { inline-size: 60%; block-size: 60%; }
+.gr-sem-vide { background: transparent; border-style: dashed; opacity: 0.4; }
+
+/* Santé › Sommeil */
+.so-humeurs { display: flex; gap: 8px; }
+.so-humeur { flex: 1; display: grid; place-items: center; min-block-size: 48px; border-radius: 14px; background: var(--blanc); box-shadow: inset 0 0 0 2px var(--rose-doux); color: var(--texte); cursor: pointer; }
+.so-humeur input { position: absolute; opacity: 0; pointer-events: none; }
+.so-humeur:has(input:checked) { background: var(--rose-doux); color: var(--texte); box-shadow: inset 0 0 0 2px var(--texte); }
+.so-visage { color: var(--texte); }
+.so-humeur:has(input:focus-visible) { outline: 2px solid var(--texte); outline-offset: 2px; }
+.so-visage { inline-size: 28px; block-size: 28px; }
+.co-liste .so-visage { inline-size: 22px; block-size: 22px; }
+.so-stats { margin-block-start: 16px; }
+.so-moyennes { display: flex; gap: 16px; flex-wrap: wrap; margin-block: 8px 12px; }
+.so-moyennes b { font-size: 1.3rem; }
+.so-barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.so-barre { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 4px 10px; align-items: center; font-size: 0.85rem; }
+.so-barre small { grid-column: 2 / -1; color: var(--texte-2); margin-block-start: -4px; }
+.so-piste { display: block; block-size: 12px; border-radius: 6px; background: var(--blush); overflow: hidden; }
+.so-piste i { display: block; block-size: 100%; border-radius: 6px; background: var(--framboise); }
+.so-ideale .so-piste i { background: var(--wine); }
+.so-ideale { font-weight: 700; }
+.so-phrase { margin: 12px 0 0; font-weight: 600; }
+
+/* Cycle : douleur (un éclair) */
+.cy-mal svg { inline-size: 0.6rem; block-size: 0.6rem; color: var(--framboise); fill: none; stroke: currentColor; stroke-width: 2.4; display: block; }
+.cy-mode .cy-mal svg { inline-size: 0.9rem; block-size: 0.9rem; }
+.cy-jour[data-t="regles"] .cy-mal svg, .cy-jour[data-t="ovulation"] .cy-mal svg { color: #fff; }
+.cy-mode .gr-puce[aria-pressed="true"] .cy-mal svg { color: inherit; }
+
+/* Santé : champs et cases lisibles aussi en thème sombre (le panneau y est bordeaux) */
+.so input:not([type="radio"]), .co input { background: var(--surface); color: var(--texte); }
+.so-humeur { background: var(--surface); }
+.co-liste li { background: var(--surface); }
+.so .gr-champ input, .co .gr-champ input { color: var(--texte) !important; background: var(--surface) !important; }
+
+/* Voyages */
+.vg-titre { margin: 18px 0 6px; font: 700 0.95rem var(--police); }
+.vg-liste, .vg-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vg-carte { display: grid; gap: 2px; inline-size: 100%; padding: 12px 14px; text-align: start; font: inherit; color: var(--texte); background: var(--surface); border: 2px solid var(--jaune-beurre); border-radius: 14px; cursor: pointer; }
+.vg-carte span { font-size: 0.85rem; color: var(--texte-2); }
+.vg-choix { margin-block-end: 12px; }
+.vg-info { margin: 4px 0 10px; font-size: 0.85rem; color: var(--texte-2); }
+.vg-controles { margin-block-end: 8px; }
+.vg-ajout-controle, .vg-ajout { display: flex; gap: 8px; align-items: center; margin-block: 6px 10px; }
+.vg-ajout-controle input, .vg-ajout input { min-inline-size: 0; flex: 1; padding: 8px 12px; border: 2px solid var(--blush); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; }
+.vg-ajout input[type="time"] { flex: none; inline-size: 7rem; }
+.vg-progres { margin: 6px 0 4px; }
+.vg-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; }
+.vg-item label { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; }
+.vg-item input[type="checkbox"] { inline-size: 22px; block-size: 22px; accent-color: var(--framboise); flex: none; }
+.vg-nom { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.vg-item small { color: var(--texte-2); }
+.vg-qte { font-weight: 700; }
+.vg-jour-j { margin-block-start: 10px; }
+
+/* grille des épisodes visible dans chaque saison, en petit ; vu = framboise */
+.lo-encadre .lo-grille-ep { grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 5px; margin-block: 8px 2px; }
+.lo-encadre .lo-ep { min-block-size: 30px; border-radius: 7px; font-size: .72rem; }
+/* genres et étiquettes choisis : pastels variés (le type reste en bordeaux) */
+.lo-choix .gr-puce[data-c]:has(input:checked) { color: #3A2A30; }
+.lo-choix .gr-puce[data-c="0"]:has(input:checked) { background: #F4B6B6; }
+.lo-choix .gr-puce[data-c="1"]:has(input:checked) { background: #C9B8E8; }
+.lo-choix .gr-puce[data-c="2"]:has(input:checked) { background: #FBE6A2; }
+.lo-choix .gr-puce[data-c="3"]:has(input:checked) { background: #BFE3C8; }
+.lo-choix .gr-puce[data-c="4"]:has(input:checked) { background: #B9D7F0; }
+.lo-choix .gr-puce[data-c="5"]:has(input:checked) { background: #B8E6E3; }
+.lo-choix .gr-puce[data-c="6"]:has(input:checked) { background: #F9CFA6; }
+.lo-choix .gr-puce[data-c="7"]:has(input:checked) { background: #D3D3E6; }
+.lo-choix .gr-puce[data-c="8"]:has(input:checked) { background: #E6B8D4; }
+
+/* loupe : bouton rond sans texte ; le champ de recherche n'apparaît que liste ouverte */
+.lo-choix-bouton { inline-size: 36px; block-size: 36px; border-radius: 999px; background: var(--surface-2); }
+.lo-choix-bouton svg { inline-size: 18px; block-size: 18px; }
+.lo-cherche { flex: 1 1 100%; min-block-size: 40px; padding: 0 12px; border: 1px solid var(--texte-2); border-radius: 10px; background: var(--surface); color: var(--texte); font: inherit; order: -1; }
+.lo-choix .gr-puce[hidden] { display: none; }
+
+
+/* Accueil, à notre DA : sphères en aplats (les 5 couleurs se répètent dans l'ordre), icône dans un rond blanc,
+   puis « À faire aujourd'hui » : ronds-icônes pour le sommeil, cartes blanches pour le reste. Aucune ombre, aucun dégradé. */
+#accueil { max-inline-size: 760px; margin-inline: auto; }
+#accueil .entete { margin-block-end: 0.9rem; }
+#accueil .accueil-titre { margin-block-end: 1.15rem; }
+.zones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.zones > li { --zone-fond: var(--jaune-beurre); --zone-texte: #000; }
+.zones > li[data-c="1"] { --zone-fond: var(--blush); }
+.zones > li[data-c="2"] { --zone-fond: var(--framboise); --zone-texte: var(--creme); }
+.zones > li[data-c="3"] { --zone-fond: var(--rose-doux); }
+.zones > li[data-c="4"] { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+.zones .zone {
+  min-block-size: 6.25rem; padding: 12px 6px; gap: 8px; border: 0; border-radius: 20px; box-shadow: none; overflow: visible;
+  flex-direction: column; justify-content: center; text-align: center;
+  background: var(--zone-fond); color: var(--zone-texte);
+}
+.zones .zone::before, .zones .zone::after { display: none; }
+.zones .zone .motif { inline-size: 2.6rem; block-size: 2.6rem; border-radius: 999px; background: var(--surface); color: var(--framboise); box-shadow: none; }
+.zones .zone .motif svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.zones .zone-nom {
+  order: 2; flex: 0 1 auto; max-inline-size: 100%; white-space: normal; text-wrap: balance;
+  font: 700 .8rem/1.15 var(--police); letter-spacing: 0; color: var(--zone-texte);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .zones > li { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+  :root:not([data-theme="clair"]) .zones .zone .motif { background: var(--creme); color: var(--wine); }
+}
+:root[data-theme="sombre"] .zones > li { --zone-fond: var(--wine); --zone-texte: var(--creme); }
+:root[data-theme="sombre"] .zones .zone .motif { background: var(--creme); color: var(--wine); }
+@media (min-width: 560px) {
+  .zones { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .zones .zone { min-block-size: 6.75rem; }
+  .zones .zone-nom { font-size: .86rem; }
+}
+
+.raccourcis { margin-block-start: 1.5rem; }
+.raccourcis h2 { margin: 0 0 10px 2px; font: 800 1.05rem/1.2 var(--police); color: var(--texte); }
+.raccourcis ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.raccourcis li:not(.raccourci-item-sommeil) { flex: 1 1 100%; }
+.raccourci {
+  display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 60px; padding: 9px 14px;
+  border: 0; border-radius: 20px; background: var(--surface); color: var(--texte);
+  text-align: start; font: inherit; cursor: pointer; box-shadow: none;
+}
+.raccourci:active { scale: .98; }
+.raccourci-icone { display: grid; place-items: center; inline-size: 40px; block-size: 40px; flex: none; border-radius: 999px; background: var(--blush); color: var(--framboise); }
+.raccourci-icone svg { inline-size: 21px; block-size: 21px; }
+.raccourci-texte { display: grid; gap: 1px; flex: 1; min-inline-size: 0; }
+.raccourci-texte b { font-size: .92rem; font-weight: 700; }
+.raccourci-texte small { color: var(--texte-2); font-size: .76rem; }
+.raccourci-fleche { color: var(--framboise); font-size: 1.35rem; line-height: 1; }
+/* sommeil : de simples ronds blancs à contour rose doux, avec le seul pictogramme */
+.raccourci-sommeil { inline-size: 60px; block-size: 60px; min-block-size: 0; padding: 0; justify-content: center; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--rose-doux); }
+.raccourci-sommeil .raccourci-icone { inline-size: 44px; block-size: 44px; background: transparent; }
+.raccourci-sommeil .raccourci-icone svg { inline-size: 26px; block-size: 26px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) :is(.raccourci, .raccourci-icone) { color: var(--creme); }
+  :root:not([data-theme="clair"]) .raccourci { background: var(--wine); }
+  :root:not([data-theme="clair"]) .raccourci-icone { background: var(--creme); color: var(--wine); }
+  :root:not([data-theme="clair"]) .raccourci-sommeil .raccourci-icone { background: transparent; color: var(--creme); }
+  :root:not([data-theme="clair"]) .raccourci-fleche { color: var(--creme); }
+}
+:root[data-theme="sombre"] .raccourci { background: var(--wine); color: var(--creme); }
+:root[data-theme="sombre"] .raccourci-icone { background: var(--creme); color: var(--wine); }
+:root[data-theme="sombre"] .raccourci-sommeil .raccourci-icone { background: transparent; color: var(--creme); }
+:root[data-theme="sombre"] .raccourci-fleche, :root[data-theme="sombre"] .raccourci-texte small { color: var(--creme); }
+.so-choix-heure { position: fixed; inset: 0 auto auto 0; inline-size: 2px; block-size: 2px; opacity: .01; z-index: 10000; }
+.so-historique .co-liste li { grid-template-columns: auto minmax(0, 1fr) 24px; gap: 8px; padding: 10px 14px 10px 12px; align-items: center; }
+.so-h-date { white-space: nowrap; font-weight: 700; font-size: 0.82em; }
+.so-h-info { display: flex; flex-wrap: nowrap; gap: 6px; align-items: baseline; white-space: nowrap; min-width: 0; font-size: 0.72em; }
+.so-h-heures { white-space: nowrap; }
+.so-historique .co-liste li > button { border: 0; background: transparent; color: var(--accent); cursor: pointer; }
+.so-case .so-visage { inline-size: 26px; block-size: 26px; }
+.so-case:disabled { opacity: 0.35; cursor: default; }
+.so-humeur[aria-pressed="true"] { background: var(--rose-doux); box-shadow: inset 0 0 0 2px var(--texte); }
+
+/* Relations : pictogramme du lien, choix de la personne, agenda */
+.re-icone-lien { display: grid; place-items: center; inline-size: 30px; block-size: 30px; flex: none; border-radius: 999px; background: var(--blush); color: var(--framboise); }
+.re-icone-lien svg { inline-size: 18px; block-size: 18px; }
+.gr-puce svg { inline-size: 16px; block-size: 16px; margin-inline-end: 4px; vertical-align: -3px; }
+.re-personne { display: grid; gap: 6px; }
+.re-personne select { inline-size: 100%; }
+.re-agenda-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.re-agenda-ligne { display: flex; align-items: center; gap: 12px; inline-size: 100%; padding: 8px 4px; border: 0; background: transparent; color: var(--texte); font: inherit; text-align: start; cursor: pointer; }
+.re-agenda-jour { display: grid; place-items: center; inline-size: 46px; block-size: 46px; flex: none; border-radius: 14px; background: var(--jaune-beurre); color: #000; line-height: 1; }
+.re-agenda-jour b { font-size: 1.1rem; font-weight: 800; }
+.re-agenda-jour small { font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+.re-agenda-texte { display: grid; flex: 1; min-inline-size: 0; gap: 2px; }
+.re-agenda-texte small { color: var(--texte-2); }
