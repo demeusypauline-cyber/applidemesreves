@@ -62,6 +62,28 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   const nouveau = (await tous(p)).find((x) => x.nature === 'seance' && x.score === '21-18');
   ok(nouveau && nouveau.resultat === 'Gagné' && nouveau.equipeA.join() === 'Moi,Alice', 'Nouveau match enregistré, gagné');
 
+  // simple (sans partenaire ni second adversaire) et 1 contre 2
+  const ajouterMatch = async (champs, sa, sb) => {
+    await p.click('#sp-ajouter'); await p.waitForSelector('#sp-dlg-seance[open]');
+    for (const [k, v] of Object.entries(champs)) await p.selectOption(`[name=${k}]`, v);
+    await p.fill('[name=scoreA]', String(sa)); await p.fill('[name=scoreB]', String(sb));
+    await p.click('#sp-dlg-seance [type=submit]'); await p.waitForTimeout(400);
+  };
+  await ajouterMatch({ b1: 'Bob' }, 21, 10);
+  const simple = (await tous(p)).find((x) => x.score === '21-10');
+  ok(simple && simple.format === 'Simple' && simple.equipeA.join() === 'Moi' && simple.equipeB.join() === 'Bob' && simple.resultat === 'Gagné', 'Simple : sans partenaire ni second adversaire');
+  await ajouterMatch({ b1: 'Bob', b2: 'Carla' }, 12, 21);
+  const inegal = (await tous(p)).find((x) => x.score === '12-21');
+  ok(inegal && inegal.format === 'Inégal' && inegal.equipeA.join() === 'Moi' && inegal.equipeB.join() === 'Bob,Carla' && inegal.resultat === 'Perdu', '1 contre 2 : enregistré');
+  const elo = await p.evaluate(async () => {
+    const { calculer } = await import('./sport/classement.js');
+    const m = (id, A, B, a, b) => ({ id, date: '2026-01-01', equipeA: A, equipeB: B, pointsA: a, pointsB: b });
+    const v = (l) => Object.fromEntries(l.map((x) => [x.nom, Math.round(x.elo)]));
+    return { simple: v(calculer([m(1, ['X'], ['Y'], 21, 10)])), seulGagne: v(calculer([m(2, ['X'], ['Y', 'Z'], 21, 10)])), seulPerd: v(calculer([m(3, ['X'], ['Y', 'Z'], 10, 21)])), duoGagne: v(calculer([m(4, ['X', 'W'], ['Y', 'Z'], 21, 10)])) };
+  });
+  ok(elo.simple.X > 1000 && elo.simple.Y < 1000, 'Elo : un simple se calcule');
+  ok(elo.seulGagne.X - 1000 > elo.duoGagne.X - 1000 && 1000 - elo.seulPerd.X < 1000 - elo.simple.Y + 1, 'Elo : seul contre deux, la victoire rapporte plus et la défaite coûte moins');
+
   // modifier un match où j'étais dans l'équipe 2
   await p.click('[data-ouvrir="t-1"]'); await p.waitForSelector('#sp-dlg-seance[open]');
   ok(await p.$eval('[name=a2]', (e) => e.value) === 'Alice' && await p.$eval('[name=scoreA]', (e) => e.value) === '9' && await p.$eval('[name=scoreB]', (e) => e.value) === '21' && await p.$eval('[name=b1]', (e) => e.value) === 'Bob', 'S’ouvre avec moi en équipe 1 (9 – 21)');
@@ -73,7 +95,7 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
 
   // classement : seulement le classement, sans doublon de l'historique ni bouton d'ajout
   await p.click('[data-vue="classement"]'); await p.waitForSelector('.sp-cl-joueur');
-  ok((await p.$$('.sp-cl-joueur')).length >= 4 && (await texte(p, '.sp-classement')).includes('Matchs classés 3'), 'Classement : 3 matchs');
+  ok((await p.$$('.sp-cl-joueur')).length >= 4 && (await texte(p, '.sp-classement')).includes('Matchs classés 5'), 'Classement : 5 matchs (doubles, simple et 1 contre 2)');
   ok(!(await p.$('#cl-ajouter')) && !(await texte(p, '.sp-classement')).includes('Historique'), 'Classement : ni « Ajouter un match » ni historique en double');
 
   // calisthénie : cartes d'exercices, tests datés, niveau, fraîcheur

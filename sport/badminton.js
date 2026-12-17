@@ -1,6 +1,6 @@
 // Sport › Séances et Sport › Matchs : mon badminton.
 // Une séance : date, type (Entraînement, Cours, Jeu libre), durée, note ; un match ajoute
-// simple / double / mixte, gagné ou perdu, le score et avec qui je jouais.
+// simple, double ou 1 contre 2 (la partenaire et un adversaire sont facultatifs), gagné ou perdu, le score et avec qui je jouais.
 // En haut : les séances de la semaine face à mon objectif (2 par semaine au départ), les heures du mois,
 // et pour les matchs, gagnés / perdus.
 // Rangées avec les objets de la garde-robe (nature « seance ») : synchronisation Drive et sauvegarde communes.
@@ -46,7 +46,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   const ecran = conteneur.querySelector('.sp');
 
   const carte = (s) => {
-    const equipes = s.equipeA?.length === 2 && s.equipeB?.length === 2 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;
+    const equipes = s.equipeA?.length >= 1 && s.equipeB?.length >= 1 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;
     const sous = s.type === 'Match' ? [s.score, equipes].filter(Boolean).join(' · ') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
     return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">${s.type === 'Match' && s.resultat ? `<span class="sp-resultat sp-resultat-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}" aria-label="${s.resultat}" title="${s.resultat}">${s.resultat === 'Gagné' ? '✓' : '×'}</span>` : ''}<span class="lo-texte"><b>${echapper(dateCourte(s.date))} · ${echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`;
   };
@@ -90,7 +90,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const lu = String(s.score ?? '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
   let A = s.equipeA ?? [], B = s.equipeB ?? [], pA = s.pointsA ?? (lu ? Number(lu[1]) : ''), pB = s.pointsB ?? (lu ? Number(lu[2]) : '');
   if (B.some(estMoi) && !A.some(estMoi)) [A, B, pA, pB] = [B, A, pB, pA];
-  const partenaire = A.find((n) => !estMoi(n)) ?? '';
+  const partenaire = A.find((n) => !estMoi(n)) ?? '';   // facultatif : sans partenaire, c'est un simple ou un 1 contre 2
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
@@ -170,11 +170,11 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     const t = s.type === 'Match' ? 'Match' : (form.type.value || 'Entraînement');
     let match = t === 'Match' ? { format: 'Double', resultat: null, pointsA: Number(form.scoreA.value), pointsB: Number(form.scoreB.value), score: `${form.scoreA.value}-${form.scoreB.value}`, avec: '', equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
     if (t === 'Match') {
-      const A=['Moi',form.a2.value.trim()], B=[form.b1.value.trim(),form.b2.value.trim()];
-      if ([...A,...B].some(x=>!x) || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==4) { alert('Renseigne ton/ta partenaire et les deux adversaires, avec quatre joueurs différents.'); return; }
+      const A=['Moi',form.a2.value.trim()].filter(Boolean), B=[form.b1.value.trim(),form.b2.value.trim()].filter(Boolean);
+      if (!B.length || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==A.length+B.length) { alert('Renseigne au moins un adversaire, avec des joueurs tous différents.'); return; }
       const score=[match.pointsA,match.pointsB];
       if (form.scoreA.value === '' || form.scoreB.value === '' || score[0] === score[1]) { alert('Indique un score valide avec un gagnant.'); return; }
-      match.equipeA=A; match.equipeB=B;
+      match.equipeA=A; match.equipeB=B; match.format = A.length === B.length ? (A.length === 1 ? 'Simple' : 'Double') : 'Inégal';
       match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     }
     await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: t === 'Match' ? null : (Number(form.duree.value) || null), note: form.note.value.trim(), ...match, modifie: Date.now() });
