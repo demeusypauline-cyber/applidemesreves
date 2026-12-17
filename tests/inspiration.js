@@ -23,6 +23,15 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   await p.goto(ADRESSE + '#/inspiration/citations'); await p.waitForTimeout(500);
   await p.click('#in-ajouter, [data-ajouter]'); await p.fill('#in-dlg-citation textarea[name=texte]', 'Vis tes rêves'); await p.click('#in-dlg-citation [type=submit]'); await p.waitForTimeout(400);
   ok((await p.$$('.in-jour')).length === 1, 'La citation du jour s’affiche');
+  await p.goto(ADRESSE + '#/inspiration/idees'); await p.waitForSelector('[data-idee]');
+  await p.click('[data-idee]'); await p.click('[data-transformer="courses"]'); await p.waitForTimeout(600);
+  ok(/maison\/courses/.test(p.url()) && /herbier/.test(await p.textContent('.ma-liste')), 'Une idée devient un article de courses (titre repris)');
+  await p.goto(ADRESSE + '#/inspiration/idees'); await p.waitForSelector('[data-idee]');
+  await p.click('[data-idee]'); await p.click('[data-transformer="voyage"]'); await p.waitForTimeout(700);
+  ok(/voyages/.test(p.url()) && /Faire un herbier/.test(await p.textContent('body')), 'Une idée devient un voyage (destination reprise)');
+  await p.goto(ADRESSE + '#/inspiration/idees'); await p.waitForSelector('[data-idee]');
+  await p.click('[data-idee]'); await p.click('[data-transformer="objectif"]'); await p.waitForTimeout(500);
+  ok(await p.inputValue('#ob-dlg-smart input[name=intitule]') === 'Faire un herbier', 'Une idée ouvre un nouvel objectif avec l’intitulé repris');
   ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';'));
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

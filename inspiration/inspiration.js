@@ -24,6 +24,15 @@ export const filtrerIdees = (idees, etiquette, mot) => idees.filter((i) => (!eti
 
 const vide = (svg, texte) => `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${texte}</span></button></div>`;
 
+// Une idée devient un voyage, un article de courses ou un objectif : le titre est repris, l'idée reste dans le carnet.
+const TRANSFORMATIONS = [['voyage', 'avion', 'Voyage'], ['courses', 'boutique', 'Courses'], ['objectif', 'cible', 'Objectif']];
+export async function transformer(idee, vers, svg, apres) {
+  const titre = (idee.titre ?? '').trim();
+  if (vers === 'voyage') { const { nouveauVoyage, enregistrer } = await import('../voyages/commun.js'); await enregistrer({ ...(await nouveauVoyage()), destination: titre, notes: idee.texte ?? '' }); location.hash = '#/voyages/liste'; }
+  else if (vers === 'courses') { await enregistrerObjet({ id: nouvelId(), nature: 'article', nom: titre.toLowerCase(), coche: false, cree: Date.now(), modifie: Date.now() }); location.hash = '#/maison/courses'; }
+  else if (vers === 'objectif') { const { ouvrirSmart } = await import('../objectifs/objectifs.js'); await ouvrirSmart(svg, null, apres, { intitule: titre }); }
+}
+
 // ---------- Idées ----------
 export async function afficherIdees(conteneur, svg) {
   let etiquette = '', mot = '';
@@ -36,11 +45,13 @@ export async function afficherIdees(conteneur, svg) {
       <button type="button" class="gr-plus" id="in-ajouter" aria-label="Ajouter une idée">${svg('plus')}</button></div>`;
     const ouvrir = (i) => fenetre(svg, 'in-dlg-idee', i ? 'Idée' : 'Nouvelle idée', `<label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(i?.titre ?? '')}"></label>
       <label class="gr-champ">Détails<textarea name="texte" rows="5">${echapper(i?.texte ?? '')}</textarea></label>
-      <fieldset class="gr-groupe"><legend>Étiquette</legend><div class="gr-puces">${ETIQUETTES.map((e) => `<label class="gr-puce"><input type="radio" name="etiquette" value="${e}"${(i?.etiquette ?? 'Autre') === e ? ' checked' : ''}><span>${e}</span></label>`).join('')}</div></fieldset>`, {
+      <fieldset class="gr-groupe"><legend>Étiquette</legend><div class="gr-puces">${ETIQUETTES.map((e) => `<label class="gr-puce"><input type="radio" name="etiquette" value="${e}"${(i?.etiquette ?? 'Autre') === e ? ' checked' : ''}><span>${e}</span></label>`).join('')}</div></fieldset>
+      ${i ? `<fieldset class="gr-groupe in-transformer"><legend>En faire…</legend><div class="gr-puces">${TRANSFORMATIONS.map(([k, ic, nom]) => `<button type="button" class="gr-puce" data-transformer="${k}">${svg(ic)}<span>${nom}</span></button>`).join('')}</div></fieldset>` : ''}`, {
       existant: !!i, apres: dessiner, supprimer: () => supprimerAnnulable(i, i.titre, svg),
       enregistrer: async (f) => { if (!f.titre.value.trim()) return false; await enregistrerObjet({ ...(i ?? { id: nouvelId(), nature: 'idee', cree: Date.now() }), titre: f.titre.value.trim(), texte: f.texte.value.trim(), etiquette: f.etiquette.value, modifie: Date.now() }); } });
     conteneur.querySelectorAll('#in-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
-    conteneur.querySelectorAll('[data-idee]').forEach((b) => { b.onclick = () => ouvrir(idees.find((x) => x.id === b.dataset.idee)); });
+    conteneur.querySelectorAll('[data-idee]').forEach((b) => { b.onclick = () => { const i = idees.find((x) => x.id === b.dataset.idee); ouvrir(i); document.querySelector('#in-dlg-idee')?.addEventListener('click', async (e) => {
+      const t = e.target.closest('[data-transformer]'); if (!t) return; e.preventDefault(); document.querySelector('#in-dlg-idee').close(); await transformer(i, t.dataset.transformer, svg, dessiner); }); }; });
     conteneur.querySelectorAll('[data-etiquette]').forEach((b) => { b.onclick = () => { etiquette = b.dataset.etiquette; dessiner(); }; });
     const c = conteneur.querySelector('#in-chercher'); c.oninput = () => { mot = c.value; const pos = c.selectionStart; dessiner().then(() => { const n = conteneur.querySelector('#in-chercher'); n.focus(); n.setSelectionRange(pos, pos); }); };
   };

@@ -22,3 +22,4 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Voyages ↔ Finances : le budget voyage et ses postes pourraient devenir une enveloppe ; Voyages ↔ Maison : « Courrier et plantes » → tâche d'arrosage ; Voyages ↔ Garde-robe : capsule.
 - Relations ↔ Finances : budget cadeaux par personne et par occasion ; Relations ↔ Journal : souvenirs avec une personne ; Relations ↔ Sport : partenaires de badminton = contacts.
 - Cinémathèque ↔ Journal : humeur du jour et film vu ; Cinémathèque ↔ Relations : « vu avec » ; Livres ↔ Finances : achats de livres.
+- Inspiration ↔ Tableaux photos : planches d'ambiance (reste à faire) ; idée → wishlist Garde-robe (à ajouter).

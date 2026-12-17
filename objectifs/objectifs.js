@@ -123,7 +123,7 @@ export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
   const dlg = preparerFenetre('ob-dlg-smart');
   const nouveau = !objectif;
   const parent = depuis.parentId ? tous.find((x) => x.id === depuis.parentId) : null;
-  const o = objectif ?? { id: nouvelId(), nature: 'objectif', statut: 'En cours', depart: 0, debut: aujourdhui(), historique: [], parentId: parent?.id, echeance: parent?.echeance };
+  const o = objectif ?? { id: nouvelId(), nature: 'objectif', statut: 'En cours', depart: 0, debut: aujourdhui(), historique: [], parentId: parent?.id, echeance: parent?.echeance, intitule: depuis.intitule };
   const possibles = parentsPossibles(o.id, tous).filter((x) => x.statut === 'En cours');
   const v = (x) => (x ?? '') === '' ? '' : echapper(String(x));
   dlg.setAttribute('aria-labelledby', 'ob-titre-smart');
