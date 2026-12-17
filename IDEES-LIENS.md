@@ -10,3 +10,6 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Sport ↔ Relations : classement des partenaires de badminton relié aux fiches de contacts.
 - Santé ↔ Beauté : humeur et forme par phase du cycle (fait, v352) ; à relier aussi aux symptômes de peau par phase.
 - Santé ↔ Sport : forme du lendemain d'une séance ; dette de sommeil avant un match.
+- Garde-robe › À trier ↔ Vente : proposer « Mettre à vendre » directement depuis une pièce non portée depuis 6 mois.
+- Garde-robe › Vente ↔ Finances : un article vendu = entrée d'argent ; un achat = dépense.
+- Sport ↔ Relations : partenaires de badminton reliés aux fiches contacts (fait côté stats, pas encore côté fiche).

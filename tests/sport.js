@@ -96,6 +96,9 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   // classement : seulement le classement, sans doublon de l'historique ni bouton d'ajout
   await p.click('[data-vue="classement"]'); await p.waitForSelector('.sp-cl-joueur');
   ok((await p.$$('.sp-cl-joueur')).length >= 4 && (await texte(p, '.sp-classement')).includes('Matchs classés 5'), 'Classement : 5 matchs (doubles, simple et 1 contre 2)');
+  ok(await p.$('.sp-classement .sa-svg path[fill^="url(#sp-degrade"]') !== null, 'Classement : ma courbe Elo avec son dégradé');
+  const par = await p.evaluate(async () => { const { partenaires } = await import('./sport/classement.js'); const m = (A, B, a, b) => ({ equipeA: A, equipeB: B, pointsA: a, pointsB: b }); return partenaires([m(['Moi', 'Zoé'], ['X', 'Y'], 21, 10), m(['X', 'Y'], ['Moi', 'Zoé'], 21, 10), m(['Moi'], ['X'], 21, 5), m(['Moi', 'Léa'], ['X', 'Y'], 21, 15)]).map((x) => x.nom + x.gagnes + '/' + x.joues).join(); });
+  ok(par === 'Zoé1/2,Léa1/1', 'Partenaires : victoires par partenaire, simples ignorés (' + par + ')');
   ok(!(await p.$('#cl-ajouter')) && !(await texte(p, '.sp-classement')).includes('Historique'), 'Classement : ni « Ajouter un match » ni historique en double');
 
   // calisthénie : cartes d'exercices, tests datés, niveau, fraîcheur

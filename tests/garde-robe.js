@@ -306,6 +306,8 @@ const DRESSING = [
   await p.click('#gr-dlg-objet [type=submit]'); await p.waitForTimeout(400);
   ok(JSON.stringify((await lire(p, 'x-0')).matieres) === JSON.stringify([{ nom: 'lin', pct: 100 }, { nom: 'soie', pct: 10 }]), 'Matières : rangées dans la fiche de la pièce');
 
+  const part = await p.evaluate(async () => { const { partRecuperee } = await import('./garde-robe/vente.js'); return [partRecuperee([{ prix: 100, prixVente: 40 }, { prix: 50, prixVente: 10 }]), partRecuperee([{ prix: 100 }]), partRecuperee([{ prix: 0, prixVente: 5 }])]; });
+  ok(part.join() === '33,,', 'Vente : 33 % du prix d’achat récupéré, rien sans prix (' + part.join() + ')');
   ok(erreurs.length === 0, `Aucune erreur dans la console ${erreurs.length ? '(' + erreurs.join(' | ') + ')' : ''}`);
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

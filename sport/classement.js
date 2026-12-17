@@ -22,6 +22,7 @@ export function calculer(matchs) {
   const tries = [...matchs].filter(m => Array.isArray(m.equipeA) && Array.isArray(m.equipeB) && m.equipeA.length >= 1 && m.equipeA.length <= 2 && m.equipeB.length >= 1 && m.equipeB.length <= 2 && lireScore(m))
     .sort((a,b) => a.date.localeCompare(b.date) || (a.cree ?? 0) - (b.cree ?? 0));
   const historique = [];
+  const suivi = new Map();   // joueur → Elo après chacun de ses matchs
   const vus = new Map();   // « Alice » et « alice » sont le même joueur : on garde l'écriture vue en premier
   const nomCanonique = (x) => { const n = String(x).trim(); if (!n) return ''; const k = n.toLocaleLowerCase('fr'); if (!vus.has(k)) vus.set(k, n); return vus.get(k); };
   for (const m of tries) {
@@ -47,9 +48,43 @@ export function calculer(matchs) {
       const s=stats.get(p); s.joues++; s.marques+=b; s.encaisses+=a; if (resultatA===0) s.gagnes++; else if(resultatA===1) s.perdus++;
     }
     historique.push({id:m.id, date:m.date, A, B, a, b, delta});
+    for (const x of [...A, ...B]) { if (!suivi.has(x)) suivi.set(x, []); suivi.get(x).push({ date: m.date, elo: notes.get(x) }); }
   }
+  calculer.suivi = suivi;
   return [...notes].map(([nom, elo]) => ({nom, elo, ...stats.get(nom), diff:stats.get(nom).marques-stats.get(nom).encaisses}))
     .sort((a,b) => b.elo-a.elo || b.diff-a.diff || a.nom.localeCompare(b.nom,'fr'));
+}
+
+// Elo de « Moi » après chacun de ses matchs (pour la courbe) : [{ date, elo }]
+export function evolutionElo(matchs, nom = 'Moi') {
+  calculer(matchs);
+  const cle = [...calculer.suivi.keys()].find((k) => k.toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'));
+  return cle ? calculer.suivi.get(cle) : [];
+}
+// Avec chaque partenaire : matchs joués ensemble et victoires (seulement les doubles où j'étais, « Moi » dans l'équipe 1 ou 2)
+export function partenaires(matchs) {
+  const t = new Map(), est = (n) => String(n).trim().toLocaleLowerCase('fr') === 'moi';
+  for (const m of matchs) {
+    const sc = lireScore(m); if (!sc || sc[0] === sc[1] || !Array.isArray(m.equipeA) || !Array.isArray(m.equipeB)) continue;
+    for (const [mienne, a, b] of [[m.equipeA, sc[0], sc[1]], [m.equipeB, sc[1], sc[0]]]) {
+      if (!mienne.some(est) || mienne.length !== 2) continue;
+      const p = String(mienne.find((n) => !est(n))).trim(), e = t.get(p) ?? { nom: p, joues: 0, gagnes: 0 };
+      e.joues++; if (a > b) e.gagnes++; t.set(p, e);
+    }
+  }
+  return [...t.values()].sort((x, y) => y.joues - x.joues || y.gagnes - x.gagnes || x.nom.localeCompare(y.nom, 'fr'));
+}
+function courbeElo(points) {
+  if (points.length < 2) return '';
+  const L = 320, H = 130, my = 18, base = H - my;
+  const mn = Math.min(...points.map((p) => p.elo)), mx = Math.max(...points.map((p) => p.elo)), pas = mx - mn || 1;
+  const pts = points.map((p, i) => [12 + (i / (points.length - 1)) * (L - 24), H - my - ((p.elo - mn) / pas) * (H - 2 * my)]);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+  return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Mon Elo dans le temps">
+    <defs><linearGradient id="sp-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity=".85"/><stop offset="1" stop-color="var(--framboise)" stop-opacity=".12"/></linearGradient></defs>
+    <text class="sa-axe sa-axe-g" x="10" y="12">${Math.round(mx)}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${Math.round(mn)}</text>
+    <path d="${d}L${pts.at(-1)[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#sp-degrade)"/><path class="sa-ligne sa-l1" d="${d}"/>
+    ${pts.map((p) => `<circle class="sa-pt sa-l1" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}</svg>`;
 }
 
 export async function afficherClassement(conteneur, svg) {
@@ -63,6 +98,8 @@ export async function afficherClassement(conteneur, svg) {
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('contacts')}</span><h2>Joueurs</h2><b>${classement.length}</b></div>
       </section>
       
+      ${courbeElo(evolutionElo(matchs))}
+      ${(() => { const l = partenaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes partenaires</h2></div><ul class="sa-barres">${l.map((x) => `<li><span>${echapper(x.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((x.gagnes / x.joues) * 100)}%"></i></span><b>${x.gagnes}/${x.joues}</b></li>`).join('')}</ul></section>` : ''; })()}
       ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };

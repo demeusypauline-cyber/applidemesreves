@@ -1678,3 +1678,4 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 .bt-conflit { display: inline-flex; color: var(--framboise); } .bt-conflit svg { inline-size: 1.1em; block-size: 1.1em; stroke: currentColor; }
 .bt-pas { display: flex; align-items: center; gap: 12px; } .bt-pas output { min-inline-size: 2ch; text-align: center; font-weight: 800; }
+.gr-bilan { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; } .gr-bilan svg { inline-size: 1.1em; block-size: 1.1em; stroke: currentColor; fill: none; }
