@@ -8,3 +8,5 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Beauté ↔ Maison › Courses : un produit « Fini » ou « Rupture » proposé dans la liste de courses.
 - Sport ↔ Santé : séances de la semaine face à la forme et au sommeil.
 - Sport ↔ Relations : classement des partenaires de badminton relié aux fiches de contacts.
+- Santé ↔ Beauté : humeur et forme par phase du cycle (fait, v352) ; à relier aussi aux symptômes de peau par phase.
+- Santé ↔ Sport : forme du lendemain d'une séance ; dette de sommeil avant un match.

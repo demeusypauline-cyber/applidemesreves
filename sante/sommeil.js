@@ -23,6 +23,7 @@ export function duree(coucher, lever) {
   if (!coucher || !lever) return null;
   const m = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
   const min = (m(lever) - m(coucher) + 1440) % 1440;
+  if (min === 0) return null;   // même heure au coucher et au lever : pas une nuit de 0 h, une saisie à corriger
   return Math.round((min / 60) * 10) / 10;
 }
 // la nuit est rangée dans la fiche du jour où je me lève : couchée à partir de midi = fiche de demain

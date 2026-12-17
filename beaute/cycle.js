@@ -107,7 +107,7 @@ export async function afficherCycle(conteneur, svg) {
 
   async function dessinerStats() {
     const moi = ++numero, zone = ecran.querySelector('#sa-stats');
-    const html = mode === 'sommeil' ? htmlSommeil(fiches, svg, periode) : mode === 'humeur' ? htmlNote('humeur', fiches, svg) : mode === 'forme' ? htmlNote('forme', fiches, svg) : await htmlCycle(jours, svg);
+    const html = mode === 'sommeil' ? htmlSommeil(fiches, svg, periode) : mode === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : mode === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg);
     if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); }
   }
 

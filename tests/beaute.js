@@ -58,6 +58,16 @@ const tous = (p) => p.evaluate(async () => {
   ok(per.join() === 'perime,bientot,ok,,', 'Péremption : périmé, bientôt, correct, sans durée, produit fini (' + per.join() + ')');
   const inc = await p.evaluate(async () => { const { incompatibilites } = await import('./beaute/routine.js'); return [incompatibilites([['Rétinal'], ['Acide glycolique']]).map((c) => c.join('+')).join(), incompatibilites([['Rétinal'], ['Niacinamide']]).length, incompatibilites([['Acide glycolique'], ['Vitamine C']]).length, incompatibilites([['Rétinol'], ['Vitamine C']]).join('|')]; });
   ok(inc.join(';') === 'Rétinal+Acide glycolique;0;0;Rétinol,Vitamine C', 'Actifs à éviter ensemble : rétinoïde + acide ou vitamine C (' + inc.join(';') + ')');
+  const ph = await p.evaluate(async () => {
+    const { phaseDuJour, moyenneParPhase } = await import('./sante/statistiques.js');
+    const per = [{ debut: '2026-01-01', fin: '2026-01-05' }, { debut: '2026-01-29', fin: '2026-02-02' }];
+    const f = (date, humeur) => ({ date, humeur });
+    const fiches = [f('2026-01-02', 2), f('2026-01-03', 2), f('2026-01-04', 2), f('2026-01-20', 5), f('2026-01-21', 5), f('2026-01-22', 4)];
+    return { j: ['2026-01-03', '2026-01-08', '2026-01-15', '2026-01-25', '2026-03-30'].map((d) => phaseDuJour(d, per, 28)).join(), m: moyenneParPhase('humeur', fiches, per, 28).map((x) => x.moyenne === null ? '-' : Math.round(x.moyenne * 10) / 10).join() };
+  });
+  ok(ph.j === 'regles,avant,ovulation,apres,' && ph.m === '2,-,-,4.7', 'Phases du cycle : règles, avant, ovulation, après ; humeur moyenne par phase (' + ph.j + ' | ' + ph.m + ')');
+  const dn = await p.evaluate(async () => { const { duree } = await import('./sante/sommeil.js'); return [duree('23:00', '07:00'), duree('00:30', '08:00'), duree('07:00', '07:00'), duree('', '07:00')]; });
+  ok(dn.join(',') === '8,7.5,,', 'Durée de nuit : 8 h, 7,5 h, même heure = pas de durée (' + dn.join(',') + ')');
   // Nombre d'achats : compteur dans la fiche, étiquette ×N sur la carte
   await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('.gr-carte');
   await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');

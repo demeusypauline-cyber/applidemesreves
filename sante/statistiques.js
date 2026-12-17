@@ -181,7 +181,25 @@ export function htmlSommeil(nuits, svg, periode = 7) {
 }
 
 /* ----- Humeur et forme ----- */
-export function htmlNote(champ, nuits, svg) {
+// Phase du cycle d'un jour : règles, avant l'ovulation, ovulation (± 1 jour, 14 jours avant les règles suivantes), après l'ovulation.
+// Seuls comptent les jours d'un cycle connu (dernière règle notée il y a moins d'un cycle + 7 jours).
+export const PHASES = [['regles', 'Règles'], ['avant', 'Avant l’ovulation'], ['ovulation', 'Ovulation'], ['apres', 'Après l’ovulation']];
+export function phaseDuJour(date, periodes, cycle) {
+  const p = [...periodes].reverse().find((x) => x.debut <= date); if (!p) return null;
+  const n = Math.round((new Date(date + 'T12:00:00') - new Date(p.debut + 'T12:00:00')) / 864e5);
+  if (n < 0 || n >= cycle + 7) return null;
+  if (date <= p.fin) return 'regles';
+  const ov = cycle - 14;
+  return n < ov - 1 ? 'avant' : n <= ov + 1 ? 'ovulation' : 'apres';
+}
+// moyenne d'une note (humeur ou forme, de 1 à 5) par phase ; une phase n'est donnée qu'avec au moins 3 jours notés
+export function moyenneParPhase(champ, fiches, periodes, cycle) {
+  return PHASES.map(([cle, nom]) => {
+    const l = fiches.filter((j) => j[champ] > 0 && phaseDuJour(j.date, periodes, cycle) === cle);
+    return { cle, nom, n: l.length, moyenne: l.length >= 3 ? moy(l.map((j) => j[champ])) : null };
+  });
+}
+export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const noms = champ === 'humeur' ? HUMEURS : FORMES, dessin = champ === 'humeur' ? visage : batterie, titre = champ === 'humeur' ? 'Mon humeur' : 'Ma forme', auj = aujourdhui();
   const depuis = (n) => nuits.filter((j) => j[champ] > 0 && j.date > plus(auj, -n) && j.date <= auj);
   const l30 = depuis(30), l7 = depuis(7);
@@ -196,9 +214,13 @@ export function htmlNote(champ, nuits, svg) {
     const d = dose(nuits);
     plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.n ? t.n + ' j' : '—'}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
+  const c = joursCycle.length ? calculer(joursCycle, auj) : null;
+  const phases = c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];
+  const phasesHtml = phases.some((x) => x.moyenne !== null)
+    ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%"></i></span><b>${x.moyenne === null ? '—' : fr(x.moyenne)}</b></li>`).join('')}</ul>`, 'jour', svg) : '';
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? fr(m7) + ' / 5' : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', fr(m30) + ' / 5', '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
     ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${droite(pts, L, H, 'sa-l1', H - bas)}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
-    ${carte('Répartition', `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}`;
+    ${carte('Répartition', `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}${phasesHtml}`;
 }
 
 /* ----- Cycle et corps ----- */
