@@ -117,6 +117,17 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-onglet="fait"]'); await p.waitForTimeout(250); ok(/Vienne/.test(await liste()), 'Onglet Déjà faits');
   await p.locator('[data-ouvrir]', { hasText: 'Vienne' }).click(); await p.waitForSelector('#vg-retour'); await p.click('#vg-retour'); await p.waitForSelector('.vg-grand');
   ok(true, 'Retour de la page d’un voyage à l’accueil');
+  await ouvrirV('Lisbonne');
+  const calc = await p.evaluate(async () => { const b = await import('./voyages/budget.js'), a = await import('./voyages/avant.js'); const v = { budget: 500, postes: [{ montant: 120 }, { montant: '80,5' }], debut: '2026-03-20', avant: [{ fait: true }, { fait: false }] };
+    return { t: b.totalPostes(v), r: b.resteBudget(v), sans: b.resteBudget({ postes: [] }), res: a.resume(v, '2026-03-18') }; });
+  ok(calc.t === 200.5 && calc.r === 299.5 && calc.sans === null, 'Budget : 120 + 80,5 = 200,5 € ; il reste 299,5 € sur 500 (' + calc.t + ' / ' + calc.r + ')');
+  ok(calc.res.jours === 2 && calc.res.restantes === 1 && calc.res.total === 2, 'Avant le départ : J-2, une tâche restante sur deux');
+  await p.click('[data-vue="budget"]'); await p.waitForSelector('#vg-poste'); await p.fill('#vg-pn', 'Train'); await p.fill('#vg-pm', '45,50'); await p.click('#vg-poste [type=submit]'); await p.waitForTimeout(400);
+  ok(/Train/.test(await p.textContent('.vg-budget')) && /45,50/.test(await p.textContent('.vg-budget')), 'Un poste de budget s’ajoute et se totalise');
+  await p.click('[data-vue="avant"]'); await p.waitForSelector('#vg-avant'); await p.click('[data-suggere]'); await p.waitForTimeout(300);
+  ok(await p.locator('.vg-item').count() === 1, 'Une suggestion « avant le départ » s’ajoute en un toucher');
+  await p.locator('.vg-item input[type=checkbox]').check(); await p.waitForTimeout(300);
+  ok(/0\s*à faire/.test(await p.textContent('.hb-bilan')), 'Cochée, elle n’est plus à faire');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

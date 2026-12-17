@@ -19,3 +19,4 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Habitudes ↔ Santé : habitude « dormir avant X » alimentée par l'heure de coucher notée. Habitudes ↔ Sport : une séance notée coche l'habitude « bouger ».
 - Maison ↔ Santé/Voyages : arroser les plantes avant un départ ; Repas ↔ Finances : total estimé des courses.
 - Finances ↔ Garde-robe/Beauté : les achats (prix des pièces et produits) pourraient alimenter les dépenses ; Finances ↔ Voyages : budget voyage = enveloppe dédiée ; Épargne ↔ Objectifs.
+- Voyages ↔ Finances : le budget voyage et ses postes pourraient devenir une enveloppe ; Voyages ↔ Maison : « Courrier et plantes » → tâche d'arrosage ; Voyages ↔ Garde-robe : capsule.

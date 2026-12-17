@@ -57,13 +57,15 @@ export async function afficherVoyages(conteneur, svg) {
       <div class="gr-entete"><button type="button" class="gr-icone gr-icone-discrete" id="vg-retour" aria-label="Tous les voyages">${svg('tableau')}</button><h1>${echapper(v.destination || 'Voyage')}</h1><span></span>
         <button type="button" class="gr-icone gr-icone-discrete" id="vg-modifier" aria-label="Modifier le voyage">${svg('crayon')}</button></div>
       <p class="vg-dates">${dates(v)}${v.budget ? ` · ${v.budget.toLocaleString('fr-FR')} €` : ''}</p>
-      <div class="gr-puces vg-vues" role="group" aria-label="Voyage">${[['valise', 'valise', 'Valise'], ['planning', 'planning', 'Planning'], ['carnet', 'journal', 'Carnet']].map(([k, i, nom]) =>
+      <div class="gr-puces vg-vues" role="group" aria-label="Voyage">${[['avant', 'afaire', 'Avant'], ['valise', 'valise', 'Valise'], ['planning', 'planning', 'Planning'], ['budget', 'portefeuille', 'Budget'], ['carnet', 'journal', 'Carnet']].map(([k, i, nom]) =>
         `<button type="button" class="gr-puce" data-vue="${k}" aria-pressed="${k === vue}">${svg(i)}<span>${nom}</span></button>`).join('')}</div>
       <div id="vg-contenu"></div></div>`;
     const sous = document.createElement('div');   // un conteneur neuf à chaque fois : les écrans y posent leurs propres écouteurs
     conteneur.querySelector('#vg-contenu').replaceChildren(sous);
     const options = { voyageId: v.id };
     if (vue === 'valise') (await import('./valise.js')).afficherValise(sous, svg, options);
+    else if (vue === 'avant') (await import('./avant.js')).afficherAvant(sous, svg, options);
+    else if (vue === 'budget') (await import('./budget.js')).afficherBudgetVoyage(sous, svg, options);
     else if (vue === 'planning') (await import('./planning.js')).afficherPlanning(sous, svg, options);
     else (await import('./journal.js')).afficherJournal(sous, svg, options);
   }

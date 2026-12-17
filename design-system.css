@@ -1687,3 +1687,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ob-prevision { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; } .ob-prevision svg { inline-size: 1.1em; block-size: 1.1em; stroke: currentColor; fill: none; } .ob-prevision[data-retard="true"] { color: var(--framboise); }
 
 .fi-courbe { margin-block: 8px 12px; } .fi-mensuel { display: block; color: var(--framboise); }
+.vg-budget .fi-liste li { display: flex; align-items: center; gap: 4px; } .vg-budget .fi-env { flex: 1; min-width: 0; }
+.vg-vues { display: flex; flex-wrap: nowrap; gap: 6px; } .vg-vues .gr-puce { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; } .vg-vues .gr-puce[aria-pressed="true"] { flex: 2.4 1 0; } .vg-vues .gr-puce:not([aria-pressed="true"]) span { display: none; }
