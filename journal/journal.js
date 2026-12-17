@@ -17,6 +17,10 @@ const debut = (t, n = 140) => { const x = String(t ?? '').replace(/\s+/g, ' ').t
 const paragraphes = (t) => echapper(t ?? '').split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
 // ---------------- Journal ----------------
+// Pages écrites le même jour (mois et jour) les années précédentes, de la plus récente à la plus ancienne
+export function souvenirs(pages, auj) {
+  return pages.filter((p) => p.date < auj && p.date.slice(5) === auj.slice(5) && (p.texte?.trim() || (p.lumieres ?? []).some((x) => x?.trim()))).sort((a, b) => b.date.localeCompare(a.date));
+}
 export async function afficherJournal(conteneur, svg) {
   const auj = aujourdhui();
   let pages = await visibles('page-journal');
@@ -25,13 +29,15 @@ export async function afficherJournal(conteneur, svg) {
   conteneur.innerHTML = `<div class="gr jo"><section class="gr-tuiles" id="jo-resume"></section>
     <section class="jo-page"><h2>${dateLongue(auj)}</h2>
       <label class="gr-champ"><span class="sr">Ma page du jour</span><textarea id="jo-aujourdhui" rows="8" placeholder="Ce que j’ai vécu, pensé, ressenti aujourd’hui">${echapper(page.texte)}</textarea></label>
+      <fieldset class="jo-lumieres"><legend>${svg('etoile')}<span class="sr">Trois lumières du jour</span></legend>${[0, 1, 2].map((i) => `<input class="jo-lumiere" data-i="${i}" autocomplete="off" maxlength="140" aria-label="Lumière ${i + 1}" value="${echapper(page.lumieres?.[i] ?? '')}">`).join('')}</fieldset>
       <p class="jo-etat" id="jo-etat" aria-live="polite"></p></section>
+    <div id="jo-souvenirs"></div>
     <div id="jo-pages"></div></div>`;
   const ecran = conteneur.querySelector('.jo');
 
   function dessiner() {
     const mois = auj.slice(0, 7);
-    const ecrites = pages.filter((p) => p.texte?.trim());
+    const ecrites = pages.filter((p) => p.texte?.trim() || (p.lumieres ?? []).some((x) => x?.trim()));
     const ceMois = ecrites.filter((p) => p.date.startsWith(mois)).length;
     // jours d'affilée jusqu'à aujourd'hui (ou hier si la page du jour n'est pas encore écrite)
     const dates = new Set(ecrites.map((p) => p.date));
@@ -40,6 +46,8 @@ export async function afficherJournal(conteneur, svg) {
     ecran.querySelector('#jo-resume').innerHTML = `
       <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('crayon')}</span><h2>Ce mois</h2><b>${ceMois}</b><span>jour${ceMois > 1 ? 's' : ''} écrit${ceMois > 1 ? 's' : ''}</span></div>
       <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('etoile')}</span><h2>D’affilée</h2><b>${serie}</b><span>jour${serie > 1 ? 's' : ''}</span></div>`;
+    const sv = souvenirs(pages, auj);
+    ecran.querySelector('#jo-souvenirs').innerHTML = sv.length ? `<section class="gr-stat jo-souvenirs"><div class="gr-titre-groupe"><h2>${svg('journal')}<span class="sr">À cette date</span></h2></div><ul>${sv.map((p) => `<li><button type="button" class="lo-ouvrir" data-page="${p.id}"><b>${p.date.slice(0, 4)}</b><span>${echapper(debut(p.texte || (p.lumieres ?? []).filter(Boolean).join(' · '), 120))}</span></button></li>`).join('')}</ul></section>` : '';
     const anciennes = ecrites.filter((p) => p.date !== auj).sort((a, b) => b.date.localeCompare(a.date));
     ecran.querySelector('#jo-pages').innerHTML = anciennes.length ? `<h2 class="jo-titre">Mes pages <small>${anciennes.length}</small></h2>
       <ul class="lo-cartes">${anciennes.map((p) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-page="${p.id}"><span class="lo-texte"><b>${echapper(dateCourte(p.date))}</b><small>${echapper(debut(p.texte))}</small></span></button></li>`).join('')}</ul>` : '';
@@ -50,13 +58,16 @@ export async function afficherJournal(conteneur, svg) {
   const zone = ecran.querySelector('#jo-aujourdhui'), etat = ecran.querySelector('#jo-etat');
   const garder = async () => {
     clearTimeout(minuteur); minuteur = null;
-    if ((page.texte ?? '') === zone.value) return;
-    page = { ...page, texte: zone.value, modifie: Date.now() };
+    const lumieres = [...ecran.querySelectorAll('.jo-lumiere')].map((x) => x.value.trim());
+    if ((page.texte ?? '') === zone.value && (page.lumieres ?? ['', '', '']).join('|') === lumieres.join('|')) return;
+    page = { ...page, texte: zone.value, lumieres, modifie: Date.now() };
     await enregistrerObjet(page);
     pages = [...pages.filter((p) => p.id !== page.id), page];
     etat.textContent = 'Enregistré'; dessiner();
   };
-  zone.addEventListener('input', () => { etat.textContent = ''; clearTimeout(minuteur); minuteur = setTimeout(garder, 600); });
+  const saisie = () => { etat.textContent = ''; clearTimeout(minuteur); minuteur = setTimeout(garder, 600); };
+  zone.addEventListener('input', saisie);
+  ecran.querySelectorAll('.jo-lumiere').forEach((x) => { x.addEventListener('input', saisie); x.addEventListener('blur', garder); });
   zone.addEventListener('blur', garder);
 
   ecran.addEventListener('click', (e) => {

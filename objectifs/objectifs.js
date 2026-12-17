@@ -30,6 +30,16 @@ export function avancement(o, jour = aujourdhui(), tous = []) {
   return { fait, attendu, restants, etat };
 }
 
+// Date d'arrivée si je continue au rythme observé depuis le départ (part faite ÷ jours écoulés) ; rien sans progrès ni recul de plus d'un jour
+export function previsionFin(o, jour = aujourdhui(), fait = null) {
+  if (o.statut !== 'En cours') return null;
+  const part = fait ?? partPropre(o), ecoules = ecart(o.debut, jour);
+  if (part >= 1) return jour;
+  if (ecoules < 1 || part <= 0) return null;
+  const reste = Math.ceil((1 - part) / (part / ecoules));
+  const d = new Date(jour + 'T12:00:00'); d.setDate(d.getDate() + reste); return iso(d);
+}
+
 // Anneau d'avancement d'une bulle : l'arc montre la part faite, le petit trait la part attendue aujourd'hui.
 const R = 42, PERIM = 2 * Math.PI * R;
 export function anneau(a, enCours) {
@@ -192,6 +202,7 @@ async function ouvrirObjectif(svg, o, apres) {
       <span class="ob-barre"><i style="inline-size:${a.fait * 100}%"></i>${o.statut === 'En cours' ? `<em style="inset-inline-start:${a.attendu * 100}%"></em>` : ''}</span>
       <span class="ob-chiffres"><span>${Math.round(a.fait * 100)} %</span><span>${dateCourte(o.echeance)}</span></span>
       ${miniGrille(o, 35)}
+      ${(() => { const f = previsionFin(o, undefined, a.fait); return f ? `<span class="ob-prevision" data-retard="${f > o.echeance}" title="Date d’arrivée à ce rythme">${svg('planning')} ${dateCourte(f)}</span>` : ''; })()}
       ${parJour != null && restant ? `<span class="ob-rythme">${nombre(Math.abs(parJour))} ${echapper(o.unite)} par jour jusqu’au ${dateCourte(o.echeance)}</span>` : ''}
     </div>
     <section class="ob-section" id="ob-sous"><div class="gr-titre-groupe"><h2>Sous-objectifs</h2><span>${enfants.length}</span></div>

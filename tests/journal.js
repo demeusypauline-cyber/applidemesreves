@@ -37,6 +37,11 @@ const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getT
   ok(/Ce mois \d+ jours? écrits?/.test(resume) && resume.includes('D’affilée 2'), 'Tuiles : jours écrits ce mois, 2 jours d’affilée');
   await p.reload(); await p.waitForSelector('#jo-aujourdhui');
   ok((await p.$eval('#jo-aujourdhui', (e) => e.value)) === 'Premier badminton de la saison', 'Journal : la page du jour revient après rechargement');
+  await p.fill('.jo-lumiere[data-i="0"]', 'Un café au soleil'); await p.fill('.jo-lumiere[data-i="2"]', 'Un message d’une amie'); await p.waitForTimeout(1000);
+  await p.reload(); await p.waitForSelector('#jo-aujourdhui');
+  ok(await p.$eval('.jo-lumiere[data-i="0"]', (e) => e.value) === 'Un café au soleil' && await p.$eval('.jo-lumiere[data-i="1"]', (e) => e.value) === '' && await p.$eval('.jo-lumiere[data-i="2"]', (e) => e.value) === 'Un message d’une amie', 'Journal : trois lumières du jour enregistrées');
+  const sv = await p.evaluate(async () => { const { souvenirs } = await import('./journal/journal.js'); const pg = (date, texte) => ({ id: 'p' + date, date, texte }); return souvenirs([pg('2025-12-17', 'un an'), pg('2024-12-17', 'deux ans'), pg('2025-12-18', 'autre jour'), pg('2026-12-17', 'aujourd’hui'), pg('2023-12-17', '')], '2026-12-17').map((x) => x.date).join(); });
+  ok(sv === '2025-12-17,2024-12-17', 'Souvenirs : mêmes jour et mois des années passées, pas aujourd’hui ni les pages vides (' + sv + ')');
   await p.click('[data-page="page-' + hier + '"]'); await p.waitForSelector('#jo-dlg-page[open]');
   await p.fill('#jo-dlg-page [name=texte]', 'Journée au parc avec Alice'); await p.click('#jo-dlg-page [type=submit]'); await p.waitForTimeout(300);
   ok((await texte(p, '#jo-pages')).includes('avec Alice'), 'Journal : une ancienne page se modifie');

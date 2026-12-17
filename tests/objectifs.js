@@ -267,6 +267,8 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   const premiere = await p.$eval('.vie-ligne', (l) => [l.querySelectorAll('span').length, l.querySelector('i').dataset.d]);
   ok(premiere[0] === 23 && premiere[1] === '2000-06-10' && await p.$$eval('.vie-grille i', (c) => c.length) === 90 * 52 && await p.$('.vie-grille i[data-d="2001-01-01"]'), 'Grille : une ligne par année civile, première ligne décalée');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Grille : pas de débordement');
+  const prev = await p.evaluate(async () => { const { previsionFin } = await import('./objectifs/objectifs.js'); const o = (extra) => ({ statut: 'En cours', depart: 0, cible: 100, actuel: 0, debut: '2026-01-01', echeance: '2026-12-31', ...extra }); return [previsionFin(o({ actuel: 25 }), '2026-01-11'), previsionFin(o({ actuel: 0 }), '2026-01-11'), previsionFin(o({ actuel: 100 }), '2026-01-11'), previsionFin(o({ statut: 'Atteint', actuel: 50 }), '2026-01-11'), previsionFin(o({ actuel: 10 }), '2026-01-01')]; });
+  ok(prev.join() === '2026-02-10,,2026-01-11,,', 'Prévision : 25 % en 10 jours = fini 30 jours plus tard ; rien sans progrès ni le jour du départ (' + prev.join() + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

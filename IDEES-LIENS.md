@@ -13,3 +13,6 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Garde-robe › À trier ↔ Vente : proposer « Mettre à vendre » directement depuis une pièce non portée depuis 6 mois.
 - Garde-robe › Vente ↔ Finances : un article vendu = entrée d'argent ; un achat = dépense.
 - Sport ↔ Relations : partenaires de badminton reliés aux fiches contacts (fait côté stats, pas encore côté fiche).
+- Journal › Gratitude : trois lumières du jour dans la page (fait, v354). À relier : humeur du jour (Santé) affichée sur la page ; lumières relues dans « À cette date ».
+- Objectifs ↔ Habitudes : une habitude tenue N jours peut alimenter la progression d'un objectif mesurable.
+- Objectifs ↔ Finances : un objectif chiffré (épargne) suit le solde d'une épargne.
