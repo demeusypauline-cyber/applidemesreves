@@ -35,8 +35,8 @@ export function calculer(matchs) {
     const moyB = moy(B) + (B.length > A.length ? HANDICAP : 0);
     const attenduA = 1 / (1 + Math.pow(10, (moyB - moyA) / 400));
     const resultatA = a === b ? .5 : a > b ? 1 : 0;
-    const ecart = Math.abs(a-b);   // l'écart compte par rapport aux points du gagnant : 5-0 pèse comme 21-0 (match à 5 points ou à 21)
-    const facteur = Math.min(1.25, .75 + .25 * Math.sqrt(ecart / Math.max(a, b, 1)));
+    const ecart = Math.abs(a-b);   // écart brut sur 21 : un match court (5 points) pèse moins qu'un match de 21
+    const facteur = Math.min(1.25, .75 + .25 * Math.sqrt(ecart / 21));
     const delta = K * facteur * (resultatA - attenduA);
     for (const p of A) {
       notes.set(p, notes.get(p) + delta);
