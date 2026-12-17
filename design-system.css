@@ -1569,7 +1569,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 @media (min-width: 700px) { #accueil .zones { --c: 3; } }
 #accueil .zones > li { display: grid; }
 #accueil .zone { aspect-ratio: auto !important; block-size: calc((100cqi - (var(--c) - 1) * var(--e)) / var(--c)); }
-/* groupes de 3 ou 6 tuiles, 3 colonnes partout : aucun trou, aucune tuile étirée */
+/* 3 colonnes partout ; un groupe incomplet étire ses dernières tuiles pour remplir la ligne (jamais de trou) */
+#accueil .zones { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+#accueil .zones > li { grid-column: span 2 !important; }
+#accueil .zones > li:last-child:nth-child(3n+1) { grid-column: span 6 !important; }
+#accueil .zones > li:last-child:nth-child(3n+2), #accueil .zones > li:nth-last-child(2):nth-child(3n+1) { grid-column: span 3 !important; }
 .jour #liste-raccourcis > li { flex: 1 1 9rem; min-inline-size: 0; }
 .jour #liste-raccourcis .raccourci { inline-size: 100%; }
 .jour #liste-raccourcis { align-items: stretch; }
@@ -1671,3 +1675,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .in-citation { position: relative; } .in-citation .gr-icone { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; } .in-citation .in-carte span { color: inherit; font: italic 600 1rem/1.3 var(--police-editoriale); padding-inline-end: 28px; }
 .in-jour { margin: 0 0 8px; padding: 20px; border-radius: 24px; background: var(--wine); color: var(--creme); font: italic 600 1.25rem/1.3 var(--police-editoriale); } .in-jour p { margin: 0; } .in-jour footer { margin-block-start: 8px; font: 600 .9rem var(--police); font-style: normal; }
 .in-cartes > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.bt-conflit { display: inline-flex; color: var(--framboise); } .bt-conflit svg { inline-size: 1.1em; block-size: 1.1em; stroke: currentColor; }

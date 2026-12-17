@@ -79,6 +79,13 @@ export function normaliser(e) {
   return { ...e, moment, zone, condition };
 }
 const aNormaliser = (e) => e.moment === 'Corps' || e.zone === undefined || e.condition === undefined;
+// Actifs qu'on évite de mettre dans la même séance sur le visage : un rétinoïde avec un acide exfoliant, ou avec la vitamine C.
+const RETINOIDES = ['Rétinal', 'Rétinol'], ACIDES = ['Acide glycolique', 'Acide mandélique', 'Acide salicylique'];
+export function incompatibilites(actifsParEtape) {
+  const tous = new Set(actifsParEtape.flat());
+  const ret = RETINOIDES.find((a) => tous.has(a)); if (!ret) return [];
+  return [...ACIDES, 'Vitamine C'].filter((a) => tous.has(a)).map((a) => [ret, a]);
+}
 export function etapesDuJour(routine, fiche, date, moment) {
   const jour = jourSemaine(date), douche = !!fiche?.douche, dehors = !!fiche?.dehors;
   return routine.etapes.map(normaliser).filter((e) => e.moment === moment && e.jours?.includes(jour)
@@ -271,9 +278,11 @@ export async function afficherRoutine(conteneur, svg) {
       const parZone = await Promise.all(ZONES.map(async (z) => ({ z, l: await Promise.all(etapes.filter((e) => e.zone === z).map(ligne)) })));
       const plusieurs = parZone.filter((x) => x.l.length).length > 1;
       const n = etapes.filter((e) => faits.has(e.id)).length;
+      const conflits = incompatibilites(etapes.filter((e) => e.zone === 'Visage').map((e) => pid.get(e.produit)?.actifs ?? []));
+      const alerte = conflits.length ? `<span class="bt-conflit" role="img" aria-label="À éviter ensemble : ${conflits.map((c) => c.join(' + ')).join(', ')}" title="${conflits.map((c) => c.join(' + ')).join(', ')}">${svg('eclair')}</span>` : '';
       return `<section class="gr-stat bt-moment" data-moment="${m}"><div class="gr-titre-groupe"><h2>${m}</h2>
-        <button type="button" class="gr-puce bt-ctx" data-ctx="${ctx}" aria-pressed="${!!j?.[ctx]}" aria-label="${nomCtx}" title="${nomCtx}">${svg(icone)}</button><span>${n}/${etapes.length}</span></div>
-        ${etapes.length ? parZone.filter((x) => x.l.length).map((x) => `${plusieurs ? `<p class="bt-zone">${x.z}</p>` : ''}<ul class="bt-etapes">${x.l.join('')}</ul>`).join('') : '<p class="gr-vide">Aucune étape.</p>'}</section>`;
+        <button type="button" class="gr-puce bt-ctx" data-ctx="${ctx}" aria-pressed="${!!j?.[ctx]}" aria-label="${nomCtx}" title="${nomCtx}">${svg(icone)}</button>${alerte}<span>${n}/${etapes.length}</span></div>
+        ${etapes.length ? parZone.filter((x) => x.l.length).map((x) => `${plusieurs ? `<p class="bt-zone">${x.z}</p>` : ''}<ul class="bt-etapes">${x.l.join('')}</ul>`).join('') : `<p class="gr-vide" role="status">${svg('routines')}<span class="sr">Aucune étape.</span></p>`}</section>`;
     }));
     ecran.querySelector('#bt-moments').innerHTML = (seul ? `<button type="button" class="gr-icone gr-icone-discrete bt-tout" data-tout aria-label="Voir toute la routine">${svg('routines')}</button>` : '') + blocs.join('');
     // l'accueil n'ouvre que le moment demandé : le matin garde mes symptômes, le soir seulement la liste et le hors routine

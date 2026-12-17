@@ -2,7 +2,7 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
-import { echapper, puces, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 
@@ -15,6 +15,13 @@ export const ACTIFS = ['Niacinamide', 'Acide azélaïque', 'Rétinal', 'Rétinol
   'Vitamine C', 'Acide tranexamique', 'Acide hyaluronique', 'Centella', 'Zinc', 'Céramides', 'SPF'];
 export const ZONES = ['Visage', 'Corps'];
 export const ETATS = ['En cours', 'En réserve', 'Fini'];
+// Fin de vie : date d'ouverture + durée après ouverture (PAO, en mois) → « Périmé » ou « Bientôt » (30 jours)
+export function peremption(o, auj = new Date().toISOString().slice(0, 10)) {
+  if (!o.ouverture || !Number(o.pao) || o.etat === 'Fini') return null;
+  const d = new Date(o.ouverture + 'T12:00:00'); d.setMonth(d.getMonth() + Number(o.pao));
+  const fin = d.toISOString().slice(0, 10), reste = Math.round((new Date(fin + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 86400000);
+  return { fin, reste, etat: reste < 0 ? 'perime' : reste <= 30 ? 'bientot' : 'ok' };
+}
 export const LIEUX = ['Chez moi', 'Trousse de voyage'];
 // les lieux de base + ceux que j'ai ajoutés moi-même à mes produits
 const lieuxConnus = (produits) => [...new Set([...LIEUX, ...produits.map((o) => o.lieu).filter(Boolean)])];
@@ -49,7 +56,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       const u = await photo(o.id);
       return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}">
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg(rayon === 'Parfum' ? 'beaute' : rayon === 'Maquillage' ? 'maquillage' : 'skincare')}</span>
-        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
+        <span class="gr-infos"><b>${echapper(o.nom)}</b>${o.etat === 'En réserve' ? '<span class="gr-etiquette bt-reserve">En réserve</span>' : ''}${peremption(o)?.etat === 'perime' ? '<span class="gr-etiquette" data-statut="2">Périmé</span>' : peremption(o)?.etat === 'bientot' ? '<span class="gr-etiquette" data-statut="1">Bientôt</span>' : ''}${o.lieu === 'Trousse de voyage' ? '<span class="gr-etiquette">Trousse</span>' : ''}${o.mini ? '<span class="gr-etiquette">Mini</span>' : ''}${o.marque ? `<span>${echapper(o.marque)}</span>` : ''}</span>
       </button></li>`;
     };
     // une ligne qui défile par type, dans l'ordre de la liste ; les produits finis à la fin
@@ -112,12 +119,13 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
         <label class="gr-champ">Ouvert le<input name="ouverture" type="date" value="${echapper(o.ouverture ?? '')}"></label>
         <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>
       </div>
+      <label class="gr-champ">Durée après ouverture (mois)<input name="pao" type="number" inputmode="numeric" min="1" max="60" step="1" value="${o.pao ?? ''}"></label>
       <label class="gr-champ">Notes<textarea name="notes" rows="2">${echapper(o.notes)}</textarea></label>
       <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
       <datalist id="bt-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
       <div class="gr-actions">
         ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="bt-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
-        <span></span>
+        <button type="button" class="gr-icone gr-icone-discrete" id="bt-racheter" aria-label="Ajouter aux courses" ${nouveau ? 'hidden' : ''}>${svg('boutique')}</button>
         <button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button>
       </div>
     </form>`;
@@ -133,7 +141,14 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     photo = await reduirePhoto(f); montrer(URL.createObjectURL(photo));
   });
   dlg.querySelector('#bt-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrer(''); });
-  dlg.querySelector('#bt-supprimer')?.addEventListener('click', async () => { await supprimerObjet(o.id); dlg.close(); apres(); });
+  dlg.querySelector('#bt-racheter')?.addEventListener('click', async (e) => {   // un produit à racheter part dans Maison › Courses
+    const bouton = e.currentTarget;
+    const nom = [o.nom, o.marque].filter(Boolean).join(' · ');
+    const dejaLa = (await tousLesObjets()).some((x) => x.nature === 'article' && !x.supprime && !x.coche && x.nom === nom);
+    if (!dejaLa) await ecrireObjet({ id: nouvelId(), nature: 'article', nom, coche: false, cree: Date.now(), modifie: Date.now() });
+    bouton.setAttribute('aria-pressed', 'true'); bouton.innerHTML = svg('coche');
+  });
+  dlg.querySelector('#bt-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(o, o.nom || 'Produit', svg); apres(); });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = new FormData(e.target);
@@ -142,7 +157,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
       ...o, nom: texte('nom'), marque: texte('marque'), type: d.get('type'), lieu: texte('nouveauLieu') || d.get('lieu') || 'Chez moi', mini: d.get('mini') === '1', etat: d.get('etat') ?? 'En cours',
       ...(rayon === 'Skin care' ? { actifs: d.getAll('actifs'), zones: d.getAll('zones'), moments: d.getAll('moments') } : {}),
       ...(rayon === 'Maquillage' ? { teinte: texte('teinte') } : {}),
-      ouverture: d.get('ouverture') || null, prix: d.get('prix') === '' ? null : Number(d.get('prix')),
+      ouverture: d.get('ouverture') || null, pao: d.get('pao') === '' ? null : Number(d.get('pao')), prix: d.get('prix') === '' ? null : Number(d.get('prix')),
       notes: texte('notes'), lien: texte('lien'), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };

@@ -50,6 +50,21 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$$eval('.gr-titre-groupe h2', (l) => l.map((e) => e.textContent))).at(-1) === 'Finis', 'Produit fini : rangé à la fin, dans « Finis »');
   ok((await tous(p)).some((o) => o.nature === 'beaute' && !o.supprime && o.moments?.join() === 'Matin,Soir'), 'Fiche skin care : moment conseillé (soleil, lune) enregistré');
 
+  // Fin de vie : ouverture + durée après ouverture
+  const per = await p.evaluate(async () => {
+    const { peremption } = await import('./beaute/inventaire.js');
+    return [peremption({ ouverture: '2026-01-01', pao: 6 }, '2026-12-01')?.etat, peremption({ ouverture: '2026-06-15', pao: 6 }, '2026-12-01')?.etat, peremption({ ouverture: '2026-11-01', pao: 12 }, '2026-12-01')?.etat, peremption({ ouverture: '2026-01-01' }, '2026-12-01'), peremption({ ouverture: '2026-01-01', pao: 6, etat: 'Fini' }, '2026-12-01')];
+  });
+  ok(per.join() === 'perime,bientot,ok,,', 'Péremption : périmé, bientôt, correct, sans durée, produit fini (' + per.join() + ')');
+  const inc = await p.evaluate(async () => { const { incompatibilites } = await import('./beaute/routine.js'); return [incompatibilites([['Rétinal'], ['Acide glycolique']]).map((c) => c.join('+')).join(), incompatibilites([['Rétinal'], ['Niacinamide']]).length, incompatibilites([['Acide glycolique'], ['Vitamine C']]).length, incompatibilites([['Rétinol'], ['Vitamine C']]).join('|')]; });
+  ok(inc.join(';') === 'Rétinal+Acide glycolique;0;0;Rétinol,Vitamine C', 'Actifs à éviter ensemble : rétinoïde + acide ou vitamine C (' + inc.join(';') + ')');
+  // Produit à racheter : part dans Maison › Courses, une seule fois
+  await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('.gr-carte');
+  await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
+  await p.click('#bt-racheter'); await p.click('#bt-racheter'); await p.waitForTimeout(200);
+  ok((await tous(p)).filter((o) => o.nature === 'article' && !o.supprime).length === 1, 'Produit à racheter : ajouté une seule fois aux courses');
+  await p.click('#bt-dlg-produit [data-fermer]'); await p.waitForTimeout(300);
+
   // Maquillage : vide au départ, ajouter un produit avec teinte
   await p.goto(ADRESSE + '#/beaute/maquillage'); await p.reload(); await p.waitForSelector('#bt-ajouter');
   ok(!(await p.$('.gr-carte')), 'Maquillage : vide au départ (pas de reprise)');

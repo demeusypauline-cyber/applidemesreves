@@ -21,7 +21,7 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok((await p.$eval('.accroche', (e) => e.textContent)) === 'Organise tes envies, vis tes rêves.', 'Accroche en italique');
   const noms = await p.$$eval('#zones .zone-nom', (z) => z.map((e) => e.textContent.trim()));
   ok(noms.join(',') === 'Santé,Garde-robe,Beauté,Sport,Journal,Objectifs,Habitudes,Méthode des J,Maison,Finances,Voyages,Relations,Cinémathèque,Inspiration', 'Quatorze cartes de sphère, en groupes : ' + noms.join(', '));
-  const cols = await p.$$eval('#zones .zones > li', (l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+  const cols = await p.$eval('#zones .zones', (z) => new Set([...z.children].slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().left))).size);
   ok(cols === 3, 'Trois colonnes de tuiles-icônes sur téléphone');
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));
   ok(!fonds.includes('dégradé') && new Set(fonds).size >= 4, 'Cartes en aplats, au moins 4 couleurs de la palette');
