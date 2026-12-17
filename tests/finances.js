@@ -29,6 +29,9 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   await p.goto(ADRESSE + '#/finances/budget'); await p.waitForTimeout(500);
   ok((await p.$$('.fi-reste')).length === 1, 'Le budget s’affiche');
   for (const o of ['abonnements', 'epargne']) { await p.goto(ADRESSE + '#/finances/' + o); await p.waitForTimeout(400); ok((await p.$$('.fi')).length === 1, 'L’onglet ' + o + ' s’affiche'); }
+  const fn = await p.evaluate(async () => { const m = await import('./finances/finances.js'); return { tot: m.totauxParMois([{ date: '2026-03-05', montant: 10 }, { date: '2026-01-20', montant: '5,5' }], '2026-03', 4).map((x) => x.mois + ':' + x.total).join(','), v: m.versementMensuel({ objectif: 600, verse: 0, date: '2026-09-15' }, '2026-03-10'), nul: m.versementMensuel({ objectif: 600, verse: 700, date: '2026-09-15' }, '2026-03-10'), passe: m.versementMensuel({ objectif: 600, date: '2026-01-01' }, '2026-03-10') }; });
+  ok(fn.tot === '2025-12:0,2026-01:5.5,2026-02:0,2026-03:10', 'Dépenses par mois sur la période (' + fn.tot + ')');
+  ok(fn.v === 100 && fn.nul === null && fn.passe === null, 'Versement mensuel : 600 € en 6 mois = 100 €, rien si atteint ou date passée (' + fn.v + ')');
   // la finance ne sort jamais en clair vers Drive
   const sensible = await p.evaluate(async () => { const s = await import('./garde-robe/synchro.js'); return typeof s.synchroniser; });
   ok(sensible === 'function', 'La synchro est chargée');

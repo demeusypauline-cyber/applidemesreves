@@ -17,3 +17,5 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Objectifs ↔ Habitudes : une habitude tenue N jours peut alimenter la progression d'un objectif mesurable.
 - Objectifs ↔ Finances : un objectif chiffré (épargne) suit le solde d'une épargne.
 - Habitudes ↔ Santé : habitude « dormir avant X » alimentée par l'heure de coucher notée. Habitudes ↔ Sport : une séance notée coche l'habitude « bouger ».
+- Maison ↔ Santé/Voyages : arroser les plantes avant un départ ; Repas ↔ Finances : total estimé des courses.
+- Finances ↔ Garde-robe/Beauté : les achats (prix des pièces et produits) pourraient alimenter les dépenses ; Finances ↔ Voyages : budget voyage = enveloppe dédiée ; Épargne ↔ Objectifs.

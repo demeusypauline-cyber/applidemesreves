@@ -1,9 +1,10 @@
 // Sphère Finances : budget du mois, dépenses, abonnements, épargne. Saisie manuelle, aucune connexion bancaire.
 // Natures (rangées avec les objets de la garde-robe ; chiffrées avant l'envoi vers Drive, jamais dans la recherche) :
 //   « depense » {montant, categorie, date, note} · « enveloppe » {id « env-<catégorie> », categorie, prevu} · « abonnement » {nom, montant, periodicite mois|an, jour, mois}
-//   « epargne » {nom, objectif, verse} · « finance-reglage » {id « finance-reglage », revenu, masquer}
+//   « epargne » {nom, objectif, verse, date (facultative)} · « finance-reglage » {id « finance-reglage », revenu, masquer}
 import { echapper, supprimerAnnulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
+import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
 
 export const CATEGORIES = [['Courses', 'boutique'], ['Sorties', 'lieu'], ['Transport', 'avion'], ['Santé', 'sante'], ['Beauté', 'beaute'], ['Vêtements', 'garderobe'], ['Loisirs', 'loisir'], ['Autre', 'etoile']];
@@ -49,10 +50,15 @@ export async function afficherBudget(conteneur, svg) {
       const p = prevu ? Math.min(100, Math.round((dep / prevu) * 100)) : 100;
       return `<li><button type="button" class="fi-env" data-env="${c}"><span class="fi-env-t">${svg(i)}<b>${c}</b><small>${euros(dep, m)}${prevu ? ' / ' + euros(prevu, m) : ''}</small></span><span class="fi-piste"><span class="fi-rempli${prevu && dep > prevu ? ' fi-depasse' : ''}" style="inline-size:${p}%"></span></span></button></li>`;
     }).join('');
+    const mois6 = totauxParMois(depenses, mois), maxi = Math.max(...mois6.map((x) => x.total)), L = 300, H = 110, bas = 20;
+    const pts = mois6.map((x, i) => [20 + i * (L - 40) / (mois6.length - 1), H - bas - (maxi ? (x.total / maxi) * (H - bas - 14) : 0)]);
+    const nomMois = (k) => new Date(k + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short' });
+    const courbe = m || mois6.filter((x) => x.total > 0).length < 2 ? '' : `<section class="fi-courbe"><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Dépenses des six derniers mois">${droite(pts, L, H, 'sa-l1', H - bas)}${mois6.map((x, i) => `<text class="sa-axe" x="${pts[i][0].toFixed(1)}" y="${H - 4}">${nomMois(x.mois)}</text>`).join('')}</svg></section>`;
     conteneur.innerHTML = `<div class="gr fi"><section class="fi-reste"><p>Reste à vivre</p><b class="${reste < 0 ? 'fi-negatif' : ''}">${euros(reste, m)}</b>
       <div class="fi-outils"><button type="button" class="gr-icone gr-icone-discrete" id="fi-revenu" aria-label="Mon revenu mensuel">${svg('crayon')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-masquer" aria-pressed="${m}" aria-label="Masquer les montants">${svg('filtre')}</button></div></section>
+      ${courbe}
       <ul class="fi-liste" id="fi-env">${lignes || ''}</ul>${lignes ? '' : `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute une dépense ou un budget par catégorie.</span></div>`}
-      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-pilule" id="fi-budget" aria-label="Fixer un budget">${svg('plus')}<span>Budget</span></button></div></div>`;
+      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-plus" id="fi-budget" aria-label="Fixer un budget">${svg('plus')}</button></div></div>`;
     const ouvrirEnv = (c) => fenetre(svg, 'fi-dlg-env', 'Budget du mois', `${choixCategorie(svg, c)}${champMontant(enveloppes.find((e) => e.categorie === c)?.prevu, 'Prévu par mois')}`, {
       apres: dessiner, enregistrer: async (f) => { const cat = f.categorie.value; await ecrireObjet({ id: 'env-' + cat, nature: 'enveloppe', categorie: cat, prevu: nombre(f.montant.value), cree: Date.now(), modifie: Date.now() }); } });
     conteneur.querySelector('#fi-budget').onclick = () => ouvrirEnv('Courses');
@@ -107,18 +113,30 @@ export async function afficherAbonnements(conteneur, svg) {
 }
 
 // ---------- Épargne ----------
+// Total dépensé par mois sur les n derniers mois (du plus ancien au mois courant).
+export function totauxParMois(depenses, mois, n = 6) {
+  const [a, m] = mois.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => { const d = new Date(a, m - 1 - (n - 1 - i), 1), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); return { mois: k, total: totalDepenses(duMois(depenses, k)) }; });
+}
+// Somme à mettre de côté chaque mois pour atteindre l'objectif à la date voulue ; null sans date, date passée ou objectif atteint.
+export function versementMensuel(e, date) {
+  if (!e.date || e.date <= date) return null;
+  const reste = nombre(e.objectif) - nombre(e.verse); if (!(reste > 0)) return null;
+  const [y, m] = date.split('-').map(Number), [y2, m2] = e.date.split('-').map(Number);
+  return reste / Math.max(1, (y2 - y) * 12 + (m2 - m));
+}
 export const progression = (e) => { const o = nombre(e.objectif); return o > 0 ? Math.min(1, nombre(e.verse) / o) : 0; };
 export async function afficherEpargne(conteneur, svg) {
   const dessiner = async () => {
     const { epargnes, reglage } = await charger(), m = reglage.masquer;
     const anneau = (p) => { const r = 34, c = 2 * Math.PI * r; return `<svg viewBox="0 0 80 80" class="fi-anneau" aria-hidden="true"><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--blush)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--framboise)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${Math.round(p * 100)}%</text></svg>`; };
-    conteneur.innerHTML = `<div class="gr fi">${epargnes.length ? `<ul class="fi-cartes">${epargnes.map((e) => `<li class="fi-carte">${anneau(progression(e))}<span class="fi-carte-t"><b>${echapper(e.nom)}</b><small>${euros(nombre(e.verse), m)} sur ${euros(nombre(e.objectif), m)}</small></span>
+    conteneur.innerHTML = `<div class="gr fi">${epargnes.length ? `<ul class="fi-cartes">${epargnes.map((e) => `<li class="fi-carte">${anneau(progression(e))}<span class="fi-carte-t"><b>${echapper(e.nom)}</b><small>${euros(nombre(e.verse), m)} sur ${euros(nombre(e.objectif), m)}</small>${versementMensuel(e, auj()) !== null ? `<small class="fi-mensuel">${euros(versementMensuel(e, auj()), m)} par mois</small>` : ''}</span>
         <button type="button" class="gr-rond" data-verser="${e.id}" aria-label="Verser sur ${echapper(e.nom)}">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-epargne="${e.id}" aria-label="Modifier ${echapper(e.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>` : vide(svg, 'Mon premier objectif')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter un objectif">${svg('plus')}</button></div>`;
-    const ouvrir = (e) => fenetre(svg, 'fi-dlg-ep', e ? 'Objectif' : 'Nouvel objectif', `<label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(e?.nom ?? '')}"></label>${champMontant(e?.objectif, 'Objectif')}<label class="gr-champ">Déjà mis de côté<input name="verse" inputmode="decimal" autocomplete="off" value="${e?.verse ?? ''}"></label>`, {
+    const ouvrir = (e) => fenetre(svg, 'fi-dlg-ep', e ? 'Objectif' : 'Nouvel objectif', `<label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(e?.nom ?? '')}"></label>${champMontant(e?.objectif, 'Objectif')}<label class="gr-champ">Déjà mis de côté<input name="verse" inputmode="decimal" autocomplete="off" value="${e?.verse ?? ''}"></label><label class="gr-champ">Date voulue (facultatif)<input name="date" type="date" value="${e?.date ?? ''}"></label>`, {
       existant: !!e, apres: dessiner,
       enregistrer: async (f) => { const objectif = nombre(f.montant.value); if (!(objectif > 0) || !f.nom.value.trim()) return false;
-        await enregistrerObjet({ ...(e ?? { id: nouvelId(), nature: 'epargne', cree: Date.now() }), nom: f.nom.value.trim(), objectif, verse: nombre(f.verse.value), modifie: Date.now() }); },
+        await enregistrerObjet({ ...(e ?? { id: nouvelId(), nature: 'epargne', cree: Date.now() }), nom: f.nom.value.trim(), objectif, verse: nombre(f.verse.value), date: f.date.value || '', modifie: Date.now() }); },
       supprimer: () => supprimerAnnulable(e, e.nom, svg) });
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-epargne]').forEach((b) => { b.onclick = () => ouvrir(epargnes.find((x) => x.id === b.dataset.epargne)); });

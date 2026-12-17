@@ -38,12 +38,12 @@ function lisse(pts) {
 }
 // courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés.
 // Sous chaque tronçon : le même dégradé doux que la courbe de présence au lit (couleur de la courbe → transparent, jusqu'à la base).
-function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
+export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
   let d = '', depuis = null; const troncons = []; let cours = [];
   for (const p of pts) { if (p === null) { depuis = null; if (cours.length) troncons.push(cours); cours = []; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; cours.push(p); }
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur;
-  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})"/>`).join('');
+  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity=".85"/><stop offset="1" stop-color="${teinte}" stop-opacity=".12"/></linearGradient></defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
 }
 

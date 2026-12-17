@@ -1685,3 +1685,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jo-lumieres { border: 0; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; } .jo-lumieres legend { padding: 0; } .jo-lumieres legend svg { inline-size: 1.2em; block-size: 1.2em; stroke: currentColor; fill: none; }
 .jo-souvenirs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .jo-souvenirs button { display: flex; gap: 10px; align-items: baseline; text-align: left; }
 .ob-prevision { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; } .ob-prevision svg { inline-size: 1.1em; block-size: 1.1em; stroke: currentColor; fill: none; } .ob-prevision[data-retard="true"] { color: var(--framboise); }
+
+.fi-courbe { margin-block: 8px 12px; } .fi-mensuel { display: block; color: var(--framboise); }
