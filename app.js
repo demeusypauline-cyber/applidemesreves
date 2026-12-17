@@ -77,11 +77,6 @@ export const spheres = [
     { id: 'abonnements', nom: 'Abonnements', icone: 'planning', vue: 'finances-abonnements' },
     { id: 'epargne', nom: 'Épargne', icone: 'cible', vue: 'finances-epargne' },
   ] },
-  { id: 'bien-etre', nom: 'Bien-être', icone: 'lotus', couleur: 'var(--rose-doux)', onglets: [
-    { id: 'respirer', nom: 'Respirer', icone: 'lotus', vue: 'bienetre-respirer' },
-    { id: 'mediter', nom: 'Méditer', icone: 'chrono', vue: 'bienetre-mediter' },
-    { id: 'gratitude', nom: 'Gratitude', icone: 'coeur', vue: 'bienetre-gratitude' },
-  ] },
   { id: 'maison', nom: 'Maison', icone: 'foyer', couleur: 'var(--blush)', onglets: [
     { id: 'menage', nom: 'Ménage', icone: 'afaire', vue: 'maison-menage' },
     { id: 'courses', nom: 'Courses', icone: 'boutique', vue: 'maison-courses' },
@@ -298,7 +293,7 @@ function dessinerAccueil() {
   $('#bouton-recherche').onclick = () => import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres));
   // une tuile par sphère, comme une icône d'application : l'icône seule (le nom reste en info-bulle et pour la lecture d'écran)
   // sphères réunies en groupes repliables (l'état replié est gardé) ; une sphère hors groupe va dans « Autres »
-  const GROUPES = [['Moi', ['sante', 'bien-etre', 'garde-robe', 'beaute', 'sport', 'journal']], ['Mes projets', ['objectifs', 'habitudes', 'methode-des-j']], ['Mon quotidien', ['maison', 'finances', 'voyages']], ['Mes envies', ['relations', 'cinematheque', 'inspiration']]];
+  const GROUPES = [['Moi', ['sante', 'garde-robe', 'beaute', 'sport', 'journal']], ['Mes projets', ['objectifs', 'habitudes', 'methode-des-j']], ['Mon quotidien', ['maison', 'finances', 'voyages']], ['Mes envies', ['relations', 'cinematheque', 'inspiration']]];
   const visibles = spheres.filter((s) => !s.cache), places = new Set(GROUPES.flatMap((g) => g[1]));
   const groupes = GROUPES.map(([nom, ids]) => [nom, ids.map((id) => visibles.find((s) => s.id === id)).filter(Boolean)]);
   const autres = visibles.filter((s) => !places.has(s.id)); if (autres.length) groupes.push(['Autres', autres]);
@@ -388,9 +383,6 @@ const VUES = {
   'finances-depenses': (c) => import('./finances/finances.js').then((m) => m.afficherDepenses(c, svg)),
   'finances-abonnements': (c) => import('./finances/finances.js').then((m) => m.afficherAbonnements(c, svg)),
   'finances-epargne': (c) => import('./finances/finances.js').then((m) => m.afficherEpargne(c, svg)),
-  'bienetre-respirer': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherRespirer(c, svg)),
-  'bienetre-mediter': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherMediter(c, svg)),
-  'bienetre-gratitude': (c) => import('./bienetre/bienetre.js').then((m) => m.afficherGratitude(c, svg)),
   'maison-menage': (c) => import('./maison/maison.js').then((m) => m.afficherMenage(c, svg)),
   'maison-courses': (c) => import('./maison/maison.js').then((m) => m.afficherCourses(c, svg)),
   'maison-plantes': (c) => import('./maison/maison.js').then((m) => m.afficherPlantes(c, svg)),

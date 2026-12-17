@@ -20,12 +20,12 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok((await p.$eval('.marque', (e) => e.textContent)).includes('Mes Rêves') && (await p.$eval('#titre-accueil', (e) => e.textContent)).includes('Bienvenue'), 'En-tête « Mes Rêves » et « Bienvenue ! »');
   ok((await p.$eval('.accroche', (e) => e.textContent)) === 'Organise tes envies, vis tes rêves.', 'Accroche en italique');
   const noms = await p.$$eval('#zones .zone-nom', (z) => z.map((e) => e.textContent.trim()));
-  ok(noms.join(',') === 'Santé,Bien-être,Garde-robe,Beauté,Sport,Journal,Objectifs,Habitudes,Méthode des J,Maison,Finances,Voyages,Relations,Cinémathèque,Inspiration', 'Quinze cartes de sphère, en groupes : ' + noms.join(', '));
+  ok(noms.join(',') === 'Santé,Garde-robe,Beauté,Sport,Journal,Objectifs,Habitudes,Méthode des J,Maison,Finances,Voyages,Relations,Cinémathèque,Inspiration', 'Quatorze cartes de sphère, en groupes : ' + noms.join(', '));
   const cols = await p.$$eval('#zones .zones > li', (l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().left))).size);
   ok(cols === 3, 'Trois colonnes de tuiles-icônes sur téléphone');
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));
   ok(!fonds.includes('dégradé') && new Set(fonds).size >= 4, 'Cartes en aplats, au moins 4 couleurs de la palette');
-  ok(await p.$eval('.zone[data-sphere="garde-robe"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
+  ok(await p.$eval('.zone[data-sphere="beaute"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
   ok(!(await p.$('#rappel')), 'Pas d’encadré « À ne pas oublier » (retiré le 5 décembre 2026)');
   await ecrire(p, [{ id: 'h1', nature: 'projet', nom: 'Piano', sessions: [] }]);
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');

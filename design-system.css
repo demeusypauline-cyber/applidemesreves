@@ -1651,17 +1651,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .fi-carte { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--trait); border-radius: 20px; background: var(--surface); }
 .fi-anneau { inline-size: 72px; block-size: 72px; flex: none; } .fi-carte-t { flex: 1; min-inline-size: 0; display: grid; } .fi-carte-t small { color: var(--texte-2); }
 
-/* Bien-être */
-.be-choix { display: grid; gap: 10px; margin-block-end: 12px; }
-.be-scene { display: grid; place-items: center; align-content: center; gap: 8px; min-block-size: 320px; position: relative; }
-.be-cercle { position: absolute; inline-size: 240px; block-size: 240px; border-radius: 50%; background: var(--blush); box-shadow: inset 0 0 0 3px var(--framboise); transform: scale(.55); transition-property: transform; transition-timing-function: ease-in-out; }
-.be-texte { position: relative; margin: 0; font: 600 1.6rem/1.1 var(--police-editoriale); } .be-reste, .be-chrono { position: relative; margin: 0; color: var(--framboise); font-weight: 700; }
-.be-chrono { font: 600 clamp(3rem, 16vw, 5rem)/1 var(--police-editoriale); }
-.be-go { margin: 8px auto; } .be-go svg { inline-size: 26px; block-size: 26px; } .be-total { text-align: center; color: var(--texte-2); }
-.be-titre { font: 600 1.2rem/1.2 var(--police-editoriale); margin: 0 0 12px; }
-.be-ligne { inline-size: 100%; } .be-souvenir { margin: 16px 0 0; padding: 16px; border-radius: 20px; background: var(--blush); font: italic 600 1.1rem/1.3 var(--police-editoriale); }
-@media (prefers-reduced-motion: reduce) { .be-cercle { transform: scale(.8); transition: none; } }
-
 /* Maison */
 .ma-ajout { display: flex; gap: 8px; align-items: end; margin-block-end: 12px; } .ma-ajout .gr-champ { flex: 1; }
 .ma-calme .hb-nom { color: var(--texte-2); }
