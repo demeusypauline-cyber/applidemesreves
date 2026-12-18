@@ -135,7 +135,7 @@ async function dessinerRaccourcis() {
     if (enCours) etatSommeil = { auLit: true, source: 'sieste', date: enCours.date, heure: enCours.siesteDebut };
     else if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
     else if (h >= 12 && ok(nuit, 'coucher')) etatSommeil = { auLit: true, source: 'soir', date: cible, heure: nuit.coucher };
-    else etatSommeil = { auLit: false, source: ok(matin, 'lever') ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };   // levée ce matin : tout sommeil commencé ensuite se classe à son réveil (traverse minuit = nuit, sinon ajouté à la nuit du jour)
+    else etatSommeil = { auLit: false, source: ok(matin, 'lever') ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? ((matin.siestes ?? []).map((x) => x.lever).filter(Boolean).sort().pop() ?? matin.lever) : '' };   // l'heure affichée est le dernier réveil du jour, sieste comprise   // levée ce matin : tout sommeil commencé ensuite se classe à son réveil (traverse minuit = nuit, sinon ajouté à la nuit du jour)
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { lireRoutine, journalBeaute, etapesDuJour } = await import('./beaute/routine.js');
@@ -182,8 +182,8 @@ async function dessinerRaccourcis() {
   const g = $('#jour-glisse');
   if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : ''}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
   // comment je me suis réveillée : un réveil (obligée) ou de mon plein gré ; sert à trouver ma durée de sommeil idéale
-  $('#jour-reveil').innerHTML = sommeil && nuitJour.lever && nuitJour.leverReel !== false && nuitJour.reveil === undefined && h < 18
-    ? `<div class="jour-choix" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="so-humeur" data-jour-reveil="spontane" title="Réveil spontané" aria-label="Réveil spontané" aria-pressed="false">${svg('soleil')}</button><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="false">${svg('reveil')}</button></div>` : '';
+  $('#jour-reveil').innerHTML = sommeil && nuitJour.lever && nuitJour.leverReel !== false
+    ? `<div class="jour-choix" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="so-humeur" data-jour-reveil="spontane" title="Réveil spontané" aria-label="Réveil spontané" aria-pressed="${sommeil.typeReveil(nuitJour) === 'spontane'}">${svg('soleil')}</button><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${sommeil.typeReveil(nuitJour) === 'alarme'}">${svg('reveil')}</button></div>` : '';
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
     const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
