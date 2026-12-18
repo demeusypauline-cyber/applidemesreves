@@ -1691,3 +1691,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .vg-vues { display: flex; flex-wrap: nowrap; gap: 6px; } .vg-vues .gr-puce { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; } .vg-vues .gr-puce[aria-pressed="true"] { flex: 2.4 1 0; } .vg-vues .gr-puce:not([aria-pressed="true"]) span { display: none; }
 .re-barre { display: flex; align-items: center; gap: 4px; } .re-barre .re-recherche { flex: 1; } .re-frise { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 6px 0; padding: 0; font-size: .8rem; color: var(--texte-2); }
 .lo-courbe { margin-block: 8px 12px; }
+/* Accueil et fenêtre de la nuit (18 décembre 2026) : humeur, fatigue et réveil sont des petits dessins sans bouton ; le dessin choisi se remplit de sa couleur */
+.jour .jour-choix .so-humeur, .so-reveil .gr-puce { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: 0; }
+.jour .jour-choix .so-humeur[aria-pressed="true"], .so-reveil .gr-puce[aria-pressed="true"] { box-shadow: none !important; }
+.jour .jour-choix .so-humeur[aria-pressed="true"] :is(circle, rect), .so-reveil .gr-puce[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); }
+.jour .jour-choix .so-humeur[aria-pressed="true"] svg, .so-reveil .gr-puce[aria-pressed="true"] svg { transform: scale(1.12); }
+[data-jour-humeur="1"], [data-jour-forme="1"] { --vf: var(--wine); } [data-jour-humeur="2"], [data-jour-forme="2"] { --vf: var(--framboise); }
+[data-jour-humeur="3"], [data-jour-forme="3"] { --vf: var(--rose-doux); } [data-jour-humeur="4"], [data-jour-forme="4"] { --vf: var(--blush); }
+[data-jour-humeur="5"], [data-jour-forme="5"] { --vf: var(--jaune-beurre); }
+[data-jour-reveil="spontane"], [data-reveil="spontane"] { --vf: var(--jaune-beurre); } [data-jour-reveil="alarme"], [data-reveil="alarme"] { --vf: var(--framboise); }
