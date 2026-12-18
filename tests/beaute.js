@@ -355,6 +355,17 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#co-journal'); await p.waitForSelector('#co-dlg-journal[open] .co-liste li');
   ok((await p.$eval('#co-dlg-journal .co-kg', (e) => e.value)) === '60,5', 'Santé : le journal montre les pesées');
   await p.click('#co-dlg-journal [data-fermer]');
+  const siesteTest = await p.evaluate(async () => {
+    const so = await import('./sante/sommeil.js'), d = await import('./garde-robe/donnees.js');
+    await d.ecrireObjet({ id: 'sante-2026-02-10', nature: 'sante-jour', date: '2026-02-10', coucher: '23:00', lever: '06:00', sommeil: 7, sommeilAuto: true, cree: 1, modifie: 1 });
+    const svg = (n) => `<i>${n}</i>`; await so.ouvrirNuit(svg, '2026-02-10', () => {});
+    document.querySelector('#so-ajouter-sieste').click();
+    document.querySelector('[name=s-coucher-0]').value = '14:00'; document.querySelector('[name=s-lever-0]').value = '15:30';
+    document.querySelector('#so-sauver').click(); await new Promise((r) => setTimeout(r, 500));
+    const n = (await so.lireNuits()).find((j) => j.date === '2026-02-10'); return { somme: n.sommeil, c: n.coucher, l: n.lever, s: n.siestes, aire: so.dureeSiestes([{ coucher: '14:00', lever: '15:30' }, { coucher: '17:00', lever: '17:20' }]) };
+  });
+  ok(siesteTest.somme === 8.5 && siesteTest.c === '23:00' && siesteTest.l === '06:00' && siesteTest.s.length === 1, 'Sieste : 7 h de nuit + 1 h 30 = 8,5 h, horaires de la nuit conservés (' + JSON.stringify(siesteTest) + ')');
+  ok(siesteTest.aire === 1.8, 'Deux siestes s’additionnent (' + siesteTest.aire + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

@@ -18,6 +18,9 @@ export const HORAIRES_DEFAUT = { coucher: Array(7).fill('23:00'), lever: Array(7
 export const jourSem = (date) => (new Date(date + 'T12:00:00').getDay() + 6) % 7;   // 0 = lundi
 const decaler = (date, n) => iso(new Date(new Date(date + 'T12:00:00').getTime() + n * 864e5));
 export const heure = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+// Siestes d'un même jour : [{coucher, lever}] ; leur durée s'ajoute à la nuit, sans changer les horaires de la nuit.
+export const dureeSiestes = (siestes) => Math.round((siestes ?? []).reduce((t, x) => t + (duree(x.coucher, x.lever) ?? 0), 0) * 10) / 10;
+const ligneSieste = (x, i) => `<div class="gr-deux so-sieste"><label class="gr-champ">Début<input type="time" name="s-coucher-${i}" value="${x.coucher ?? ''}"></label><label class="gr-champ">Fin<input type="time" name="s-lever-${i}" value="${x.lever ?? ''}"></label></div>`;
 // durée de la nuit en heures (arrondie au dixième), de l'heure de coucher à l'heure de lever, même après minuit
 export function duree(coucher, lever) {
   if (!coucher || !lever) return null;
@@ -71,7 +74,7 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   const t = instant.getTime(), h = heure(instant), date = champ === 'coucher' ? jourDeLaNuit(iso(instant), h) : iso(instant);
   const ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, [champ]: h, [champ + 'Reel']: true, cree: ancien.cree ?? t, modifie: t };
-  if (nuit.coucher && nuit.lever && (ancien.sommeilAuto === true || ancien.sommeil == null)) { nuit.sommeil = duree(nuit.coucher, nuit.lever); nuit.sommeilAuto = true; }   // une durée saisie à la main n'est jamais écrasée
+  if (nuit.coucher && nuit.lever && (ancien.sommeilAuto === true || ancien.sommeil == null)) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; }   // une durée saisie à la main n'est jamais écrasée
   await enregistrerObjet(nuit); return nuit;
 }
 // le coucher noté par erreur : je le retire (la durée calculée aussi)
@@ -121,6 +124,7 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
   const lire = lireNuits, nuit = (await lire()).find((j) => j.date === dateInitiale) ?? { date: dateInitiale };
   const dlg = preparerFenetre('so-dlg-edition');
   dlg.innerHTML = `<form class="gr-form" id="so-edition"><div class="gr-entete"><h1>Modifier la nuit</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Jour de réveil<input type="date" name="date" value="${nuit.date}" required></label><div class="gr-deux"><label class="gr-champ">Coucher<input type="time" name="coucher" value="${nuit.coucher ?? ''}"></label><label class="gr-champ">Lever<input type="time" name="lever" value="${nuit.lever ?? ''}"></label></div><label class="gr-champ">Durée (heures)<input name="sommeil" inputmode="decimal" value="${nuit.sommeil ?? ''}"></label>
+    <fieldset class="gr-groupe so-siestes"><legend>Siestes (comptées dans la durée)</legend><div id="so-siestes">${(nuit.siestes ?? []).map((x, i) => ligneSieste(x, i)).join('')}</div><button type="button" class="gr-icone gr-icone-discrete" id="so-ajouter-sieste" aria-label="Ajouter une sieste">${svg('plus')}</button></fieldset>
     <div class="so-reveil" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="gr-puce" data-reveil="spontane" aria-pressed="${typeReveil(nuit) === 'spontane'}" title="Réveil spontané" aria-label="Réveil spontané">${svg('soleil')}</button><button type="button" class="gr-puce" data-reveil="alarme" aria-pressed="${typeReveil(nuit) === 'alarme'}" title="Réveil par une alarme" aria-label="Réveil par une alarme">${svg('reveil')}</button><button type="button" class="gr-puce" data-reveil="exterieur" aria-pressed="${typeReveil(nuit) === 'exterieur'}" title="Réveil par un évènement extérieur" aria-label="Réveil par un évènement extérieur">${svg('telephone')}</button></div><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><button type="button" class="gr-pilule gr-danger" id="so-supprimer">Supprimer</button><span></span><button type="button" class="gr-pilule" id="so-sauver">Enregistrer</button></div></form>`;
   const ef = dlg.querySelector('#so-edition');
   dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
@@ -129,15 +133,20 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
     const v = b.dataset.reveil; reveil = reveil === v ? null : v;
     dlg.querySelectorAll('[data-reveil]').forEach((x) => x.setAttribute('aria-pressed', String(reveil === x.dataset.reveil)));
   }));
+  dlg.querySelector('#so-ajouter-sieste').addEventListener('click', () => { const z = dlg.querySelector('#so-siestes'); z.insertAdjacentHTML('beforeend', ligneSieste({}, z.children.length)); });
   dlg.querySelector('#so-supprimer').addEventListener('click', async () => { await supprimerObjet(idNuit(dateInitiale)); dlg.close(); await apres?.(dateInitiale); });
   const sauver = async () => {
     const nouvelleDate = ef.date.value, coucher = ef.coucher.value || null, lever = ef.lever.value || null, raw = ef.sommeil.value.trim(), n = Number(raw.replace(',', '.'));
-    const sommeil = raw && Number.isFinite(n) && n > 0 && n <= 24 ? n : (coucher && lever ? duree(coucher, lever) : null);
+    const siestes = [...ef.querySelectorAll('.so-sieste')].map((l) => ({ coucher: l.querySelector('[name^=s-coucher]').value, lever: l.querySelector('[name^=s-lever]').value })).filter((x) => duree(x.coucher, x.lever) !== null), plusSiestes = dureeSiestes(siestes);
+    const total = (nuitSeule) => (nuitSeule === null && !plusSiestes ? null : Math.round(((nuitSeule ?? 0) + plusSiestes) * 10) / 10);
+    const manuel = raw && Number.isFinite(n) && n > 0 && n <= 24 && !(nuit.sommeilAuto !== false && n === nuit.sommeil);   // la durée affichée au départ n'est pas une saisie : elle se recalcule
+    const sommeil = manuel ? n : total(coucher && lever ? duree(coucher, lever) : null);
     const conflit = (await lire()).find((j) => j.date === nouvelleDate && nouvelleDate !== dateInitiale);
     if (conflit) { dlg.querySelector('#so-erreur').textContent = 'Une nuit existe déjà à cette date. Aucune entrée n’a été écrasée.'; return false; }
-    const t = Date.now(), calculee = coucher && lever ? duree(coucher, lever) : null;
-    const modifiee = { ...nuit, id: idNuit(nouvelleDate), nature: 'sante-jour', date: nouvelleDate, coucher, lever, sommeil, coucherReel: coucher ? nuit.coucherReel ?? true : false, leverReel: lever ? nuit.leverReel ?? true : false, sommeilAuto: !raw || Number.isFinite(n) && n === calculee, finalisee: false, modifie: t };
+    const t = Date.now(), calculee = total(coucher && lever ? duree(coucher, lever) : null);
+    const modifiee = { ...nuit, id: idNuit(nouvelleDate), nature: 'sante-jour', date: nouvelleDate, coucher, lever, sommeil, coucherReel: coucher ? nuit.coucherReel ?? true : false, leverReel: lever ? nuit.leverReel ?? true : false, sommeilAuto: !manuel, finalisee: false, modifie: t };
     if (reveil === null) delete modifiee.reveil; else modifiee.reveil = reveil;
+    if (siestes.length) modifiee.siestes = siestes; else delete modifiee.siestes;
     if (nouvelleDate !== dateInitiale) await supprimerObjet(idNuit(dateInitiale));
     await enregistrerObjet(modifiee); dlg.close(); await apres?.(nouvelleDate); return true;
   };
