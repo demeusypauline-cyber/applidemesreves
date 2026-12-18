@@ -172,9 +172,14 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
   const dlg = preparerFenetre('so-dlg-edition');
   dlg.innerHTML = `<form class="gr-form" id="so-edition"><div class="gr-entete"><h1>Modifier la nuit</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Jour de réveil<input type="date" name="date" value="${nuit.date}" required></label><div class="gr-deux"><label class="gr-champ">Coucher<input type="time" name="coucher" value="${nuit.coucher ?? ''}"></label><label class="gr-champ">Lever<input type="time" name="lever" value="${nuit.lever ?? ''}"></label></div><label class="gr-champ">Durée (heures)<input name="sommeil" inputmode="decimal" value="${nuit.sommeil ?? ''}"></label>
     <fieldset class="gr-groupe so-siestes"><legend>Autres sommeils du jour (additionnés à la nuit)</legend><div id="so-siestes">${(nuit.siestes ?? []).map((x, i) => ligneSieste(x, i)).join('')}</div><button type="button" class="gr-icone gr-icone-discrete" id="so-ajouter-sieste" aria-label="Ajouter une sieste">${svg('plus')}</button></fieldset>
-    <div class="so-reveil" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="gr-puce" data-reveil="spontane" aria-pressed="${typeReveil(nuit) === 'spontane'}" title="Réveil spontané" aria-label="Réveil spontané">${svg('soleil')}</button><button type="button" class="gr-puce" data-reveil="alarme" aria-pressed="${typeReveil(nuit) === 'alarme'}" title="Réveil par une alarme" aria-label="Réveil par une alarme">${svg('reveil')}</button></div><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><button type="button" class="gr-pilule gr-danger" id="so-supprimer">Supprimer</button><span></span><button type="button" class="gr-pilule" id="so-sauver">Enregistrer</button></div></form>`;
+    <div class="so-reveil" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="gr-puce" data-reveil="spontane" aria-pressed="${typeReveil(nuit) === 'spontane'}" title="Réveil spontané" aria-label="Réveil spontané">${svg('soleil')}</button><button type="button" class="gr-puce" data-reveil="alarme" aria-pressed="${typeReveil(nuit) === 'alarme'}" title="Réveil par une alarme" aria-label="Réveil par une alarme">${svg('reveil')}</button></div><div class="so-humeurs so-forme" role="group" aria-label="Ma forme">${FORMES.map((h, i) => `<button type="button" class="so-humeur" data-forme="${i + 1}" aria-pressed="${nuit.forme === i + 1}" title="${h}" aria-label="${h}">${batterie(i + 1)}</button>`).join('')}</div><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><button type="button" class="gr-pilule gr-danger" id="so-supprimer">Supprimer</button><span></span><button type="button" class="gr-pilule" id="so-sauver">Enregistrer</button></div></form>`;
   const ef = dlg.querySelector('#so-edition');
   dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
+  let forme = nuit.forme ?? null;   // la forme du jour se note avec le sommeil ; un second toucher l'efface
+  dlg.querySelectorAll('[data-forme]').forEach((b) => b.addEventListener('click', () => {
+    const v = Number(b.dataset.forme); forme = forme === v ? null : v;
+    dlg.querySelectorAll('[data-forme]').forEach((x) => x.setAttribute('aria-pressed', String(forme === Number(x.dataset.forme))));
+  }));
   let reveil = typeReveil(nuit);   // un second toucher sur le même choix l'efface
   dlg.querySelectorAll('[data-reveil]').forEach((b) => b.addEventListener('click', () => {
     const v = b.dataset.reveil; reveil = reveil === v ? null : v;
@@ -192,6 +197,7 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
     if (conflit) { dlg.querySelector('#so-erreur').textContent = 'Une nuit existe déjà à cette date. Aucune entrée n’a été écrasée.'; return false; }
     const t = Date.now(), calculee = total(coucher && lever ? duree(coucher, lever) : null);
     const modifiee = { ...nuit, id: idNuit(nouvelleDate), nature: 'sante-jour', date: nouvelleDate, coucher, lever, sommeil, coucherReel: coucher ? nuit.coucherReel ?? true : false, leverReel: lever ? nuit.leverReel ?? true : false, sommeilAuto: !manuel, finalisee: false, modifie: t };
+    if (forme === null) delete modifiee.forme; else modifiee.forme = forme;
     if (reveil === null) delete modifiee.reveil; else modifiee.reveil = reveil;
     if (siestes.length) modifiee.siestes = siestes; else delete modifiee.siestes;
     if (nouvelleDate !== dateInitiale) await supprimerObjet(idNuit(dateInitiale));

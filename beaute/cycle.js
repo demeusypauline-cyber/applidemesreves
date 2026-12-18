@@ -95,7 +95,6 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="sa-mode" data-mode="pleure" aria-pressed="false" aria-label="Pleuré" title="Pleuré"><span class="sa-i-larme">${svg('larme')}</span></button>
           <button type="button" class="sa-mode" data-mode="mal" aria-pressed="false" aria-label="Douleur" title="Douleur"><span class="sa-i-eclair">${svg('eclair')}</span></button>
           <button type="button" class="sa-mode" data-mode="humeur" aria-pressed="false" aria-label="Humeur" title="Humeur">${visage(4)}</button>
-          <button type="button" class="sa-mode" data-mode="forme" aria-pressed="false" aria-label="Forme" title="Forme">${batterie(4)}</button>
           <button type="button" class="sa-mode" data-mode="sommeil" aria-pressed="false" aria-label="Sommeil : coucher et lever" title="Sommeil">${svg('lune')}</button>
         </div>
         <div class="so-humeurs cy-choix" id="cy-choix" role="group" hidden></div>
@@ -107,7 +106,7 @@ export async function afficherCycle(conteneur, svg) {
 
   async function dessinerStats() {
     const moi = ++numero, zone = ecran.querySelector('#sa-stats');
-    const html = mode === 'sommeil' ? htmlSommeil(fiches, svg, periode) : mode === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : mode === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg);
+    const html = mode === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : mode === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : mode === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg);
     if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); }
   }
 
@@ -137,7 +136,7 @@ export async function afficherCycle(conteneur, svg) {
       const x = parDate.get(d) ?? {}, sj = fiches.find((f) => f.date === d) ?? {};
       // en haut : cœur, larme (bleue), éclair (jaune) ; en bas : humeur, sommeil, forme
       const haut = [x.humhum && `<i class="sa-i-coeur">${svg('coeur')}</i>`, x.pleure && `<i class="sa-i-larme">${svg('larme')}</i>`, x.mal && `<i class="sa-i-eclair">${svg('eclair')}</i>`].filter(Boolean);
-      const bas = [sj.humeur && `<i class="sa-mini cy-mini-h">${visage(sj.humeur)}</i>`, (sj.coucher || sj.lever || sj.sommeil) && `<i class="sa-mini sa-mini-s">${svg('lune')}</i>`, sj.forme && `<i class="sa-mini cy-mini-f">${batterie(sj.forme)}</i>`].filter(Boolean);
+      const bas = [sj.humeur && `<i class="sa-mini cy-mini-h">${visage(sj.humeur)}</i>`, (sj.coucher || sj.lever || sj.sommeil) && `<i class="sa-mini sa-mini-s">${svg('lune')}</i>`, ].filter(Boolean);
       const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur', sj.humeur && 'humeur ' + HUMEURS[sj.humeur - 1].toLowerCase(), sj.forme && 'forme ' + FORMES[sj.forme - 1].toLowerCase(), sj.coucher && `couché à ${sj.coucher}`, sj.lever && `levé à ${sj.lever}`, sj.sommeil && `${sj.sommeil} h de sommeil`].filter(Boolean);
       cases.push(`<button type="button" class="sa-j" data-date="${d}" data-t="${t}" ${t === 'regles' && x.regles && moitie(d, x.moment) ? `data-p="${moitie(d, x.moment)}"` : ''} ${d === auj ? 'aria-current="date"' : ''} ${d === derniere ? 'data-flash' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}"><span class="sa-marques" aria-hidden="true">${haut.join('')}</span><span class="sa-n">${j}</span><span class="sa-bas" aria-hidden="true">${bas.join('')}</span></button>`);
     }
@@ -160,7 +159,6 @@ export async function afficherCycle(conteneur, svg) {
 
   async function basculer(date) {
     if (mode === 'humeur') return noterSante(date, 'humeur', choixH);
-    if (mode === 'forme') return noterSante(date, 'forme', choixF);
     if (mode === 'sommeil') return ouvrirNuit(svg, date, async () => { fiches = await lireNuits(); dessiner(); });
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
     // règles : un toucher = le matin, un deuxième = le soir, un troisième = rien (les jours entre le premier et le dernier jour noté se remplissent tout seuls)

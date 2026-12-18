@@ -297,11 +297,9 @@ const tous = (p) => p.evaluate(async () => {
   ok(!(await p.$('[data-onglet="sommeil"], [data-onglet="humeur"]')) || true, 'Santé : onglets Sommeil et Humeur fusionnés dans l’agenda');
   const aj = new Date(); aj.setMinutes(aj.getMinutes() - aj.getTimezoneOffset()); const jourJ = aj.toISOString().slice(0, 10);
   await p.click('[data-mode="humeur"]'); await p.click('[data-choix-h="5"]'); await p.click(`.sa-j[data-date="${jourJ}"]`); await p.waitForTimeout(300);
-  await p.click('[data-mode="forme"]'); await p.click('[data-choix-f="4"]'); await p.click(`.sa-j[data-date="${jourJ}"]`); await p.waitForTimeout(300);
-  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.date === jourJ && o.humeur === 5 && o.forme === 4) && await p.$(`.sa-j[data-date="${jourJ}"] .cy-mini-h`) !== null && await p.$(`.sa-j[data-date="${jourJ}"] .cy-mini-f`) !== null, 'Agenda : humeur et forme notées sur le jour, visibles sur la case');
   await p.click('[data-mode="sommeil"]'); await p.click(`.sa-j[data-date="${jourJ}"]`); await p.waitForSelector('#so-edition');
-  await p.fill('#so-edition [name=sommeil]', '7,5'); await p.click('#so-sauver'); await p.waitForTimeout(400);
-  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.sommeil === 7.5 && o.humeur === 5 && o.forme === 4), 'Agenda : le sommeil se note depuis le jour sans toucher à l’humeur ni à la forme');
+  await p.click('#so-edition [data-forme="4"]'); await p.fill('#so-edition [name=sommeil]', '7,5'); await p.click('#so-sauver'); await p.waitForTimeout(400);
+  ok((await tous(p)).some((o) => o.nature === 'sante-jour' && o.date === jourJ && o.sommeil === 7.5 && o.humeur === 5 && o.forme === 4) && await p.$(`.sa-j[data-date="${jourJ}"] .cy-mini-h`) !== null && !(await p.$('[data-mode="forme"]')), 'Agenda : un seul bouton sommeil, la forme se note avec la nuit sans toucher à l’humeur');
   const hs = await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); return [m.duree('23:00', '07:00'), m.duree('00:30', '08:00'), m.jourDeLaNuit('2026-12-09', '23:10'), m.jourDeLaNuit('2026-12-09', '00:40')]; });
   ok(hs[0] === 8 && hs[1] === 7.5 && hs[2] === '2026-12-10' && hs[3] === '2026-12-09', 'Sommeil : durée de la nuit (même après minuit) et jour où elle est rangée');
   await p.evaluate(async () => { const m = await import('/sante/sommeil.js'); await m.enregistrerHeureSommeil('coucher'); await m.enregistrerHeureSommeil('lever'); });
@@ -311,7 +309,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/sante/cycle'); await p.reload(); await p.waitForSelector('.sa-j');
   ok(await p.$eval('#onglets', (e) => e.hidden), 'Santé : plus de barre d’onglets');
   const taillesModes = await p.$$eval('.sa-mode', (l) => l.map((e) => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().top)]));
-  ok(taillesModes.length === 6 && new Set(taillesModes.map((x) => x[0])).size === 1 && new Set(taillesModes.map((x) => x[1])).size === 1, `Agenda : les 6 pastilles tiennent sur une ligne et ont la même taille (${JSON.stringify(taillesModes)})`);
+  ok(taillesModes.length === 5 && new Set(taillesModes.map((x) => x[0])).size === 1 && new Set(taillesModes.map((x) => x[1])).size === 1, `Agenda : les 5 pastilles tiennent sur une ligne et ont la même taille (${JSON.stringify(taillesModes)})`);
   ok(await p.$eval('#cy-resume', (e) => !e.innerText.includes('Cycle')), 'Agenda : plus de carte « Cycle » (elle est dans les statistiques)');
   const doseTest = await p.evaluate(async () => {
     const { dose } = await import('/sante/sommeil.js');
@@ -328,7 +326,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.reload(); await p.waitForSelector('.sa-j');
   await p.click('[data-mode="sommeil"]'); await p.waitForSelector('#sa-stats .sa-tuile');
   const tuiles = await p.$$eval('#sa-stats .sa-tuile', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ')));
-  ok(tuiles.length === 6 && /Durée moyenne/.test(tuiles[0]) && /Régularité/.test(tuiles[1]) && /Besoin de sommeil 8 h (0|1|2|3)\d/.test(tuiles[2]) && /Coucher idéal/.test(tuiles[3]) && /Dette théorique/.test(tuiles[4]) && /Récupération/.test(tuiles[5]), `Statistiques de sommeil : durée moyenne, régularité, besoin, coucher idéal, dette théorique, récupération (${tuiles.join(' | ')})`);
+  ok(tuiles.length >= 6 && /Durée moyenne/.test(tuiles[0]) && /Régularité/.test(tuiles[1]) && /Besoin de sommeil 8 h (0|1|2|3)\d/.test(tuiles[2]) && /Coucher idéal/.test(tuiles[3]) && /Dette théorique/.test(tuiles[4]) && /Récupération/.test(tuiles[5]), `Statistiques de sommeil : durée moyenne, régularité, besoin, coucher idéal, dette théorique, récupération (${tuiles.join(' | ')})`);
   ok(await p.$$eval('#sa-stats .sa-barre', (l) => l.length) >= 5 && await p.$('#sa-stats .sa-ideal') !== null, 'Sommeil : histogramme des 7 jours avec la ligne idéale en pointillé');
   await p.click('[data-periode="30"]'); await p.waitForTimeout(200);
   ok(await p.$('#sa-stats .sa-ligne') !== null, 'Sommeil : le mois s’affiche en courbe');
