@@ -84,11 +84,41 @@ export async function commencerSieste(instant = new Date()) {
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, siesteDebut: heure(instant), cree: ancien.cree ?? instant.getTime(), modifie: instant.getTime() };
   await enregistrerObjet(nuit); return nuit;
 }
+// Règle unique : tout sommeil qui traverse minuit est une nuit (rangée au jour du réveil) ; les autres s'additionnent à la nuit de leur jour
+// (sans nuit ce jour-là, le sommeil devient la nuit). Les horaires de la nuit ne changent jamais.
+export function ajouterPeriode(fiche, coucher, lever, date) {
+  const base = { ...fiche, id: idNuit(date), nature: 'sante-jour', date };
+  if (base.coucher && base.lever) base.siestes = [...(base.siestes ?? []), { coucher, lever }];
+  else { base.coucher = coucher; base.lever = lever; base.coucherReel = true; base.leverReel = true; }
+  if (base.sommeilAuto !== false) { base.sommeil = Math.round(((duree(base.coucher, base.lever) ?? 0) + dureeSiestes(base.siestes)) * 10) / 10; base.sommeilAuto = true; }
+  return base;
+}
+// Période qui traverse minuit : c'est la nuit du jour du réveil ; une nuit déjà là (sans minuit) passe dans les siestes.
+export function placerNuit(fiche, coucher, lever, date) {
+  const base = { ...fiche, id: idNuit(date), nature: 'sante-jour', date };
+  if (base.coucher && base.lever) base.siestes = [...(base.siestes ?? []), { coucher: base.coucher, lever: base.lever }];
+  base.coucher = coucher; base.lever = lever; base.coucherReel = true; base.leverReel = true;
+  if (base.sommeilAuto !== false) { base.sommeil = Math.round(((duree(coucher, lever) ?? 0) + dureeSiestes(base.siestes)) * 10) / 10; base.sommeilAuto = true; }
+  return base;
+}
 export async function finirSieste(instant = new Date()) {
-  const date = iso(instant), ancien = (await lireNuits()).find((j) => j.date === date); if (!ancien?.siesteDebut) return null;
-  const { siesteDebut, ...reste } = ancien, fin = heure(instant), nuit = { ...reste, modifie: instant.getTime() };
-  if (duree(siesteDebut, fin) !== null) nuit.siestes = [...(ancien.siestes ?? []), { coucher: siesteDebut, lever: fin }];
-  recalculer(nuit); await enregistrerObjet(nuit); return nuit;
+  const nuits = await lireNuits(), ancien = nuits.find((j) => j.siesteDebut); if (!ancien) return null;
+  const { siesteDebut, ...reste } = ancien, fin = heure(instant), date = iso(instant), t = instant.getTime();
+  if (duree(siesteDebut, fin) === null) { await enregistrerObjet({ ...reste, modifie: t }); return reste; }
+  if (ancien.date === date) { const n = { ...ajouterPeriode(reste, siesteDebut, fin, date), modifie: t }; await enregistrerObjet(n); return n; }
+  await enregistrerObjet({ ...reste, modifie: t });   // le sommeil a traversé minuit : c'est la nuit du jour du réveil
+  const n = { ...placerNuit(nuits.find((j) => j.date === date) ?? { cree: t }, siesteDebut, fin, date), modifie: t };
+  await enregistrerObjet(n); return n;
+}
+// Coucher noté « le soir » (à partir de midi) puis lever le même jour calendaire : pas de minuit, ce n'était pas une nuit.
+export async function finirSommeilDuSoir(dateNuit, instant = new Date()) {
+  const nuits = await lireNuits(), jourCoucher = iso(new Date(new Date(dateNuit + 'T12:00:00').getTime() - 864e5)), date = iso(instant);
+  if (date !== jourCoucher) return enregistrerHeureSommeil('lever', instant);
+  const nuit = nuits.find((j) => j.date === dateNuit); if (!nuit?.coucher) return null;
+  const c = nuit.coucher; await annulerCoucher(dateNuit);
+  if ((duree(c, heure(instant)) ?? 24) < 0.25) return null;   // lever tout de suite après le coucher : une erreur, rien n'est gardé
+  const n = { ...ajouterPeriode(nuits.find((j) => j.date === date) ?? { cree: instant.getTime() }, c, heure(instant), date), modifie: instant.getTime() };
+  await enregistrerObjet(n); return n;
 }
 export async function annulerSieste(date) {
   const ancien = (await lireNuits()).find((j) => j.date === date); if (!ancien?.siesteDebut) return null;
@@ -141,7 +171,7 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
   const lire = lireNuits, nuit = (await lire()).find((j) => j.date === dateInitiale) ?? { date: dateInitiale };
   const dlg = preparerFenetre('so-dlg-edition');
   dlg.innerHTML = `<form class="gr-form" id="so-edition"><div class="gr-entete"><h1>Modifier la nuit</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Jour de réveil<input type="date" name="date" value="${nuit.date}" required></label><div class="gr-deux"><label class="gr-champ">Coucher<input type="time" name="coucher" value="${nuit.coucher ?? ''}"></label><label class="gr-champ">Lever<input type="time" name="lever" value="${nuit.lever ?? ''}"></label></div><label class="gr-champ">Durée (heures)<input name="sommeil" inputmode="decimal" value="${nuit.sommeil ?? ''}"></label>
-    <fieldset class="gr-groupe so-siestes"><legend>Siestes (comptées dans la durée)</legend><div id="so-siestes">${(nuit.siestes ?? []).map((x, i) => ligneSieste(x, i)).join('')}</div><button type="button" class="gr-icone gr-icone-discrete" id="so-ajouter-sieste" aria-label="Ajouter une sieste">${svg('plus')}</button></fieldset>
+    <fieldset class="gr-groupe so-siestes"><legend>Autres sommeils du jour (additionnés à la nuit)</legend><div id="so-siestes">${(nuit.siestes ?? []).map((x, i) => ligneSieste(x, i)).join('')}</div><button type="button" class="gr-icone gr-icone-discrete" id="so-ajouter-sieste" aria-label="Ajouter une sieste">${svg('plus')}</button></fieldset>
     <div class="so-reveil" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="gr-puce" data-reveil="spontane" aria-pressed="${typeReveil(nuit) === 'spontane'}" title="Réveil spontané" aria-label="Réveil spontané">${svg('soleil')}</button><button type="button" class="gr-puce" data-reveil="alarme" aria-pressed="${typeReveil(nuit) === 'alarme'}" title="Réveil par une alarme" aria-label="Réveil par une alarme">${svg('reveil')}</button><button type="button" class="gr-puce" data-reveil="exterieur" aria-pressed="${typeReveil(nuit) === 'exterieur'}" title="Réveil par un évènement extérieur" aria-label="Réveil par un évènement extérieur">${svg('telephone')}</button></div><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><button type="button" class="gr-pilule gr-danger" id="so-supprimer">Supprimer</button><span></span><button type="button" class="gr-pilule" id="so-sauver">Enregistrer</button></div></form>`;
   const ef = dlg.querySelector('#so-edition');
   dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());

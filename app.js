@@ -131,10 +131,11 @@ async function dessinerRaccourcis() {
     const fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
     // curseur à glisser : vers la droite je me couche, vers la gauche je me lève (heure réelle, rien d'inventé)
     const ok = (o, c) => o?.[c] && o[c + 'Reel'] !== false;
-    if (matin.siesteDebut) etatSommeil = { auLit: true, source: 'sieste', date: aujourd, heure: matin.siesteDebut };
+    const enCours = nuits.find((j) => j.siesteDebut);   // un sommeil commencé hier soir se termine aujourd'hui
+    if (enCours) etatSommeil = { auLit: true, source: 'sieste', date: enCours.date, heure: enCours.siesteDebut };
     else if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
     else if (h >= 12 && ok(nuit, 'coucher')) etatSommeil = { auLit: true, source: 'soir', date: cible, heure: nuit.coucher };
-    else etatSommeil = { auLit: false, source: ok(matin, 'lever') && h < 19 ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };   // levée ce matin et il est encore jour : le prochain coucher est une sieste
+    else etatSommeil = { auLit: false, source: ok(matin, 'lever') ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };   // levée ce matin : tout sommeil commencé ensuite se classe à son réveil (traverse minuit = nuit, sinon ajouté à la nuit du jour)
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { lireRoutine, journalBeaute, etapesDuJour } = await import('./beaute/routine.js');
@@ -245,7 +246,7 @@ async function changerSommeil() {
   try {
     if (!e.auLit) await (e.source === 'sieste-possible' ? m.commencerSieste(new Date()) : m.enregistrerHeureSommeil('coucher', new Date()));
     else if (e.source === 'sieste') await m.finirSieste(new Date());
-    else if (e.source === 'soir') await m.annulerCoucher(e.date);
+    else if (e.source === 'soir') await m.finirSommeilDuSoir(e.date, new Date());   // moins de 15 min : erreur, le coucher est annulé ; sinon un sommeil sans minuit
     else await m.enregistrerHeureSommeil('lever', new Date());
     navigator.vibrate?.(30);
   } catch (err) { console.error('Enregistrement sommeil impossible', err); }

@@ -374,6 +374,18 @@ const tous = (p) => p.evaluate(async () => {
     const n = (await so.lireNuits()).find((j) => j.date === '2026-02-12'); return { s: n.sommeil, c: n.coucher, l: n.lever, k: n.siestes, en: n.siesteDebut ?? null };
   });
   ok(sc.s === 8.8 && sc.c === '23:00' && sc.l === '07:00' && sc.k.length === 1 && sc.en === null, 'Curseur : une sieste de 45 min s’ajoute (8 h + 0,75 h ≈ 8,8 h), sieste annulée sans effet (' + JSON.stringify(sc) + ')');
+  const un = await p.evaluate(async () => {
+    const so = await import('./sante/sommeil.js'), d = await import('./garde-robe/donnees.js');
+    await d.ecrireObjet({ id: 'sante-2026-02-20', nature: 'sante-jour', date: '2026-02-20', coucher: '23:00', lever: '07:00', sommeil: 8, sommeilAuto: true, cree: 1, modifie: 1 });
+    // sommeil commencé le 20 à 22 h, fini le 21 à 2 h : traverse minuit = nuit du 21
+    await so.commencerSieste(new Date(2026, 1, 20, 22, 0)); await so.finirSieste(new Date(2026, 1, 21, 2, 0));
+    // sommeil le 21 de 14 h à 15 h : sans minuit, ajouté à la nuit du 21
+    await so.commencerSieste(new Date(2026, 1, 21, 14, 0)); await so.finirSieste(new Date(2026, 1, 21, 15, 0));
+    const l = await so.lireNuits(), a = l.find((j) => j.date === '2026-02-20'), b = l.find((j) => j.date === '2026-02-21');
+    return { a: [a.coucher, a.lever, a.sommeil, a.siestes?.length ?? 0], b: [b.coucher, b.lever, b.sommeil, b.siestes?.length ?? 0, b.siesteDebut ?? null] };
+  });
+  ok(un.a.join() === '23:00,07:00,8,0', 'Règle unique : la nuit du 20 reste intacte (' + un.a.join() + ')');
+  ok(un.b.join() === '22:00,02:00,5,1,', 'Règle unique : traverse minuit = nuit du 21 (4 h) + sommeil sans minuit d’1 h ajouté (' + un.b.join() + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
