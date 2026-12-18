@@ -1748,3 +1748,27 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour-barre-reste { position: absolute; inset: 0; margin: auto; inline-size: max-content; block-size: max-content; padding: 1px 12px; border-radius: 999px; background: var(--creme); color: #000; font: 700 .85rem/1.5 var(--police); }
 :root[data-theme="sombre"] .jour-barre-reste { background: var(--wine); color: var(--creme); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .jour-barre-reste { background: var(--wine); color: var(--creme); } }
+
+/* Bonhommes (humeur, forme, réveil) : contours noirs (crème en sombre) (18 décembre 2026) */
+:root { --contour-bonhomme: #000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --contour-bonhomme: var(--creme); } }
+:root[data-theme="sombre"] { --contour-bonhomme: var(--creme); }
+.so-visage, .so-visage[class*="so-v"] { color: var(--contour-bonhomme) !important; stroke: var(--contour-bonhomme); }
+.so-visage[class*="so-v"] circle:first-child { stroke: var(--contour-bonhomme); }
+.so-humeur svg, .so-reveil svg, .jour .so-humeur svg { color: var(--contour-bonhomme) !important; stroke: var(--contour-bonhomme); }
+.so-humeur svg :is(circle, rect, path), .so-reveil svg :is(circle, rect, path) { stroke: var(--contour-bonhomme); }
+
+/* Cycle de l'accueil : la carte du jour est blush, donc les jours prévus et fertiles (blush) disparaissaient ; ils passent sur fond crème (18 décembre 2026) */
+.jour-cycle .sa-j[data-t="prevues"] .sa-n, .jour-cycle .sa-j[data-t="fertile"] .sa-n { --c: var(--creme); }
+.jour-cycle .sa-j[data-t="fertile"] .sa-n { border: 1.5px solid var(--rose-doux); }
+.jour-cycle .sa-j[data-t="ovulation"] .sa-n { --c: var(--rose-doux); border: 1.5px solid var(--wine); }
+.jour-cycle .sa-j[data-t="ovulation-prevue"] .sa-n { border: 1.5px dashed var(--wine); }
+
+/* Agenda santé : les pastilles humeur et sommeil sont des dessins à contour noir, sans anneau ; le dessin choisi se remplit de sa couleur (18 décembre 2026) */
+.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"]) { background: transparent; box-shadow: none !important; }
+.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"]) svg { color: var(--contour-bonhomme) !important; stroke: var(--contour-bonhomme); }
+.sa-mode[data-mode="humeur"] .so-visage[class*="so-v"] circle:first-child { fill: none; }
+.sa-mode[data-mode="humeur"][aria-pressed="true"] .so-visage[class*="so-v"] circle:first-child { fill: var(--rose-doux); }
+.sa-mode[data-mode="sommeil"] svg path { fill: none; } .sa-mode[data-mode="sommeil"][aria-pressed="true"] svg path { fill: var(--jaune-beurre); }
+.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"])[aria-pressed="true"] svg { transform: scale(1.15); }
+.cy-choix .so-humeur svg, .cy-choix .so-visage { inline-size: 46px; block-size: 46px; }
