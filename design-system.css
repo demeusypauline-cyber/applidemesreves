@@ -1835,3 +1835,43 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .pf-sousnote > span { font-weight: 600; }
 .pf-moyenne { margin: 6px 0 0; display: flex; justify-content: space-between; align-items: center; }
 .pf-moyenne b { color: var(--framboise, #D5306D); font-size: 1.3em; }
+
+/* Mise en page : petits défauts corrigés */
+.re-membre { inline-size: 72px; }
+.re-membre span:last-child { white-space: normal; overflow-wrap: anywhere; max-inline-size: 72px; line-height: 1.15; text-overflow: clip; }
+.gr-ajout-couleur { display: inline-grid !important; place-items: center; gap: 0 !important; padding: 0 !important; }
+.gr-ajout-couleur svg { margin: 0 !important; }
+.gr-tuile h2 { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Webtoons : cartes neutres, sans rotation de couleurs */
+:root:root .lo-webtoon .lo-carte { background-color: var(--surface) !important; color: var(--z-encre, #000) !important; }
+:root:root .lo-webtoon .lo-carte :is(p, span, small, b, h2, h3, svg) { color: inherit; }
+:root:root .lo-webtoon .lo-carte .lo-icone { background: var(--p-blush) !important; }
+:root:root .lo-webtoon .lo-carte :is(p, span, small, b, h2, h3, i, em, strong, button):not(.lo-geste, .lo-geste *) { color: #000 !important; }
+:root:root .lo-webtoon .lo-carte small { color: var(--wine, #72263D) !important; }
+:root:root .lo-webtoon .lo-carte .lo-icone svg { color: #000 !important; fill: currentColor; }
+
+/* Accueil : sphères en petites icônes d'application */
+#accueil .zones { display: flex !important; flex-wrap: wrap; gap: 14px !important; grid-template-columns: none !important; justify-content: flex-start; }
+#accueil .zones > li { flex: 0 0 auto; inline-size: 68px !important; }
+#accueil .zone { inline-size: 68px !important; block-size: 68px !important; min-block-size: 0 !important; aspect-ratio: 1; padding: 0 !important; border-radius: 20px !important; display: grid !important; place-items: center; }
+#accueil .zone .motif { inline-size: 34px !important; block-size: 34px !important; display: grid; place-items: center; }
+#accueil .zone .motif svg { inline-size: 100% !important; block-size: 100% !important; }
+#accueil .zones { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 10px !important; }
+#accueil .zones > li { inline-size: auto !important; }
+#accueil .zone { inline-size: 100% !important; block-size: auto !important; border-radius: 18px !important; }
+#accueil .zone .motif { inline-size: 30px !important; block-size: 30px !important; }
+#accueil .zones { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+#accueil .zones > li { min-inline-size: 0; }
+#accueil .zone { aspect-ratio: 1 / 1 !important; min-block-size: 0 !important; block-size: auto !important; max-block-size: none !important; }
+#accueil .zones > li, #accueil .zones > li:last-child:nth-child(3n+1) { grid-column: auto !important; }
+#accueil .zones { background: #fff !important; border-radius: 24px !important; padding: 12px !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) #accueil .zones { background: var(--surface) !important; } }
+:root[data-theme="sombre"] #accueil .zones { background: var(--surface) !important; }
+#accueil .zones { --c: 5; --e: 10px; }
+#accueil .zones > li:last-child:nth-child(3n+2), #accueil .zones > li:nth-last-child(2):nth-child(3n+1), #accueil .zones > li:last-child:nth-child(3n+1), #accueil .zones > li { grid-column: auto !important; }
+#accueil .zone { block-size: calc((100cqi - 4 * 10px) / 5) !important; aspect-ratio: auto !important; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) body:has(#accueil:not([hidden])) { background: #F0EDEE; } }
+:root[data-theme="clair"] body:has(#accueil:not([hidden])) { background: #F0EDEE; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour { --j-fond: #fff; --j-puce: #F0EDEE; } }
+:root[data-theme="clair"] .jour { --j-fond: #fff; --j-puce: #F0EDEE; }

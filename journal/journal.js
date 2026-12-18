@@ -129,7 +129,7 @@ function ouvrirMemo(svg, memo, apres) {
   let epingle = !!m.epingle;
   dlg.setAttribute('aria-labelledby', 'jo-titre-memo');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="jo-titre-memo">${memo ? 'Mémo' : 'Nouveau mémo'}</h1>
+    <div class="gr-entete"><h1 id="jo-titre-memo">${memo ? 'Mémo' : 'Nouveau mémo'}</h1><span></span>
       <button type="button" class="gr-icone gr-icone-discrete" id="jo-epingler" aria-pressed="${epingle}" aria-label="Épingler en haut">${svg('epingle')}</button>
       <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" autocomplete="off" value="${echapper(m.titre ?? '')}"></label>

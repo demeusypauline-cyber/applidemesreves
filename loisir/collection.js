@@ -123,7 +123,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   let typeFiltre = typeImpose;
   connues = [];   // Films, Séries ou Animés ; null = tout
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
-  conteneur.innerHTML = `<div class="gr lo"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>
+  conteneur.innerHTML = `<div class="gr lo${genre.nature === 'webtoon' ? ' lo-webtoon' : ''}"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>
     <button type="button" class="gr-plus" id="lo-ajouter" aria-label="${genre.nouveau}">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.lo');
 
@@ -244,7 +244,7 @@ function ouvrirElement(svg, genre, element, apres) {
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
   const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"></label>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
-    <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
     ${genre.photo ? `<div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="lo-apercu">${svg(genre.icone)}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la pochette">${svg('photo')}<input type="file" accept="image/*" id="lo-fichier" hidden></label>

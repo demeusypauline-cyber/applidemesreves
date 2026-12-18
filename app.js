@@ -136,7 +136,7 @@ async function dessinerRaccourcis() {
     if (enCours) etatSommeil = { auLit: true, source: 'sieste', date: enCours.date, heure: enCours.siesteDebut };
     else if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
     else if (h >= 12 && ok(nuit, 'coucher')) etatSommeil = { auLit: true, source: 'soir', date: cible, heure: nuit.coucher };
-    else etatSommeil = { auLit: false, source: ok(matin, 'lever') ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? ((matin.siestes ?? []).map((x) => x.lever).filter(Boolean).sort().pop() ?? matin.lever) : '' };   // l'heure affichée est le dernier réveil du jour, sieste comprise   // levée ce matin : tout sommeil commencé ensuite se classe à son réveil (traverse minuit = nuit, sinon ajouté à la nuit du jour)
+    else etatSommeil = { auLit: false, source: ok(matin, 'lever') ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? ((matin.siestes ?? []).map((x) => x.lever).filter(Boolean).sort().pop() ?? matin.lever) : (nuits.filter((j) => ok(j, 'lever') || ok(j, 'coucher')).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null)?.[ok(nuits.filter((j) => ok(j, 'lever') || ok(j, 'coucher')).sort((a, b) => b.date.localeCompare(a.date))[0], 'lever') ? 'lever' : 'coucher'] ?? '' };   // l'heure affichée est le dernier réveil du jour, sieste comprise   // levée ce matin : tout sommeil commencé ensuite se classe à son réveil (traverse minuit = nuit, sinon ajouté à la nuit du jour)
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { lireRoutine, journalBeaute, etapesDuJour } = await import('./beaute/routine.js');
