@@ -227,7 +227,8 @@ function dessinerBudgetDans(zone, b) {
   const seg = [b.fait > 0 ? `<i class="fait" style="flex:${b.fait}" title="Déjà fait : ${hm(b.fait)}"></i>` : '',
     ...b.mix.map((s) => `<i style="flex:${s.m};background-color:${s.c};${s.h ? `background-image:${hachure(s.h)}` : ''}" title="${s.nom} : ${hm(s.m)}"></i>`),
     b.libre ? `<i class="libre" style="flex:${b.libre}" title="Libre : ${hm(b.libre)}"></i>` : ''].join('');
-  zone.innerHTML = `<a class="jour-budget-lien" href="#/parametres/methode-des-j" aria-label="Modifier le planning"><p class="jour-budget-texte">${svg('methodej')}<span>Budget du jour · ${b.budget === null ? 'sans limite' : hm(b.budget)} · fait ${hm(b.fait)} · prévu ${hm(prevu)}</span></p><div class="jour-barre" role="img" aria-label="Répartition du budget du jour">${seg}</div></a>`;
+  const reste = b.budget === null ? prevu + b.libre : Math.max(0, b.budget - b.fait);   // le temps qu'il reste, écrit dans la barre
+  zone.innerHTML = `<a class="jour-budget-lien" href="#/parametres/methode-des-j" aria-label="Budget du jour : il reste ${hm(reste)}. Modifier le planning"><div class="jour-barre-cadre"><div class="jour-barre" role="img" aria-label="Répartition du budget du jour">${seg}</div><span class="jour-barre-reste">${hm(reste)}</span></div></a>`;
 }
 window.addEventListener('message', (e) => { if (e.origin === location.origin && [...document.querySelectorAll('iframe')].some((fr) => fr.contentWindow === e.source) && e.data?.type === 'reves-budget') dessinerBudget(e.data.budget); });
 
