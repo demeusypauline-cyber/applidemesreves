@@ -1700,3 +1700,37 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 [data-jour-humeur="3"], [data-jour-forme="3"] { --vf: var(--rose-doux); } [data-jour-humeur="4"], [data-jour-forme="4"] { --vf: var(--blush); }
 [data-jour-humeur="5"], [data-jour-forme="5"] { --vf: var(--jaune-beurre); }
 [data-jour-reveil="spontane"], [data-reveil="spontane"] { --vf: var(--jaune-beurre); } [data-jour-reveil="alarme"], [data-reveil="alarme"] { --vf: var(--framboise); }
+
+/* Répartition des 5 couleurs de la palette (18 décembre 2026) : les listes, cartes, pastilles et barres tournent sur blush, rose doux, jaune beurre, framboise et lie-de-vin au lieu d'une seule teinte. En sombre, les cartes restent lie-de-vin ; seules les petites pastilles gardent leurs couleurs (le lie-de-vin y devient blush). */
+:root { --rot-1: var(--blush); --rot-2: var(--rose-doux); --rot-3: var(--jaune-beurre); --rot-4: var(--framboise); --rot-5: var(--wine); --rot-t1: #000; --rot-t2: #000; --rot-t3: #000; --rot-t4: #fff; --rot-t5: var(--creme); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --rot-5: var(--blush); --rot-t5: #000; } }
+:root[data-theme="sombre"] { --rot-5: var(--blush); --rot-t5: #000; }
+/* grandes surfaces : trois pastels en rotation */
+.hb-liste > .hb-ligne:nth-child(3n + 1), .fi-liste > :nth-child(3n + 1), .fi-cartes > :nth-child(3n + 1), .fi-carte:nth-child(3n + 1), .fi-ligne:nth-child(3n + 1), .fi-env:nth-child(3n + 1), .re-arbre-pers:nth-child(3n + 1), .gr-carte:nth-child(3n + 1), .lo-carte:nth-child(3n + 1), .jo-element:nth-child(3n + 1) { background-color: var(--p-blush); }
+.hb-liste > .hb-ligne:nth-child(3n + 2), .fi-liste > :nth-child(3n + 2), .fi-cartes > :nth-child(3n + 2), .fi-carte:nth-child(3n + 2), .fi-ligne:nth-child(3n + 2), .fi-env:nth-child(3n + 2), .re-arbre-pers:nth-child(3n + 2), .gr-carte:nth-child(3n + 2), .lo-carte:nth-child(3n + 2), .jo-element:nth-child(3n + 2) { background-color: var(--p-rose); }
+.hb-liste > .hb-ligne:nth-child(3n), .fi-liste > :nth-child(3n), .fi-cartes > :nth-child(3n), .fi-carte:nth-child(3n), .fi-ligne:nth-child(3n), .fi-env:nth-child(3n), .re-arbre-pers:nth-child(3n), .gr-carte:nth-child(3n), .lo-carte:nth-child(3n), .jo-element:nth-child(3n) { background-color: var(--p-beurre); }
+.hb-liste > .hb-ligne, .fi-ligne, .fi-env, .fi-carte, .jo-element { border-color: transparent; }
+.jo-element { padding: 6px 12px; border-radius: 16px; }
+.fi-reste { background: var(--p-rose); }
+.fi-ligne svg, .fi-env-t svg { color: var(--wine); }
+/* petites pastilles : cinq couleurs, texte lisible sur chacune */
+:is(.lo-icone, .fi-pastille, .lo-etiq):not(.lo-couv, .sp-gagne, .sp-perdu) { background: var(--rot-1) !important; color: var(--rot-t1) !important; }
+*:nth-child(5n + 2) > :is(.lo-icone, .fi-pastille):not(.lo-couv), :is(.lo-icone, .fi-pastille, .lo-etiq):not(.lo-couv):nth-of-type(5n + 2) { background: var(--rot-2) !important; color: var(--rot-t2) !important; }
+*:nth-child(5n + 3) > :is(.lo-icone, .fi-pastille):not(.lo-couv), :is(.lo-icone, .fi-pastille, .lo-etiq):not(.lo-couv):nth-of-type(5n + 3) { background: var(--rot-3) !important; color: var(--rot-t3) !important; }
+*:nth-child(5n + 4) > :is(.lo-icone, .fi-pastille):not(.lo-couv), :is(.lo-icone, .fi-pastille, .lo-etiq):not(.lo-couv):nth-of-type(5n + 4) { background: var(--rot-4) !important; color: var(--rot-t4) !important; }
+*:nth-child(5n) > :is(.lo-icone, .fi-pastille):not(.lo-couv), :is(.lo-icone, .fi-pastille, .lo-etiq):not(.lo-couv):nth-of-type(5n) { background: var(--rot-5) !important; color: var(--rot-t5) !important; }
+/* habitudes : chaque habitude a sa couleur (cases de l'année et barres) */
+.hb-series > .hb-carte:nth-child(5n + 1) { --hb: var(--rot-4); } .hb-series > .hb-carte:nth-child(5n + 2) { --hb: var(--wine); } .hb-series > .hb-carte:nth-child(5n + 3) { --hb: var(--rose-doux); } .hb-series > .hb-carte:nth-child(5n + 4) { --hb: var(--jaune-beurre); } .hb-series > .hb-carte:nth-child(5n) { --hb: var(--blush); }
+.hb-case.hb-fait { background: var(--hb, var(--framboise)); }
+.hb-barres > .hb-barre:nth-child(5n + 1) .hb-rempli { background: var(--framboise); } .hb-barres > .hb-barre:nth-child(5n + 2) .hb-rempli { background: var(--wine); } .hb-barres > .hb-barre:nth-child(5n + 3) .hb-rempli { background: var(--rose-doux); } .hb-barres > .hb-barre:nth-child(5n + 4) .hb-rempli { background: var(--jaune-beurre); } .hb-barres > .hb-barre:nth-child(5n) .hb-rempli { background: var(--blush); }
+.fi-liste > :nth-child(5n + 2) .fi-rempli, .fi-env:nth-child(5n + 2) .fi-rempli { background: var(--wine); } .fi-liste > :nth-child(5n + 3) .fi-rempli, .fi-env:nth-child(5n + 3) .fi-rempli { background: var(--rose-doux); } .fi-liste > :nth-child(5n + 4) .fi-rempli, .fi-env:nth-child(5n + 4) .fi-rempli { background: var(--jaune-beurre); } .fi-liste > :nth-child(5n) .fi-rempli, .fi-env:nth-child(5n) .fi-rempli { background: var(--blush); }
+
+/* Choix d'humeur, de forme et de réveil : dessins plus grands, serrés ; vides tant qu'ils ne sont pas choisis, remplis de leur couleur une fois choisis (18 décembre 2026) */
+:is(.jour-choix, .so-humeurs, .so-reveil) { gap: 0; justify-content: space-between; }
+:is(.jour-choix, .so-humeurs) .so-humeur { flex: 1 1 0; display: grid; place-items: center; padding: 4px 0; }
+:is(.jour-choix, .so-humeurs) .so-humeur svg, .jour .so-humeur svg, .so-humeur .so-visage { inline-size: 46px; block-size: 46px; }
+.so-reveil { justify-content: center; gap: 16px; } .so-reveil .gr-puce { inline-size: 56px; block-size: 56px; } .so-reveil svg { inline-size: 40px; block-size: 40px; }
+:is(.jour-choix, .so-humeurs) .so-humeur[aria-pressed="false"] .so-visage[class*="so-v"] circle:first-child { fill: none; }
+.so-humeurs .so-humeur, .so-humeurs .so-humeur[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.so-humeurs .so-humeur[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); } .so-humeurs .so-humeur[aria-pressed="true"] svg { transform: scale(1.12); }
+.so-forme .so-humeur:nth-child(1) { --vf: var(--wine); } .so-forme .so-humeur:nth-child(2) { --vf: var(--framboise); } .so-forme .so-humeur:nth-child(3) { --vf: var(--rose-doux); } .so-forme .so-humeur:nth-child(4) { --vf: var(--blush); } .so-forme .so-humeur:nth-child(5) { --vf: var(--jaune-beurre); }
