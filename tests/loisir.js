@@ -48,7 +48,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-filtre="En cours"]');
   // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
   await p.click('.lo-carte:has-text("Le Petit Prince") [data-fini]'); await p.waitForSelector('#lo-dlg[open]');
-  await p.click('#lo-dlg [data-ouvrir-partie="1"]'); await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Très beau');
+  await p.click('#lo-dlg [data-ouvrir-partie="1"]'); await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [data-carte="1"] [name=pavis]', 'Très beau');
   await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
   const prince = (await tous(p)).find((x) => x.titre === 'Le Petit Prince');
   ok(prince.statut === 'Lu' && prince.fin && prince.note === 4 && prince.avis === 'Très beau', 'Fini : Lu, date de fin, note 4, avis');
@@ -79,7 +79,7 @@ const tous = (p) => p.evaluate(async () => {
   ok(films.length === 5 && films.filter((x) => x.statut === 'Vu').length === 2 && films.filter((x) => x.statut === 'En cours').length === 2
     && rz.type === 'Animé' && rz.saison === 3 && rz.episode === 7 && inc.type === 'Film' && inc.note === 4 && inc.fin === '2026-09-27', 'Titres de test : statuts, notes, épisodes');
   ok(inc.genre === 'Science-fiction' && rz.genre === 'Fantastique' && films.find((x) => x.titre === 'Drama BL Test').genre === 'Romance' && films.filter((x) => !x.supprime).every((x) => x.genre), 'Chaque titre a un genre');
-  ok((await p.locator('.lo-carte', { hasText: 'Série Test' }).innerText()).includes('Drame'), 'Genre sur la carte');
+  ok((await p.locator('.lo-carte', { hasText: 'Série Test' }).innerText()).includes('Drame') === false, 'Ni genre ni type sur la carte');
   films = (await tous(p)).filter((x) => x.id.startsWith('film-test-'));
   ok(films.filter((x) => x.type === 'Film').length === 2 && films.filter((x) => x.type === 'Animé').length === 1 && films.filter((x) => x.type === 'Série').length === 2, 'Films, séries et animés séparés : 18 (+ la saga Toy Story), 149, 8 (animés déjà repris corrigés)');
   // Onglets séparés : Films, Séries, Animés
@@ -227,14 +227,18 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
   await p.locator('.lo-carte [data-ouvrir]').first().click(); await p.waitForSelector('#lo-dlg[open]');
   const titreOuvert = await p.$eval('#lo-titre-dlg', (e) => e.innerText);
-  await p.fill('#lo-dlg [name=avis]', 'texte à annuler'); await p.waitForTimeout(800);
+  await p.fill('#lo-dlg [name=titre]', 'texte à annuler'); await p.waitForTimeout(800);
   await p.click('#lo-dlg #lo-annuler'); await p.waitForTimeout(400);
-  ok((await tous(p)).find((x) => x.titre === titreOuvert).avis !== 'texte à annuler', 'Annuler une fiche existante : retour à son état d’ouverture');
+  ok((await tous(p)).some((x) => x.titre === titreOuvert) && !(await tous(p)).some((x) => x.titre === 'texte à annuler'), 'Annuler une fiche existante : retour à son état d’ouverture');
   const cm = await p.evaluate(async () => { const m = await import('./loisir/collection.js'), g = m.GENRES.films;
     const f = m.finisParMois([{ statut: 'Vu', fin: '2026-03-02' }, { statut: 'Vu', fin: '2026-03-20' }, { statut: 'Vu', fin: '2026-01-05' }, { statut: 'À voir', fin: '2026-03-09' }], g, '2026-03', 4);
     return { f: f.map((x) => x.mois + ':' + x.nb).join(','), h0: m.auHasard(['a', 'b', 'c'], 0), h1: m.auHasard(['a', 'b', 'c'], 0.999), vide: m.auHasard([]) }; });
   ok(cm.f === '2025-12:0,2026-01:1,2026-02:0,2026-03:2', 'Titres finis par mois (' + cm.f + ')');
   ok(cm.h0 === 'a' && cm.h1 === 'c' && cm.vide === null, 'Tirage au sort : bornes et liste vide');
+  const sc = await p.evaluate(async () => { const m = await import('/loisir/collection.js'); const a = m.saisonComplete({ eps: 2, vus: [1, 2], statut: 'En cours', debut: '2026-12-01' }, 'Vu', '2026-12-18'), b = m.saisonComplete({ eps: 3, vus: [1, 2], statut: 'En cours' }, 'Vu', '2026-12-18'), c = m.saisonComplete({ eps: 2, vus: [1, 2], statut: 'Abandonné' }, 'Vu', '2026-12-18'); return [a.statut, a.fin, b.statut, c.statut]; });
+  ok(sc[0] === 'Vu' && sc[1] === '2026-12-18' && sc[2] === 'En cours' && sc[3] === 'Abandonné', 'Série : tous les épisodes vus = saison vue automatiquement (sauf abandonnée)');
+  const ng = await p.evaluate(async () => { const m = await import('/loisir/collection.js'); return [m.noteGlobale({ saisons: [{ eps: 10, note: 4 }, { eps: 30, note: 2 }] }), m.noteGlobale({ saisons: [{ eps: 10, note: 5 }, { eps: 10 }] }), m.noteGlobale({ note: 3 })]; });
+  ok(ng[0] === 2.5 && ng[1] === 5 && ng[2] === 3, 'Note globale : moyenne pondérée par le nombre d’épisodes (' + ng.join(' | ') + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

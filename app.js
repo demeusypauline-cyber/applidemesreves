@@ -3,6 +3,7 @@
 // le bouton maison ramène à l'écran principal. Adresse : #/<sphère>/<onglet>.
 
 import { icones } from './icones.js';
+import './liste-deroulante.js';
 
 // Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
 document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLDialogElement) e.preventDefault(); }, true);
@@ -183,7 +184,7 @@ async function dessinerRaccourcis() {
   if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : ''}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
   // comment je me suis réveillée : un réveil (obligée) ou de mon plein gré ; sert à trouver ma durée de sommeil idéale
   $('#jour-reveil').innerHTML = sommeil && nuitJour.lever && nuitJour.leverReel !== false
-    ? `<div class="jour-choix" role="group" aria-label="Comment je me suis réveillée"><button type="button" class="so-humeur" data-jour-reveil="spontane" title="Réveil spontané" aria-label="Réveil spontané" aria-pressed="${sommeil.typeReveil(nuitJour) === 'spontane'}">${svg('soleil')}</button><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${sommeil.typeReveil(nuitJour) === 'alarme'}">${svg('reveil')}</button></div>` : '';
+    ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${sommeil.typeReveil(nuitJour) === 'alarme'}">${svg('reveil')}</button></div>` : '';
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
     const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
@@ -234,7 +235,7 @@ window.addEventListener('message', (e) => { if (e.origin === location.origin && 
 
 $('#raccourcis').addEventListener('click', async (e) => {
   const rv = e.target.closest('[data-jour-reveil]');
-  if (rv) { const sommeil = await import('./sante/sommeil.js'); await sommeil.noterReveil(rv.dataset.jourReveil); return dessinerRaccourcis(); }
+  if (rv) { const sommeil = await import('./sante/sommeil.js'); await sommeil.basculerAlarme(); return dessinerRaccourcis(); }
   const c = e.target.closest('[data-jour-forme],[data-jour-humeur]');
   if (c) {
     const sommeil = await import('./sante/sommeil.js'), champ = c.dataset.jourForme ? 'forme' : 'humeur';
@@ -662,7 +663,17 @@ verifierSommeilAccueil();
 // à minuit, l'accueil passe au nouveau jour même si l'appli reste ouverte
 (function minuit() { const n = new Date(), p = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5); setTimeout(() => { verifierSommeilAccueil(); minuit(); }, p - n); })();
 window.addEventListener('focus', verifierSommeilAccueil);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
+// Retour à l'accueil quand l'appli revient après une veille ou un long passage en arrière-plan (plus d'une minute) ; une fenêtre ouverte se ferme d'abord par sa croix, qui enregistre
+let quitteA = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { quitteA = Date.now(); return; }
+  verifierSommeilAccueil();
+  if (quitteA && Date.now() - quitteA > 60000) {
+    document.querySelectorAll('dialog[open]').forEach((d) => d.querySelector('[data-fermer]')?.click());
+    if (location.hash && location.hash !== '#/' && location.hash !== '#') location.replace('#/');
+  }
+  quitteA = 0;
+});
 function programmerFinalisationSommeil() {
   const maintenant = new Date(), prochain = new Date(maintenant); prochain.setHours(18, 0, 0, 0);
   if (prochain <= maintenant) prochain.setDate(prochain.getDate() + 1);

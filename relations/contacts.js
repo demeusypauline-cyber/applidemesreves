@@ -136,20 +136,45 @@ export async function afficherContacts(conteneur, svg) {
 
 // ---------- Onglet Tags : un groupe par tag, ses personnes en rangée ----------
 export async function afficherTags(conteneur, svg) {
-  conteneur.innerHTML = '<div class="gr re" id="re-tags"></div>';
+  conteneur.innerHTML = `<div class="gr re" id="re-tags"></div><button type="button" class="gr-plus" id="re-ajout-groupe" aria-label="Nouveau groupe">${svg('plus')}</button>`;
   const ecran = conteneur.querySelector('#re-tags');
   let contacts = [];
   async function dessiner() {
     contacts = await contactsVisibles();
     const tags = tousLesTags(contacts);
     const sans = contacts.filter((c) => !c.tags?.length);
-    const groupe = async (nom, membres) => `<section class="gr-stat re-groupe"><h2>${echapper(nom)} <small>${membres.length}</small></h2>
+    const groupe = async (nom, membres) => `<section class="gr-stat re-groupe"><div class="re-groupe-tete"><h2>${echapper(nom)} <small>${membres.length}</small></h2>${nom === 'Sans tag' ? '' : `<button type="button" class="gr-icone gr-icone-discrete" data-groupe="${echapper(nom)}" aria-label="Modifier le groupe ${echapper(nom)}">${svg('crayon')}</button>`}</div>
       <ul class="re-rangee">${(await Promise.all(membres.sort(triNom).map(async (c) => `<li><button type="button" class="re-membre" data-ouvrir="${c.id}">${await avatar(c)}<span>${echapper(c.prenom || nomComplet(c))}</span></button></li>`))).join('')}</ul></section>`;
     ecran.innerHTML = !contacts.length ? `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute des personnes dans Contacts.</span></div>`
       : (await Promise.all([...tags.map((t) => groupe(t, contacts.filter((c) => c.tags?.includes(t)))), ...(sans.length ? [groupe('Sans tag', sans)] : [])])).join('');
   }
-  ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, dessiner); });
+  ecran.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-groupe]'); if (g) return ouvrirGroupe(svg, g.dataset.groupe, contacts, dessiner);
+    const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, dessiner);
+  });
+  conteneur.querySelector('#re-ajout-groupe').addEventListener('click', () => ouvrirGroupe(svg, null, contacts, dessiner));
   await dessiner();
+}
+
+// Groupe de personnes (le club de bad, les potes…) : un nom et les personnes qui en font partie ; c'est le tag des contacts, créé ou retiré en une fois. La croix enregistre.
+function ouvrirGroupe(svg, nom, contacts, apres) {
+  const dlg = preparerFenetre('re-dlg-groupe'), ancien = nom;
+  const membres = new Set(nom ? contacts.filter((c) => c.tags?.includes(nom)).map((c) => c.id) : []);
+  dlg.innerHTML = `<form class="gr-form" id="re-groupe-form"><div class="gr-entete"><h1>${nom ? 'Groupe' : 'Nouveau groupe'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Nom du groupe<input name="nom" autocomplete="off" value="${echapper(nom ?? '')}" placeholder="Club de bad, potes…"></label>
+    <fieldset class="gr-groupe"><legend>Personnes</legend><div class="gr-puces re-choix-membres">${[...contacts].sort(triNom).map((c) => `<label class="gr-puce"><input type="checkbox" value="${c.id}" ${membres.has(c.id) ? 'checked' : ''}>${echapper(c.prenom || nomComplet(c))}</label>`).join('')}</div></fieldset>
+    <div class="gr-actions">${nom ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-groupe-suppr" aria-label="Supprimer le groupe">${svg('corbeille')}</button>` : '<span></span>'}<span></span></div></form>`;
+  const f = dlg.querySelector('form');
+  const ecrire = async (nouveau) => {   // nouveau : nom du groupe ('' = supprimé)
+    const choisis = new Set([...f.querySelectorAll('input[type=checkbox]:checked')].map((i) => i.value));
+    for (const c of contacts) {
+      const tags = (c.tags ?? []).filter((t) => t !== ancien && t !== nouveau); if (nouveau && choisis.has(c.id)) tags.push(nouveau);
+      if (JSON.stringify(tags) !== JSON.stringify(c.tags ?? [])) await enregistrerObjet({ ...c, tags, modifie: Date.now() });
+    }
+  };
+  dlg.querySelector('[data-fermer]').addEventListener('click', async () => { await ecrire(f.nom.value.trim()); dlg.close(); await apres?.(); });
+  dlg.querySelector('#re-groupe-suppr')?.addEventListener('click', async () => { await ecrire(''); dlg.close(); await apres?.(); });
+  dlg.showModal();
 }
 
 // ---------- Onglet Agenda : les anniversaires et mes dates importantes des 12 prochains mois, mois par mois ----------

@@ -343,6 +343,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-mode="humeur"]'); await p.waitForSelector('#sa-stats .sa-tuile');
   ok(/Bons jours/.test(await p.$eval('#sa-stats', (e) => e.innerText)), 'Humeur : ses statistiques s’affichent sous l’agenda');
   await p.click('[data-mode="humeur"]'); await p.waitForSelector('#sa-stats .sa-carte, #sa-stats .sa-tuile');
+  await p.waitForFunction(() => /Cycle moyen|Mon cycle|Poids/.test(document.querySelector('#sa-stats')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
   ok(/Cycle moyen|Mon cycle|Poids/.test(await p.$eval('#sa-stats', (e) => e.innerText)), 'Rien de choisi : les statistiques du cycle');
   // poids et taille : une ligne, enregistrement tout seul
   await p.fill('#co-form [name=taille]', '165'); await p.dispatchEvent('#co-form [name=taille]', 'change'); await p.fill('#co-form [name=poids]', '60,5'); await p.dispatchEvent('#co-form [name=poids]', 'change'); await p.waitForTimeout(500);

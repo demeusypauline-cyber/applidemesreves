@@ -83,6 +83,15 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('.re-membre'); await p.waitForSelector('#re-dlg-fiche[open]');
   ok(true, 'Tags : toucher une personne ouvre sa fiche');
   await p.click('#re-dlg-fiche [data-fermer]');
+  // groupes : créer « Club de test » avec deux personnes, puis le renommer et le supprimer
+  await p.click('#re-ajout-groupe'); await p.waitForSelector('#re-dlg-groupe[open]');
+  await p.fill('#re-dlg-groupe [name=nom]', 'Club de test'); await p.click('#re-dlg-groupe .re-choix-membres label:nth-child(1)'); await p.click('#re-dlg-groupe .re-choix-membres label:nth-child(2)');
+  await p.click('#re-dlg-groupe [data-fermer]'); await p.waitForTimeout(400);
+  ok((await tous(p)).filter((o) => o.nature === 'contact' && o.tags?.includes('Club de test')).length === 2 && (await p.$$eval('.re-groupe h2', (l) => l.map((e) => e.innerText))).some((g) => g.startsWith('Club de test')), 'Groupe : créé avec ses deux personnes, visible dans Tags');
+  await p.click('[data-groupe="Club de test"]'); await p.waitForSelector('#re-dlg-groupe[open]'); await p.fill('#re-dlg-groupe [name=nom]', 'Club renommé'); await p.click('#re-dlg-groupe [data-fermer]'); await p.waitForTimeout(400);
+  ok((await tous(p)).filter((o) => o.tags?.includes('Club renommé')).length === 2 && !(await tous(p)).some((o) => o.tags?.includes('Club de test')), 'Groupe : renommé pour tous ses membres');
+  await p.click('[data-groupe="Club renommé"]'); await p.waitForSelector('#re-dlg-groupe[open]'); await p.click('#re-groupe-suppr'); await p.waitForTimeout(400);
+  ok(!(await tous(p)).some((o) => o.tags?.includes('Club renommé')), 'Groupe : supprimé (le tag est retiré, les personnes restent)');
   // pas de débordement
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement horizontal');
 

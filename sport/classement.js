@@ -74,6 +74,20 @@ export function partenaires(matchs) {
   }
   return [...t.values()].sort((x, y) => y.joues - x.joues || y.gagnes - x.gagnes || x.nom.localeCompare(y.nom, 'fr'));
 }
+// Contre chaque adversaire : matchs joués contre lui et victoires (tous mes matchs avec un score, « Moi » dans une équipe)
+export function adversaires(matchs) {
+  const t = new Map(), est = (n) => String(n).trim().toLocaleLowerCase('fr') === 'moi';
+  for (const m of matchs) {
+    const sc = lireScore(m); if (!sc || sc[0] === sc[1] || !Array.isArray(m.equipeA) || !Array.isArray(m.equipeB)) continue;
+    for (const [mienne, autre, a, b] of [[m.equipeA, m.equipeB, sc[0], sc[1]], [m.equipeB, m.equipeA, sc[1], sc[0]]]) {
+      if (!mienne.some(est)) continue;
+      for (const n of autre) { const p = String(n).trim(), e = t.get(p) ?? { nom: p, joues: 0, gagnes: 0 }; e.joues++; if (a > b) e.gagnes++; t.set(p, e); }
+    }
+  }
+  return [...t.values()].sort((x, y) => y.joues - x.joues || y.gagnes - x.gagnes || x.nom.localeCompare(y.nom, 'fr'));
+}
+// Barres : la plus longue (le plus de matchs) = 100 % de la piste
+const barres = (l, classe) => { const max = Math.max(1, ...l.map((x) => x.joues)); return `<ul class="sa-barres sp-barres ${classe}">${l.map((x) => `<li><span>${echapper(x.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((x.joues / max) * 100)}%"></i></span><b>${x.gagnes}/${x.joues}</b></li>`).join('')}</ul>`; };
 function courbeElo(points) {
   if (points.length < 2) return '';
   const L = 320, H = 130, my = 18, base = H - my;
@@ -81,7 +95,7 @@ function courbeElo(points) {
   const pts = points.map((p, i) => [12 + (i / (points.length - 1)) * (L - 24), H - my - ((p.elo - mn) / pas) * (H - 2 * my)]);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Mon Elo dans le temps">
-    <defs><linearGradient id="sp-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity=".85"/><stop offset="1" stop-color="var(--framboise)" stop-opacity=".12"/></linearGradient></defs>
+    <defs><linearGradient id="sp-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity="1"/><stop offset="1" stop-color="var(--framboise)" stop-opacity=".45"/></linearGradient></defs>
     <text class="sa-axe sa-axe-g" x="10" y="12">${Math.round(mx)}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${Math.round(mn)}</text>
     <path d="${d}L${pts.at(-1)[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#sp-degrade)"/><path class="sa-ligne sa-l1" d="${d}"/>
     ${pts.map((p) => `<circle class="sa-pt sa-l1" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}</svg>`;
@@ -99,8 +113,9 @@ export async function afficherClassement(conteneur, svg) {
       </section>
       
       ${courbeElo(evolutionElo(matchs))}
-      ${(() => { const l = partenaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes partenaires</h2></div><ul class="sa-barres">${l.map((x) => `<li><span>${echapper(x.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((x.gagnes / x.joues) * 100)}%"></i></span><b>${x.gagnes}/${x.joues}</b></li>`).join('')}</ul></section>` : ''; })()}
-      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
+      ${(() => { const l = partenaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes partenaires</h2></div>${barres(l, 'sp-barres-partenaires')}</section>` : ''; })()}
+      ${(() => { const l = adversaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes adversaires</h2></div>${barres(l, 'sp-barres-adversaires')}</section>` : ''; })()}
+      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };
   dessiner();

@@ -75,6 +75,7 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   const ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, [champ]: h, [champ + 'Reel']: true, cree: ancien.cree ?? t, modifie: t };
   if (nuit.coucher && nuit.lever && (ancien.sommeilAuto === true || ancien.sommeil == null)) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; }   // une durée saisie à la main n'est jamais écrasée
+  if (champ === 'lever' && nuit.reveil === undefined) nuit.reveil = 'spontane';   // sans réveil noté, le lever compte comme naturel ; seul le réveil par alarme se note à part
   await enregistrerObjet(nuit); return nuit;
 }
 // Sieste depuis l'accueil : le curseur note le début (siesteDebut) puis la fin ; la sieste s'ajoute à la durée du jour, la nuit garde ses horaires.
@@ -140,6 +141,11 @@ export async function noterJour(champ, n, date = aujourdhui()) {
 }
 // réveil : 'spontane' (naturel) ou 'alarme' (réveillée par autre chose : pas naturel) ; retoucher le même choix l'efface
 export const typeReveil = (j) => (j.reveil === true || j.reveil === 'exterieur' ? 'alarme' : j.reveil === false ? 'spontane' : j.reveil || null);   // l'ancien choix « extérieur » compte comme un réveil : pas naturel
+// Accueil : un seul bouton « réveil par une alarme » ; allumé = alarme, éteint = réveil naturel
+export async function basculerAlarme(date = aujourdhui()) {
+  const ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
+  return noterReveil(typeReveil(ancien) === 'alarme' ? 'spontane' : 'alarme', date);
+}
 export async function noterReveil(valeur, date = aujourdhui()) {
   const t = Date.now(), ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, cree: ancien.cree ?? t, modifie: t };

@@ -1,4 +1,4 @@
-const CACHE = 'mes-exercices-v241';
+const CACHE = 'mes-exercices-v246';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'app-reves.js', 'app-reves-sombre.js', 'integration.js', 'integre.css', 'style-reves.css', 'style-reves-sombre.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {

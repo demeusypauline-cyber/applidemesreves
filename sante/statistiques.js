@@ -44,7 +44,7 @@ export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur;
   const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
-  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity=".85"/><stop offset="1" stop-color="${teinte}" stop-opacity=".12"/></linearGradient></defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient></defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
 }
 
 /* ----- Sommeil ----- */
@@ -154,7 +154,7 @@ function presenceAuLit(h30) {
   const d = lisse(pts), base = H - bas;
   const heures = [20, 22, 24, 26, 28, 30, 32, 34, 36];
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Probabilité d’être couchée selon l’heure">
-    <defs><linearGradient id="sa-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity=".85"/><stop offset="1" stop-color="var(--rose-doux)" stop-opacity=".12"/></linearGradient></defs>
+    <defs><linearGradient id="sa-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity="1"/><stop offset="1" stop-color="var(--rose-doux)" stop-opacity=".45"/></linearGradient></defs>
     <text class="sa-axe sa-axe-g" x="8" y="${haut - 3}">100 %</text><text class="sa-axe sa-axe-g" x="8" y="${base - 3}">0 %</text>
     <path d="${d}L${pts.at(-1)[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#sa-degrade)"/><path class="sa-ligne sa-l1" d="${d}"/>
     ${heures.map((h) => `<text class="sa-axe" x="${(10 + ((h * 60 - t0) / (t1 - t0)) * (L - 20)).toFixed(1)}" y="${H - 6}">${h % 24}h</text>`).join('')}</svg>`;

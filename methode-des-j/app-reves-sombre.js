@@ -473,6 +473,15 @@
     var q = norm($('search').value);
     var l = data.ex.filter(function (x) { return visible(x) && (!q || norm(x.matiere + ' ' + x.intitule + ' ' + x.semestre).indexOf(q) >= 0); });
     box.appendChild(el('p', 'muted', l.length + ' exercice(s)'));
+    /* les matières défilent sur le côté : toucher une matière ne montre qu'elle */
+    var mats = []; l.forEach(function (x) { if (mats.indexOf(x.matiere) < 0) mats.push(x.matiere); }); mats.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+    if (window._exMat && mats.indexOf(window._exMat) < 0) window._exMat = null;
+    if (mats.length > 1) {
+      var mrow = el('div', 'scrollx mrow');
+      mats.forEach(function (mn) { var nbm = l.filter(function (x) { return x.matiere === mn; }).length, mb = el('button', 'mcard', mn + ' · ' + nbm); mb.type = 'button'; mb.setAttribute('aria-pressed', window._exMat === mn ? 'true' : 'false'); mb.addEventListener('click', function () { window._exMat = window._exMat === mn ? null : mn; renderExos(); }); mrow.appendChild(mb); });
+      box.appendChild(mrow);
+      if (window._exMat) l = l.filter(function (x) { return x.matiere === window._exMat; });
+    }
     /* rangés par semestre puis par matière, et par ordre alphabétique d'intitulé : seulement le niveau et le nom */
     var sems = semestres().filter(function (z) { return l.some(function (x) { return x.semestre === z; }); });
     sems.forEach(function (z) {
@@ -682,7 +691,10 @@
     var c = cv === undefined ? v : cv, b = el('div', 'niv' + (sz ? ' ' + sz : ''), fmt1(Math.round(v * 10) / 10)); b.style.background = scale(c); b.style.color = (Math.round(c) < 3 || Math.round(c) >= 5) ? '#000000' : '#FFF8F4'; return b;
   }
   function fmt1(v) { return (Math.round(v * 100) / 100).toString().replace('.', ','); }
-  function addQ(card, lg) { var qb = el('button', 'qbtn', '?'); qb.type = 'button'; qb.title = 'Afficher la légende'; qb.setAttribute('aria-label', 'Légende'); qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); }); card.querySelector('h2').appendChild(qb); }
+  /* affichage seul : une légende ouverte le reste après actualisation (sessionStorage de l'onglet, rien d'enregistré dans les données) */
+  function legOuverte(cle) { try { return sessionStorage.getItem('mdj-leg-' + cle) === '1'; } catch (e) { return false; } }
+  function legNote(cle, ouverte) { try { sessionStorage.setItem('mdj-leg-' + cle, ouverte ? '1' : '0'); } catch (e) { /* ignoré */ } }
+  function addQ(card, lg) { var qb = el('button', 'qbtn', '?'), cle = card.querySelector('h2').textContent; qb.type = 'button'; qb.title = 'Afficher la légende'; qb.setAttribute('aria-label', 'Légende'); if (legOuverte(cle)) { lg.hidden = false; qb.className = 'qbtn on'; } qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); legNote(cle, !lg.hidden); }); card.querySelector('h2').appendChild(qb); }
   var dashEdit = false, ANIM = 1, animTok = 0, lastSig = null, semPrev = {};
   /* prévision avec répartition jusqu'au dernier examen à venir, calculée une fois par affichage */
   var SLOG = null;
@@ -714,7 +726,7 @@
     var sv = semestres().filter(function (z) { return !data.reglages.semestres.length || data.reglages.semestres.indexOf(z) >= 0; }).map(semMoy).filter(function (v) { return v !== null; });
     var moy = sv.length ? sv.reduce(function (a, b) { return a + b; }, 0) / sv.length : null;
     var k = el('div', 'kpis3');
-    [['EXERCICES', L.length, 'enregistrés'], ['AUJOURD’HUI', todo, ''], ['MOYENNE /20', moy === null ? '–' : fmt1(moy), '']].forEach(function (a, i) {
+    [['EXERCICES', L.length, ''], ['AUJOURD’HUI', todo, ''], ['MOYENNE /20', moy === null ? '–' : fmt1(moy), '']].forEach(function (a, i) {
       var d = el('div', 'kpi3'); d.appendChild(el('small', '', a[0])); d.appendChild(el('b', '', a[1])); if (a[2]) d.appendChild(el('span', '', a[2])); d.appendChild(el('u', i === 1 ? 'mid' : '')); k.appendChild(d);
     });
     box.appendChild(k);
@@ -763,7 +775,8 @@
     lg.hidden = true;
     {
       var qb = el('button', 'qbtn', '?'); qb.type = 'button'; qb.title = 'Afficher la légende'; qb.setAttribute('aria-label', 'Légende');
-      qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); });
+      var cle1 = c1.querySelector('h2').textContent; if (legOuverte(cle1)) { lg.hidden = false; qb.className = 'qbtn on'; }
+      qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); legNote(cle1, !lg.hidden); });
       c1.querySelector('h2').appendChild(qb);
     }
     var cv = document.createElement('canvas'), cax = document.createElement('canvas'), sc = el('div', 'scrollx'), wr = el('div', 'chw'); sc.appendChild(cv); wr.appendChild(cax); wr.appendChild(sc); c1.appendChild(wr);
@@ -1097,7 +1110,7 @@
       var runs = [], cur = [pts[0]]; for (var i = 1; i < pts.length; i++) { if (pts[i].pink !== pts[i - 1].pink || pts[i].x - pts[i - 1].x > 1) { cur.push(pts[i]); runs.push(cur); cur = [pts[i]]; } else cur.push(pts[i]); } runs.push(cur);
       /* un seul dégradé uniforme sous toute la courbe (traits pleins ou pointillés seulement) */
       if (pts.length > 1) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.lineTo(X(pts[pts.length - 1].x), B); g.lineTo(X(pts[0].x), B); g.closePath();
-        var gr = g.createLinearGradient(0, Y(5), 0, B); gr.addColorStop(0, 'rgba(239,146,193,.42)'); gr.addColorStop(.6, 'rgba(239,146,193,.14)'); gr.addColorStop(1, 'rgba(239,146,193,0)'); g.fillStyle = gr; g.fill(); } /* dégradé permis sur les graphiques */
+        var gr = g.createLinearGradient(0, Y(5), 0, B); gr.addColorStop(0, 'rgba(239,146,193,.85)'); gr.addColorStop(.6, 'rgba(239,146,193,.5)'); gr.addColorStop(1, 'rgba(239,146,193,.15)'); g.fillStyle = gr; g.fill(); } /* dégradé permis sur les graphiques */
       runs.forEach(function (run) {
         if (run.length < 2) return; var pk = run[0].pink;
         g.strokeStyle = '#FFF8F4'; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(pk ? [] : [7, 6]); g.beginPath(); run.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.stroke(); g.setLineDash([]);

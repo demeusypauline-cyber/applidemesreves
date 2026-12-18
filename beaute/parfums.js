@@ -13,6 +13,8 @@ export const NOTES = ['Bergamote', 'Citron', 'Orange', 'Mandarine', 'Pamplemouss
   'Gardénia', 'Lavande', 'Vanille', 'Caramel', 'Praliné', 'Chocolat', 'Café', 'Miel', 'Lait', 'Amande', 'Tonka', 'Musc', 'Ambre', 'Santal', 'Cèdre', 'Vétiver', 'Patchouli', 'Oud',
   'Cuir', 'Encens', 'Cannelle', 'Poivre rose', 'Gingembre', 'Cardamome', 'Menthe', 'Thé', 'Sel marin', 'Accord aquatique', 'Herbe coupée'];
 export const OCCASIONS = ['Quotidien', 'Travail', 'Soirée', 'Rendez-vous', 'Détente', 'Sport', 'Vacances'];
+export const SOUS_NOTES = [['odeur', 'Odeur'], ['sillage', 'Sillage'], ['tenue', 'Tenue'], ['fraicheur', 'Fraîcheur']];
+export const moyenneNotes = (notes) => { const v = Object.values(notes ?? {}).filter((x) => x > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
 const SAISONS = Object.keys(TEINTES_SAISON);
 
 // Pour chaque note, séparément pour la tête, le cœur et le fond (une vanille de fond n'est pas une vanille de tête) :
@@ -108,7 +110,7 @@ function ouvrirParfum(svg, element, parfums, apres) {
     <fieldset class="gr-groupe"><legend>Type</legend>${radios('type', RAYONS.Parfum, p.type)}</fieldset>
     <fieldset class="gr-groupe"><legend>Statut</legend>${radios('etat', ETATS, p.etat)}</fieldset>
     ${NIVEAUX_NOTES.map(niveau).join('')}
-    <fieldset class="gr-groupe lo-note-globale"><legend>Ma note</legend><div class="lo-etoiles" data-principal data-n="${p.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${p.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe lo-note-globale"><legend>Mes notes</legend>${SOUS_NOTES.map(([k, nom]) => `<div class="pf-sousnote"><span>${nom}</span><div class="lo-etoiles" data-sous data-n="${p.notes?.[k] ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="n_${k}" value="${i}" ${p.notes?.[k] === i ? 'checked' : ''}><span class="sr">${nom} ${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></div>`).join('')}<p class="pf-moyenne">Note globale <b data-moyenne>${p.note ? virgule(p.note) : '–'}</b></p></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(p.avis ?? '')}</textarea></label>
     <label class="gr-champ">Ma tenue avec ce parfum<input name="tenue" autocomplete="off" value="${echapper(p.tenue ?? '')}"></label>
     <fieldset class="gr-groupe"><legend>Occasions</legend>${cases('occasion', [...new Set([...OCCASIONS, ...(p.occasions ?? [])])], p.occasions ?? [])}</fieldset>
@@ -133,7 +135,11 @@ function ouvrirParfum(svg, element, parfums, apres) {
       champ.value = ''; filtrer('');
     });
   });
-  form.addEventListener('change', () => { dlg.querySelector('[data-principal]').dataset.n = form.note.value || 0; });
+  const lireNotes = () => Object.fromEntries(SOUS_NOTES.map(([k]) => [k, Number(form.querySelector(`[name=n_${k}]:checked`)?.value) || 0]).filter(([, v]) => v));
+  form.addEventListener('change', () => {
+    dlg.querySelectorAll('[data-sous]').forEach((d) => { d.dataset.n = d.querySelector(':checked')?.value || 0; });
+    const m = moyenneNotes(lireNotes()); dlg.querySelector('[data-moyenne]').textContent = m ? virgule(m) : '–';
+  });
 
   // photo : réduite, gardée sur l'appareil et mon Drive
   let photo = null;   // nouvelle image (Blob), ou 'retirer'
@@ -148,7 +154,7 @@ function ouvrirParfum(svg, element, parfums, apres) {
     const nom = form.nom.value.trim(); if (!nom) return;
     const coche = (n) => [...form.querySelectorAll(`[name=${n}]:checked`)].map((c) => c.value);
     const n = { ...p, nom, marque: form.marque.value.trim(), type: form.type.value, etat: form.etat.value,
-      tete: coche('tete'), coeur: coche('coeur'), fond: coche('fond'), note: Number(form.note.value) || null, avis: form.avis.value.trim(),
+      tete: coche('tete'), coeur: coche('coeur'), fond: coche('fond'), notes: lireNotes(), note: moyenneNotes(lireNotes()), avis: form.avis.value.trim(),
       tenue: form.tenue.value.trim(), occasions: coche('occasion'), saisons: coche('saison'), modifie: Date.now(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };
     await enregistrerObjet(n);
