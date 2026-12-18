@@ -48,7 +48,7 @@ export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
 }
 
 /* ----- Sommeil ----- */
-// type de réveil : 'spontane' | 'alarme' | 'exterieur' (anciens choix : true = alarme, false = spontané)
+// type de réveil : 'spontane' | 'alarme' (l'ancien « exterieur » compte comme alarme) (anciens choix : true = alarme, false = spontané)
 export const typeReveil = (j) => (j.reveil === true ? 'alarme' : j.reveil === false ? 'spontane' : j.reveil || null);
 const BESOIN_DEFAUT = 8.5, FENETRE = 28, HORIZON_DETTE = 14, MIN_NUITS = 5, POIDS = 0.1;
 const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
