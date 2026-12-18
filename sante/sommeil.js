@@ -77,6 +77,23 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   if (nuit.coucher && nuit.lever && (ancien.sommeilAuto === true || ancien.sommeil == null)) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; }   // une durée saisie à la main n'est jamais écrasée
   await enregistrerObjet(nuit); return nuit;
 }
+// Sieste depuis l'accueil : le curseur note le début (siesteDebut) puis la fin ; la sieste s'ajoute à la durée du jour, la nuit garde ses horaires.
+const recalculer = (nuit) => { if (nuit.sommeilAuto !== false && nuit.coucher && nuit.lever) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; } return nuit; };
+export async function commencerSieste(instant = new Date()) {
+  const date = iso(instant), ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
+  const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, siesteDebut: heure(instant), cree: ancien.cree ?? instant.getTime(), modifie: instant.getTime() };
+  await enregistrerObjet(nuit); return nuit;
+}
+export async function finirSieste(instant = new Date()) {
+  const date = iso(instant), ancien = (await lireNuits()).find((j) => j.date === date); if (!ancien?.siesteDebut) return null;
+  const { siesteDebut, ...reste } = ancien, fin = heure(instant), nuit = { ...reste, modifie: instant.getTime() };
+  if (duree(siesteDebut, fin) !== null) nuit.siestes = [...(ancien.siestes ?? []), { coucher: siesteDebut, lever: fin }];
+  recalculer(nuit); await enregistrerObjet(nuit); return nuit;
+}
+export async function annulerSieste(date) {
+  const ancien = (await lireNuits()).find((j) => j.date === date); if (!ancien?.siesteDebut) return null;
+  const { siesteDebut, ...nuit } = ancien; await enregistrerObjet({ ...nuit, modifie: Date.now() }); return nuit;
+}
 // le coucher noté par erreur : je le retire (la durée calculée aussi)
 export async function annulerCoucher(date) {
   const ancien = (await lireNuits()).find((j) => j.date === date); if (!ancien) return null;

@@ -366,6 +366,14 @@ const tous = (p) => p.evaluate(async () => {
   });
   ok(siesteTest.somme === 8.5 && siesteTest.c === '23:00' && siesteTest.l === '06:00' && siesteTest.s.length === 1, 'Sieste : 7 h de nuit + 1 h 30 = 8,5 h, horaires de la nuit conservés (' + JSON.stringify(siesteTest) + ')');
   ok(siesteTest.aire === 1.8, 'Deux siestes s’additionnent (' + siesteTest.aire + ')');
+  const sc = await p.evaluate(async () => {
+    const so = await import('./sante/sommeil.js'), d = await import('./garde-robe/donnees.js');
+    await d.ecrireObjet({ id: 'sante-2026-02-12', nature: 'sante-jour', date: '2026-02-12', coucher: '23:00', lever: '07:00', sommeil: 8, sommeilAuto: true, cree: 1, modifie: 1 });
+    await so.commencerSieste(new Date(2026, 1, 12, 14, 0)); await so.finirSieste(new Date(2026, 1, 12, 14, 45));
+    await so.commencerSieste(new Date(2026, 1, 12, 17, 0)); await so.annulerSieste('2026-02-12');
+    const n = (await so.lireNuits()).find((j) => j.date === '2026-02-12'); return { s: n.sommeil, c: n.coucher, l: n.lever, k: n.siestes, en: n.siesteDebut ?? null };
+  });
+  ok(sc.s === 8.8 && sc.c === '23:00' && sc.l === '07:00' && sc.k.length === 1 && sc.en === null, 'Curseur : une sieste de 45 min s’ajoute (8 h + 0,75 h ≈ 8,8 h), sieste annulée sans effet (' + JSON.stringify(sc) + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

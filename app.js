@@ -131,9 +131,10 @@ async function dessinerRaccourcis() {
     const fait = (c) => (c === 'lever' ? matin : nuit)[c] && (c === 'lever' ? matin : nuit)[c + 'Reel'] !== false;
     // curseur à glisser : vers la droite je me couche, vers la gauche je me lève (heure réelle, rien d'inventé)
     const ok = (o, c) => o?.[c] && o[c + 'Reel'] !== false;
-    if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
+    if (matin.siesteDebut) etatSommeil = { auLit: true, source: 'sieste', date: aujourd, heure: matin.siesteDebut };
+    else if (h < 15 && ok(matin, 'coucher') && !ok(matin, 'lever')) etatSommeil = { auLit: true, source: 'matin', date: aujourd, heure: matin.coucher };
     else if (h >= 12 && ok(nuit, 'coucher')) etatSommeil = { auLit: true, source: 'soir', date: cible, heure: nuit.coucher };
-    else etatSommeil = { auLit: false, source: '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };
+    else etatSommeil = { auLit: false, source: ok(matin, 'lever') && h < 19 ? 'sieste-possible' : '', date: aujourd, heure: ok(matin, 'lever') ? matin.lever : '' };   // levée ce matin et il est encore jour : le prochain coucher est une sieste
   } catch { /* les raccourcis sommeil restent absents si les données ne sont pas accessibles */ }
   try {
     const { lireRoutine, journalBeaute, etapesDuJour } = await import('./beaute/routine.js');
@@ -242,7 +243,8 @@ $('#raccourcis').addEventListener('click', async (e) => {
 async function changerSommeil() {
   const m = await import('./sante/sommeil.js'), e = etatSommeil;
   try {
-    if (!e.auLit) await m.enregistrerHeureSommeil('coucher', new Date());
+    if (!e.auLit) await (e.source === 'sieste-possible' ? m.commencerSieste(new Date()) : m.enregistrerHeureSommeil('coucher', new Date()));
+    else if (e.source === 'sieste') await m.finirSieste(new Date());
     else if (e.source === 'soir') await m.annulerCoucher(e.date);
     else await m.enregistrerHeureSommeil('lever', new Date());
     navigator.vibrate?.(30);
