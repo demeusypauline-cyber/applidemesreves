@@ -186,13 +186,14 @@ export function htmlSommeil(nuits, svg, periode = 7) {
 /* ----- Humeur et forme ----- */
 // Phase du cycle d'un jour : règles, avant l'ovulation, ovulation (± 1 jour, 14 jours avant les règles suivantes), après l'ovulation.
 // Seuls comptent les jours d'un cycle connu (dernière règle notée il y a moins d'un cycle + 7 jours).
-// fiabilité de la tendance : probabilité que la moyenne de la phase soit vraiment différente du reste des jours.
-// 50 % = aucune différence, donc du hasard ; 100 % = écart très sûr (loi normale, test de Welch)
+// fiabilité de la tendance : on compare les cycles entre eux. Pour chaque cycle, la phase est comparée à la moyenne de ce même cycle
+// (une mauvaise semaine isolée ne compte donc qu'une fois). 50 % = du hasard, 100 % = la phase s'écarte pareil à chaque cycle.
 const phi = (z) => { const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return z >= 0 ? 0.5 + e / 2 : 0.5 - e / 2; };
-const fiabilite = (a, b) => {
-  if (!b.length) return 50;
-  const va = ecartType(a) ** 2, vb = ecartType(b) ** 2, se = Math.max(0.15, Math.sqrt(va / a.length + vb / b.length));
-  return Math.round(phi(Math.abs(moy(a) - moy(b)) / se) * 100);
+const fiabilite = (ecarts) => {
+  if (ecarts.length < 2) return null;   // un seul cycle : impossible de comparer
+  const m = moy(ecarts), se = Math.max(0.1, ecartType(ecarts) / Math.sqrt(ecarts.length - 1));
+  const df = ecarts.length - 1, tt = Math.abs(m) / se;   // peu de cycles : loi de Student (approchée), plus prudente que la loi normale
+  return Math.round(phi((tt * (1 - 1 / (4 * df))) / Math.sqrt(1 + (tt * tt) / (2 * df))) * 100);
 };
 export const PHASES = [['regles', 'Menstruelle'], ['avant', 'Folliculaire'], ['ovulation', 'Ovulatoire'], ['apres', 'Lutéale']];
 export function phaseDuJour(date, periodes, cycle) {
@@ -205,10 +206,14 @@ export function phaseDuJour(date, periodes, cycle) {
 }
 // moyenne d'une note (humeur ou forme, de 1 à 5) par phase ; une phase n'est donnée qu'avec au moins 3 jours notés
 export function moyenneParPhase(champ, fiches, periodes, cycle) {
+  const debuts = periodes.map((p) => p.debut), idCycle = (d) => debuts.filter((x) => x <= d).at(-1);
+  const notes = fiches.filter((j) => j[champ] > 0 && idCycle(j.date));
+  const parCycle = new Map(); notes.forEach((j) => { const k = idCycle(j.date); if (!parCycle.has(k)) parCycle.set(k, []); parCycle.get(k).push(j); });
   return PHASES.map(([cle, nom]) => {
-    const l = fiches.filter((j) => j[champ] > 0 && phaseDuJour(j.date, periodes, cycle) === cle);
-    const v = l.map((j) => j[champ]), reste = fiches.filter((j) => j[champ] > 0 && phaseDuJour(j.date, periodes, cycle) !== cle).map((j) => j[champ]);
-    return { cle, nom, n: l.length, moyenne: l.length >= 3 ? moy(v) : null, fiabilite: l.length >= 3 ? fiabilite(v, reste) : null };
+    const l = notes.filter((j) => phaseDuJour(j.date, periodes, cycle) === cle), v = l.map((j) => j[champ]);
+    const ecarts = [];
+    for (const jours of parCycle.values()) { const p = jours.filter((j) => phaseDuJour(j.date, periodes, cycle) === cle); if (p.length >= 2) ecarts.push(moy(p.map((j) => j[champ])) - moy(jours.map((j) => j[champ]))); }
+    return { cle, nom, n: l.length, moyenne: l.length >= 3 ? moy(v) : null, fiabilite: l.length >= 3 ? fiabilite(ecarts) : null };
   });
 }
 export function htmlNote(champ, nuits, svg, joursCycle = []) {
@@ -233,7 +238,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   for (let d = premier; d <= auj && tous.length < 731; d = plus(d, 1)) tous.push(d);
   const parDate = new Map(nuits.filter((j) => j[champ] > 0).map((j) => [j.date, j[champ]]));
   const mois = new Map(); tous.forEach((d) => { const k = d.slice(0, 7); if (!mois.has(k)) mois.set(k, []); mois.get(k).push(d); });
-  const regularite = `<div class="sa-reg-defile" role="img" aria-label="Humeur jour après jour, une ligne par mois">${[...mois.values()].map((l) => `<div class="sa-reg">${l.map((d) => { const v = parDate.get(d); return v ? `<span class="sa-reg-c">${dessin(v)}</span>` : '<span class="sa-reg-c sa-reg-vide"></span>'; }).join('')}</div>`).join('')}</div>
+  const regularite = `<div class="sa-reg-defile" role="img" aria-label="Humeur jour après jour, une ligne par mois">${[...mois.values()].reverse().map((l) => `<div class="sa-reg">${'<span class="sa-reg-c" aria-hidden="true"></span>'.repeat(Number(l[0].slice(8)) - 1)}${l.map((d) => { const v = parDate.get(d); return v ? `<span class="sa-reg-c">${dessin(v)}</span>` : '<span class="sa-reg-c sa-reg-vide"></span>'; }).join('')}</div>`).join('')}</div>
     ${barreReg('30 j', l30)}${barreReg('Tout', nuits.filter((j) => j[champ] > 0))}`;
   let plus_ = '';
   if (champ === 'forme') {
@@ -244,7 +249,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const phases = c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];
   // une barre par phase, de la couleur de l'humeur moyenne ; à droite la moyenne et, en %, la fiabilité de la tendance (50 % = du hasard)
   const phasesHtml = phases.some((x) => x.moyenne !== null)
-    ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres sa-phases">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%;background:${x.moyenne === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.moyenne)))]}"></i></span><b>${x.moyenne === null ? '—' : fr(x.moyenne)}<small>${x.fiabilite} %</small></b></li>`).join('')}</ul>`, 'jour', svg) : '';
+    ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres sa-phases">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%;background:${x.moyenne === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.moyenne)))]}"></i></span><b>${x.moyenne === null ? '—' : fr(x.moyenne)}${x.moyenne === null ? '' : `<small>${x.fiabilite === null ? '1 cycle' : x.fiabilite + ' %'}</small>`}</b></li>`).join('')}</ul>`, 'jour', svg) : '';
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? vm(m7) : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', vm(m30), '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
     ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, champ === 'humeur', null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
     ${carte('Répartition', champ === 'humeur' ? regularite : `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}${phasesHtml}`;
