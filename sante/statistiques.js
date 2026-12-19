@@ -239,7 +239,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
 /* ----- Cycle et corps ----- */
 // colonnes des 6 dernières valeurs (cycle ou règles) : la valeur au-dessus, le mois dessous, une ligne en pointillé pour la moyenne
 function colonnes(l, moy, couleur = 'var(--framboise)') {
-  const v = l.slice(-60), larg = 46, VIS = 7, N = Math.max(v.length, VIS), L = N * larg, H = 150, bas = 22, haut = 22, mx = Math.max(...v.map((x) => x.n), moy || 0, 1), y = (n) => H - bas - (n / mx) * (H - bas - haut);
+  const v = l.slice(-60), VIS = 7, N = Math.max(v.length, VIS), L = N * 46, larg = v.length < VIS ? L / v.length : 46, H = 150, bas = 22, haut = 22, mx = Math.max(...v.map((x) => x.n), moy || 0, 1), y = (n) => H - bas - (n / mx) * (H - bas - haut);
   return `<div class="sa-col-defile"><svg class="sa-svg" viewBox="0 0 ${L} ${H}" style="inline-size:${N * 100 / VIS}%" role="img" aria-label="Moyenne ${fr(moy)} jours">${v.map((x, i) => { const cx = larg * i + larg / 2, w = Math.min(34, larg * 0.6); return `<rect x="${(cx - w / 2).toFixed(1)}" y="${y(x.n).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - bas - y(x.n)).toFixed(1)}" rx="8" fill="${couleur}" stroke="none"/><text class="sa-axe" x="${cx.toFixed(1)}" y="${(y(x.n) - 6).toFixed(1)}" text-anchor="middle" style="font-weight:700">${fr(x.n)}</text><text class="sa-axe" x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${dateCourte(x.d).split(' ').slice(-1)[0]}</text>`; }).join('')}${moy ? `<line x1="0" x2="${L}" y1="${y(moy).toFixed(1)}" y2="${y(moy).toFixed(1)}" stroke="var(--wine)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}</svg></div>`;
 }
 export async function htmlCycle(jours, svg, partie = 'tout') {
