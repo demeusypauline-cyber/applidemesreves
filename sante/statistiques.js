@@ -250,7 +250,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
     plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${t.n ? `<small>${t.n} j</small>` : ''}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
   const c = joursCycle.length ? calculer(joursCycle, auj) : null;
-  const phases = c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];
+  const phases = champ === 'humeur' && c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];
   // une barre par phase, de la couleur de l'humeur moyenne ; à droite la moyenne et, en %, la fiabilité de la tendance (50 % = du hasard)
   const phasesHtml = phases.some((x) => x.moyenne !== null)
     ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres sa-phases">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%;background:${x.moyenne === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.moyenne)))]}"></i></span><b>${x.moyenne === null ? '—' : fr(x.moyenne)}${x.moyenne === null ? '' : `<small>${x.fiabilite === null ? '1 cycle' : x.fiabilite + ' %'}</small>`}</b></li>`).join('')}</ul>`, 'jour', svg) : '';
