@@ -1149,7 +1149,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-visage[class*="so-v"] circle:first-child { fill: var(--vf); stroke: var(--wine); stroke-width: 1.4; }
 .so-humeur .so-visage { inline-size: 34px; block-size: 34px; }
 .so-humeur:has(input:checked) { background: var(--blush) !important; box-shadow: inset 0 0 0 3px var(--wine) !important; color: var(--texte) !important; }
-.so-humeur:has(input:checked) .so-visage { transform: scale(1.12); }
+.so-humeur:has(input:checked) .so-visage {  }
 
 /* Colorimétrie : pastille « dans ma palette » sur la photo, et page des palettes */
 .gr-dans-palette { position: absolute; inset-block-end: 6px; inset-inline-end: 6px; inline-size: 24px; block-size: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--jaune-beurre) !important; color: #000 !important; box-shadow: 0 0 0 2px var(--wine); }
@@ -1371,7 +1371,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour-choix { display: flex; gap: 8px; }
 .jour .so-humeur { background: var(--j-puce) !important; color: var(--j-texte) !important; box-shadow: none !important; min-block-size: 52px; }
 .jour .so-humeur[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--j-accent) !important; }
-.jour .so-humeur[aria-pressed="true"] .so-visage { transform: scale(1.12); }
+.jour .so-humeur[aria-pressed="true"] .so-visage {  }
 .jour-budget:empty { display: none; }
 .jour-budget-texte { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 .85rem/1.3 var(--police); }
 .jour-budget-texte svg { flex: none; inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -1695,7 +1695,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour .jour-choix .so-humeur, .so-reveil .gr-puce { background: transparent !important; box-shadow: none !important; border: 0 !important; outline: 0; }
 .jour .jour-choix .so-humeur[aria-pressed="true"], .so-reveil .gr-puce[aria-pressed="true"] { box-shadow: none !important; }
 .jour .jour-choix .so-humeur[aria-pressed="true"] :is(circle, rect), .so-reveil .gr-puce[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); }
-.jour .jour-choix .so-humeur[aria-pressed="true"] svg, .so-reveil .gr-puce[aria-pressed="true"] svg { transform: scale(1.12); }
+.jour .jour-choix .so-humeur[aria-pressed="true"] svg, .so-reveil .gr-puce[aria-pressed="true"] svg {  }
 [data-jour-humeur="1"], [data-jour-forme="1"] { --vf: var(--wine); } [data-jour-humeur="2"], [data-jour-forme="2"] { --vf: var(--framboise); }
 [data-jour-humeur="3"], [data-jour-forme="3"] { --vf: var(--rose-doux); } [data-jour-humeur="4"], [data-jour-forme="4"] { --vf: var(--blush); }
 [data-jour-humeur="5"], [data-jour-forme="5"] { --vf: var(--jaune-beurre); }
@@ -1724,7 +1724,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-reveil { justify-content: center; gap: 16px; } .so-reveil .gr-puce { inline-size: 56px; block-size: 56px; } .so-reveil svg { inline-size: 40px; block-size: 40px; }
 :is(.jour-choix, .so-humeurs) .so-humeur[aria-pressed="false"] .so-visage[class*="so-v"] circle:first-child { fill: none; }
 .so-humeurs .so-humeur, .so-humeurs .so-humeur[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; border: 0 !important; }
-.so-humeurs .so-humeur[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); } .so-humeurs .so-humeur[aria-pressed="true"] svg { transform: scale(1.12); }
+.so-humeurs .so-humeur[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); } .so-humeurs .so-humeur[aria-pressed="true"] svg {  }
 .so-forme .so-humeur:nth-child(1) { --vf: var(--wine); } .so-forme .so-humeur:nth-child(2) { --vf: var(--framboise); } .so-forme .so-humeur:nth-child(3) { --vf: var(--rose-doux); } .so-forme .so-humeur:nth-child(4) { --vf: var(--blush); } .so-forme .so-humeur:nth-child(5) { --vf: var(--jaune-beurre); }
 
 /* Cartes : les 5 couleurs en rotation (framboise et lie-de-vin avec texte clair) ; en sombre toutes restent lie-de-vin */
@@ -1925,8 +1925,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .sa-j[data-t="prevues"] .sa-n::after { box-sizing: border-box; border-block: 2px dashed var(--framboise); }
 :root:root .sa-j[data-t="prevues"][data-rg] .sa-n::after { border-inline-start: 2px dashed var(--framboise); }
 :root:root .sa-j[data-t="prevues"] .sa-n { color: #000 !important; }
-:root:root .sa-j[data-bande][data-p="soir"] .sa-n::after { inset-inline-start: 1rem; inline-size: calc(50cqw - var(--d)); border-radius: 0; border-start-end-radius: 999px; border-end-end-radius: 999px; }
-:root:root .sa-j[data-bande][data-p="matin"] .sa-n::after { inset-inline-start: calc(1rem - 50cqw + var(--g)); inline-size: calc(50cqw - var(--g)); border-radius: 0; border-start-start-radius: 999px; border-end-start-radius: 999px; }
 :root:root .sa-j > .sa-n { z-index: 1; }
 /* numéros : plus de ronds colorés, seulement aujourd'hui (framboise) et l'ovulation (rose doux) */
 :root:root .sa-j .sa-n { --c: transparent !important; border: 0 !important; outline: 0 !important; color: #000 !important; font-weight: 500; font-size: 1rem; }
@@ -1941,17 +1939,15 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .sa-modes { grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
 :root:root .sa-mode { inline-size: 44px; block-size: 44px; aspect-ratio: auto; }
 :root:root .sa-mode > span, :root:root .sa-mode > span svg, :root:root .sa-mode > svg { inline-size: 26px; block-size: 26px; }
-:root:root .sa-j[aria-current="date"] .sa-n, :root:root .sa-j[data-bande="r"] .sa-n { background: var(--framboise); }
+:root:root .sa-j[aria-current="date"] .sa-n, :root:root .sa-j[data-bande="r"]:not([data-p]) .sa-n { background: var(--framboise); }
 .sa-moy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .sa-moy .sa-mini { inline-size: 30px; block-size: 30px; display: inline-grid; place-items: center; }
 .sa-moy .sa-mini svg { inline-size: 100%; block-size: 100%; }
 .sa-barres .sa-moy { justify-content: flex-end; gap: 4px; }
 .sa-barres .sa-moy .sa-mini { inline-size: 22px; block-size: 22px; }
-.sa-tuile .sa-moy .sa-mini { background: #fff; border-radius: 50%; }
-.sa-barres .sa-moy .sa-mini { background: #fff; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--blush); }
-:root:not([data-theme="sombre"]) .sa-tuiles:has(.sa-moy) .sa-tuile { background: #fff; color: #000; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-tuiles:has(.sa-moy) .sa-tuile { background: var(--wine); color: var(--creme); } }
-:root[data-theme="sombre"] .sa-tuiles:has(.sa-moy) .sa-tuile { background: var(--wine); color: var(--creme); }
+:root:not([data-theme="sombre"]) .sa-tuile:has(.sa-moy) { background: #fff; color: #000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-tuile:has(.sa-moy) { background: var(--wine); color: var(--creme); } }
+:root[data-theme="sombre"] .sa-tuile:has(.sa-moy) { background: var(--wine); color: var(--creme); }
 .sa-reg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .sa-reg-c { display: grid; place-items: center; aspect-ratio: 1; }
 .sa-reg-c svg { inline-size: 100%; block-size: 100%; }
@@ -1974,3 +1970,38 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root :nth-child(4n + 3) > :is(.lo-icone:not(.lo-couv), .re-avatar), :root:root li:nth-child(4n + 3) :is(.lo-icone:not(.lo-couv), .re-avatar), :root:root .re-arbre-pers:nth-child(4n + 3) .re-avatar { background: var(--jaune-beurre) !important; }
 :root:root :nth-child(4n) > :is(.lo-icone:not(.lo-couv), .re-avatar), :root:root li:nth-child(4n) :is(.lo-icone:not(.lo-couv), .re-avatar), :root:root .re-arbre-pers:nth-child(4n) .re-avatar { background: var(--framboise) !important; color: #fff !important; }
 :root:root :nth-child(4n) > :is(.lo-icone:not(.lo-couv), .re-avatar) :is(svg, b, span), :root:root li:nth-child(4n) :is(.lo-icone:not(.lo-couv), .re-avatar) :is(svg, b, span) { color: #fff !important; }
+
+/* demi-journées de règles : le soir (premier jour) = moitié droite, le matin (dernier jour) = moitié gauche ; un rond cerclé montre la journée entière (19 décembre 2026) */
+:root:root .sa-j[data-p] .sa-n { background: transparent !important; color: #000 !important; font-weight: 700; }
+:root:root .sa-j[data-p] .sa-n::before { box-shadow: inset 0 0 0 2px var(--framboise); background: transparent !important; }
+:root:root .sa-j[data-p="soir"] .sa-n::after { inset-inline-start: 1rem; inline-size: calc(50cqw - var(--d)); border-radius: 0; }
+:root:root .sa-j[data-p="soir"][data-rd] .sa-n::after { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+:root:root .sa-j[data-p="matin"] .sa-n::after { inset-inline-start: calc(1rem - 50cqw + var(--g)); inline-size: calc(50cqw - var(--g)); border-radius: 0; }
+:root:root .sa-j[data-p="matin"][data-rg] .sa-n::after { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+:root:root .sa-j[data-p][data-rg][data-rd] .sa-n::after { display: none; }
+:root:root .sa-j[data-p="soir"][data-rg][data-rd] .sa-n::before { background: var(--framboise) !important; clip-path: inset(0 0 0 50%); box-shadow: none; }
+:root:root .sa-j[data-p="matin"][data-rg][data-rd] .sa-n::before { background: var(--framboise) !important; clip-path: inset(0 50% 0 0); box-shadow: none; }
+:root:root .sa-j[data-p][data-rg][data-rd] .sa-n { box-shadow: inset 0 0 0 2px var(--framboise) !important; }
+.sa-tuiles:has(.sa-moy) .sa-ico { display: none; }
+/* grille d'humeur : plus petite, défilante (les jours récents en bas, visibles d'abord) */
+.sa-reg-defile { display: flex; flex-direction: column-reverse; max-block-size: calc(6 * 14px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
+.sa-reg-defile::-webkit-scrollbar { display: none; }
+.sa-reg { grid-template-columns: repeat(31, 1fr); gap: 1px; margin-block-end: 3px; }
+.sa-reg-c { inline-size: 100%; aspect-ratio: 1; min-block-size: 0; }
+.sa-reg-vide::before { inline-size: 3px; block-size: 3px; }
+/* accueil : l'heure est centrée entre le soleil et la lune ; le réveil est toujours là, grisé tant qu'il n'y a rien à noter */
+.glisse-fond b { text-align: center; }
+.jour .so-reveil:disabled, #jour-reveil .so-humeur:disabled { opacity: .35; cursor: default; }
+/* Mes pesées : tout tient dans la fenêtre, écriture adaptée (19 décembre 2026) */
+:root:root .co-liste li { grid-template-columns: minmax(0, 1fr) 3.2rem 3.6rem 2.2rem; gap: 6px; border: 0; padding: 0; background: transparent; box-shadow: none; }
+:root:root .co-liste input { min-inline-size: 0; inline-size: 100%; min-block-size: 40px; padding: 0 6px; font-size: .82rem; border-radius: 10px; text-align: center; box-sizing: border-box; }
+:root:root .co-liste input[type="date"] { font-size: .78rem; padding: 0 4px; }
+:root:root .co-liste .gr-icone { inline-size: 36px; block-size: 36px; }
+/* curseur du sommeil : le soleil en jaune, la lune en bordeaux (19 décembre 2026) */
+.glisse-fond { padding-inline: 4px; }
+.glisse-fond i { inline-size: 38px; block-size: 38px; border-radius: 50%; }
+.glisse-fond i:first-child { background: var(--jaune-beurre); color: #000; }
+.glisse-fond i:last-child { background: var(--wine); color: #fff; }
+/* réveil : gris comme avant, rose doux seulement une fois enclenché */
+:root:root #jour-reveil .so-humeur[aria-pressed="true"] { background: var(--rose-doux) !important; color: #000 !important; opacity: 1; box-shadow: none !important; border-radius: 50%; }
+:root:root #jour-reveil .so-humeur[aria-pressed="true"] svg { color: #000; }

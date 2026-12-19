@@ -181,10 +181,10 @@ async function dessinerRaccourcis() {
     : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
-  if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : ''}</span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
+  if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
   // comment je me suis réveillée : un réveil (obligée) ou de mon plein gré ; sert à trouver ma durée de sommeil idéale
-  $('#jour-reveil').innerHTML = sommeil && nuitJour.lever && nuitJour.leverReel !== false
-    ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${sommeil.typeReveil(nuitJour) === 'alarme'}">${svg('reveil')}</button></div>` : '';
+  $('#jour-reveil').innerHTML = sommeil
+    ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${!etatSommeil.auLit && !!nuitJour.lever && sommeil.typeReveil(nuitJour) === 'alarme'}"${etatSommeil.auLit || !nuitJour.lever ? ' disabled' : ''}>${svg('reveil')}</button></div>` : '';
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
     const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;

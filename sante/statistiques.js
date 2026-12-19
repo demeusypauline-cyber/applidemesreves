@@ -38,14 +38,14 @@ function lisse(pts) {
 }
 // courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés.
 // Sous chaque tronçon : le même dégradé doux que la courbe de présence au lit (couleur de la courbe → transparent, jusqu'à la base).
-export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, lisser = false, paliers = null) {
+export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, lisser = false, paliers = null, sansPoints = false) {
   let d = '', depuis = null; const troncons = []; let cours = [];
   for (const p of pts) { if (p === null) { depuis = null; if (cours.length) troncons.push(cours); cours = []; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; cours.push(p); }
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur + (paliers ? '-humeur' : '');
   if (lisser) d = troncons.map((t) => lisse(t)).join('');
   const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisser ? lisse(t) : t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
-  return `<defs>${paliers ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${paliers.haut}" x2="0" y2="${paliers.bas}">${paliers.couleurs.map((c, i, t) => `<stop offset="${(i / (t.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient>`}</defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"${paliers ? ` style="stroke:url(#${id})"` : ''}/>${paliers ? '' : pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
+  return `<defs>${paliers ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${paliers.haut}" x2="0" y2="${paliers.bas}">${paliers.couleurs.map((c, i, t) => `<stop offset="${(i / (t.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient>`}</defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.map((p, i) => p && (!sansPoints || (!pts[i - 1] && !pts[i + 1])) ? `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>` : '').join('')}`;
 }
 
 /* ----- Sommeil ----- */
@@ -144,7 +144,9 @@ function repartition(nuits, auj) {
 // Un coucher avant midi compte pour la nuit suivante (après minuit) ; un lever est toujours le lendemain du coucher du soir.
 export function probaAuLit(nuits, t) {
   if (!nuits.length) return 0;
-  return nuits.filter((j) => { const c = coucherMin(j.coucher), v = minutes(j.lever) + (minutes(j.lever) + 1440 > c ? 1440 : 2880); return c <= t && v > t; }).length / nuits.length;
+  // la durée additionne les siestes, mais ici on garde les vrais horaires : la nuit et chaque sieste comptent à leur heure
+  const couvre = (x) => { if (!x?.coucher || !x?.lever) return false; const c = coucherMin(x.coucher), v = minutes(x.lever) + (minutes(x.lever) + 1440 > c ? 1440 : 2880); return c <= t && v > t; };
+  return nuits.filter((j) => couvre(j) || (j.siestes ?? []).some(couvre)).length / nuits.length;
 }
 function presenceAuLit(h30) {
   const l = h30.filter((j) => j.coucher && j.lever);
@@ -213,8 +215,12 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const bars = [5, 4, 3, 2, 1].map((n) => { const p = Math.round((l30.filter((j) => j[champ] === n).length / l30.length) * 100); return `<li><span class="sa-mini">${dessin(n)}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('');
   const COUL = { 5: 'var(--jaune-beurre)', 4: 'var(--blush)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
   const parNiveau = [5, 4, 3, 2, 1].map((n) => ({ n, p: l30.filter((j) => j[champ] === n).length / l30.length }));
-  const barreReg = (nom, l) => `<div class="sa-reg-ligne"><span>${nom}</span><div class="sa-reg-barre">${[5, 4, 3, 2, 1].map((n) => [n, l.filter((j) => j[champ] === n).length]).filter((x) => x[1]).map((x) => `<i style="flex:${x[1]};background:${COUL[x[0]]}"></i>`).join('')}</div></div>`;
-  const regularite = `<div class="sa-reg" role="img" aria-label="Humeur des 30 derniers jours">${jours.map((d, i) => { const v = nuits.find((j) => j.date === d)?.[champ]; return v ? `<span class="sa-reg-c">${dessin(v)}</span>` : '<span class="sa-reg-c sa-reg-vide"></span>'; }).join('')}</div>
+  const barreReg = (nom, l) => `<div class="sa-reg-ligne"><span>${nom}</span><div class="sa-reg-barre">${[1, 2, 3, 4, 5].map((n) => [n, l.filter((j) => j[champ] === n).length]).filter((x) => x[1]).map((x) => `<i style="flex:${x[1]};background:${COUL[x[0]]}"></i>`).join('')}</div></div>`;
+  const notes = nuits.filter((j) => j[champ] > 0 && j.date <= auj).map((j) => j.date).sort(), premier = notes[0] && notes[0] < jours[0] ? notes[0] : jours[0], tous = [];
+  for (let d = premier; d <= auj && tous.length < 731; d = plus(d, 1)) tous.push(d);
+  const parDate = new Map(nuits.filter((j) => j[champ] > 0).map((j) => [j.date, j[champ]]));
+  const mois = new Map(); tous.forEach((d) => { const k = d.slice(0, 7); if (!mois.has(k)) mois.set(k, []); mois.get(k).push(d); });
+  const regularite = `<div class="sa-reg-defile" role="img" aria-label="Humeur jour après jour, une ligne par mois">${[...mois.values()].map((l) => `<div class="sa-reg">${l.map((d) => { const v = parDate.get(d); return v ? `<span class="sa-reg-c">${dessin(v)}</span>` : '<span class="sa-reg-c sa-reg-vide"></span>'; }).join('')}</div>`).join('')}</div>
     ${barreReg('30 j', l30)}${barreReg('Tout', nuits.filter((j) => j[champ] > 0))}`;
   let plus_ = '';
   if (champ === 'forme') {
@@ -226,17 +232,23 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const phasesHtml = phases.some((x) => x.moyenne !== null)
     ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%"></i></span><b>${x.moyenne === null ? '—' : vm(x.moyenne)}</b></li>`).join('')}</ul>`, 'jour', svg) : '';
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? vm(m7) : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', vm(m30), '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
-    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${droite(pts, L, H, 'sa-l1', H - bas, champ === 'humeur', champ === 'humeur' ? { haut, bas: H - bas, couleurs: ['var(--jaune-beurre)', 'var(--blush)', 'var(--rose-doux)', 'var(--framboise)', 'var(--wine)'] } : null)}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
+    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${droite(pts, L, H, 'sa-l1', H - bas, champ === 'humeur', null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
     ${carte('Répartition', champ === 'humeur' ? regularite : `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}${phasesHtml}`;
 }
 
 /* ----- Cycle et corps ----- */
+// colonnes des 6 dernières valeurs (cycle ou règles) : la valeur au-dessus, le mois dessous, une ligne en pointillé pour la moyenne
+function colonnes(l, moy) {
+  const v = l.slice(-6), L = 320, H = 150, bas = 22, haut = 22, mx = Math.max(...v.map((x) => x.n), moy || 0, 1), larg = (L - 20) / v.length, y = (n) => H - bas - (n / mx) * (H - bas - haut);
+  return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Moyenne ${moy} jours">${v.map((x, i) => { const cx = 10 + larg * i + larg / 2, w = Math.min(34, larg * 0.6); return `<rect x="${(cx - w / 2).toFixed(1)}" y="${y(x.n).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - bas - y(x.n)).toFixed(1)}" rx="8" fill="var(--framboise)" stroke="none"/><text class="sa-axe" x="${cx.toFixed(1)}" y="${(y(x.n) - 6).toFixed(1)}" text-anchor="middle" style="font-weight:700">${x.n}</text><text class="sa-axe" x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${dateCourte(x.d).split(' ').slice(-1)[0]}</text>`; }).join('')}${moy ? `<line x1="10" x2="${L - 10}" y1="${y(moy).toFixed(1)}" y2="${y(moy).toFixed(1)}" stroke="var(--wine)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}</svg>`;
+}
 export async function htmlCycle(jours, svg, partie = 'tout') {
   const auj = aujourdhui(), c = calculer(jours, auj);
   const longueurs = c.periodes.slice(1).map((p, i) => ecart(c.periodes[i].debut, p.debut));
   const maxL = Math.max(...longueurs, 1), reg = longueurs.length > 1 ? Math.max(...longueurs) - Math.min(...longueurs) : null;
   const cycle = c.periodes.length ? `<div class="sa-tuiles">${tuile('Cycle moyen', c.cycle + ' j', '', 'jour', svg)}${tuile('Règles', c.duree + ' j', 'en moyenne', 'jour', svg)}${tuile('Régularité', reg === null ? '—' : reg + ' j', reg === null ? '' : 'd’écart', 'cible', svg)}</div>
-    ${longueurs.length ? carte('Longueur des derniers cycles', `<ul class="sa-barres sa-defile">${longueurs.map((n, i) => `<li><span>${dateCourte(c.periodes[i + 1].debut)}</span><span class="sa-piste"><i style="inline-size:${(n / maxL) * 100}%"></i></span><b>${n} j</b></li>`).join('')}</ul>`, null, svg) : ''}`
+    ${longueurs.length ? carte('Durée du cycle', colonnes(longueurs.map((n, i) => ({ n, d: c.periodes[i + 1].debut })), c.cycle), 'jour', svg) : ''}
+    ${c.periodes.length ? carte('Durée des règles', colonnes(c.periodes.slice(-6).map((q) => ({ n: ecart(q.debut, q.fin) + 1, d: q.debut })), c.duree), 'jour', svg) : ''}`
     : carte('Mon cycle', vide('Note tes règles dans l’agenda pour voir les statistiques de ton cycle.'), 'jour', svg);
   const tout = await lireCorps(), tailleSaisie = profilCorps(tout).taille, taille = tailleSaisie >= 100 && tailleSaisie <= 250 ? tailleSaisie : null;   // une ancienne taille hors 100-250 cm est ignorée
   const pesees = tout.filter((o) => o.id !== 'corps-profil' && o.poids).sort((a, b) => (a.date < b.date ? -1 : 1));

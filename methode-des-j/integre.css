@@ -308,3 +308,13 @@ html.integre .acts :is(.abtn.ico, .abtn.main, .chrono:not(.on) .chgo) { inline-s
 html.integre .acts .chrono:not(.on) { width: auto; }
 html.integre .acts .chrono:not(.on) .chgo { width: 46px !important; }
 html.integre .acts :is(.abtn.ico, .abtn.main, .chgo) svg { inline-size: 22px; block-size: 22px; }
+/* Courbe de l'oubli : curseur de « Tous » à « 6+ » (19 décembre 2026) */
+html.integre .curs { margin: 4px 0 10px; }
+html.integre .curs input[type=range] { -webkit-appearance: none; appearance: none; inline-size: 100%; block-size: 34px; background: transparent; margin: 0; }
+html.integre .curs input[type=range]::-webkit-slider-runnable-track { block-size: 10px; border-radius: 999px; background: var(--p-blush, #F8D8E6); }
+html.integre .curs input[type=range]::-moz-range-track { block-size: 10px; border-radius: 999px; background: var(--p-blush, #F8D8E6); }
+html.integre .curs input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 30px; block-size: 30px; margin-block-start: -10px; border-radius: 50%; background: #D5306D; border: 3px solid #fff; box-shadow: 0 0 0 2px #D5306D; }
+html.integre .curs input[type=range]::-moz-range-thumb { inline-size: 24px; block-size: 24px; border-radius: 50%; background: #D5306D; border: 3px solid #fff; box-shadow: 0 0 0 2px #D5306D; }
+html.integre .curs-n { display: flex; justify-content: space-between; padding-inline: 4px; font: 700 .85rem var(--police, inherit); }
+html.integre .curs-n span { inline-size: 2.2em; text-align: center; color: inherit; opacity: .55; }
+html.integre .curs-n span.on { opacity: 1; color: #D5306D; font-weight: 800; }

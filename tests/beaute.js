@@ -324,7 +324,7 @@ const tous = (p) => p.evaluate(async () => {
     for (let i = 1; i <= 20; i++) await enregistrerObjet({ id: 'sante-' + iso(i), nature: 'sante-jour', date: iso(i), coucher: i % 2 ? '23:00' : '23:30', lever: i % 2 ? '07:00' : '07:30', sommeil: i % 3 ? 8 : 7, reveil: i % 3 === 0 ? true : false, forme: 3, humeur: 4, cree: Date.now(), modifie: Date.now() });
   });
   await p.reload(); await p.waitForSelector('.sa-j');
-  await p.click('[data-mode="sommeil"]'); await p.waitForSelector('#sa-stats .sa-tuile');
+  await p.click('[data-mode="sommeil"]'); await p.click('[data-vue="sommeil"]'); await p.waitForSelector('#sa-stats .sa-tuile');
   const tuiles = await p.$$eval('#sa-stats .sa-tuile', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(tuiles.length >= 6 && /Durée moyenne/.test(tuiles[0]) && /Régularité/.test(tuiles[1]) && /Besoin de sommeil 8 h (0|1|2|3)\d/.test(tuiles[2]) && /Coucher idéal/.test(tuiles[3]) && /Dette théorique/.test(tuiles[4]) && /Récupération/.test(tuiles[5]), `Statistiques de sommeil : durée moyenne, régularité, besoin, coucher idéal, dette théorique, récupération (${tuiles.join(' | ')})`);
   ok(await p.$$eval('#sa-stats .sa-barre', (l) => l.length) >= 5 && await p.$('#sa-stats .sa-ideal') !== null, 'Sommeil : histogramme des 7 jours avec la ligne idéale en pointillé');
@@ -340,11 +340,11 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('[data-periode="365"]'); await p.waitForTimeout(200);
   ok(await p.$('#sa-stats .sa-svg') !== null && await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Sommeil : l’année s’affiche sans défilement');
   ok(await p.$('#sa-stats #sa-degrade') !== null, 'Sommeil : courbe lissée avec remplissage dégradé');
-  await p.click('[data-mode="humeur"]'); await p.waitForSelector('#sa-stats .sa-tuile');
+  await p.click('[data-mode="humeur"]'); await p.click('[data-vue="humeur"]'); await p.waitForSelector('#sa-stats .sa-tuile');
   ok(/Bons jours/.test(await p.$eval('#sa-stats', (e) => e.innerText)), 'Humeur : ses statistiques s’affichent sous l’agenda');
-  await p.click('[data-mode="humeur"]'); await p.waitForSelector('#sa-stats .sa-carte, #sa-stats .sa-tuile');
+  await p.click('[data-mode="humeur"]'); await p.click('[data-vue="cycle"]'); await p.waitForSelector('#sa-stats .sa-carte, #sa-stats .sa-tuile');
   await p.waitForFunction(() => /Cycle moyen|Mon cycle|Poids/.test(document.querySelector('#sa-stats')?.innerText || ''), null, { timeout: 5000 }).catch(() => {});
-  ok(/Cycle moyen|Mon cycle|Poids/.test(await p.$eval('#sa-stats', (e) => e.innerText)), 'Rien de choisi : les statistiques du cycle');
+  ok(/Cycle moyen|Mon cycle|Poids/.test(await p.$eval('#sa-stats', (e) => e.innerText)), 'Onglet Cycle : les statistiques du cycle');
   // poids et taille : une ligne, enregistrement tout seul
   await p.fill('#co-form [name=taille]', '165'); await p.dispatchEvent('#co-form [name=taille]', 'change'); await p.fill('#co-form [name=poids]', '60,5'); await p.dispatchEvent('#co-form [name=poids]', 'change'); await p.waitForTimeout(500);
   const corps = (await tous(p)).filter((o) => o.nature === 'corps');
