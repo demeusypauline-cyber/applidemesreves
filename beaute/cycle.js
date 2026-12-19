@@ -70,7 +70,11 @@ export function calculer(jours, fin = aujourdhui()) {
   const retard = futurs.length && !enCours && !enDebut && futurs[0] < fin ? ecart(futurs[0], fin) : 0;   // jours de retard sur la date prévue
   const prochainesRegles = retard ? futurs[0] : futurs.find((d) => d >= fin) ?? null;
   const prochaineOvulation = [...etat].filter(([d, t]) => d >= fin && (t === 'ovulation' || t === 'ovulation-prevue')).map(([d]) => d).sort()[0] ?? null;
-  return { periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours || enDebut, prochainesRegles, retard, prochaineOvulation, connus: longueurs.length };
+  // pour les statistiques : seulement les cycles plausibles et les règles terminées, avec la moyenne exacte (non arrondie)
+  const tousCycles = periodes.slice(1).map((p, i) => ({ n: ecart(periodes[i].debut, p.debut), d: p.debut })).filter((x) => x.n >= 15 && x.n <= 60), cyclesOk = tousCycles.slice(-6);
+  const finies = (enDebut ? periodes.slice(0, -1) : periodes).filter((p) => p.fin !== p.debut).map((p) => ({ n: reel(p), d: p.debut })), reglesOk = finies.slice(-6);
+  const exact = (l) => (l.length ? l.reduce((a, x) => a + x.n, 0) / l.length : null);
+  return { tousCycles, toutesRegles: finies, cyclesOk, reglesOk, cycleExact: exact(cyclesOk), dureeExact: exact(reglesOk), periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours || enDebut, prochainesRegles, retard, prochaineOvulation, connus: longueurs.length };
 }
 
 export async function afficherCycle(conteneur, svg) {
@@ -111,7 +115,7 @@ export async function afficherCycle(conteneur, svg) {
     const corps = vue === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : vue === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : vue === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg, vue === 'poids' ? 'poids' : 'cycle');
     const onglets = `<div class="sa-onglets" role="tablist" aria-label="Statistiques">${[['cycle', 'Cycle'], ['humeur', 'Humeur'], ['sommeil', 'Sommeil'], ['poids', 'Poids']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${vue === k}">${t}</button>`).join('')}</div>`;
     const html = onglets + corps;
-    if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); }
+    if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); zone.querySelectorAll('.sa-col-defile').forEach((e) => { e.scrollLeft = e.scrollWidth; }); }
   }
 
   function dessiner() {
