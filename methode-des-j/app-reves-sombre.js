@@ -488,9 +488,11 @@
       var ez = l.filter(function (x) { return x.semestre === z; }), noms = [];
       ez.forEach(function (x) { if (noms.indexOf(x.matiere) < 0) noms.push(x.matiere); });
       noms.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
-      box.appendChild(el('h3', 'xsem', z));
+      var exs0 = ez.filter(function (x) { return !x.ajoute; }), mz = exs0.length ? mean(exs0.map(function (x) { return effLvl(x); })) : null, rz = semMoy(z);
+      box.appendChild(el('h3', 'xsem', z + (mz !== null ? ' • ' + fmt1(mz) : '') + (rz !== null && rz !== undefined ? ' • ' + fmt1(rz) : '')));
       noms.forEach(function (mn) {
-        var g = dcard(mn, 'xgrp');
+        var exm = ez.filter(function (x) { return x.matiere === mn && !x.ajoute; }), mm0 = exm.length ? mean(exm.map(function (x) { return effLvl(x); })) : null, mo = data.mats.filter(function (m) { return m.semestre === z && m.nom === mn; })[0];
+        var g = dcard(mn + (mm0 !== null ? ' • ' + fmt1(mm0) : '') + (mo && typeof mo.note === 'number' ? ' • ' + fmt1(mo.note) : ''), 'xgrp');
         ez.filter(function (x) { return x.matiere === mn; }).sort(function (a, b) { return (a.intitule || '').localeCompare(b.intitule || '', 'fr', { numeric: true }); }).forEach(function (x) {
           var ef = x.ajoute ? lvl(x) : effLvl(x), nb = el('div', 'niv sm', x.ajoute ? 'A' : fmt1(ef)); nb.style.background = x.ajoute ? '#D5306D' : scale(ef); nb.style.color = x.ajoute ? '#000000' : Math.round(ef) < 3 ? '#000000' : '#fff';
           var r = el('button', 'xrow'); r.type = 'button'; r.appendChild(nb); r.appendChild(el('span', 'xnom', x.intitule || 'Sans titre')); r.addEventListener('click', function () { openEditor(x.id); }); g.appendChild(r);
@@ -694,7 +696,7 @@
   /* affichage seul : une légende ouverte le reste après actualisation (sessionStorage de l'onglet, rien d'enregistré dans les données) */
   function legOuverte(cle) { try { return sessionStorage.getItem('mdj-leg-' + cle) === '1'; } catch (e) { return false; } }
   function legNote(cle, ouverte) { try { sessionStorage.setItem('mdj-leg-' + cle, ouverte ? '1' : '0'); } catch (e) { /* ignoré */ } }
-  function addQ(card, lg) { var qb = el('button', 'qbtn', '?'), cle = card.querySelector('h2').textContent; qb.type = 'button'; qb.title = 'Afficher la légende'; qb.setAttribute('aria-label', 'Légende'); if (legOuverte(cle)) { lg.hidden = false; qb.className = 'qbtn on'; } qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); legNote(cle, !lg.hidden); }); card.querySelector('h2').appendChild(qb); }
+  function addQ(card, lg, sansMemoire) { var qb = el('button', 'qbtn', '?'), cle = card.querySelector('h2').textContent; qb.type = 'button'; qb.title = 'Afficher la légende'; qb.setAttribute('aria-label', 'Légende'); if (!sansMemoire && legOuverte(cle)) { lg.hidden = false; qb.className = 'qbtn on'; } qb.addEventListener('click', function () { lg.hidden = !lg.hidden; qb.className = 'qbtn' + (lg.hidden ? '' : ' on'); if (!sansMemoire) legNote(cle, !lg.hidden); }); card.querySelector('h2').appendChild(qb); }
   var dashEdit = false, ANIM = 1, animTok = 0, lastSig = null, semPrev = {};
   /* prévision avec répartition jusqu'au dernier examen à venir, calculée une fois par affichage */
   var SLOG = null;
@@ -763,14 +765,10 @@
     /* charge */
     var c1 = dcard('Charge de révision à venir');
     var lg = el('div', 'legend');
-    [['En retard', C_LATE], ['Prévu', C_NORM], ['Avancé', C_AV], ['Examen (vagues)', 'hatch']].concat(true ? [['En retard (prévision)', C_PVL], ['Prévu (prévision)', C_PV], ['Avancé (prévision)', C_AVP], ['Examen (prévision)', 'hatchg']] : []).concat((data.reglages.semestres.length || (data.reglages.matieres || []).length) && !data.reglages.chargeSeul ? [['Autres matières (fantôme)', '#72263D']] : []).forEach(function (a) { var sp = el('span'); var i = el('i'); if (a[1] === 'hatch') i.className = 'hat'; else if (a[1] === 'hatchg') i.className = 'hat hg'; else if (a[1] === 'tick') i.className = 'tick'; else i.style.background = a[1]; sp.appendChild(i); sp.appendChild(document.createTextNode(a[0])); lg.appendChild(sp); });
+    [['En retard', C_LATE], ['Prévu', C_NORM], ['Avancé', C_AV], ['Examen (vagues)', 'hatch']].concat(true ? [['En retard (prévision)', C_PVL], ['Prévu (prévision)', C_PV], ['Avancé (prévision)', C_AVP], ['Examen (prévision)', 'hatchg']] : []).concat((data.reglages.semestres.length || (data.reglages.matieres || []).length) && false ? [['Autres matières (fantôme)', '#72263D']] : []).forEach(function (a) { var sp = el('span'); var i = el('i'); if (a[1] === 'hatch') i.className = 'hat'; else if (a[1] === 'hatchg') i.className = 'hat hg'; else if (a[1] === 'tick') i.className = 'tick'; else i.style.background = a[1]; sp.appendChild(i); sp.appendChild(document.createTextNode(a[0])); lg.appendChild(sp); });
     c1.appendChild(lg);
     {
       /* toujours avec prévisions (bouton retiré) ; avec un filtre : les autres matières en fantôme, ou ignorées */
-      if (data.reglages.semestres.length || (data.reglages.matieres || []).length) {
-        var sgF = el('div', 'seg'); [[false, 'Avec les autres matières'], [true, 'Matières filtrées seules']].forEach(function (o) { var b = el('button', !!data.reglages.chargeSeul === o[0] ? 'on' : '', o[1]); b.type = 'button'; b.addEventListener('click', function () { data.reglages.chargeSeul = o[0]; save(); renderDash(); }); sgF.appendChild(b); });
-        c1.insertBefore(sgF, lg);
-      }
     }
     lg.hidden = true;
     {
@@ -830,7 +828,7 @@
     [{ c: 'ring-all', t: 'Anneau extérieur : tous les exercices' }, { c: 'ring-exam', t: 'Anneau intérieur : mode examen' }].forEach(function (a) { var sp = el('span'), ic = el('i'); ic.className = a.c; sp.appendChild(ic); sp.appendChild(document.createTextNode(a.t)); lg2.appendChild(sp); });
     [0, 1, 2, 3, 4, 5].forEach(function (i) { var sp = el('span'); var ic = el('i'); ic.style.background = C_NIV[i]; sp.appendChild(ic); sp.appendChild(document.createTextNode(i === 5 ? '5+' : String(i))); lg2.appendChild(sp); });
     (function () { var sp = el('span'), ic = el('i'); ic.style.background = '#D5306D'; sp.appendChild(ic); sp.appendChild(document.createTextNode('Ajouté')); lg2.appendChild(sp); })();
-    lg2.hidden = false; c2.appendChild(lg2); addQ(c2, lg2); c2.classList.add('ctr'); cards.donut = c2; draws.donut = function () { drawDonut(cv2, L); };
+    lg2.hidden = false; c2.appendChild(lg2); addQ(c2, lg2, true); c2.classList.add('ctr'); cards.donut = c2; draws.donut = function () { drawDonut(cv2, L); };
 
 
     var c5 = dcard('Courbe de l’oubli');
@@ -924,7 +922,7 @@
   function semAvg(sem) { var l = ueGroups(sem); return l.length ? mean(l.map(function (g) { return g.avg; })) : null; }
   var habitYear = new Date().getFullYear();
   function habitCard() {
-    var c = dcard('Régularité · temps de révision par jour'), t = TODAY(), Yc = new Date(t * DAY).getUTCFullYear();
+    var c = dcard('Régularité'), t = TODAY(), Yc = new Date(t * DAY).getUTCFullYear();
     var FM = faitsMap(), minY = Yc - 1;
     Object.keys(FM).forEach(function (k) { var y = +k.slice(0, 4); if (y && y < minY) minY = y; });
     var j1 = Date.UTC(minY, 0, 1) / DAY, j31 = Date.UTC(Yc + 1, 11, 31) / DAY, wd1 = (new Date(j1 * DAY).getUTCDay() + 6) % 7, start = j1 - wd1, W = Math.ceil((j31 - start + 1) / 7), CW = 17;
@@ -1127,7 +1125,7 @@
   function expectNote(pl, gap) { return pl > 5 ? curveAt(6, gap - interval(pl)) : curveAt(pl, gap); }
   function drawCharge(cv, L, t, ax, extra, noDraw, opt) {
     opt = opt || {}; var N = opt.N || 42, LOG = [], av = [], avP = [], avE = [], avPE = [], late = [], lateEx = [], ex = [], nm = [], pv = [], pvL = [], pvE = [], pvLE = [], cnt = []; for (var i = 0; i < N; i++) { av.push(0); avP.push(0); late.push(0); lateEx.push(0); ex.push(0); nm.push(0); pv.push(0); pvL.push(0); pvE.push(0); pvLE.push(0); cnt.push(0); }
-    var RET = true, vc = 0, FIL = !opt.all && !data.reglages.chargeSeul && !!(data.reglages.semestres.length || (data.reglages.matieres || []).length), gh = []; for (var i2 = 0; i2 < N; i2++) gh.push(0); /* FIL : filtre actif → tout est simulé, les autres matières sont dessinées en fantôme */ SIML = {}; SIMG = {}; DEFC = null;
+    var RET = true, vc = 0, FIL = !opt.all && false && !!(data.reglages.semestres.length || (data.reglages.matieres || []).length), gh = []; for (var i2 = 0; i2 < N; i2++) gh.push(0); /* FIL : filtre actif → tout est simulé, les autres matières sont dessinées en fantôme */ SIML = {}; SIMG = {}; DEFC = null;
     var cand = [];
     data.ex.forEach(function (x, i) { if ((opt.all || FIL || visible(x)) && x.evalue) cand.push({ x: x, r: revision(x), ex: modeExam(x), i: i, m: mins(x) }); });
     function lvO(o) { return o.v ? o.L : prio(o.x); }
@@ -1381,8 +1379,9 @@
     return sc;
   }
   /* ---------- vue détaillée d'un examen ---------- */
-  var examSel = null, examFrom = 'exam', examRep = true;
-  function openExam(m) { examSel = { semestre: m.semestre, nom: m.nom }; renderExamView(); var d = $('examDlg'); if (!d.open) d.showModal(); }
+  var examPrev = null, examSel = null, examFrom = 'exam', examRep = true;
+  function openExam(m) { examSel = { semestre: m.semestre, nom: m.nom }; if (view !== 'exam') examPrev = view; view = 'exam'; window._top = 1; render(); window.scrollTo(0, 0); }
+  function closeExam() { view = examPrev || 'mats'; try { localStorage.setItem('mes-exercices-onglet', view); } catch (e) { /* tant pis */ } window._top = 1; render(); window.scrollTo(0, 0); }
   function renderExamView() {
     var m = data.mats.filter(function (z) { return z.semestre === examSel.semestre && z.nom === examSel.nom; })[0], b = $('examBody'), keep = b.querySelector('.tl'), kl = keep ? keep.scrollLeft : null, kt = keep ? keep.scrollTop : null;
     b.textContent = ''; if (!m || !m.examen) { b.appendChild(el('p', 'muted', 'Pas de date d’examen pour cette matière.')); return; }
@@ -1990,11 +1989,10 @@
   function render() {
     DEC = null; resetCaches();
     renderFilters(); document.body.classList.toggle('wide', view === 'dash' || view === 'set');
-    ['today', 'exos', 'mats', 'plan', 'dash', 'set'].forEach(function (v) { $('v-' + v).hidden = v !== view; });
+    ['today', 'exos', 'mats', 'plan', 'dash', 'set', 'exam'].forEach(function (v) { $('v-' + v).hidden = v !== view; });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'); });
     $('addBtn').hidden = view !== 'exos' && view !== 'plan'; $('addBtn').setAttribute('aria-label', view === 'plan' ? 'Ajouter une tâche' : 'Ajouter un exercice');
-    if ($('examDlg').open) renderExamView();
-    if (view === 'today') renderToday(); else if (view === 'exos') renderExos(); else if (view === 'mats') renderMats(); else if (view === 'dash') renderDash(); else if (view === 'plan') renderPlan(); else renderSet();
+    if (view === 'exam') renderExamView(); else if (view === 'today') renderToday(); else if (view === 'exos') renderExos(); else if (view === 'mats') renderMats(); else if (view === 'dash') renderDash(); else if (view === 'plan') renderPlan(); else renderSet();
   }
 
   /* garde la position de défilement (page, listes, graphiques, grille) quand on change un filtre ou un affichage */
@@ -2024,7 +2022,7 @@
   $('addBtn').addEventListener('click', function () { if (view === 'plan') plEdit(null); else openEditor(null); });
   $('search').addEventListener('input', function () { shown = 120; renderExos(); });
   $('filtBtn').addEventListener('click', function () { $('filtDlg').showModal(); });
-  $('examBack').addEventListener('click', function () { $('examDlg').close(); });
+  $('examBack').addEventListener('click', closeExam);
   $('closeFilt').addEventListener('click', function () { $('filtDlg').close(); });
   $('filtAll').addEventListener('click', function () { data.reglages.semestres = []; data.reglages.matieres = []; save(); render(); });
   $('menuBtn').addEventListener('click', function () { $('ver').textContent = 'Version 197'; syncLabel(); $('menu').showModal(); });
@@ -2044,6 +2042,7 @@
     window.addEventListener('popstate', function () {
       var open = document.querySelector('dialog[open]');
       if (open) { open.close(); history.pushState({ a: 1 }, ''); return; }
+      if (view === 'exam') { closeExam(); history.pushState({ a: 1 }, ''); return; }
       if (view === 'set' && setTab) { setTab = null; render(); window.scrollTo(0, 0); history.pushState({ a: 1 }, ''); return; }
       if (view !== 'today') { view = 'today'; try { localStorage.setItem('mes-exercices-onglet', view); } catch (e) { /* tant pis */ } window._top = 1; render(); window.scrollTo(0, 0); history.pushState({ a: 1 }, ''); }
     });

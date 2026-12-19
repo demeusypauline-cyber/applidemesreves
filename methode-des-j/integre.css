@@ -302,4 +302,9 @@ html.integre .mcard { flex: none; white-space: nowrap; border: 0; border-radius:
 html.integre .mcard[aria-pressed=true] { background: var(--wine, #72263D); color: #FFF8F4; }
 
 /* À faire : niveaux en gris */
-html.integre #v-today .niv { background: #D9D4D4 !important; color: #000 !important; }
+html.integre :is(#v-today, #v-exam) .niv { background: #D9D4D4 !important; color: #000 !important; }
+/* Chrono, report et coche « fait » : même taille (19 décembre 2026) */
+html.integre .acts :is(.abtn.ico, .abtn.main, .chrono:not(.on) .chgo) { inline-size: 46px !important; block-size: 46px !important; min-inline-size: 46px; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border-radius: 50% !important; flex: none; }
+html.integre .acts .chrono:not(.on) { width: auto; }
+html.integre .acts .chrono:not(.on) .chgo { width: 46px !important; }
+html.integre .acts :is(.abtn.ico, .abtn.main, .chgo) svg { inline-size: 22px; block-size: 22px; }
