@@ -2071,3 +2071,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .sa-tuiles-cycle .sa-tuile:nth-child(2) svg { color: #fff; stroke: #fff; }
 .sa-col-defile { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
 .sa-stats, .sa-stats > *, .sa-col-defile { min-inline-size: 0; max-inline-size: 100%; }
+.sa-grad { stroke: currentColor; stroke-opacity: .2; stroke-width: 1; }
+
+/* Grille des bonhommes : plus de place, plus de mois visibles à la fois et plus d'air entre les lignes */
+.sa-reg-defile { max-block-size: calc(9 * 18px); }
+.sa-reg { gap: 2px; margin-block-end: 8px; }
+.sa-phases li { grid-template-columns: 6.4rem 1fr 4.6rem; }
+.sa-phases li b { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
+.sa-phases li b small { font-weight: 500; opacity: .7; font-size: .72rem; }

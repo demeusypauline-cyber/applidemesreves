@@ -36,10 +36,11 @@ const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-la
 
 export async function afficherParfums(conteneur, svg) {
   let parfums = [], recherche = '', onglet = 'cours';
+  try { onglet = sessionStorage.getItem('reves-onglet-parfums') || 'cours'; } catch { /* par défaut */ }
   const charger = async () => { parfums = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && o.rayon === 'Parfum'); };
   await charger();
   conteneur.innerHTML = `<div class="gr lo bt-parfums">
-    <div class="sa-onglets" role="tablist" aria-label="Parfums">${[['cours', 'En cours'], ['finis', 'Finis'], ['stats', 'Stats']].map(([k, t]) => `<button type="button" role="tab" data-onglet="${k}" aria-selected="${k === 'cours'}">${t}</button>`).join('')}</div>
+    <div class="sa-onglets" role="tablist" aria-label="Parfums">${[['cours', 'En cours'], ['finis', 'Finis'], ['stats', 'Stats']].map(([k, t]) => `<button type="button" role="tab" data-onglet="${k}" aria-selected="${k === onglet}">${t}</button>`).join('')}</div>
     <label class="gr-recherche">${svg('recherche')}<input type="search" id="pf-recherche" aria-label="Rechercher un parfum ou une odeur" placeholder="Rechercher" enterkeyhint="search"></label>
     <section id="pf-odeurs"></section><div id="lo-liste"></div>
     <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un parfum">${svg('plus')}</button></div>`;
@@ -77,7 +78,7 @@ export async function afficherParfums(conteneur, svg) {
   const recharger = async () => { await charger(); dessiner(); };
   ecran.querySelector('#pf-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });
   ecran.addEventListener('click', (e) => {
-    const on = e.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; return dessiner(); }
+    const on = e.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; try { sessionStorage.setItem('reves-onglet-parfums', onglet); } catch { /* non gardé */ } return dessiner(); }
     const o = e.target.closest('[data-odeur]');
     if (o) { const n = o.dataset.odeur; recherche = recherche.toLowerCase() === n.toLowerCase() ? '' : n; ecran.querySelector('#pf-recherche').value = recherche; return dessiner(); }
     const ouvrir = e.target.closest('[data-ouvrir]');

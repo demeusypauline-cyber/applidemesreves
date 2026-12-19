@@ -82,7 +82,11 @@ export async function afficherCycle(conteneur, svg) {
   let jours = await joursCycle();
   let fiches = await lireNuits();   // fiches du jour de Santé : humeur, forme, coucher, lever
   let mois = aujourdhui().slice(0, 7);
-  let vueStats = null, mode = 'regles', choixH = 3, choixF = 3, periode = 7, derniere = null;
+  // ce que j'ai choisi à l'écran (onglet des statistiques, bouton de saisie, mois) reste après une actualisation
+  const CLE_ETAT = 'reves-etat-agenda'; let garde = {}; try { garde = JSON.parse(sessionStorage.getItem(CLE_ETAT) || '{}'); } catch { /* rien de gardé */ }
+  mois = garde.mois ?? mois;
+  let vueStats = garde.vueStats ?? null, mode = garde.mode ?? 'regles', choixH = garde.choixH ?? 3, choixF = garde.choixF ?? 3, periode = garde.periode ?? 7, derniere = null;
+  const garder = () => { try { sessionStorage.setItem(CLE_ETAT, JSON.stringify({ mois, vueStats, mode, choixH, choixF, periode })); } catch { /* non gardé */ } };
   conteneur.innerHTML = `
     <div class="gr bt-cycle sa">
       <div id="sa-corps"></div>
@@ -181,6 +185,7 @@ export async function afficherCycle(conteneur, svg) {
     derniere = date; dessiner(); setTimeout(() => { if (derniere === date) derniere = null; }, 1500);
   }
 
+  ecran.addEventListener('click', () => setTimeout(garder, 0));
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mois]');
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
