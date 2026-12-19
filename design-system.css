@@ -1875,3 +1875,35 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root[data-theme="clair"] body:has(#accueil:not([hidden])) { background: #F0EDEE; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour { --j-fond: #fff; --j-puce: #F0EDEE; } }
 :root[data-theme="clair"] .jour { --j-fond: #fff; --j-puce: #F0EDEE; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour-cycle { background: #fff; } }
+:root[data-theme="clair"] .jour-cycle { background: #fff; }
+/* Santé : périodes des statistiques en onglets (piste blush, choix blanc) */
+:root:root .sa-periode { display: flex !important; gap: 4px !important; padding: 4px !important; border-radius: 999px !important; background: var(--blush) !important; box-shadow: none !important; }
+:root:root .sa-periode .gr-puce { flex: 1 1 0; justify-content: center; min-block-size: 40px; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--wine) !important; font-weight: 600; }
+:root:root .sa-periode .gr-puce[aria-pressed="true"] { background: #fff !important; color: var(--wine) !important; box-shadow: none !important; }
+/* Santé : Cycle / Humeur / Sommeil en onglets */
+:root:root .sa-onglets { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--blush); margin-block: 8px 12px; }
+:root:root .sa-onglets button { flex: 1 1 0; min-block-size: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--wine); font: inherit; font-weight: 600; box-shadow: none; }
+:root:root .sa-onglets button[aria-selected="true"] { background: #fff; }
+/* Contacts : cartes neutres, sans rotation de couleurs */
+:root:root .re .lo-carte { background-color: var(--surface) !important; color: #000 !important; }
+:root:root .re .lo-carte :is(p, span, small, b, h2, h3, i, em, strong):not(.re-avatar, .re-avatar *, .re-statut, .re-statut *) { color: #000 !important; }
+:root:root .re .lo-carte small { color: var(--wine, #72263D) !important; }
+:root:root .re .lo-carte .re-avatar, :root:root .re .lo-carte .re-avatar * { color: #000 !important; }
+:root:root .re .lo-cartes > li:nth-child(3n+1) .re-avatar { background: var(--jaune-beurre) !important; }
+:root:root .re .lo-cartes > li:nth-child(3n+2) .re-avatar { background: var(--blush) !important; }
+:root:root .re .lo-cartes > li:nth-child(3n) .re-avatar { background: var(--rose-doux) !important; }
+/* Réveil : on voit tout de suite s'il est enclenché */
+:root:root #jour-reveil .so-humeur { border-radius: 50% !important; inline-size: 52px; block-size: 52px; transition: background .2s, color .2s; }
+:root:root #jour-reveil .so-humeur[aria-pressed="false"] { background: var(--j-puce) !important; color: #000 !important; opacity: .45; }
+:root:root #jour-reveil .so-humeur[aria-pressed="true"] { background: var(--framboise) !important; color: #fff !important; opacity: 1; box-shadow: 0 0 0 3px var(--rose-doux) !important; }
+:root:root #jour-reveil .so-humeur[aria-pressed="true"] svg { color: #fff !important; }
+.cy-pastille { display: inline-block; inline-size: 14px; block-size: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; }
+.cy-pastille[data-t="regles"] { background: var(--framboise); }
+.cy-pastille[data-t="prevues"] { background: var(--blush); border: 2px dashed var(--framboise); }
+.cy-pastille[data-t="ovulation"] { background: var(--rose-doux); }
+.cy-pastille[data-t="fertile"] { background: var(--blush); }
+:root:root .cy-legende { color: #000; justify-content: center; }
+/* Batteries et bonhommes de l'accueil : taille normale */
+:root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur { min-block-size: 56px; padding: 4px 0; }
+:root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur svg, :root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur .so-visage { inline-size: 46px; block-size: 46px; }

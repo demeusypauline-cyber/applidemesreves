@@ -78,7 +78,7 @@ export async function afficherCycle(conteneur, svg) {
   let jours = await joursCycle();
   let fiches = await lireNuits();   // fiches du jour de Santé : humeur, forme, coucher, lever
   let mois = aujourdhui().slice(0, 7);
-  let mode = 'regles', choixH = 3, choixF = 3, periode = 7, derniere = null;
+  let vueStats = null, mode = 'regles', choixH = 3, choixF = 3, periode = 7, derniere = null;
   conteneur.innerHTML = `
     <div class="gr bt-cycle sa">
       <div id="sa-corps"></div>
@@ -90,6 +90,7 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="gr-icone gr-icone-discrete" data-mois="1" aria-label="Mois suivant">${svg('monter')}</button>
         </div>
         <div class="sa-grille" role="grid" aria-labelledby="cy-mois"><div class="sa-entete" role="row">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="cy-jours" class="sa-jours"></div></div>
+        <div class="cy-legende" aria-label="Légende">${[['regles', 'Règles'], ['prevues', 'Prévues'], ['ovulation', 'Ovulation'], ['fertile', 'Fertile']].map(([t, n]) => `<span><i class="cy-pastille" data-t="${t}"></i>${n}</span>`).join('')}</div>
         <div class="sa-modes cy-mode" role="group" aria-label="Noter">
           <button type="button" class="sa-mode" data-mode="humhum" aria-pressed="false" aria-label="Humhum" title="Humhum"><span class="sa-i-coeur">${svg('coeur')}</span></button>
           <button type="button" class="sa-mode" data-mode="pleure" aria-pressed="false" aria-label="Pleuré" title="Pleuré"><span class="sa-i-larme">${svg('larme')}</span></button>
@@ -106,7 +107,10 @@ export async function afficherCycle(conteneur, svg) {
 
   async function dessinerStats() {
     const moi = ++numero, zone = ecran.querySelector('#sa-stats');
-    const html = mode === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : mode === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : mode === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg);
+    const vue = vueStats ?? (mode === 'sommeil' ? 'sommeil' : mode === 'humeur' ? 'humeur' : mode === 'forme' ? 'forme' : 'cycle');
+    const corps = vue === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : vue === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : vue === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg, vue === 'poids' ? 'poids' : 'cycle');
+    const onglets = `<div class="sa-onglets" role="tablist" aria-label="Statistiques">${[['cycle', 'Cycle'], ['humeur', 'Humeur'], ['sommeil', 'Sommeil'], ['poids', 'Poids']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${vue === k}">${t}</button>`).join('')}</div>`;
+    const html = onglets + corps;
     if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); }
   }
 
@@ -173,7 +177,8 @@ export async function afficherCycle(conteneur, svg) {
   ecran.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mois]');
     if (b) { const [a, m] = mois.split('-').map(Number); const d = new Date(a, m - 1 + Number(b.dataset.mois), 15); mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return dessiner(); }
-    const md = e.target.closest('[data-mode]'); if (md) { mode = mode === md.dataset.mode ? 'regles' : md.dataset.mode; return dessiner(); }   // sans bouton choisi, un toucher note les règles et les statistiques sont celles du cycle
+    const md = e.target.closest('[data-mode]'); if (md) { vueStats = null; mode = mode === md.dataset.mode ? 'regles' : md.dataset.mode; return dessiner(); }
+    const vu = e.target.closest('[data-vue]'); if (vu) { vueStats = vu.dataset.vue; return dessinerStats(); }   // sans bouton choisi, un toucher note les règles et les statistiques sont celles du cycle
     const h = e.target.closest("[data-choix-h]"); if (h) { choixH = Number(h.dataset.choixH); return dessiner(); }
     const f = e.target.closest("[data-choix-f]"); if (f) { choixF = Number(f.dataset.choixF); return dessiner(); }
     const pe = e.target.closest('[data-periode]'); if (pe) { periode = Number(pe.dataset.periode); return dessinerStats(); }

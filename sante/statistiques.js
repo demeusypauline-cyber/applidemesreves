@@ -38,12 +38,13 @@ function lisse(pts) {
 }
 // courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés.
 // Sous chaque tronçon : le même dégradé doux que la courbe de présence au lit (couleur de la courbe → transparent, jusqu'à la base).
-export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18) {
+export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, lisser = false) {
   let d = '', depuis = null; const troncons = []; let cours = [];
   for (const p of pts) { if (p === null) { depuis = null; if (cours.length) troncons.push(cours); cours = []; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; cours.push(p); }
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur;
-  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
+  if (lisser) d = troncons.map((t) => lisse(t)).join('');
+  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisser ? lisse(t) : t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient></defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.filter(Boolean).map((p) => `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('')}`;
 }
 
@@ -224,7 +225,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
 }
 
 /* ----- Cycle et corps ----- */
-export async function htmlCycle(jours, svg) {
+export async function htmlCycle(jours, svg, partie = 'tout') {
   const auj = aujourdhui(), c = calculer(jours, auj);
   const longueurs = c.periodes.slice(1).map((p, i) => ecart(c.periodes[i].debut, p.debut));
   const maxL = Math.max(...longueurs, 1), reg = longueurs.length > 1 ? Math.max(...longueurs) - Math.min(...longueurs) : null;
@@ -238,11 +239,13 @@ export async function htmlCycle(jours, svg) {
     const L = 320, H = 130, my = 18, t0 = new Date(points[0].date + 'T12:00:00').getTime(), t1 = new Date(points.at(-1).date + 'T12:00:00').getTime() || t0 + 1;
     const mn = Math.min(...points.map((p) => p.v)), mx = Math.max(...points.map((p) => p.v)), pas = mx - mn || 1;
     const pts = points.map((p) => [12 + ((new Date(p.date + 'T12:00:00').getTime() - t0) / ((t1 - t0) || 1)) * (L - 24), H - my - ((p.v - mn) / pas) * (H - 2 * my)]);
-    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, 'sa-l1', H - my)}<text class="sa-axe sa-axe-g" x="10" y="12">${fr(mx)} ${unite}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${fr(mn)} ${unite}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 4}">${dateCourte(points.at(-1).date)}</text></svg>`;
+    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, 'sa-l1', H - my, true)}<text class="sa-axe sa-axe-g" x="10" y="12">${fr(mx)} ${unite}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${fr(mn)} ${unite}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 4}">${dateCourte(points.at(-1).date)}</text></svg>`;
   };
   const dernier = pesees.at(-1);
-  const corps = pesees.length ? `<div class="sa-tuiles">${tuile('Poids', fr(dernier.poids) + ' kg', '', 'sante', svg)}${taille ? tuile('IMC', fr(imc(dernier.poids, taille)), '', 'cible', svg) : ''}</div>
+  // poids affiché = moyenne des pesées des 10 derniers jours (à défaut, la dernière pesée)
+  const recentes = pesees.filter((p) => p.date > plus(aujourdhui(), -10) && p.date <= aujourdhui()), poidsMoyen = recentes.length ? recentes.reduce((a, p) => a + p.poids, 0) / recentes.length : dernier?.poids;
+  const corps = pesees.length ? `<div class="sa-tuiles">${tuile(recentes.length > 1 ? 'Poids moyen · 10 j' : 'Poids', fr(Math.round(poidsMoyen * 10) / 10) + ' kg', '', 'sante', svg)}${taille ? tuile('IMC', fr(imc(poidsMoyen, taille)), '', 'cible', svg) : ''}</div>
     ${taille ? carte('Poids rapporté à la taille (IMC)', courbe(pesees.map((p) => ({ date: p.date, v: imc(p.poids, p.taille ?? taille) })), 'l’IMC', ''), 'sante', svg) : ''}
     ${carte('Poids dans le temps', courbe(pesees.map((p) => ({ date: p.date, v: p.poids })), 'le poids', 'kg'), 'sante', svg)}` : '';
-  return cycle + corps;
+  return partie === 'poids' ? (corps || vide('Note ton poids pour voir ta courbe.')) : partie === 'cycle' ? cycle : cycle + corps;
 }
