@@ -96,7 +96,7 @@ export async function afficherCycle(conteneur, svg) {
           <button type="button" class="sa-mode" data-mode="pleure" aria-pressed="false" aria-label="Pleuré" title="Pleuré"><span class="sa-i-larme">${svg('larme')}</span></button>
           <button type="button" class="sa-mode" data-mode="mal" aria-pressed="false" aria-label="Douleur" title="Douleur"><span class="sa-i-eclair">${svg('eclair')}</span></button>
           <button type="button" class="sa-mode" data-mode="humeur" aria-pressed="false" aria-label="Humeur" title="Humeur">${visage(4)}</button>
-          <button type="button" class="sa-mode" data-mode="sommeil" aria-pressed="false" aria-label="Sommeil : coucher et lever" title="Sommeil">${batterie(3)}</button>
+          <button type="button" class="sa-mode" data-mode="forme" aria-pressed="false" aria-label="Forme" title="Forme">${batterie(3)}</button>
         </div>
         <div class="so-humeurs cy-choix" id="cy-choix" role="group" hidden></div>
       </section>
@@ -143,7 +143,7 @@ export async function afficherCycle(conteneur, svg) {
       const x = parDate.get(d) ?? {}, sj = fiches.find((f) => f.date === d) ?? {};
       // en haut : cœur, larme (bleue), éclair (jaune) ; en bas : humeur, sommeil, forme
       const haut = [x.humhum && `<i class="sa-i-coeur">${svg('coeur')}</i>`, x.pleure && `<i class="sa-i-larme">${svg('larme')}</i>`, x.mal && `<i class="sa-i-eclair">${svg('eclair')}</i>`].filter(Boolean);
-      const bas = [sj.humeur && `<i class="sa-mini cy-mini-h">${visage(sj.humeur)}</i>`, (sj.coucher || sj.lever || sj.sommeil) && `<i class="sa-mini sa-mini-s">${batterie(sj.forme || 3)}</i>`, ].filter(Boolean);
+      const bas = [sj.humeur && `<i class="sa-mini cy-mini-h">${visage(sj.humeur)}</i>`, (sj.coucher || sj.lever || sj.sommeil || sj.forme) && `<i class="sa-mini sa-mini-s">${batterie(sj.forme || 3)}</i>`, ].filter(Boolean);
       const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur', sj.humeur && 'humeur ' + HUMEURS[sj.humeur - 1].toLowerCase(), sj.forme && 'forme ' + FORMES[sj.forme - 1].toLowerCase(), sj.coucher && `couché à ${sj.coucher}`, sj.lever && `levé à ${sj.lever}`, sj.sommeil && `${sj.sommeil} h de sommeil`].filter(Boolean);
       cases.push(`<button type="button" class="sa-j" data-date="${d}" data-t="${t}" ${bandeAttr} ${t === 'regles' && x.regles && moitie(d, x.moment) ? `data-p="${moitie(d, x.moment)}"` : ''} ${d === auj ? 'aria-current="date"' : ''} ${d === derniere ? 'data-flash' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}"><span class="sa-marques" aria-hidden="true">${haut.join('')}</span><span class="sa-n">${j}</span><span class="sa-bas" aria-hidden="true">${bas.join('')}</span></button>`);
     }
@@ -166,7 +166,7 @@ export async function afficherCycle(conteneur, svg) {
 
   async function basculer(date) {
     if (mode === 'humeur') return noterSante(date, 'humeur', choixH);
-    if (mode === 'sommeil') return ouvrirNuit(svg, date, async () => { fiches = await lireNuits(); dessiner(); });
+    if (mode === 'forme') return noterSante(date, 'forme', choixF);
     const j = jours.find((x) => x.date === date) ?? { id: 'cycle-' + date, nature: 'cycle', date, regles: false, ovulation: false, humhum: false, cree: Date.now() };
     // règles : un toucher = le matin, un deuxième = le soir, un troisième = rien (les jours entre le premier et le dernier jour noté se remplissent tout seuls)
     const n = mode === 'regles' && j.regles ? (j.moment === 'soir' ? { ...j, regles: false, moment: null, modifie: Date.now() } : { ...j, moment: 'soir', modifie: Date.now() })
@@ -185,6 +185,7 @@ export async function afficherCycle(conteneur, svg) {
     const h = e.target.closest("[data-choix-h]"); if (h) { choixH = Number(h.dataset.choixH); return dessiner(); }
     const f = e.target.closest("[data-choix-f]"); if (f) { choixF = Number(f.dataset.choixF); return dessiner(); }
     const pe = e.target.closest('[data-periode]'); if (pe) { periode = Number(pe.dataset.periode); return dessinerStats(); }
+    const nuit = mode === 'regles' && e.target.closest('.sa-mini-s'); if (nuit) return ouvrirNuit(svg, nuit.closest('.sa-j').dataset.date, async () => { fiches = await lireNuits(); dessiner(); });   // toucher la batterie d'un jour : sa nuit (coucher, lever, durée)
     const j = e.target.closest('.sa-j'); if (j) basculer(j.dataset.date);
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); jours = await joursCycle(); fiches = await lireNuits(); dessiner(); };

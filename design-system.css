@@ -1748,12 +1748,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-humeur svg :is(circle, rect, path), .so-reveil svg :is(circle, rect, path) { stroke: var(--contour-bonhomme); }
 
 /* Agenda santé : les pastilles humeur et sommeil sont des dessins à contour noir, sans anneau ; le dessin choisi se remplit de sa couleur (18 décembre 2026) */
-.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"]) { background: transparent; box-shadow: none !important; }
-.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"]) svg { color: var(--contour-bonhomme) !important; stroke: var(--contour-bonhomme); }
+.sa-mode:is([data-mode="humeur"], [data-mode="forme"]) { background: transparent; box-shadow: none !important; }
+.sa-mode:is([data-mode="humeur"], [data-mode="forme"]) svg { color: var(--contour-bonhomme) !important; stroke: var(--contour-bonhomme); }
 .sa-mode[data-mode="humeur"] .so-visage[class*="so-v"] circle:first-child { fill: none; }
 .sa-mode[data-mode="humeur"][aria-pressed="true"] .so-visage[class*="so-v"] circle:first-child { fill: var(--rose-doux); }
-.sa-mode[data-mode="sommeil"] svg path { fill: none; } .sa-mode[data-mode="sommeil"][aria-pressed="true"] svg path { fill: var(--jaune-beurre); }
-.sa-mode:is([data-mode="humeur"], [data-mode="sommeil"])[aria-pressed="true"] svg { transform: scale(1.15); }
+.sa-mode[data-mode="forme"] svg path { fill: none; } .sa-mode[data-mode="forme"][aria-pressed="true"] svg path { fill: var(--jaune-beurre); }
+.sa-mode:is([data-mode="humeur"], [data-mode="forme"])[aria-pressed="true"] svg { transform: scale(1.15); }
 .cy-choix .so-humeur svg, .cy-choix .so-visage { inline-size: 46px; block-size: 46px; }
 
 /* Épisodes : 12 par ligne (12 et 24 sont les saisons les plus courantes ; 10 tient aussi sur une ligne) (18 décembre 2026) */
@@ -2016,7 +2016,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .sa-j[data-p]:not([data-rg][data-rd]) .sa-n::before { box-shadow: none !important; }
 
 /* Pastille sommeil (batterie) : quand elle est choisie, le corps de la batterie se remplit en jaune beurre */
-.sa-mode[data-mode="sommeil"][aria-pressed="true"] svg rect { fill: var(--jaune-beurre); }
+.sa-mode[data-mode="forme"][aria-pressed="true"] svg rect { fill: var(--jaune-beurre); }
 
 /* Agenda : la carte des prochaines règles est framboise ; l'ovulation prévue se voit (disque rose doux, contour pointillé) */
 :root:root #cy-resume .sa-tuile:first-child { background: var(--framboise); color: #fff; }
@@ -2057,3 +2057,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .glisse.au-lit .glisse-bouton { inset-inline-start: auto; inset-inline-end: 4px; }
 :root:root .glisse .glisse-bouton[data-c="soleil"] { background: var(--jaune-beurre); color: #000; }
 :root:root .glisse .glisse-bouton[data-c="lune"] { background: var(--wine); color: #fff; }
+
+/* Sombre (bordeaux) : les formes des cinq pastilles n'ont pas de rond noir */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-mode { background: transparent !important; } }
+:root[data-theme="sombre"] .sa-mode { background: transparent !important; }
+.sa-bas .sa-mini-s { pointer-events: auto; }
