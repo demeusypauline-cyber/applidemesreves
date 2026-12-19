@@ -275,13 +275,14 @@ function ouvrirElement(svg, genre, element, apres) {
   // la loupe ouvre la liste : on tape pour filtrer, Entrée ajoute une étiquette qui n'existe pas encore
   const filtrer = (c, q) => {
     const m = q.trim().toLowerCase();
-    c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); });
+    if (c.querySelector('input[type=radio]')) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); }); return; }
+    c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
   form.querySelectorAll('.lo-choix').forEach((c) => {
     const champ = c.querySelector('[data-cherche]') ?? c.closest('fieldset')?.querySelector('[data-cherche]');
     champ?.addEventListener('input', () => { filtrer(c, champ.value); c.classList.toggle('ouvert', !!champ.value.trim() || document.activeElement === champ); rafraichirChoix(c); });
     champ?.addEventListener('focus', () => { c.classList.add('ouvert'); rafraichirChoix(c); });
-    champ?.addEventListener('blur', () => setTimeout(() => { if (!champ.value.trim() && !c.contains(document.activeElement)) { c.classList.remove('ouvert'); rafraichirChoix(c); } }, 150));
+    champ?.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ && !c.contains(document.activeElement)) { champ.value = ''; filtrer(c, ''); c.classList.remove('ouvert'); rafraichirChoix(c); } }, 150));
     champ?.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
@@ -296,7 +297,8 @@ function ouvrirElement(svg, genre, element, apres) {
       champ.value = ''; filtrer(c, ''); rafraichirChoix(c);
     });
     rafraichirChoix(c);
-    c.addEventListener('change', () => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); rafraichirChoix(c); });
+    c.addEventListener('change', (ev) => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); else if (champ && ev.target !== champ) { champ.value = ''; filtrer(c, ''); champ.focus(); } rafraichirChoix(c); });
+    filtrer(c, '');
   });
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
   let volumes = e.volumes ?? 0, saisons = structuredClone(e.saisons ?? []), parties = structuredClone(e.parties ?? {}), ouverte = 0;

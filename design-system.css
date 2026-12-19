@@ -2043,3 +2043,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-etoiles-lecture-seule label[data-part] { position: relative; display: block; }
 .lo-etoiles-lecture-seule label[data-part] svg { display: block; }
 .lo-etoiles-lecture-seule label[data-part] svg:last-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: var(--jaune-beurre); clip-path: inset(0 calc(100% - var(--f)) 0 0); }
+
+/* Étiquettes et notes : pas de cadre de recherche, on tape seulement ; les noms proches apparaissent dès 2 lettres */
+:root:root .lo-choix.ouvert { border: 0; box-shadow: none; padding: 0; background: transparent; }
+:root:root .lo-choix .lo-cherche-champ, :root:root .lo-etiquettes .lo-nouvelle { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 4px; min-block-size: 36px; }
+:root:root .lo-choix .lo-cherche-champ svg, :root:root .lo-etiquettes .lo-nouvelle svg { display: none; }
+:root:root .lo-choix .lo-cherche-champ input, :root:root .lo-etiquettes .lo-nouvelle input { inline-size: 100%; }

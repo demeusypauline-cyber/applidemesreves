@@ -125,10 +125,14 @@ function ouvrirParfum(svg, element, parfums, apres) {
   // notes : on ne voit que ce qui est choisi ; toucher le champ déplie la liste, taper filtre, Entrée ajoute une note qui n'existe pas encore
   form.querySelectorAll('.pf-niveau .lo-choix').forEach((c) => {
     const champ = c.querySelector('[data-cherche]'), cle = c.closest('.pf-niveau').dataset.niveau;
-    const filtrer = (q) => { const m = q.trim().toLowerCase(); c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); }); };
-    champ.addEventListener('input', () => { filtrer(champ.value); c.classList.toggle('ouvert', !!champ.value.trim() || document.activeElement === champ); });
+    // suggestions : seulement à partir de 2 lettres ; ce qui est déjà choisi reste affiché
+    const filtrer = (q) => { const m = q.trim().toLowerCase(); c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); }); };
+    const fermer = () => { champ.value = ''; filtrer(''); c.classList.remove('ouvert'); };
+    filtrer('');
+    champ.addEventListener('input', () => { filtrer(champ.value); c.classList.add('ouvert'); });
     champ.addEventListener('focus', () => c.classList.add('ouvert'));
-    champ.addEventListener('blur', () => setTimeout(() => { if (!champ.value.trim() && !c.contains(document.activeElement)) c.classList.remove('ouvert'); }, 150));
+    champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ && !c.contains(document.activeElement)) fermer(); }, 150));
+    c.addEventListener('change', (ev) => { if (ev.target === champ) return; champ.value = ''; filtrer(''); champ.focus(); });   // un nom choisi : le texte s'efface, je peux en taper un autre
     champ.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Enter') return; ev.preventDefault();
       const nom = champ.value.trim(); if (!nom) return;
