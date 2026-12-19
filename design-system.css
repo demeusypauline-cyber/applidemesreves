@@ -1957,3 +1957,23 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .sa-mode { inline-size: 44px; block-size: 44px; aspect-ratio: auto; }
 :root:root .sa-mode > span, :root:root .sa-mode > span svg, :root:root .sa-mode > svg { inline-size: 26px; block-size: 26px; }
 :root:root .sa-j[aria-current="date"] .sa-n, :root:root .sa-j[data-bande="r"] .sa-n { background: var(--framboise); }
+.sa-moy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sa-moy .sa-mini { inline-size: 30px; block-size: 30px; display: inline-grid; place-items: center; }
+.sa-moy .sa-mini svg { inline-size: 100%; block-size: 100%; }
+.sa-barres .sa-moy { justify-content: flex-end; gap: 4px; }
+.sa-barres .sa-moy .sa-mini { inline-size: 22px; block-size: 22px; }
+.sa-tuile .sa-moy .sa-mini { background: #fff; border-radius: 50%; }
+.sa-barres .sa-moy .sa-mini { background: #fff; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--blush); }
+:root:not([data-theme="sombre"]) .sa-tuiles:has(.sa-moy) .sa-tuile { background: #fff; color: #000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-tuiles:has(.sa-moy) .sa-tuile { background: var(--wine); color: var(--creme); } }
+:root[data-theme="sombre"] .sa-tuiles:has(.sa-moy) .sa-tuile { background: var(--wine); color: var(--creme); }
+.sa-reg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.sa-reg-c { display: grid; place-items: center; aspect-ratio: 1; }
+.sa-reg-c svg { inline-size: 100%; block-size: 100%; }
+.sa-reg-vide::before { content: ''; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--blush); opacity: .6; }
+.sa-reg-barre { display: flex; block-size: 14px; border-radius: 7px; overflow: hidden; margin-block: 12px 10px; background: #F0EDEE; }
+.sa-reg-barre i { display: block; min-inline-size: 4px; }
+.sa-reg-leg { list-style: none; display: flex; justify-content: space-between; margin: 0; padding: 0; }
+.sa-reg-leg li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .85rem; }
+.sa-reg-leg .sa-mini { inline-size: 26px; block-size: 26px; display: grid; place-items: center; }
+.sa-reg-leg .sa-mini svg { inline-size: 100%; block-size: 100%; }
