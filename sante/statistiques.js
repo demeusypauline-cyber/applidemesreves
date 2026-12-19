@@ -53,11 +53,13 @@ export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, lisser = fal
 export const typeReveil = (j) => (j.reveil === true ? 'alarme' : j.reveil === false ? 'spontane' : j.reveil || null);
 const BESOIN_DEFAUT = 8.5, FENETRE = 28, HORIZON_DETTE = 14, MIN_NUITS = 5, POIDS = 0.1;
 const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
+// médiane pondérée : une nuit de poids 5 compte comme 5 nuits identiques
+const medianePonderee = (l) => { const t = [...l].sort((a, b) => a.h - b.h), tot = t.reduce((a, x) => a + x.w, 0); let c = 0; for (let i = 0; i < t.length; i++) { c += t[i].w; if (c > tot / 2) return t[i].h; if (c === tot / 2) return (t[i].h + t[i + 1].h) / 2; } return t.at(-1).h; };
 // Besoin estimé, dette théorique et récupération : tout est recalculé jour après jour depuis mes nuits
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
-//   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits utiles des 28 derniers jours (spontanées, ou avec alarme si au moins aussi longues que le besoin ; +30 min si forme 1-2 ; ≥ 5 nuits, dette préalable ≤ 2 h).
+//   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits utiles des 28 derniers jours (spontanées, ou avec alarme si au moins aussi longues que le besoin ; chacune pèse sa forme du jour, de 1 à 5 ; ≥ 5 nuits, dette préalable ≤ 2 h).
 export function suiviBesoin(nuits, auj = aujourdhui()) {
   const par = new Map(nuits.filter((j) => j.sommeil > 0).map((j) => [j.date, j]));
   const formes = new Map(nuits.filter((j) => j.forme).map((j) => [j.date, j.forme]));
@@ -72,10 +74,10 @@ export function suiviBesoin(nuits, auj = aujourdhui()) {
       ecarts.push({ date: d, ecart: besoin - j.sommeil });
       atteint.set(d, j.sommeil >= besoin);
       // nuits qui informent sur le besoin : réveil spontané, ou alarme mais nuit déjà au moins aussi longue que le besoin ;
-      // une forme de 1 ou 2 ce jour-là veut dire que la nuit n'a pas suffi : elle compte 30 min de plus
-      if ((typeReveil(j) === 'spontane' || j.sommeil >= besoin) && avant <= 2) exploitables.push({ date: d, h: j.sommeil + (j.forme && j.forme <= 2 ? 0.5 : 0) });
+      // chaque nuit pèse autant que la forme du jour (1 à 5 ; 3 si non notée) : une nuit après laquelle je suis en pleine forme compte plus
+      if ((typeReveil(j) === 'spontane' || j.sommeil >= besoin) && avant <= 2) exploitables.push({ date: d, h: j.sommeil, w: j.forme || 3 });
       const fen = exploitables.filter((e) => e.date > plus(d, -FENETRE));
-      if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * mediane(fen.map((e) => e.h)))); nbMed = fen.length; source = 'donnees'; }
+      if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * medianePonderee(fen))); nbMed = fen.length; source = 'donnees'; }
     }
     dette = ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0);
   }
