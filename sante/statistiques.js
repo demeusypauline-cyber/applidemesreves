@@ -57,7 +57,7 @@ const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
-//   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits spontanées des 28 derniers jours (≥ 5, dette préalable ≤ 2 h).
+//   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits utiles des 28 derniers jours (spontanées, ou avec alarme si au moins aussi longues que le besoin ; +30 min si forme 1-2 ; ≥ 5 nuits, dette préalable ≤ 2 h).
 export function suiviBesoin(nuits, auj = aujourdhui()) {
   const par = new Map(nuits.filter((j) => j.sommeil > 0).map((j) => [j.date, j]));
   const formes = new Map(nuits.filter((j) => j.forme).map((j) => [j.date, j.forme]));
@@ -71,7 +71,9 @@ export function suiviBesoin(nuits, auj = aujourdhui()) {
       const avant = Math.max(0, ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0));
       ecarts.push({ date: d, ecart: besoin - j.sommeil });
       atteint.set(d, j.sommeil >= besoin);
-      if (typeReveil(j) === 'spontane' && avant <= 2) exploitables.push({ date: d, h: j.sommeil });
+      // nuits qui informent sur le besoin : réveil spontané, ou alarme mais nuit déjà au moins aussi longue que le besoin ;
+      // une forme de 1 ou 2 ce jour-là veut dire que la nuit n'a pas suffi : elle compte 30 min de plus
+      if ((typeReveil(j) === 'spontane' || j.sommeil >= besoin) && avant <= 2) exploitables.push({ date: d, h: j.sommeil + (j.forme && j.forme <= 2 ? 0.5 : 0) });
       const fen = exploitables.filter((e) => e.date > plus(d, -FENETRE));
       if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * mediane(fen.map((e) => e.h)))); nbMed = fen.length; source = 'donnees'; }
     }
@@ -171,7 +173,7 @@ export function htmlSommeil(nuits, svg, periode = 7) {
   const tuiles = [
     tuile('Durée moyenne', b.moyenne ? hdec(b.moyenne) : '—', '30 derniers jours', 'lune', svg),
     tuile('Régularité', b.regularite === null ? '—' : b.regularite + ' %', 'des horaires', 'cible', svg),
-    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `médiane de ${b.nbMed} nuits spontanées` : 'estimation de départ', 'soleil', svg),
+    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `médiane de ${b.nbMed} nuits utiles` : 'estimation de départ', 'soleil', svg),
     tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
     tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
     tuile('Récupération', b.recuperation ? 'probable' : 'pas encore', `forme 5/5 : ${b.joursForme5} jour${b.joursForme5 > 1 ? 's' : ''} sur 3`, 'coche', svg),
