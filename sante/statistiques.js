@@ -211,7 +211,9 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const vm = (m) => `<span class="sa-moy"><span class="sa-mini">${dessin(Math.min(5, Math.max(1, Math.round(m))))}</span>${fr(m)}</span>`;
   const bons = Math.round((l30.filter((j) => j[champ] >= 4).length / l30.length) * 100);
   const L = 320, H = 110, bas = 16, haut = 10, jours = Array.from({ length: 30 }, (_, i) => plus(auj, i - 29));
-  const pts = jours.map((d, i) => { const v = nuits.find((j) => j.date === d)?.[champ]; return v ? [10 + (i / 29) * (L - 20), H - bas - ((v - 1) / 4) * (H - bas - haut)] : null; });
+  // les jours non notés sont sautés : la courbe relie les points, sauf après plus de 3 jours sans note
+  const pts = []; let dernierI = null;
+  jours.forEach((d, i) => { const v = nuits.find((j) => j.date === d)?.[champ]; if (!v) return; if (dernierI !== null && i - dernierI > 4) pts.push(null); pts.push([10 + (i / 29) * (L - 20), H - bas - ((v - 1) / 4) * (H - bas - haut)]); dernierI = i; });
   const bars = [5, 4, 3, 2, 1].map((n) => { const p = Math.round((l30.filter((j) => j[champ] === n).length / l30.length) * 100); return `<li><span class="sa-mini">${dessin(n)}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('');
   const COUL = { 5: 'var(--jaune-beurre)', 4: 'var(--blush)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
   const parNiveau = [5, 4, 3, 2, 1].map((n) => ({ n, p: l30.filter((j) => j[champ] === n).length / l30.length }));
