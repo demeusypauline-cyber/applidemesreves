@@ -1450,7 +1450,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-barres li b { text-align: end; font-weight: 700; }
 .sa-piste { display: block; block-size: 14px; border-radius: 999px; background: var(--sa-piste); overflow: hidden; }
 .sa-piste i { display: block; block-size: 100%; border-radius: 999px; background: var(--framboise); }
-.sa-ideale .sa-piste i { background: var(--wine); }
+.sa-ideale > span:first-child { font-weight: 800; }
+.sa-ideale .sa-piste { box-shadow: 0 0 0 2px var(--wine); }
 .sa-mini svg { inline-size: 22px; block-size: 22px; }
 .sa-barres .sa-mini { display: grid; place-items: center; }
 /* agenda : des numéros dans des ronds, comme les autres cartes */
@@ -2079,3 +2080,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-phases li { grid-template-columns: 6.4rem 1fr 4.6rem; }
 .sa-phases li b { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
 .sa-phases li b small { font-weight: 500; opacity: .7; font-size: .72rem; }
+
+/* Statistiques : les barres de proportion (répartition) et les barres par tranche partagent les mêmes colonnes, hauteurs et espaces */
+.sa-reg-ligne { display: grid; grid-template-columns: 6.4rem 1fr 4.6rem; gap: 10px; align-items: center; margin-block-start: 8px; }
+.sa-reg-ligne > span { inline-size: auto; }
+.sa-reg-ligne::after { content: ''; }
+.sa-reg-ligne:first-child { margin-block-start: 0; }
+.sa-reg-ligne .sa-reg-barre { block-size: 14px; border-radius: 999px; background: var(--sa-piste); }

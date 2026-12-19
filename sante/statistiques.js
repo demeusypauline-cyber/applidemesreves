@@ -55,7 +55,7 @@ const BESOIN_DEFAUT = 8.5, FENETRE = 28, HORIZON_DETTE = 14, MIN_NUITS = 5, POID
 const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
 // Besoin estimé, dette théorique et récupération : tout est recalculé jour après jour depuis mes nuits
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
-//   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours, jamais sous 0
+//   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
 //   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits spontanées des 28 derniers jours (≥ 5, dette préalable ≤ 2 h).
 export function suiviBesoin(nuits, auj = aujourdhui()) {
@@ -75,7 +75,7 @@ export function suiviBesoin(nuits, auj = aujourdhui()) {
       const fen = exploitables.filter((e) => e.date > plus(d, -FENETRE));
       if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * mediane(fen.map((e) => e.h)))); nbMed = fen.length; source = 'donnees'; }
     }
-    dette = Math.max(0, ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0));
+    dette = ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0);
   }
   // récupération probable : 3 journées de suite à 5/5 de forme, après des nuits qui ont atteint le besoin ; la dette n'est pas remise à zéro
   const fin = formes.has(auj) ? auj : plus(auj, -1), trois = [0, 1, 2].map((i) => plus(fin, -i));
@@ -101,7 +101,7 @@ function histoSept(nuits, ideale, auj) {
   const max = Math.max(10, Math.ceil(Math.max(...vals.filter(Boolean), ideale ?? 0) + 1)), y = (v) => H - bas - (v / max) * (H - bas - haut), w = (L - 20) / 7;
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Heures dormies ces 7 derniers jours">
     ${jours.map((d, i) => { const v = vals[i], x = 10 + i * w + w * 0.15;
-      return `${v ? `<rect class="sa-barre" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${(w * 0.7).toFixed(1)}" height="${(H - bas - y(v)).toFixed(1)}" rx="6"/><text class="sa-val" x="${(x + w * 0.35).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}">${fr(v)}</text>` : `<circle class="sa-vide-pt" cx="${(x + w * 0.35).toFixed(1)}" cy="${H - bas - 3}" r="2"/>`}<text class="sa-axe" x="${(x + w * 0.35).toFixed(1)}" y="${H - 6}">${lettre(d)}</text>`; }).join('')}
+      return `${v ? `<rect class="sa-barre" style="fill:${coulNuit(v, ideale)}" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${(w * 0.7).toFixed(1)}" height="${(H - bas - y(v)).toFixed(1)}" rx="6"/><text class="sa-val" x="${(x + w * 0.35).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}">${fr(v)}</text>` : `<circle class="sa-vide-pt" cx="${(x + w * 0.35).toFixed(1)}" cy="${H - bas - 3}" r="2"/>`}<text class="sa-axe" x="${(x + w * 0.35).toFixed(1)}" y="${H - 6}">${lettre(d)}</text>`; }).join('')}
     ${ideale ? `<line class="sa-ideal" x1="8" x2="${L - 8}" y1="${y(ideale).toFixed(1)}" y2="${y(ideale).toFixed(1)}"/><text class="sa-axe sa-axe-d" x="${L - 8}" y="${(y(ideale) - 4).toFixed(1)}">idéal ${fr(ideale)} h</text>` : ''}</svg>`;
 }
 function dureeLongue(nuits, ideale, auj, nb) {
@@ -135,10 +135,12 @@ function horairesSemaine(h30) {
   };
   return dessin(par((j) => coucherMin(j.coucher)), 'sa-l1', 'Coucher') + dessin(par((j) => minutes(j.lever)), 'sa-l2', 'Lever');
 }
+const COUL_SOMM = ['var(--wine)', 'var(--framboise)', 'var(--rose-doux)', 'var(--blush)', 'var(--jaune-beurre)'];   // du plus court au plus long
+const coulNuit = (h, besoin) => { const r = h / (besoin || 8.5); return COUL_SOMM[r >= 1 ? 4 : r >= 0.9 ? 3 : r >= 0.8 ? 2 : r >= 0.65 ? 1 : 0]; };
 function repartition(nuits, auj) {
   const l = nuits.filter((j) => j.date > plus(auj, -90) && j.date <= auj && j.sommeil > 0);
   if (!l.length) return vide('Note quelques nuits pour voir la répartition.');
-  return `<ul class="sa-barres">${TRANCHES.map((t) => { const n = l.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).length, p = Math.round((n / l.length) * 100); return `<li><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('')}</ul>`;
+  return `<ul class="sa-barres">${TRANCHES.map((t, k) => { const n = l.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).length, p = Math.round((n / l.length) * 100); return `<li><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${p}%;background:${COUL_SOMM[k] || COUL_SOMM[4]}"></i></span><b>${p} %</b></li>`; }).join('')}</ul>`;
 }
 // Part des nuits où j'étais couchée à l'instant t (minutes depuis 0 h de la veille du lever : 20 h = 1200, 6 h le lendemain = 1800).
 // Un coucher avant midi compte pour la nuit suivante (après minuit) ; un lever est toujours le lendemain du coucher du soir.
@@ -171,7 +173,7 @@ export function htmlSommeil(nuits, svg, periode = 7) {
     tuile('Régularité', b.regularite === null ? '—' : b.regularite + ' %', 'des horaires', 'cible', svg),
     tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `médiane de ${b.nbMed} nuits spontanées` : 'estimation de départ', 'soleil', svg),
     tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
-    tuile('Dette théorique', b.dette === null ? '—' : b.dette ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
+    tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
     tuile('Récupération', b.recuperation ? 'probable' : 'pas encore', `forme 5/5 : ${b.joursForme5} jour${b.joursForme5 > 1 ? 's' : ''} sur 3`, 'coche', svg),
   ].join('');
   const sel = [[7, '7 j'], [30, 'Mois'], [365, 'Année']].map(([n, t]) => `<button type="button" class="gr-puce" data-periode="${n}" aria-pressed="${n === periode}">${t}</button>`).join('');
@@ -243,16 +245,22 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   let plus_ = '';
   if (champ === 'forme') {
     const d = dose(nuits);
-    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%"></i></span><b>${t.n ? t.n + ' j' : '—'}</b></li>`).join('')}</ul>`, 'lune', svg);
+    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${t.n ? `<small>${t.n} j</small>` : ''}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
   const c = joursCycle.length ? calculer(joursCycle, auj) : null;
   const phases = c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];
   // une barre par phase, de la couleur de l'humeur moyenne ; à droite la moyenne et, en %, la fiabilité de la tendance (50 % = du hasard)
   const phasesHtml = phases.some((x) => x.moyenne !== null)
     ? carte(titre + ' selon la phase du cycle', `<ul class="sa-barres sa-phases">${phases.map((x) => `<li><span>${x.nom}</span><span class="sa-piste"><i style="inline-size:${x.moyenne === null ? 0 : (x.moyenne / 5) * 100}%;background:${x.moyenne === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.moyenne)))]}"></i></span><b>${x.moyenne === null ? '—' : fr(x.moyenne)}${x.moyenne === null ? '' : `<small>${x.fiabilite === null ? '1 cycle' : x.fiabilite + ' %'}</small>`}</b></li>`).join('')}</ul>`, 'jour', svg) : '';
+  // humeur moyenne les jours où la forme était à tel niveau (au moins 3 jours par niveau)
+  let selonForme = '';
+  if (champ === 'humeur') {
+    const niv = [5, 4, 3, 2, 1].map((n) => { const l = nuits.filter((j) => j.forme === n && j.humeur > 0); return { n, m: l.length >= 3 ? moy(l.map((j) => j.humeur)) : null }; });
+    if (niv.some((x) => x.m !== null)) selonForme = carte('Mon humeur selon ma forme', `<ul class="sa-barres sa-phases">${niv.map((x) => `<li><span class="sa-mini">${batterie(x.n)}</span><span class="sa-piste"><i style="inline-size:${x.m === null ? 0 : (x.m / 5) * 100}%;background:${x.m === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.m)))]}"></i></span><b>${x.m === null ? '—' : fr(x.m)}</b></li>`).join('')}</ul>`, 'sante', svg);
+  }
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? vm(m7) : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', vm(m30), '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
     ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, champ === 'humeur', null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
-    ${carte('Répartition', champ === 'humeur' ? regularite : `<ul class="sa-barres">${bars}</ul>`, null, svg)}${plus_}${phasesHtml}`;
+    ${carte('Répartition', champ === 'humeur' ? regularite : `${barreReg('Tout', nuits.filter((j) => j[champ] > 0))}${barreReg('30 j', l30)}`, null, svg)}${plus_}${phasesHtml}${selonForme}`;
 }
 
 /* ----- Cycle et corps ----- */
