@@ -15,7 +15,10 @@ const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'E
 // Compte les ports de chaque pièce (journal jusqu'à aujourd'hui ; « depuis » limite à une date)
 function compterPorts(journal, depuis = '') {
   const n = new Map(); const fin = aujourdhui();
-  for (const j of journal) if (j.date <= fin && j.date >= depuis) for (const id of j.pieces ?? []) n.set(id, (n.get(id) ?? 0) + 1);
+  // un habit porté plusieurs fois le même jour (plusieurs tenues) ne compte qu'une fois
+  const parJour = new Map();
+  for (const j of journal) if (j.date <= fin && j.date >= depuis) parJour.set(j.date, new Set([...(parJour.get(j.date) ?? []), ...(j.pieces ?? [])]));
+  for (const ids of parJour.values()) for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1);
   return n;
 }
 
@@ -99,12 +102,14 @@ function choixBarres(lignes, defaut) {
 }
 const saisonDuJour = () => ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
 
-// Anneau d'utilisation : arc rose = % porté, % au centre (plus de repère d'objectif)
+// Anneau d'utilisation : arc rose = % porté, repère à l'objectif (modifiable), % au centre (texte « objectif » retiré)
 function anneauUtilisation(taux, objectif = REGLAGES.objectif) {
-  const r = 46, c = 2 * Math.PI * r;
+  const r = 46, c = 2 * Math.PI * r, a = (objectif / 100) * 2 * Math.PI;
+  const x1 = 60 + 38 * Math.sin(a), y1 = 60 - 38 * Math.cos(a), x2 = 60 + 56 * Math.sin(a), y2 = 60 - 56 * Math.cos(a);
   return `<svg class="gr-anneau-utilisation" viewBox="0 0 120 120" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an">
     <circle cx="60" cy="60" r="${r}" class="gr-piste-anneau"/>
     <circle cx="60" cy="60" r="${r}" class="gr-arc-anneau" stroke-dasharray="${((taux / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>
+    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="gr-repere-anneau"/>
     <text x="60" y="66" text-anchor="middle" class="gr-anneau-nombre">${taux} %</text></svg>`;
 }
 

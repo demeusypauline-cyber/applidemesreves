@@ -89,7 +89,7 @@ export async function afficherCycle(conteneur, svg) {
           <h1 id="cy-mois"></h1>
           <button type="button" class="gr-icone gr-icone-discrete" data-mois="1" aria-label="Mois suivant">${svg('monter')}</button>
         </div>
-        <div class="sa-grille" role="grid" aria-labelledby="cy-mois"><div class="sa-entete" role="row">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="cy-jours" class="sa-jours"></div></div>
+        <div class="sa-grille" role="grid" aria-labelledby="cy-mois"><div class="sa-entete" role="row">${['LUN.', 'MAR.', 'MER.', 'JEU.', 'VEN.', 'SAM.', 'DIM.'].map((j) => `<span role="columnheader">${j}</span>`).join('')}</div><div id="cy-jours" class="sa-jours"></div></div>
         <div class="cy-legende" aria-label="Légende">${[['regles', 'Règles'], ['prevues', 'Prévues'], ['ovulation', 'Ovulation'], ['fertile', 'Fertile']].map(([t, n]) => `<span><i class="cy-pastille" data-t="${t}"></i>${n}</span>`).join('')}</div>
         <div class="sa-modes cy-mode" role="group" aria-label="Noter">
           <button type="button" class="sa-mode" data-mode="humhum" aria-pressed="false" aria-label="Humhum" title="Humhum"><span class="sa-i-coeur">${svg('coeur')}</span></button>
@@ -136,13 +136,16 @@ export async function afficherCycle(conteneur, svg) {
     for (let j = 1; j <= nb; j++) {
       const d = plus(premier, j - 1);
       const t = c.etat.get(d) ?? '';
+      const bandeDe = (dd) => { const tt = c.etat.get(dd) ?? ''; return tt === 'regles' || tt === 'prevues' ? 'r' : tt === 'fertile' || tt === 'ovulation' || tt === 'ovulation-prevue' ? 'f' : ''; };
+      const bande = bandeDe(d), colonne = (decalage + j - 1) % 7;
+      const bandeAttr = bande ? `data-bande="${bande}" ${colonne === 0 || bandeDe(plus(d, -1)) !== bande || j === 1 ? 'data-rg' : ''} ${colonne === 6 || bandeDe(plus(d, 1)) !== bande || j === nb ? 'data-rd' : ''}` : '';
       const nom = { regles: 'règles', prevues: 'règles prévues', ovulation: 'ovulation', 'ovulation-prevue': 'ovulation prévue', fertile: 'période fertile' }[t];
       const x = parDate.get(d) ?? {}, sj = fiches.find((f) => f.date === d) ?? {};
       // en haut : cœur, larme (bleue), éclair (jaune) ; en bas : humeur, sommeil, forme
       const haut = [x.humhum && `<i class="sa-i-coeur">${svg('coeur')}</i>`, x.pleure && `<i class="sa-i-larme">${svg('larme')}</i>`, x.mal && `<i class="sa-i-eclair">${svg('eclair')}</i>`].filter(Boolean);
       const bas = [sj.humeur && `<i class="sa-mini cy-mini-h">${visage(sj.humeur)}</i>`, (sj.coucher || sj.lever || sj.sommeil) && `<i class="sa-mini sa-mini-s">${svg('lune')}</i>`, ].filter(Boolean);
       const dits = [nom && (t === 'regles' && x.moment === 'soir' ? nom + ' (le soir)' : t === 'regles' && x.moment === 'matin' ? nom + ' (le matin)' : nom), x.humhum && 'humhum', x.pleure && 'pleuré', x.mal && 'douleur', sj.humeur && 'humeur ' + HUMEURS[sj.humeur - 1].toLowerCase(), sj.forme && 'forme ' + FORMES[sj.forme - 1].toLowerCase(), sj.coucher && `couché à ${sj.coucher}`, sj.lever && `levé à ${sj.lever}`, sj.sommeil && `${sj.sommeil} h de sommeil`].filter(Boolean);
-      cases.push(`<button type="button" class="sa-j" data-date="${d}" data-t="${t}" ${t === 'regles' && x.regles && moitie(d, x.moment) ? `data-p="${moitie(d, x.moment)}"` : ''} ${d === auj ? 'aria-current="date"' : ''} ${d === derniere ? 'data-flash' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}"><span class="sa-marques" aria-hidden="true">${haut.join('')}</span><span class="sa-n">${j}</span><span class="sa-bas" aria-hidden="true">${bas.join('')}</span></button>`);
+      cases.push(`<button type="button" class="sa-j" data-date="${d}" data-t="${t}" ${bandeAttr} ${t === 'regles' && x.regles && moitie(d, x.moment) ? `data-p="${moitie(d, x.moment)}"` : ''} ${d === auj ? 'aria-current="date"' : ''} ${d === derniere ? 'data-flash' : ''} aria-label="${dateCourte(d)}${dits.length ? ', ' + dits.join(', ') : ''}"><span class="sa-marques" aria-hidden="true">${haut.join('')}</span><span class="sa-n">${j}</span><span class="sa-bas" aria-hidden="true">${bas.join('')}</span></button>`);
     }
     ecran.querySelector('#cy-jours').innerHTML = cases.join('');
     ecran.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));

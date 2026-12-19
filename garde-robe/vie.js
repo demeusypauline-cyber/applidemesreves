@@ -8,10 +8,11 @@ export async function lireVie() {
   const fin = aujourdhui();
   const pieces = new Map(), tenues = new Map();
   const noter = (m, id, date) => { const v = m.get(id) ?? { n: 0, derniere: '' }; v.n++; if (date > v.derniere) v.derniere = date; m.set(id, v); };
+  const vus = new Set();   // un habit ou une tenue utilisé plusieurs fois le même jour ne compte qu'une fois
   for (const j of await journalVisible()) {
     if (!j.date || j.date > fin) continue;
-    for (const id of new Set(j.pieces ?? [])) noter(pieces, id, j.date);
-    if (j.tenue) noter(tenues, j.tenue, j.date);
+    for (const id of new Set(j.pieces ?? [])) if (!vus.has('p|' + j.date + '|' + id)) { vus.add('p|' + j.date + '|' + id); noter(pieces, id, j.date); }
+    if (j.tenue && !vus.has('t|' + j.date + '|' + j.tenue)) { vus.add('t|' + j.date + '|' + j.tenue); noter(tenues, j.tenue, j.date); }
   }
   return { pieces, tenues };
 }

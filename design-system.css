@@ -1918,3 +1918,42 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-mini-anneau li { display: flex; align-items: center; gap: 8px; }
 .gr-mini-anneau li i { inline-size: 12px; block-size: 12px; border-radius: 50%; flex: none; }
 .gr-mini-anneau li b { margin-inline-start: auto; padding-inline-start: 10px; }
+
+/* ===== Agenda de la Santé : grand cercle + calendrier en bandes (inspiration de Pauline, 19 décembre 2026) ===== */
+/* mois */
+:root:root #cy-mois { color: var(--framboise); font-weight: 500; text-transform: lowercase; }
+:root:root .sa-entete { opacity: .6; color: inherit; font-size: .68rem; letter-spacing: .04em; }
+/* bandes continues : règles (blush), fenêtre fertile (jaune beurre) */
+:root:root .sa-jours { gap: 0 !important; row-gap: 4px !important; }
+:root:root .sa-j { min-block-size: 58px; }
+:root:root .sa-j { container-type: inline-size; }
+:root:root .sa-j[data-bande] { --g: 0px; --d: 0px; --pg: 0; --pd: 0; }
+:root:root .sa-j[data-bande="r"] { --bande: var(--framboise); }
+:root:root .sa-j[data-bande="r"] .sa-n { color: #fff !important; }
+:root:root .sa-j[data-bande="f"] { --bande: var(--blush); }
+:root:root .sa-j[data-bande][data-rg] { --g: 4px; }
+:root:root .sa-j[data-bande][data-rd] { --d: 4px; }
+:root:root .sa-j[data-bande] .sa-n::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(1rem - 50cqw + var(--g)); inline-size: calc(100cqw - var(--g) - var(--d)); z-index: -2; background: var(--bande); }
+:root:root .sa-j[data-bande][data-rg] .sa-n::after { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+:root:root .sa-j[data-bande][data-rd] .sa-n::after { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+:root:root .sa-j[data-t="prevues"] { --bande: var(--blush); }
+:root:root .sa-j[data-t="prevues"] .sa-n::after { box-sizing: border-box; border-block: 2px dashed var(--framboise); }
+:root:root .sa-j[data-t="prevues"][data-rg] .sa-n::after { border-inline-start: 2px dashed var(--framboise); }
+:root:root .sa-j[data-t="prevues"] .sa-n { color: #000 !important; }
+:root:root .sa-j[data-bande][data-p="soir"] .sa-n::after { inset-inline-start: 1rem; inline-size: calc(50cqw - var(--d)); border-radius: 0; border-start-end-radius: 999px; border-end-end-radius: 999px; }
+:root:root .sa-j[data-bande][data-p="matin"] .sa-n::after { inset-inline-start: calc(1rem - 50cqw + var(--g)); inline-size: calc(50cqw - var(--g)); border-radius: 0; border-start-start-radius: 999px; border-end-start-radius: 999px; }
+:root:root .sa-j > .sa-n { z-index: 1; }
+/* numéros : plus de ronds colorés, seulement aujourd'hui (framboise) et l'ovulation (rose doux) */
+:root:root .sa-j .sa-n { --c: transparent !important; border: 0 !important; outline: 0 !important; color: #000 !important; font-weight: 500; font-size: 1rem; }
+:root:root .sa-j[data-t="ovulation"] .sa-n { --c: var(--rose-doux) !important; font-weight: 700; }
+:root:root .sa-j[data-t="ovulation-prevue"] .sa-n { box-shadow: inset 0 0 0 2px var(--rose-doux); }
+:root:root .sa-j[aria-current="date"] .sa-n { --c: var(--framboise) !important; color: #fff !important; font-size: 1rem; font-weight: 700; }
+:root:root .sa-j[data-p] .sa-n::before { clip-path: none; }
+/* mode sombre : bandes pleines, nombres lisibles */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-j[data-bande="r"] { --bande: var(--framboise); } :root:not([data-theme="clair"]) .sa-j[data-bande="r"] .sa-n { color: #fff !important; } :root:not([data-theme="clair"]) .sa-j .sa-n { color: var(--creme) !important; } :root:not([data-theme="clair"]) .sa-j[data-bande="f"] .sa-n { color: #000 !important; } :root:not([data-theme="clair"]) #cy-mois { color: var(--rose-doux); } }
+:root[data-theme="sombre"] .sa-j[data-bande="r"] { --bande: var(--framboise); } :root[data-theme="sombre"] .sa-j[data-bande="r"] .sa-n { color: #fff !important; } :root[data-theme="sombre"] .sa-j .sa-n { color: var(--creme) !important; } :root[data-theme="sombre"] .sa-j[data-bande="f"] .sa-n { color: #000 !important; } :root[data-theme="sombre"] #cy-mois { color: var(--rose-doux); }
+/* pastilles de l'agenda : 5 colonnes, centrées */
+:root:root .sa-modes { grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+:root:root .sa-mode { inline-size: 44px; block-size: 44px; aspect-ratio: auto; }
+:root:root .sa-mode > span, :root:root .sa-mode > span svg, :root:root .sa-mode > svg { inline-size: 26px; block-size: 26px; }
+:root:root .sa-j[aria-current="date"] .sa-n, :root:root .sa-j[data-bande="r"] .sa-n { background: var(--framboise); }

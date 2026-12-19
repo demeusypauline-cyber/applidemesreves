@@ -93,7 +93,7 @@ const DRESSING = [
   await p.click('.gr-choix-barres [data-choix="Été"]');
   ok((await p.$$eval('.gr-choix-barres [data-ligne]:not([hidden])', (l) => l.map((e) => e.dataset.ligne))).join() === 'Été', 'Par saison : une seule saison affichée');
   ok((await p.$eval('[data-bloc=mois] .gr-tuile:not(.gr-tuile-lien)', (e) => e.innerText)).includes('6 pièces'), 'Mois : nombre de pièces avec la valeur du dressing');
-  ok(!(await p.$('.gr-utilisation .gr-repere-anneau')) && !(await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif'), 'Utilisation : plus d’objectif affiché sur le graphique');
+  ok(!!(await p.$('.gr-utilisation .gr-repere-anneau')) && !(await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif'), 'Utilisation : repère d’objectif gardé, sans texte « objectif »');
   ok(await debord(p) <= 0, 'Stats téléphone : pas de défilement de côté');
   await p.click('[data-afaire="vinted"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => location.hash) === '#/garde-robe/vente', 'Tuile À vendre : ouvre Vente');
@@ -260,6 +260,8 @@ const DRESSING = [
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
   const ports = (await tous(p)).filter((o) => o.nature === 'port');
   ok(ports.filter((o) => o.date === ports[0].date).length >= 3 && ports.some((o) => o.occasion === 'Sport') && ports.some((o) => o.occasion === 'Pyjama'), 'Tenue du jour : plusieurs tenues le même jour (' + ports.map((o) => o.id).join(', ') + ')');
+  const nbPorts = await p.evaluate(async () => { const { lireVie } = await import('./garde-robe/vie.js'); const v = await lireVie(); return v.pieces.get('x-33')?.n ?? 0; });
+  ok(nbPorts === 1, 'Ports : un habit utilisé dans plusieurs tenues le même jour ne compte qu’une fois (' + nbPorts + ')');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');
   ok((await p.$eval('[data-afaire="linge"]', (e) => e.innerText)).includes('3'), 'Linge : tuile dans Stats');
   await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-tout-propre');
