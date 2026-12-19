@@ -32,13 +32,14 @@ export function scoresOdeurs(parfums, niveau = null) {
 }
 const toutesLesNotes = (p) => NIVEAUX_NOTES.flatMap(([niv]) => p[niv] ?? []);
 const virgule = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
-const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<span${i <= n ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>`;
+const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => { const f = Math.max(0, Math.min(1, n - (i - 1))); return `<span${f >= 1 ? ' data-pleine' : f > 0 ? ` data-part style="--f:${Math.round(f * 100)}%"` : ''}>${svg('etoile')}${f > 0 && f < 1 ? svg('etoile') : ''}</span>`; }).join('')}</span>`;
 
 export async function afficherParfums(conteneur, svg) {
-  let parfums = [], recherche = '';
+  let parfums = [], recherche = '', onglet = 'cours';
   const charger = async () => { parfums = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && o.rayon === 'Parfum'); };
   await charger();
   conteneur.innerHTML = `<div class="gr lo bt-parfums">
+    <div class="sa-onglets" role="tablist" aria-label="Parfums">${[['cours', 'En cours'], ['finis', 'Finis'], ['stats', 'Stats']].map(([k, t]) => `<button type="button" role="tab" data-onglet="${k}" aria-selected="${k === 'cours'}">${t}</button>`).join('')}</div>
     <label class="gr-recherche">${svg('recherche')}<input type="search" id="pf-recherche" aria-label="Rechercher un parfum ou une odeur" placeholder="Rechercher" enterkeyhint="search"></label>
     <section id="pf-odeurs"></section><div id="lo-liste"></div>
     <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un parfum">${svg('plus')}</button></div>`;
@@ -52,17 +53,18 @@ export async function afficherParfums(conteneur, svg) {
       const lignes = NIVEAUX_NOTES.map(([niv, nom]) => [nom, scores.filter((s) => s.niveau === niv && garde(s)).slice(0, max)]).filter(([, l]) => l.length);
       return lignes.length ? `<h2>${svg(icone)}<span>${titre}</span></h2>${lignes.map(([nom, l]) => `<div class="pf-niv"><h3>${nom.replace('Notes de ', '')}</h3><div class="gr-puces" role="group" aria-label="${titre} : ${nom.toLowerCase()}">${l.map(puce).join('')}</div></div>`).join('')}` : '';
     };
-    const haut = bloc('J’aime', 'etoile', (s) => s.moyenne >= 4, 8), bas = bloc('Moins', 'fermer', (s) => s.moyenne <= 2, 6);
-    ecran.querySelector('#pf-odeurs').innerHTML = haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '';
+    const haut = bloc('Note moyenne de chaque ingrédient', 'etoile', () => true, 99), bas = '';
+    ecran.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', b.dataset.onglet === onglet));
+    ecran.querySelector('#pf-odeurs').hidden = onglet !== 'stats'; ecran.querySelector('#lo-liste').hidden = onglet === 'stats';
+    ecran.querySelector('#pf-odeurs').innerHTML = haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note des parfums pour voir la moyenne de chaque ingrédient.</p>';
     const f = recherche.trim().toLowerCase();
-    const liste = parfums.filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => (t ?? '').toLowerCase().includes(f)))
+    const liste = parfums.filter((p) => (p.etat === 'Fini') === (onglet === 'finis')).filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => (t ?? '').toLowerCase().includes(f)))
       .sort((a, b) => (b.note ?? 0) - (a.note ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
     ecran.querySelector('#lo-liste').innerHTML = liste.length ? `<ul class="lo-cartes">${liste.map((p) => {
       const sous = [p.marque, p.type, p.etat && p.etat !== 'En cours' ? p.etat : ''].filter(Boolean).join(' · ');
-      const notes = toutesLesNotes(p);
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${p.id}">
         <span class="lo-icone${p.photoMaj ? ' lo-couv' : ''}"${p.photoMaj ? ` data-couv="${p.id}"` : ''}>${svg('beaute')}</span>
-        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.note || notes.length ? `<span class="lo-ligne">${p.note ? etoiles(svg, p.note) : ''}${notes.map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</span>` : ''}</span></button></li>`;
+        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
     }).join('')}</ul>` : `<p class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : 'Mon premier parfum : appuie sur +.'}</p>`;
     chargerPochettes();
   }
@@ -75,6 +77,7 @@ export async function afficherParfums(conteneur, svg) {
   const recharger = async () => { await charger(); dessiner(); };
   ecran.querySelector('#pf-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });
   ecran.addEventListener('click', (e) => {
+    const on = e.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; return dessiner(); }
     const o = e.target.closest('[data-odeur]');
     if (o) { const n = o.dataset.odeur; recherche = recherche.toLowerCase() === n.toLowerCase() ? '' : n; ecran.querySelector('#pf-recherche').value = recherche; return dessiner(); }
     const ouvrir = e.target.closest('[data-ouvrir]');
@@ -108,7 +111,7 @@ function ouvrirParfum(svg, element, parfums, apres) {
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="pf-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="pf-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <fieldset class="gr-groupe"><legend>Type</legend>${radios('type', RAYONS.Parfum, p.type)}</fieldset>
-    <fieldset class="gr-groupe"><legend>Statut</legend>${radios('etat', ETATS, p.etat)}</fieldset>
+    <fieldset class="gr-groupe"><legend>Statut</legend>${radios('etat', ['En cours', 'Fini'], p.etat === 'Fini' ? 'Fini' : 'En cours')}</fieldset>
     ${NIVEAUX_NOTES.map(niveau).join('')}
     <fieldset class="gr-groupe lo-note-globale"><legend>Mes notes</legend>${SOUS_NOTES.map(([k, nom]) => `<div class="pf-sousnote"><span>${nom}</span><div class="lo-etoiles" data-sous data-n="${p.notes?.[k] ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="n_${k}" value="${i}" ${p.notes?.[k] === i ? 'checked' : ''}><span class="sr">${nom} ${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></div>`).join('')}<p class="pf-moyenne">Note globale <b data-moyenne>${p.note ? virgule(p.note) : '–'}</b></p></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(p.avis ?? '')}</textarea></label>

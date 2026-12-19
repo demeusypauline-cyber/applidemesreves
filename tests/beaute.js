@@ -105,9 +105,10 @@ const tous = (p) => p.evaluate(async () => {
   await parfum('Nuit', ['Poivre rose'], ['Rose'], ['Oud'], 2, 'Tailleur');
   await parfum('Soleil', ['Citron'], ['Jasmin'], ['Vanille'], 4, 'Jean blanc');
   ok(await p.$$eval('.lo-carte', (l) => l.length) === 3 && (await p.$eval('.lo-carte', (e) => e.innerText)).includes('Fleur'), 'Parfums : trois parfums, le mieux noté en premier');
+  await p.click('[data-onglet="stats"]');
   const niveaux = await p.$$eval('#pf-odeurs .pf-niv', (l) => l.map((n) => n.querySelector('h3').textContent + ':' + [...n.querySelectorAll('[data-odeur]')].map((b) => b.dataset.odeur).join('+')));
   ok(niveaux.some((n) => n.startsWith('fond:') && n.includes('Vanille')) && niveaux.some((n) => n.startsWith('tête:') && n.includes('Bergamote')), 'Mes odeurs : séparées par tête, cœur et fond (' + niveaux.join(' / ') + ')');
-  await p.click('#pf-odeurs [data-odeur="Vanille"]');
+  await p.click('#pf-odeurs [data-odeur="Vanille"]'); await p.click('[data-onglet="cours"]');
   ok(await p.$$eval('.lo-carte', (l) => l.length) === 2, 'Mes odeurs : toucher une note ne garde que les parfums qui la contiennent');
   await p.click('.lo-carte .lo-ouvrir'); await p.waitForSelector('#pf-dlg[open]');
   ok((await p.inputValue('#pf-dlg [name=tenue]')) === 'Robe noire' && await p.$$eval('#pf-dlg [name=fond]:checked', (l) => l.map((c) => c.value).join()) === 'Vanille', 'Parfums : notes de fond et tenue gardées');

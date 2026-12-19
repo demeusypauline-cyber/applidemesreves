@@ -2005,3 +2005,41 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* réveil : gris comme avant, rose doux seulement une fois enclenché */
 :root:root #jour-reveil .so-humeur[aria-pressed="true"] { background: var(--rose-doux) !important; color: #000 !important; opacity: 1; box-shadow: none !important; border-radius: 50%; }
 :root:root #jour-reveil .so-humeur[aria-pressed="true"] svg { color: #000; }
+
+/* Curseur du jour : soleil et lune gris, colorés seulement si sélectionnés (réveillée = soleil, au lit = lune) */
+.glisse-fond i { background: #D9D4D4 !important; color: #000 !important; }
+.glisse:not(.au-lit) .glisse-fond i:first-child { background: var(--jaune-beurre) !important; color: #000 !important; }
+.glisse.au-lit .glisse-fond i:last-child { background: var(--wine) !important; color: #fff !important; }
+
+/* Demi-journée de règles au bout d'une bande : pas de cercle autour du chiffre */
+:root:root .sa-j[data-p]:not([data-rg][data-rd]) .sa-n { border: 0 !important; }
+:root:root .sa-j[data-p]:not([data-rg][data-rd]) .sa-n::before { box-shadow: none !important; }
+
+/* Pastille sommeil (batterie) : quand elle est choisie, le corps de la batterie se remplit en jaune beurre */
+.sa-mode[data-mode="sommeil"][aria-pressed="true"] svg rect { fill: var(--jaune-beurre); }
+
+/* Agenda : la carte des prochaines règles est framboise ; l'ovulation prévue se voit (disque rose doux, contour pointillé) */
+:root:root #cy-resume .sa-tuile:first-child { background: var(--framboise); color: #fff; }
+:root:root #cy-resume .sa-tuile:first-child svg { color: #fff; stroke: #fff; }
+:root:root .sa-j[data-t="ovulation-prevue"] .sa-n { --c: var(--rose-doux) !important; background: var(--rose-doux); color: #000; box-shadow: none; border: 2px dashed var(--framboise); font-weight: 700; }
+
+/* Règles prévues : le pointillé fait tout le tour de la bande, y compris le bout de droite */
+:root:root .sa-j[data-t="prevues"][data-rd] .sa-n::after { border-inline-end: 2px dashed var(--framboise); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .glisse-fond i { background: transparent !important; color: var(--creme) !important; } }
+:root[data-theme="sombre"] .glisse-fond i { background: transparent !important; color: var(--creme) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .glisse:not(.au-lit) .glisse-fond i:first-child { background: var(--jaune-beurre) !important; color: #000 !important; } :root:not([data-theme="clair"]) .glisse.au-lit .glisse-fond i:last-child { background: var(--wine) !important; color: #fff !important; } }
+:root[data-theme="sombre"] .glisse:not(.au-lit) .glisse-fond i:first-child { background: var(--jaune-beurre) !important; color: #000 !important; }
+:root[data-theme="sombre"] .glisse.au-lit .glisse-fond i:last-child { background: var(--wine) !important; color: #fff !important; }
+
+/* Fiche parfum : libellé sur une colonne fixe, étoiles alignées d'une ligne à l'autre */
+.pf-sousnote { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.pf-sousnote .lo-etoiles { justify-self: stretch; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; }
+
+/* Étoiles de lecture : une étoile partielle (3,5 ou 3,2) est remplie à la bonne proportion */
+.lo-etoiles-lecture > span { position: relative; display: block; }
+.lo-etoiles-lecture > [data-part] svg:last-child { position: absolute; inset: 0; fill: var(--jaune-beurre); clip-path: inset(0 calc(100% - var(--f)) 0 0); }
+.lo-etoiles-lecture > span svg { display: block; }
+.lo-etoiles-lecture > [data-part] svg:last-child { inset-block-start: 0; inset-inline-start: 0; inline-size: 100%; block-size: 100%; }
+.lo-etoiles-lecture-seule label[data-part] { position: relative; display: block; }
+.lo-etoiles-lecture-seule label[data-part] svg { display: block; }
+.lo-etoiles-lecture-seule label[data-part] svg:last-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: var(--jaune-beurre); clip-path: inset(0 calc(100% - var(--f)) 0 0); }

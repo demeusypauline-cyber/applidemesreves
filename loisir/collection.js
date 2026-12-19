@@ -105,7 +105,7 @@ export function noteGlobale(e) {
   const n = l.filter((x) => x.n); const w = n.reduce((a, x) => a + x.w, 0);
   return w ? Math.round(n.reduce((a, x) => a + x.n * x.w, 0) / w * 10) / 10 : null;
 }
-const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<span${i <= n ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>`;
+const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => { const f = Math.max(0, Math.min(1, n - (i - 1))); return `<span${f >= 1 ? ' data-pleine' : f > 0 ? ` data-part style="--f:${Math.round(f * 100)}%"` : ''}>${svg('etoile')}${f > 0 && f < 1 ? svg('etoile') : ''}</span>`; }).join('')}</span>`;
 
 export async function afficherCollection(conteneur, svg, cle, typeImpose = null) {
   const genre = { ...GENRES[cle], ...(typeImpose ? { defaultType: typeImpose } : {}) };
@@ -312,7 +312,7 @@ function ouvrirElement(svg, genre, element, apres) {
   const nomPartie = (n) => `${motPartie()} ${n}`;
   const etoiles = (n, nom, valeur) => nom
     ? `<div class="lo-etoiles" data-n="${valeur ?? 0}" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="${nom}" value="${i}" ${valeur === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div>`
-    : `<div class="lo-etoiles lo-etoiles-lecture-seule" data-n="${valeur ?? 0}" aria-hidden="true">${[1, 2, 3, 4, 5].map(() => `<label>${svg('etoile')}</label>`).join('')}</div>`;
+    : `<div class="lo-etoiles lo-etoiles-lecture-seule" data-n="${Math.floor(valeur ?? 0)}" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => { const f = Math.max(0, Math.min(1, (valeur ?? 0) - (i - 1))); return f > 0 && f < 1 ? `<label data-part style="--f:${Math.round(f * 100)}%">${svg('etoile')}${svg('etoile')}</label>` : `<label>${svg('etoile')}</label>`; }).join('')}</div>`;
   function eps(n) {
     const g = zone.querySelector(`.lo-grille-ep[data-n="${n}"]`); if (!g) return;
     const sa = saisons[n - 1];
