@@ -2066,7 +2066,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Statistiques du cycle : graphiques défilables (les plus récents à droite), carte Règles framboise */
 .sa-col-defile { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
 .sa-col-defile::-webkit-scrollbar { display: none; }
-.sa-col-defile .sa-svg { max-inline-size: none; display: block; }
+.sa-col-defile .sa-svg { max-inline-size: none; display: block; block-size: auto; }
 :root:root .sa-tuiles-cycle .sa-tuile:nth-child(2) { background: var(--framboise); color: #fff; }
 :root:root .sa-tuiles-cycle .sa-tuile:nth-child(2) svg { color: #fff; stroke: #fff; }
 .sa-col-defile { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }

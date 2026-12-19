@@ -115,7 +115,7 @@ export async function afficherCycle(conteneur, svg) {
     const corps = vue === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : vue === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : vue === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg, vue === 'poids' ? 'poids' : 'cycle');
     const onglets = `<div class="sa-onglets" role="tablist" aria-label="Statistiques">${[['cycle', 'Cycle'], ['humeur', 'Humeur'], ['sommeil', 'Sommeil'], ['poids', 'Poids']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${vue === k}">${t}</button>`).join('')}</div>`;
     const html = onglets + corps;
-    if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); zone.querySelectorAll('.sa-col-defile').forEach((e) => { e.scrollLeft = e.scrollWidth; }); }
+    if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); zone.querySelectorAll('.sa-col-defile').forEach((e) => { e.scrollLeft = e.scrollWidth; e.addEventListener('scrollend', () => { const pas = e.clientWidth / 7, cible = Math.round(e.scrollLeft / pas) * pas; if (Math.abs(cible - e.scrollLeft) > 1) e.scrollTo({ left: cible, behavior: 'smooth' }); }); }); }
   }
 
   function dessiner() {
