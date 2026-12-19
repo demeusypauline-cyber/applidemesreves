@@ -1977,3 +1977,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-reg-leg li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .85rem; }
 .sa-reg-leg .sa-mini { inline-size: 26px; block-size: 26px; display: grid; place-items: center; }
 .sa-reg-leg .sa-mini svg { inline-size: 100%; block-size: 100%; }
+.sa-reg-ligne { display: flex; align-items: center; gap: 10px; margin-block-start: 10px; font: 600 .8rem var(--police); }
+.sa-reg-ligne > span { inline-size: 36px; }
+.sa-reg-ligne .sa-reg-barre { flex: 1; margin: 0; }
+.sa-reg-leg { margin-block-start: 12px !important; }
