@@ -1907,3 +1907,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Batteries et bonhommes de l'accueil : taille normale */
 :root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur { min-block-size: 56px; padding: 4px 0; }
 :root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur svg, :root:root .jour :is(#jour-forme, #jour-humeur) .so-humeur .so-visage { inline-size: 46px; block-size: 46px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .cy-legende { color: var(--creme) !important; } }
+:root[data-theme="sombre"] .cy-legende { color: var(--creme) !important; }
