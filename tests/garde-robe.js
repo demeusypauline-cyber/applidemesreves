@@ -23,6 +23,10 @@ const lire = (p, id) => p.evaluate(async (id) => {
   const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
   return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').get(id); g.onsuccess = () => r(g.result); });
 }, id);
+const tous = (p) => p.evaluate(async () => {
+  const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe'); q.onsuccess = () => r(q.result); });
+  return new Promise((r) => { const g = db.transaction('objets').objectStore('objets').getAll(); g.onsuccess = () => r(g.result); });
+});
 const debord = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const piece = (i, x) => ({ id: 'x-' + i, intitule: 'Pièce ' + i, statut: 'Dressing', categorie: 'Pull', modifie: 1, cree: 1, ...x });
 
@@ -89,7 +93,7 @@ const DRESSING = [
   await p.click('.gr-choix-barres [data-choix="Été"]');
   ok((await p.$$eval('.gr-choix-barres [data-ligne]:not([hidden])', (l) => l.map((e) => e.dataset.ligne))).join() === 'Été', 'Par saison : une seule saison affichée');
   ok((await p.$eval('[data-bloc=mois] .gr-tuile:not(.gr-tuile-lien)', (e) => e.innerText)).includes('6 pièces'), 'Mois : nombre de pièces avec la valeur du dressing');
-  ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif 85 %'), 'Utilisation : objectif 85 % au départ');
+  ok(!(await p.$('.gr-utilisation .gr-repere-anneau')) && !(await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif'), 'Utilisation : plus d’objectif affiché sur le graphique');
   ok(await debord(p) <= 0, 'Stats téléphone : pas de défilement de côté');
   await p.click('[data-afaire="vinted"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => location.hash) === '#/garde-robe/vente', 'Tuile À vendre : ouvre Vente');
@@ -131,7 +135,7 @@ const DRESSING = [
   ok(reglages?.nature === 'reglages' && reglages.objectif === 70 && reglages.regles.haut.includes('Matière naturelle'), 'Mes listes : enregistrées avec les objets (synchronisées)');
   ok(await debord(p) <= 0, 'Mes listes : pas de défilement de côté');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('.gr-utilisation');
-  ok((await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif 70 %'), 'Mes listes : les stats suivent l’objectif');
+  ok(!(await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif'), 'Mes listes : les stats n’affichent plus d’objectif');
 
   // ---- Import : ajouter ou remplacer tout ----
   const sauvegarde = Buffer.from(JSON.stringify({ format: 'garde-robe-1', objets: [piece(0, { intitule: 'Ancien pull', modifie: 5 }), piece(9, { intitule: 'Pièce de la sauvegarde' })], photos: {} }));
@@ -247,6 +251,15 @@ const DRESSING = [
   ok(enHaut.titre === 'Choisis' && ['x-33'].every((id) => enHaut.ids.includes(id)) && enHaut.ids.length === enHaut.ids.filter((id) => id).length, `Tenue du jour : les habits choisis passent en haut (${enHaut.titre} : ${enHaut.ids.join(', ')})`);
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
   ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
+  // plusieurs tenues le même jour : cours, sport, pyjama
+  await p.goto(ADRESSE + '#/garde-robe'); await p.waitForSelector('#gr-tenue-du-jour'); await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions');
+  await p.click('#gr-occasions [data-occasion="Sport"]'); await p.waitForTimeout(300);
+  ok(await p.$eval('#gr-titre-jour', (e) => /Sport/.test(e.textContent)), 'Tenue du jour : choix de l’occasion (Sport)');
+  await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
+  await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.click('#gr-occasions [data-occasion="Pyjama"]'); await p.waitForTimeout(200);
+  await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
+  const ports = (await tous(p)).filter((o) => o.nature === 'port');
+  ok(ports.filter((o) => o.date === ports[0].date).length >= 3 && ports.some((o) => o.occasion === 'Sport') && ports.some((o) => o.occasion === 'Pyjama'), 'Tenue du jour : plusieurs tenues le même jour (' + ports.map((o) => o.id).join(', ') + ')');
   await p.goto(ADRESSE + '#/garde-robe/stats'); await p.waitForSelector('[data-afaire="linge"]');
   ok((await p.$eval('[data-afaire="linge"]', (e) => e.innerText)).includes('3'), 'Linge : tuile dans Stats');
   await p.click('[data-afaire="linge"]'); await p.waitForSelector('#gr-dlg-linge[open] #gr-tout-propre');

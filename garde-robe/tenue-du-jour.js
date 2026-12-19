@@ -10,11 +10,17 @@ import { ouvrirFicheObjet } from './fiche-objet.js';
 
 export const aujourdhui = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const AU_DRESSING = ['Dressing', 'À rajuster'];
+export const OCCASIONS_TENUE = ['Journée', 'Cours', 'Sport', 'Pyjama', 'Soirée'];   // « Journée » = la tenue sans occasion (ancien enregistrement)
+const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const cleOccasion = (o) => (o && o !== 'Journée' ? o : '');
 
 // Aussi pour planifier : une date à venir, c'est une tenue prévue (montrée dans le Planning).
-export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null, pieces = null } = {}) {
+export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null, pieces = null, occasion = '' } = {}) {
   let [objets, tenues, journal] = await Promise.all([objetsVisibles(), tenuesVisibles(), journalVisible()]);
-  const parDate = new Map(journal.map((j) => [j.date, j]));
+  const cle = (d, o) => d + '|' + cleOccasion(o);
+  const parDate = new Map(journal.map((j) => [cle(j.date, j.occasion), j]));
+  const duJour = (d) => journal.filter((j) => j.date === d);
+  let occ = cleOccasion(occasion);
   const { photo } = cachePhotos();
   const dlg = preparerFenetre('gr-dlg-jour');
   const triees = [...tenues].sort((a, b) => (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
@@ -27,6 +33,8 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
       <div class="gr-entete"><h1 id="gr-titre-jour">Tenue du jour</h1><span></span>
         <button type="button" class="gr-rond" id="gr-ajouter-vetement" aria-label="Ajouter un vêtement" title="Ajouter un vêtement">${svg('plus')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <div class="gr-puces gr-occasions" id="gr-occasions" role="group" aria-label="Occasion"></div>
+      <label class="gr-champ" id="gr-occ-autre-champ" hidden>Nom de la tenue<input id="gr-occ-autre" autocomplete="off" placeholder="Mariage, randonnée…" enterkeyhint="done"></label>
       <div class="gr-jour-champs">
         <label class="gr-champ">Date<input name="date" type="date" required value="${date}"></label>
         <label class="gr-champ">Tenue<select name="tenue"><option value=""></option>${triees.map((t) => `<option value="${t.id}">${echapper(t.intitule)}</option>`).join('')}</select></label>
@@ -63,7 +71,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     const choisis = possibles.filter((o) => choix.has(o.id)), autres = possibles.filter((o) => !choix.has(o.id));
     // d'abord ce que j'ai porté la veille, puis le linge déjà porté, puis les épinglés, puis le reste
     const veille = new Date((form.date.value || date) + 'T12:00:00'); veille.setDate(veille.getDate() - 1);
-    const hier = new Set(parDate.get(`${veille.getFullYear()}-${String(veille.getMonth() + 1).padStart(2, '0')}-${String(veille.getDate()).padStart(2, '0')}`)?.pieces ?? []);
+    const hier = new Set(duJour(`${veille.getFullYear()}-${String(veille.getMonth() + 1).padStart(2, '0')}-${String(veille.getDate()).padStart(2, '0')}`).flatMap((j) => j.pieces ?? []));
     const portesHier = autres.filter((o) => hier.has(o.id)), apres = autres.filter((o) => !hier.has(o.id));
     const dejaPortes = apres.filter((o) => o.type === 'Vêtement' && lingeDe(o) === 'Déjà porté'), sans = apres.filter((o) => !dejaPortes.includes(o));
     const haut = sans.filter((o) => o.epingle), reste = sans.filter((o) => !o.epingle);
@@ -74,12 +82,30 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   }
 
   // une fiche par date : changer la date reprend ce qui a déjà été noté ce jour-là ; un nouveau jour démarre avec les épinglés
+  function puces() {
+    const jour = form.date.value || date, faites = new Set(duJour(jour).map((j) => cleOccasion(j.occasion)));
+    const perso = [...new Set(journal.map((j) => cleOccasion(j.occasion)).filter((o) => o && !OCCASIONS_TENUE.includes(o)))];
+    const liste = [...OCCASIONS_TENUE, ...perso, ...(occ && !OCCASIONS_TENUE.includes(occ) && !perso.includes(occ) ? [occ] : [])];
+    dlg.querySelector('#gr-occasions').innerHTML = liste.map((o) => { const v = cleOccasion(o); return `<button type="button" class="gr-puce" data-occasion="${echapper(o)}" aria-pressed="${v === occ}">${echapper(o)}${faites.has(v) ? '<small>✓</small>' : ''}</button>`; }).join('')
+      + `<button type="button" class="gr-puce" data-occasion-autre aria-label="Autre occasion">${svg('plus')}</button>`;
+  }
+  dlg.querySelector('#gr-occasions').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-occasion]'), a = e.target.closest('[data-occasion-autre]');
+    if (a) { const c = dlg.querySelector('#gr-occ-autre-champ'); c.hidden = false; c.querySelector('input').focus(); return; }
+    if (b) { occ = cleOccasion(b.dataset.occasion); charger(form.date.value); }
+  });
+  dlg.querySelector('#gr-occ-autre').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return; e.preventDefault();
+    const n = e.target.value.trim(); if (!n) return;
+    e.target.value = ''; dlg.querySelector('#gr-occ-autre-champ').hidden = true; occ = n; charger(form.date.value);
+  });
   function charger(date) {
-    const j = parDate.get(date);
+    puces();
+    const j = parDate.get(cle(date, occ));
     form.tenue.value = j?.tenue && tenues.some((t) => t.id === j.tenue) ? j.tenue : '';
-    choix = new Set(j ? (j.pieces ?? []) : epingles());
+    choix = new Set(j ? (j.pieces ?? []) : occ === 'Pyjama' ? [] : epingles());
     dlg.querySelector('#gr-effacer-jour').hidden = !j;
-    dlg.querySelector('#gr-titre-jour').textContent = date > aujourdhui() ? 'Tenue prévue' : 'Tenue du jour';
+    dlg.querySelector('#gr-titre-jour').textContent = (date > aujourdhui() ? 'Tenue prévue' : 'Tenue du jour') + (occ ? ' · ' + occ : '');
     dessiner();
   }
   form.date.addEventListener('change', () => charger(form.date.value));
@@ -108,16 +134,16 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     supprime() {},
   }));
   dlg.querySelector('#gr-effacer-jour').addEventListener('click', async () => {
-    const jour = parDate.get(form.date.value); dlg.close();
-    if (jour) await supprimerAnnulable(jour, 'Tenue', svg); else await supprimerObjet('port-' + form.date.value);
+    const jour = parDate.get(cle(form.date.value, occ)); dlg.close();
+    if (jour) await supprimerAnnulable(jour, 'Tenue', svg);
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const date = form.date.value;
-    const ancien = parDate.get(date);
+    const ancien = parDate.get(cle(date, occ));
     const ordre = objets.filter((o) => choix.has(o.id)).sort((a, b) => rang(a) - rang(b)).map((o) => o.id);
     await enregistrerObjet({
-      id: 'port-' + date, nature: 'port', date, tenue: form.tenue.value || null, pieces: ordre,
+      id: 'port-' + date + (occ ? '-' + slug(occ) : ''), nature: 'port', date, occasion: occ || null, tenue: form.tenue.value || null, pieces: ordre,
       cree: ancien?.cree ?? Date.now(), modifie: Date.now(),
     });
     // porté aujourd'hui : les vêtements propres passent à « Déjà porté » (pas ceux déjà au lavage) ; une tenue passée ne touche pas au linge
@@ -130,6 +156,6 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   });
   dlg.showModal();
   charger(date);
-  if (tenue && !parDate.has(date)) { form.tenue.value = tenue; form.tenue.dispatchEvent(new Event('change')); }
-  else if (pieces && !parDate.has(date)) { choix = new Set([...pieces, ...epingles()]); dessiner(); }
+  if (tenue && !parDate.has(cle(date, occ))) { form.tenue.value = tenue; form.tenue.dispatchEvent(new Event('change')); }
+  else if (pieces && !parDate.has(cle(date, occ))) { choix = new Set([...pieces, ...epingles()]); dessiner(); }
 }

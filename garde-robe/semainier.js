@@ -22,8 +22,7 @@ export function creerSemainier({ svg, photo, ecran }) {
     lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7) + decalage * 7);
     const jours = Array.from({ length: 7 }, (_, i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); return isoLocal(d); });
     const colonne = async (date, i) => {
-      const j = journal.find((x) => x.date === date);
-      const pieces = (j?.pieces ?? []).map((id) => parId.get(id)).filter(Boolean).sort((a, b) => ORDRE_JOUR.indexOf(role(a.categorie)) - ORDRE_JOUR.indexOf(role(b.categorie)));
+      const pieces = [...new Set(journal.filter((x) => x.date === date).flatMap((x) => x.pieces ?? []))].map((id) => parId.get(id)).filter(Boolean).sort((a, b) => ORDRE_JOUR.indexOf(role(a.categorie)) - ORDRE_JOUR.indexOf(role(b.categorie)));
       const carres = await Promise.all(pieces.map(async (p) => { const u = await photo(p.id); return `<span class="gr-sem-piece" title="${echapper(p.intitule ?? '')}">${u ? `<img src="${u}" alt="${echapper(p.intitule ?? '')}" loading="lazy">` : svg('garderobe')}</span>`; }));
       const d = new Date(date + 'T12:00:00');
       return `<button type="button" class="gr-sem-jour${date === auj ? ' gr-sem-auj' : ''}" data-date="${date}" aria-label="${echapper(quand(date))}${pieces.length ? ` : ${pieces.length} pièce${pieces.length > 1 ? 's' : ''}` : ' : rien de noté'}">

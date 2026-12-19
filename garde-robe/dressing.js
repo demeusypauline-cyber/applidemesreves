@@ -104,8 +104,8 @@ export async function afficherDressing(conteneur, svg) {
           <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
         </button></li>`;
       };
-      // regroupé par catégorie, dans l'ordre de la liste (hauts, bas, robes, vestes, accessoires…), puis « Autres »
-      const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length);
+      // regroupé par catégorie, de la plus grande à la plus petite (à égalité : ordre de la liste, « Autres » en dernier)
+      const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);   // la plus grande catégorie d'abord
       // une ligne qui défile par catégorie
       const rangees = await Promise.all(groupes.map(async ([cat, l]) => `<li class="gr-rangee">
         <div class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></div>

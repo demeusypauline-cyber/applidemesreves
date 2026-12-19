@@ -85,22 +85,26 @@ const barresPossedePorte = (o) => {
   const barre = (nom, v, cls) => `<li><span class="gr-barre-nom">${nom}</span><span class="gr-barre-piste ${cls}"><i style="inline-size:${v ? Math.max(2, (v / max) * 100) : 0}%"></i></span><b>${v} %</b></li>`;
   return `<ul class="gr-barres">${barre('Possédé', o.a, 'gr-c-a')}${barre('Porté', o.b, 'gr-c-b')}</ul>`;
 };
+// mini anneau double (Par saison) : arc extérieur = part possédée, arc intérieur = part portée (en %)
+const miniAnneau = (o) => {
+  const arc = (r, v, couleur) => { const c = 2 * Math.PI * r; return `<circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--gr-piste, #D9D4D4)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`; };
+  return `<div class="gr-mini-anneau"><svg viewBox="0 0 80 80" role="img" aria-label="Possédé ${o.a} %, porté ${o.b} %">${arc(34, o.a, 'var(--framboise)')}${arc(22, o.b, 'var(--wine)')}</svg>
+    <ul><li><i style="background:var(--framboise)"></i>Possédé <b>${o.a} %</b></li><li><i style="background:var(--wine)"></i>Porté <b>${o.b} %</b></li></ul></div>`;
+};
 function choixBarres(lignes, defaut) {
   const choisi = lignes.some((l) => l.nom === defaut) ? defaut : lignes[0].nom;
   return `<div class="gr-choix-barres gr-vue-barres">
     <div class="gr-puces-anneau">${lignes.map((l) => `<button type="button" class="gr-puce-anneau"${TEINTES_SAISON[l.nom] ? ` data-teinte style="--teinte:${TEINTES_SAISON[l.nom]}"` : ''} data-choix="${echapper(l.nom)}" aria-pressed="${l.nom === choisi}">${echapper(l.nom)}</button>`).join('')}</div>
-    ${lignes.map((l) => `<div data-ligne="${echapper(l.nom)}" ${l.nom === choisi ? '' : 'hidden'}>${barresPossedePorte(l)}</div>`).join('')}</div>`;
+    ${lignes.map((l) => `<div data-ligne="${echapper(l.nom)}" ${l.nom === choisi ? '' : 'hidden'}>${miniAnneau(l)}</div>`).join('')}</div>`;
 }
 const saisonDuJour = () => ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
 
-// Anneau d'utilisation : arc rose = % porté, repère à l'objectif (85 % au départ, modifiable), % au centre
+// Anneau d'utilisation : arc rose = % porté, % au centre (plus de repère d'objectif)
 function anneauUtilisation(taux, objectif = REGLAGES.objectif) {
-  const r = 46, c = 2 * Math.PI * r, a = (objectif / 100) * 2 * Math.PI;
-  const x1 = 60 + 38 * Math.sin(a), y1 = 60 - 38 * Math.cos(a), x2 = 60 + 56 * Math.sin(a), y2 = 60 - 56 * Math.cos(a);
+  const r = 46, c = 2 * Math.PI * r;
   return `<svg class="gr-anneau-utilisation" viewBox="0 0 120 120" role="meter" aria-valuenow="${taux}" aria-valuemin="0" aria-valuemax="100" aria-label="Utilisation sur un an">
     <circle cx="60" cy="60" r="${r}" class="gr-piste-anneau"/>
     <circle cx="60" cy="60" r="${r}" class="gr-arc-anneau" stroke-dasharray="${((taux / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/>
-    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="gr-repere-anneau"/>
     <text x="60" y="66" text-anchor="middle" class="gr-anneau-nombre">${taux} %</text></svg>`;
 }
 
@@ -298,7 +302,7 @@ export async function afficherStats(conteneur, svg) {
         ${rangees.cout ? carte('Coût par utilisation le plus haut', rangees.cout) : ''}`)}
       ${bloc('annee', 'Chaque année', `
         <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
-          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span><span class="gr-objectif">objectif ${REGLAGES.objectif} %</span></div></section>
+          <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span></div></section>
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--rose-doux)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--blush)' }))}
         ${anneauCat}${anneauCoul}
         ${rangees.cheres ? carte('Les plus chères', rangees.cheres) : ''}`)}`;
