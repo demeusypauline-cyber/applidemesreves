@@ -836,9 +836,11 @@
     var fl5 = el('div', 'curs'), cur5 = typeof data.reglages.oubliNiv === 'number' ? data.reglages.oubliNiv : -1, rg5 = document.createElement('input'), tk5 = el('div', 'curs-n'), NOMS5 = ['Tous', '0', '1', '2', '3', '4', '5', '6+'];
     rg5.type = 'range'; rg5.min = -1; rg5.max = 6; rg5.step = 1; rg5.value = cur5; rg5.setAttribute('aria-label', 'Niveau d’avant la révision');
     NOMS5.forEach(function (n, i) { var sp = el('span', i - 1 === cur5 ? 'on' : '', n); tk5.appendChild(sp); });
-    rg5.addEventListener('input', function () { var v = +rg5.value; Array.prototype.forEach.call(tk5.children, function (sp, i) { sp.className = i - 1 === v ? 'on' : ''; }); });
+    var fd5 = el('div', 'curs-fond'), bu5 = el('div', 'curs-bulle');
+    var maj5 = function (v) { var q = 'calc(17px + (100% - 34px) * ' + ((v + 1) / 7) + ')'; fd5.style.width = q; bu5.style.left = q; bu5.textContent = NOMS5[v + 1]; Array.prototype.forEach.call(tk5.children, function (sp, i) { sp.className = i - 1 === v ? 'on' : (i - 1 < v ? 'fait' : ''); }); };
+    maj5(cur5); rg5.addEventListener('input', function () { maj5(+rg5.value); });
     rg5.addEventListener('change', function () { data.reglages.oubliNiv = +rg5.value; save(); renderDash(); });
-    fl5.appendChild(rg5); fl5.appendChild(tk5);
+    fl5.appendChild(fd5); fl5.appendChild(tk5); fl5.appendChild(bu5); fl5.appendChild(rg5);
     c5.insertBefore(fl5, cv5);
     c5.classList.add('ctr'); cards.oubli = c5; /* légende retirée (tour 32) : couleurs expliquées dans Règles */ draws.oubli = function () { drawOubli(cv5); }; c5.classList.add('wide');
     cards.charge.classList.add('wide'); cards.habit.classList.add('wide');

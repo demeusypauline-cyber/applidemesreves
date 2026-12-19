@@ -264,11 +264,14 @@ async function changerSommeil() {
     if (depart === null) return;
     const dx = ev.clientX - depart, x = etatSommeil.auLit ? Math.min(0, Math.max(-max, dx)) : Math.max(0, Math.min(max, dx));
     bouton.style.transform = `translateX(${x}px)`; bouton.dataset.x = x;
+    // en glissant, le bouton prend le soleil (jaune) ou la lune (bordeaux) selon le côté où il se trouve
+    const lune = (Math.abs(x) > max / 2) !== etatSommeil.auLit, pos = bouton.parentElement.querySelectorAll('.glisse-fond i')[lune ? 1 : 0];
+    if (bouton.dataset.c !== (lune ? 'lune' : 'soleil')) { bouton.dataset.c = lune ? 'lune' : 'soleil'; bouton.innerHTML = pos.innerHTML; }
   });
   const fin = async () => {
     if (depart === null) return;
     const x = Math.abs(Number(bouton.dataset.x || 0)), assez = max > 0 && x > max * 0.6; depart = null;
-    bouton.classList.remove('tire'); bouton.style.transform = ''; delete bouton.dataset.x;
+    bouton.classList.remove('tire'); bouton.style.transform = ''; delete bouton.dataset.x; delete bouton.dataset.c;
     if (assez) await changerSommeil();
   };
   zone.addEventListener('pointerup', fin); zone.addEventListener('pointercancel', fin);

@@ -2049,3 +2049,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .lo-choix .lo-cherche-champ, :root:root .lo-etiquettes .lo-nouvelle { background: transparent !important; box-shadow: none !important; border: 0 !important; padding-inline: 4px; min-block-size: 36px; }
 :root:root .lo-choix .lo-cherche-champ svg, :root:root .lo-etiquettes .lo-nouvelle svg { display: none; }
 :root:root .lo-choix .lo-cherche-champ input, :root:root .lo-etiquettes .lo-nouvelle input { inline-size: 100%; }
+
+/* Curseur du jour : le bouton qui glisse prend la couleur du soleil (jaune) ou de la lune (bordeaux), le reste est gris */
+:root:root .glisse:not(.au-lit) .glisse-bouton { background: var(--jaune-beurre); color: #000; }
+:root:root .glisse.au-lit .glisse-bouton { background: var(--wine); color: #fff; }
+:root:root .glisse-bouton { inset-block: 4px; inline-size: 38px; block-size: 38px; inset-inline-start: 4px; }
+:root:root .glisse.au-lit .glisse-bouton { inset-inline-start: auto; inset-inline-end: 4px; }
+:root:root .glisse .glisse-bouton[data-c="soleil"] { background: var(--jaune-beurre); color: #000; }
+:root:root .glisse .glisse-bouton[data-c="lune"] { background: var(--wine); color: #fff; }
