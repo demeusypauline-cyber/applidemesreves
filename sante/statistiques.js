@@ -55,6 +55,24 @@ const BESOIN_DEFAUT = 8.5, FENETRE = 28, HORIZON_DETTE = 14, MIN_NUITS = 5, POID
 const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
 // médiane pondérée : une nuit de poids 5 compte comme 5 nuits identiques
 const medianePonderee = (l) => { const t = [...l].sort((a, b) => a.h - b.h), tot = t.reduce((a, x) => a + x.w, 0); let c = 0; for (let i = 0; i < t.length; i++) { c += t[i].w; if (c > tot / 2) return t[i].h; if (c === tot / 2) return (t[i].h + t[i + 1].h) / 2; } return t.at(-1).h; };
+// Cible de besoin d'après ma forme : pour chaque jour noté, je regarde combien j'ai dormi en moyenne sur les 7 nuits qui précèdent (dette accumulée),
+// arrondi à 30 min, et la forme obtenue. La cible est la plus courte moyenne qui donne une forme proche de la meilleure (à 0,25 près).
+// Il faut 14 jours notés au moins sur 90 jours, et 2 paliers avec 3 jours chacun ; sinon pas de cible.
+function cibleForme(par, d) {
+  const paliers = new Map(); let n = 0;
+  for (const [k, j] of par) {
+    if (k > d || k <= plus(d, -90) || !j.forme) continue;
+    const nuits = [0, 1, 2, 3, 4, 5, 6].map((i) => par.get(plus(k, -i))?.sommeil).filter(Boolean);
+    if (nuits.length < 4) continue;
+    const m = Math.round(moy(nuits) * 2) / 2;
+    if (!paliers.has(m)) paliers.set(m, []);
+    paliers.get(m).push(j.forme); n++;
+  }
+  const ok = [...paliers].filter(([, l]) => l.length >= 3).map(([m, l]) => ({ m, f: moy(l) }));
+  if (n < 14 || ok.length < 2) return null;
+  const best = Math.max(...ok.map((x) => x.f));
+  return Math.min(...ok.filter((x) => x.f >= best - 0.25).map((x) => x.m));
+}
 // Besoin estimé, dette théorique et récupération : tout est recalculé jour après jour depuis mes nuits
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
@@ -77,7 +95,9 @@ export function suiviBesoin(nuits, auj = aujourdhui()) {
       // chaque nuit pèse autant que la forme du jour (1 à 5 ; 3 si non notée) : une nuit après laquelle je suis en pleine forme compte plus
       if ((typeReveil(j) === 'spontane' || j.sommeil >= besoin) && avant <= 2) exploitables.push({ date: d, h: j.sommeil, w: j.forme || 3 });
       const fen = exploitables.filter((e) => e.date > plus(d, -FENETRE));
-      if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * medianePonderee(fen))); nbMed = fen.length; source = 'donnees'; }
+      const cible = cibleForme(par, d);
+      if (cible !== null) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * cible)); source = 'forme'; }
+      else if (fen.length >= MIN_NUITS) { besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * medianePonderee(fen))); nbMed = fen.length; source = 'donnees'; }
     }
     dette = ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0);
   }
@@ -175,7 +195,7 @@ export function htmlSommeil(nuits, svg, periode = 7) {
   const tuiles = [
     tuile('Durée moyenne', b.moyenne ? hdec(b.moyenne) : '—', '30 derniers jours', 'lune', svg),
     tuile('Régularité', b.regularite === null ? '—' : b.regularite + ' %', 'des horaires', 'cible', svg),
-    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `médiane de ${b.nbMed} nuits utiles` : 'estimation de départ', 'soleil', svg),
+    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'forme' ? 'selon ta forme' : b.source === 'donnees' ? `médiane de ${b.nbMed} nuits utiles` : 'estimation de départ', 'soleil', svg),
     tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
     tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
     tuile('Récupération', b.recuperation ? 'probable' : 'pas encore', `forme 5/5 : ${b.joursForme5} jour${b.joursForme5 > 1 ? 's' : ''} sur 3`, 'coche', svg),
