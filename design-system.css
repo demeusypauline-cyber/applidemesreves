@@ -2228,3 +2228,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour #liste-raccourcis .raccourci-alerte svg { stroke: #fff; }
 .jour #liste-raccourcis .raccourci-alerte .raccourci-icone { background: #fff !important; }
 .jour #liste-raccourcis .raccourci-alerte svg { stroke: var(--framboise); }
+
+/* Les piles ne se colorient jamais : seulement le contour et les barres */
+:is(#jour-forme, .so-forme, .sa-mini, .sa-mode[data-mode="forme"]) svg rect { fill: none !important; }

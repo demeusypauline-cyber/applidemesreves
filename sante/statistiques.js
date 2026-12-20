@@ -233,7 +233,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const l30 = depuis(30), l7 = depuis(7);
   if (!l30.length) return carte(titre, vide(`Note ${champ === 'humeur' ? 'ton humeur' : 'ta forme'} dans l’agenda pour voir tes statistiques.`), champ === 'humeur' ? 'humeur' : 'sante', svg);
   const m7 = moy(l7.map((j) => j[champ])), m30 = moy(l30.map((j) => j[champ]));
-  const vm = (m) => `<span class="sa-moy"><span class="sa-mini">${champ === 'forme' ? batterie(Math.min(5, Math.max(1, Math.round(m))), true) : dessin(Math.min(5, Math.max(1, Math.round(m))))}</span>${fr(m)}</span>`;
+  const vm = (m) => `<span class="sa-moy"><span class="sa-mini">${champ === 'forme' ? batterie(Math.min(5, Math.max(1, Math.round(m)))) : dessin(Math.min(5, Math.max(1, Math.round(m))))}</span>${fr(m)}</span>`;
   const bons = Math.round((l30.filter((j) => j[champ] >= 4).length / l30.length) * 100);
   const L = 320, H = 110, bas = 16, haut = 10, jours = Array.from({ length: 30 }, (_, i) => plus(auj, i - 29));
   // les jours non notés sont sautés : la courbe relie les points, sauf après plus de 3 jours sans note
