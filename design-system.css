@@ -2098,3 +2098,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Statistiques : bouton + rond (ajouter une nuit, un poids, une taille) à droite sous les onglets */
 .sa-ajout-ligne { display: flex; justify-content: flex-end; margin-block: 6px; }
+
+/* bouton + toujours au premier plan, au-dessus des cartes et des courbes */
+.gr-plus { z-index: 50; }
