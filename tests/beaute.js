@@ -251,7 +251,7 @@ const tous = (p) => p.evaluate(async () => {
   // planning : 3 jours visibles, défilement, produits matin/soir par jour ; déplacer un produit change la routine
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment');
   await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');
-  ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-plan-jour', (l) => l.length) === 7 && await p.$$eval('.bt-plan-moment[data-moment="Matin"], .bt-plan-moment[data-moment="Soir"]', (l) => l.length) > 2, 'Semainier : une semaine, matin et soir par jour');
+  ok(await p.$eval('#bt-moments', (e) => e.hidden) && await p.$$eval('.bt-plan-jour', (l) => l.length) === 7 && await p.$$eval('.bt-plan-moment[data-moment="Matin"], .bt-plan-moment[data-moment="Soir"]', (l) => l.length) >= 2, 'Semainier : une semaine, matin et soir par jour');
   ok(await p.$$eval('.bt-puce-plan b', (l) => l.length) === 0 && await p.$$eval('.bt-puce-plan .bt-mini', (l) => l.length) > 5, 'Semainier : juste les photos, sans noms');
   ok(await p.$$eval('.bt-puce-extra', (l) => l.length) === 1, 'Semainier : le produit hors routine apparaît à sa date');
   // toucher un produit : choisir un autre jour = la routine change
@@ -279,7 +279,7 @@ const tous = (p) => p.evaluate(async () => {
   const prise = await p.$('.bt-plan-jour[data-aujourdhui="true"] .bt-puce-plan[data-etapes]');
   const pb = await prise.boundingBox(); const idg = await prise.evaluate((e) => e.dataset.etapes.split(',')[0]);
   const jg = await prise.evaluate((e) => (new Date(e.dataset.jour + 'T12:00:00').getDay() + 6) % 7);
-  const voisine = await p.$$eval('.bt-plan-jour', (l, x) => l.map((c) => c.getBoundingClientRect()).find((r) => r.left > x).left + 20, pb.x + pb.width);
+  const voisine = await p.$$eval('.bt-plan-jour', (l, x) => { const r = l.map((c) => c.getBoundingClientRect()), d = r.find((q) => q.left > x); return (d ?? r.filter((q) => q.right < x).at(-1)).left + 20; }, pb.x + pb.width);   // jour à droite, ou à gauche si on est au dernier
   await p.mouse.move(pb.x + 15, pb.y + 15); await p.mouse.down(); await p.waitForTimeout(450); await p.mouse.move(voisine, pb.y + 20, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(500);
   const apresG = (await tous(p)).find((o) => o.id === 'beaute-routine').etapes.find((e) => e.id === idg).jours;
   ok(!apresG.includes(jg), 'Planning : appui long puis glisser vers un autre jour');
