@@ -294,13 +294,18 @@ export async function htmlCycle(jours, svg, partie = 'tout') {
     if (points.length < 2) return vide(`Pas assez de mesures pour tracer ${nom}.`);
     const L = 320, H = 130, my = 18, t0 = new Date(points[0].date + 'T12:00:00').getTime(), t1 = new Date(points.at(-1).date + 'T12:00:00').getTime() || t0 + 1;
     const mn = Math.min(...points.map((p) => p.v)), mx = Math.max(...points.map((p) => p.v)), pas = mx - mn || 1;
-    const pts = points.map((p) => [12 + ((new Date(p.date + 'T12:00:00').getTime() - t0) / ((t1 - t0) || 1)) * (L - 24), H - my - ((p.v - mn) / pas) * (H - 2 * my)]);
-    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom}">${droite(pts, L, H, 'sa-l1', H - my, true)}<text class="sa-axe sa-axe-g" x="10" y="12">${fr(mx)} ${unite}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${fr(mn)} ${unite}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 4}">${dateCourte(points.at(-1).date)}</text></svg>`;
+    const pts = points.map((p) => [58 + ((new Date(p.date + 'T12:00:00').getTime() - t0) / ((t1 - t0) || 1)) * (L - 70), H - my - ((p.v - mn) / pas) * (H - 2 * my)]);
+    const yv = (v) => H - my - ((v - mn) / pas) * (H - 2 * my), niv = [mn, (mn + mx) / 2, mx];   // graduations grises, comme pour l'humeur
+    return `<svg class="sa-svg" viewBox="0 0 ${L} ${H + 14}" role="img" aria-label="${nom}">${niv.map((v) => `<line class="sa-grad" x1="54" x2="${L - 10}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}"/><text class="sa-axe sa-axe-g" x="10" y="${(yv(v) + 4).toFixed(1)}">${fr(v)}${unite ? ' ' + unite : ''}</text>`).join('')}${droite(pts, L, H, 'sa-l1', H - my, true)}<text class="sa-axe sa-axe-g" x="58" y="${H + 8}">${dateCourte(points[0].date)}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H + 8}">${dateCourte(points.at(-1).date)}</text></svg>`;
   };
   const dernier = pesees.at(-1);
   // poids affiché = moyenne des pesées des 10 derniers jours (à défaut, la dernière pesée)
   const recentes = pesees.filter((p) => p.date > plus(aujourdhui(), -10) && p.date <= aujourdhui()), poidsMoyen = recentes.length ? recentes.reduce((a, p) => a + p.poids, 0) / recentes.length : dernier?.poids;
-  const corps = pesees.length ? `<div class="sa-tuiles">${tuile(recentes.length > 1 ? 'Poids moyen · 10 j' : 'Poids', fr(Math.round(poidsMoyen * 10) / 10) + ' kg', '', 'sante', svg)}${taille ? tuile('IMC', fr(imc(poidsMoyen, taille)), '', 'cible', svg) : ''}</div>
+  // évolution sur 30 jours : poids moyen des 10 derniers jours moins celui des 10 jours qui finissaient il y a 30 jours
+  const avant30 = pesees.filter((p) => p.date > plus(aujourdhui(), -40) && p.date <= plus(aujourdhui(), -30)), mAvant = avant30.length ? avant30.reduce((a, p) => a + p.poids, 0) / avant30.length : null;
+  const dif = mAvant !== null && recentes.length ? Math.round((poidsMoyen - mAvant) * 10) / 10 : null;
+  const evolution = dif === null ? '' : tuile('Évolution', (dif > 0 ? '+ ' : dif < 0 ? '− ' : '') + fr(Math.abs(dif)) + ' kg', '30 derniers jours', 'stats', svg);
+  const corps = pesees.length ? `<div class="sa-tuiles">${tuile(recentes.length > 1 ? 'Poids moyen · 10 j' : 'Poids', fr(Math.round(poidsMoyen * 10) / 10) + ' kg', '', 'sante', svg)}${taille ? tuile(recentes.length > 1 ? 'IMC · 10 j' : 'IMC', fr(imc(poidsMoyen, taille)), '', 'cible', svg) : ''}${evolution}</div>
     ${taille ? carte('Poids rapporté à la taille (IMC)', courbe(pesees.map((p) => ({ date: p.date, v: imc(p.poids, p.taille ?? taille) })), 'l’IMC', ''), 'sante', svg) : ''}
     ${carte('Poids dans le temps', courbe(pesees.map((p) => ({ date: p.date, v: p.poids })), 'le poids', 'kg'), 'sante', svg)}` : '';
   return partie === 'poids' ? (corps || vide('Note ton poids pour voir ta courbe.')) : partie === 'cycle' ? cycle : cycle + corps;
