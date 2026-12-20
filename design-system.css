@@ -2101,3 +2101,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* bouton + toujours au premier plan, au-dessus des cartes et des courbes */
 .gr-plus { z-index: 50; }
+
+/* fenêtre de nuit : durée + bouton réveil sur la même ligne */
+.so-duree-ligne { display: flex; align-items: flex-end; gap: 16px; }
+.so-duree-ligne .gr-champ { flex: 1; min-inline-size: 0; }
+.so-duree-ligne .so-reveil { flex: 0 0 auto; justify-content: center; }
