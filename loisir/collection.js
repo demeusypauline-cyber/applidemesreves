@@ -150,17 +150,26 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   // Livres : une bibliothèque. En cours = couvertures de face ; À lire, Lus, Abandonnés = dos de livres rangés sur des étagères
   const COULEURS_DOS = [['var(--framboise)', '#fff'], ['var(--rose-doux)', '#000'], ['var(--jaune-beurre)', '#000'], ['var(--wine)', '#fff'], ['var(--blush)', '#000']];
   const graine = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  // ordre de lecture, de gauche à droite : lus dans l'ordre où je les ai finis, en cours dans l'ordre où je les ai commencés, à lire du plus ancien (le plus vieux de la pile) au plus récent
+  const ordreEtagere = (st) => (a, b) => {
+    const ref = (x) => st === genre.fini || st === 'Abandonné' ? (x.fin ?? x.debut ?? '') : st === 'En cours' ? (x.debut ?? '') : '';
+    return ref(a).localeCompare(ref(b)) || (a.cree ?? 0) - (b.cree ?? 0);
+  };
   const marque = (e) => { if (e.origine !== 'Emprunté') return ''; const n = joursARendre(e, aujourdhui()); return `<i class="lo-emprunt${n !== null && n <= 3 ? ' lo-alerte' : ''}" title="Emprunté${n !== null ? ' : ' + texteRendu(n) : ''}">${svg(n !== null && n <= 3 ? 'attention' : 'livre')}</i>`; };
   const largeurDos = (e) => e.pagesTotales ? Math.round(Math.min(56, Math.max(26, 24 + e.pagesTotales / 14))) : 34;
+  // couleur : la suivante de la palette à la création (les anciens livres : selon leur rang de création)
+  let rangs = new Map();
+  const couleurDe = (e) => e.couleur ?? (rangs.get(e.id) ?? 0) % COULEURS_DOS.length;
   function etagere(visibles) {
+    rangs = new Map([...elements].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0)).map((x, i) => [x.id, i]));
     const largeur = Math.max(260, (ecran.clientWidth || 340) - 40), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 112));
     const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
-    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], haut = 120 + (g >> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
+    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = e.hauteur ?? 120 + (g >> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}<span>${echapper(e.titre)}</span></button>`; };
-    const couv = (e) => { const [fond, texte] = COULEURS_DOS[graine(e.titre) % COULEURS_DOS.length];
+    const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
       return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
-    const plat = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], ep = e.pagesTotales ? Math.round(Math.min(30, Math.max(14, 10 + e.pagesTotales / 25))) : 20, lg = 120 + (g >> 5) % 21;
+    const plat = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], ep = e.pagesTotales ? Math.round(Math.min(30, Math.max(14, 10 + e.pagesTotales / 25))) : 20, lg = 120 + (g >> 5) % 21;
       return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px"><span>${echapper(e.titre)}</span></button>`; };
     const pile = (liste) => `<div class="lo-pile">${liste.map(plat).join('')}</div>`;
     // debout et à plat se partagent les mêmes étagères : on remplit chaque planche jusqu'à la largeur disponible
@@ -172,7 +181,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       return planches.map((r) => `<div class="lo-planche">${r.join('')}</div>`).join('');
     };
     const sections = genre.statuts.map((st) => {
-      const l = visibles.filter((e) => e.statut === st).sort(st === genre.fini ? (a, b) => (b.fin ?? '').localeCompare(a.fin ?? '') : (a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
+      const l = visibles.filter((e) => e.statut === st).sort(ordreEtagere(st));
       if (!l.length) return '';
       const face = st === 'En cours';
       return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${face ? rangees(l, PAR_RANGEE_COUV).map((r) => `<div class="lo-planche lo-planche-face">${r.map(couv).join('')}</div>`).join('') : rayon(l)}</section>`;
@@ -187,6 +196,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     return `<section class="lo-courbe"><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${genre.finis} par mois">${droite(pts, L, H, 'sa-l1', H - bas)}${mois.map((x, i) => `<text class="sa-axe" x="${pts[i][0].toFixed(1)}" y="${H - 4}">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short' })}</text>`).join('')}</svg></section>`;
   }
   function dessiner() {
+    nbLivres = elements.length;
     connues = partage.etiquettes;
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
@@ -281,9 +291,10 @@ async function demanderNote(svg, genre, e, apres, sa = null) {   // sa : numéro
   dlg.showModal();
 }
 
+let nbLivres = 0;   // pour donner à chaque nouveau livre la couleur suivante de la palette
 function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
-  const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
+  const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.nature === 'livre' ? { couleur: nbLivres % 5, hauteur: 120 + Math.floor(Math.random() * 25) } : {}), ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
   const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"></label>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
