@@ -180,7 +180,7 @@ export function htmlSommeil(nuits, svg, periode = 7) {
   const tuiles = [
     tuile('Durée moyenne', b.moyenne ? hdec(b.moyenne) : '—', '30 derniers jours', 'lune', svg),
     tuile('Régularité', b.regularite === null ? '—' : b.regularite + ' %', 'des horaires', 'cible', svg),
-    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `selon ta forme, ${b.nbMed} nuits` : 'estimation de départ', 'soleil', svg),
+    tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `selon ta forme, ${b.nbMed} nuits` : 'estimation de départ', 'zzz', svg),
     tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
     tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
   ].join('');
@@ -256,7 +256,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
     // fiabilité : confiance que la forme de cette tranche s'écarte vraiment de ma forme moyenne (50 % = hasard) ; il faut au moins 2 jours
     const tousF = nuits.filter((j) => j.sommeil > 0 && j.forme >= 1), mF = moy(tousF.map((j) => j.forme));
     const fiaTr = (t) => fiabilite(tousF.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).map((j) => j.forme - mF));
-    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${(() => { const f = fiaTr(t); return t.forme && f !== null ? `<small>${f} %</small>` : ''; })()}</b></li>`).join('')}</ul>`, 'lune', svg);
+    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${(() => { const f = fiaTr(t); return t.forme ? `<small>${f === null ? t.n + ' j' : f + ' %'}</small>` : ''; })()}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
   const c = joursCycle.length ? calculer(joursCycle, auj) : null;
   const phases = champ === 'humeur' && c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];

@@ -2089,9 +2089,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-reg-ligne .sa-reg-barre { block-size: 14px; border-radius: 999px; background: var(--sa-piste); }
 
 /* Statistiques : toutes les barres horizontales ont les mêmes dimensions (colonnes, hauteur de ligne, épaisseur, espaces) */
-.sa-barres { gap: 8px; }
-.sa-barres li, .sa-reg-ligne { grid-template-columns: 6.4rem 1fr 4.6rem; gap: 10px; min-block-size: 26px; align-items: center; }
-.sa-reg-ligne { margin-block-start: 8px; }
+.sa-barres { gap: 3px; }
+.sa-barres li, .sa-reg-ligne { grid-template-columns: 5.6rem 1fr 3.9rem; gap: 8px; min-block-size: 22px; align-items: center; }
+.sa-reg-ligne { margin-block-start: 3px; }
 .sa-barres li b { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
 .sa-barres .sa-piste, .sa-reg-ligne .sa-reg-barre { block-size: 14px; border-radius: 999px; }
-.sa-barres .sa-mini { inline-size: 26px; block-size: 26px; }
+.sa-barres .sa-mini { inline-size: 22px; block-size: 22px; }
