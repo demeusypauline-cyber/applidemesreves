@@ -145,7 +145,7 @@ function horairesSemaine(h30) {
   return dessin(par((j) => coucherMin(j.coucher)), 'sa-l1', 'Coucher') + dessin(par((j) => minutes(j.lever)), 'sa-l2', 'Lever');
 }
 const COUL_SOMM = ['var(--wine)', 'var(--framboise)', 'var(--rose-doux)', 'var(--blush)', 'var(--jaune-beurre)'];   // du plus court au plus long
-const coulNuit = (h, besoin) => { const r = h / (besoin || 8.5); return COUL_SOMM[r >= 1 ? 4 : r >= 0.9 ? 3 : r >= 0.8 ? 2 : r >= 0.65 ? 1 : 0]; };
+const coulNuit = (h, besoin) => { const r = h / (besoin || 8.5); return r >= 1 ? 'var(--jaune-beurre)' : r >= 0.85 ? 'var(--rose-doux)' : r >= 0.7 ? 'var(--framboise)' : 'var(--wine)'; };   // barres des nuits : couleurs bien visibles sur fond blanc
 function repartition(nuits, auj) {
   const l = nuits.filter((j) => j.date > plus(auj, -90) && j.date <= auj && j.sommeil > 0);
   if (!l.length) return vide('Note quelques nuits pour voir la répartition.');
@@ -183,7 +183,6 @@ export function htmlSommeil(nuits, svg, periode = 7) {
     tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `selon ta forme, ${b.nbMed} nuits` : 'estimation de départ', 'soleil', svg),
     tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
     tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
-    tuile('Récupération', b.recuperation ? 'probable' : 'pas encore', `forme 5/5 : ${b.joursForme5} jour${b.joursForme5 > 1 ? 's' : ''} sur 3`, 'coche', svg),
   ].join('');
   const sel = [[7, '7 j'], [30, 'Mois'], [365, 'Année']].map(([n, t]) => `<button type="button" class="gr-puce" data-periode="${n}" aria-pressed="${n === periode}">${t}</button>`).join('');
   const aide = '';
@@ -254,7 +253,10 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   let plus_ = '';
   if (champ === 'forme') {
     const d = dose(nuits);
-    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${t.n ? `<small>${t.n} j</small>` : ''}</b></li>`).join('')}</ul>`, 'lune', svg);
+    // fiabilité : confiance que la forme de cette tranche s'écarte vraiment de ma forme moyenne (50 % = hasard) ; il faut au moins 2 jours
+    const tousF = nuits.filter((j) => j.sommeil > 0 && j.forme >= 1), mF = moy(tousF.map((j) => j.forme));
+    const fiaTr = (t) => fiabilite(tousF.filter((j) => j.sommeil >= t.min && j.sommeil < t.max).map((j) => j.forme - mF));
+    plus_ = carte('Forme selon la durée de la nuit', `<ul class="sa-barres sa-phases">${d.parTranche.map((t) => `<li class="${d.ideale?.nom === t.nom ? 'sa-ideale' : ''}"><span>${t.nom}</span><span class="sa-piste"><i style="inline-size:${t.forme ? (t.forme / 5) * 100 : 0}%;background:${t.forme ? COUL[Math.min(5, Math.max(1, Math.round(t.forme)))] : 'transparent'}"></i></span><b>${t.forme ? fr(t.forme) : '—'}${(() => { const f = fiaTr(t); return t.forme && f !== null ? `<small>${f} %</small>` : ''; })()}</b></li>`).join('')}</ul>`, 'lune', svg);
   }
   const c = joursCycle.length ? calculer(joursCycle, auj) : null;
   const phases = champ === 'humeur' && c && c.periodes.length ? moyenneParPhase(champ, nuits, c.periodes, c.cycle) : [];

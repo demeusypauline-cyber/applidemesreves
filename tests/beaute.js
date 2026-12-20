@@ -327,7 +327,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.reload(); await p.waitForSelector('.sa-j');
   await p.click('[data-vue="sommeil"]'); await p.waitForSelector('#sa-stats .sa-tuile');
   const tuiles = await p.$$eval('#sa-stats .sa-tuile', (l) => l.map((e) => e.innerText.replace(/\s+/g, ' ')));
-  ok(tuiles.length >= 6 && /Durée moyenne/.test(tuiles[0]) && /Régularité/.test(tuiles[1]) && /Besoin de sommeil 8 h (0|1|2|3)\d/.test(tuiles[2]) && /Coucher idéal/.test(tuiles[3]) && /Dette théorique/.test(tuiles[4]) && /Récupération/.test(tuiles[5]), `Statistiques de sommeil : durée moyenne, régularité, besoin, coucher idéal, dette théorique, récupération (${tuiles.join(' | ')})`);
+  ok(tuiles.length >= 5 && /Durée moyenne/.test(tuiles[0]) && /Régularité/.test(tuiles[1]) && /Besoin de sommeil 8 h (0|1|2|3)\d/.test(tuiles[2]) && /Coucher idéal/.test(tuiles[3]) && /Dette théorique/.test(tuiles[4]), `Statistiques de sommeil : durée moyenne, régularité, besoin, coucher idéal, dette théorique (${tuiles.join(' | ')})`);
   ok(await p.$$eval('#sa-stats .sa-barre', (l) => l.length) >= 5 && await p.$('#sa-stats .sa-ideal') !== null, 'Sommeil : histogramme des 7 jours avec la ligne idéale en pointillé');
   await p.click('[data-periode="30"]'); await p.waitForTimeout(200);
   ok(await p.$('#sa-stats .sa-ligne') !== null, 'Sommeil : le mois s’affiche en courbe');
