@@ -8,12 +8,21 @@ const lire = (k) => { try { return localStorage.getItem(k); } catch { return nul
 const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { /* préférence non gardée */ } };
 
 export const rappelActif = () => lire(CLE) === '1' && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+function prevenir(texte) {   // petit message qui disparaît seul
+  document.getElementById('gr-toast')?.remove();
+  const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+  t.innerHTML = '<span></span>'; t.querySelector('span').textContent = texte; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 5000);
+}
 export async function basculerRappel() {
-  if (lire(CLE) === '1') { ecrire(CLE, '0'); return false; }
-  if (typeof Notification === 'undefined') return false;
+  if (lire(CLE) === '1' && rappelActif()) { ecrire(CLE, '0'); prevenir('Rappel de coucher désactivé'); return false; }
+  if (typeof Notification === 'undefined') { prevenir('Ce navigateur ne permet pas les notifications'); return false; }
   const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-  if (permission !== 'granted') return false;
-  ecrire(CLE, '1'); await verifierRappel(); return true;
+  if (permission !== 'granted') { prevenir('Notifications bloquées : autorise-les dans les réglages du site'); return false; }
+  ecrire(CLE, '1');
+  const b = bilanSommeil(await lireNuits());
+  prevenir(b.coucherIdeal === null ? 'Rappel activé : il partira dès que ton coucher idéal sera calculé' : 'Rappel activé pour ' + hhmm(b.coucherIdeal));
+  await verifierRappel(); return true;
 }
 const hhmm = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
 

@@ -2174,3 +2174,4 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour-cycle .sa-j { inline-size: 100%; }
 .jour-cycle .sa-j .sa-n { margin-inline: auto; }
 .jour-cycle { gap: 0; }
+.jour-barre i.fait { margin-inline-end: 4px; }
