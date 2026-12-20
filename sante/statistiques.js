@@ -79,9 +79,9 @@ export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
         // une seule itération par jour : la dette de la fenêtre (par rapport au besoin de la veille) est répartie à parts égales sur les jours de forme < 3
         // si elle est positive, retirée aux jours de forme > 3 si elle est négative ; puis médiane pondérée par la forme ; le besoin avance de 10 % vers cette médiane
         const D = w.reduce((a, e) => a + (besoin - e.h), 0), cibles = w.filter((e) => (D > 0 ? e.f < 3 : e.f > 3));
-        if (cibles.length) cibles.forEach((e) => { e.h += D / cibles.length; });
+        if (cibles.length) cibles.forEach((e) => { e.h = Math.max(0, e.h + D / cibles.length); });   // seule limite : pas de nuit négative
         const cible = medianePonderee(w.map((e) => ({ h: e.h, w: e.f })));
-        besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * cible)); nbMed = w.length; source = 'donnees';
+        besoin = (1 - POIDS) * besoin + POIDS * cible; nbMed = w.length; source = 'donnees';
       }
     }
     dette = ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0);
