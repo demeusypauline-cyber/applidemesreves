@@ -188,7 +188,7 @@ async function dessinerRaccourcis() {
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
     const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
-    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, sommeil.batterie, 'Ma fatigue');
+    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, (n) => sommeil.batterie(n, true), 'Ma fatigue');
     $('#jour-humeur').innerHTML = ligne('humeur', sommeil.HUMEURS, sommeil.visage, 'Mon humeur');
   }
   // mon cycle, de trois jours avant à trois jours après

@@ -2114,3 +2114,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-courbe { display: flex; align-items: flex-start; }
 .sa-courbe .sa-axe-fixe { flex: 0 0 auto; inline-size: 54px; block-size: auto; overflow: visible; }
 .sa-courbe .sa-courbe-defile { flex: 1; min-inline-size: 0; }
+
+/* accueil : le texte des raccourcis ne déborde jamais de sa tuile */
+.jour #liste-raccourcis .raccourci { padding-inline-end: 14px; }
+.jour .raccourci-texte { min-inline-size: 0; text-align: start; overflow-wrap: anywhere; }
