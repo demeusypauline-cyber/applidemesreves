@@ -307,7 +307,6 @@ export async function htmlCycle(jours, svg, partie = 'tout') {
   const dif = mAvant !== null && recentes.length ? Math.round((poidsMoyen - mAvant) * 10) / 10 : null;
   const evolution = dif === null ? '' : tuile('Évolution', (dif > 0 ? '+ ' : dif < 0 ? '− ' : '') + fr(Math.abs(dif)) + ' kg', '30 derniers jours', 'stats', svg);
   const corps = pesees.length ? `<div class="sa-tuiles">${tuile(recentes.length > 1 ? 'Poids moyen · 10 j' : 'Poids', fr(Math.round(poidsMoyen * 10) / 10) + ' kg', '', 'sante', svg)}${taille ? tuile(recentes.length > 1 ? 'IMC · 10 j' : 'IMC', fr(imc(poidsMoyen, taille)), '', 'cible', svg) : ''}${evolution}</div>
-    ${taille ? carte('Poids rapporté à la taille (IMC)', courbe(pesees.map((p) => ({ date: p.date, v: imc(p.poids, p.taille ?? taille) })), 'l’IMC', ''), 'sante', svg) : ''}
     ${carte('Poids dans le temps', courbe(pesees.map((p) => ({ date: p.date, v: p.poids })), 'le poids', 'kg'), 'sante', svg)}` : '';
   // selon l'âge : il faut la date de naissance (saisie avec le bouton +)
   const naiss = profilCorps(tout).naissance, age = (d) => (new Date(d + 'T12:00:00') - new Date(naiss + 'T12:00:00')) / (365.25 * 864e5);
