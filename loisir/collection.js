@@ -154,7 +154,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   function etagere(visibles) {
     const largeur = Math.max(260, (ecran.clientWidth || 340) - 40), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 112));
     const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
-    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], haut = 104 + ((g >> 3) % 7) * 9 + (e.pagesTotales ? Math.min(14, Math.round(e.pagesTotales / 60)) : 0), large = 32 + ((g >> 7) % 5) * 4;   // hauteurs et largeurs variées, tirées du titre
+    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], haut = 120 + (g >> 3) % 25, large = e.pagesTotales ? Math.round(Math.min(56, Math.max(26, 24 + e.pagesTotales / 14))) : 34;   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}<span>${echapper(e.titre)}</span></button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[graine(e.titre) % COULEURS_DOS.length];
       return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
