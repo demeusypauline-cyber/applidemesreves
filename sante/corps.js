@@ -8,8 +8,8 @@ import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/d
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
 const nombre = (v, min = 0, max = Infinity) => { const n = Number(String(v).replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(n) && n >= min && n <= max && n > 0 ? n : null; };
-// poids entre 20 et 300 kg, taille entre 100 et 250 cm : une taille saisie « 1,7 » (en mètres) est refusée plutôt que comptée comme 1,7 cm
-const kilos = (v) => nombre(v, 20, 300), centimetres = (v) => nombre(v, 100, 250);
+// poids entre 1,5 et 300 kg, taille entre 30 et 250 cm : une taille saisie « 1,7 » (en mètres) est refusée plutôt que comptée comme 1,7 cm
+const kilos = (v) => nombre(v, 1.5, 300), centimetres = (v) => nombre(v, 30, 250);   // les mesures d'enfance (carnet de santé) sont acceptées
 const fr = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const dateCourte = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -77,4 +77,46 @@ function brancher(dlg, dessiner) {
     const { redessiner, apres } = dlg._ctx;
     await supprimerObjet(b.closest('li').dataset.id); await dessiner(); await apres?.(); await redessiner?.();
   });
+}
+
+// Ajouter ou corriger une mesure à n'importe quelle date : poids, taille ; la date de naissance sert aux courbes selon l'âge
+export async function ouvrirMesure(svg, apres) {
+  const tout = await lireCorps(), pr = profilCorps(tout), dlg = preparerFenetre('co-dlg-mesure');
+  dlg.innerHTML = `<form class="gr-form" id="co-mesure" autocomplete="off"><div class="gr-entete"><h1>Poids et taille</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <label class="gr-champ">Date de naissance<input type="date" name="naissance" value="${pr.naissance ?? ''}" max="${aujourdhui()}"></label>
+    <div class="sa-periode" role="group" aria-label="Saisir par"><button type="button" class="gr-puce" data-par="date" aria-pressed="true">Date</button><button type="button" class="gr-puce" data-par="age" aria-pressed="false">Âge</button></div>
+    <label class="gr-champ" id="co-l-date">Date<input type="date" name="date" value="${aujourdhui()}" max="${aujourdhui()}"></label>
+    <div class="gr-champ" id="co-l-age" hidden><span>Âge</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input name="ans" inputmode="numeric" placeholder="ans" aria-label="Âge en années"><input name="mois" inputmode="numeric" placeholder="mois" aria-label="Mois en plus"></div></div>
+    <label class="gr-champ">Poids (kg)<input name="poids" inputmode="decimal" placeholder="kg"></label>
+    <label class="gr-champ">Taille (cm)<input name="taille" inputmode="numeric" placeholder="cm"></label>
+    <p class="gr-message" id="co-erreur"></p></form>`;
+  const f = dlg.querySelector('#co-mesure');
+  let par = 'date';   // la date et l'âge disent la même chose : l'un se déduit de l'autre avec la date de naissance
+  const ajouterMois = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + n); return iso(x); };
+  const dateDepuisAge = () => (f.naissance.value && (f.ans.value !== '' || f.mois.value !== '') ? ajouterMois(f.naissance.value, (Number(f.ans.value) || 0) * 12 + (Number(f.mois.value) || 0)) : '');
+  const ageDepuisDate = () => { if (!f.naissance.value || !f.date.value) return; const a = new Date(f.naissance.value + 'T12:00:00'), b = new Date(f.date.value + 'T12:00:00'); let n = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0); n = Math.max(0, n); f.ans.value = Math.floor(n / 12); f.mois.value = n % 12; };
+  const dateChoisie = () => (par === 'age' ? dateDepuisAge() : f.date.value);
+  const remplir = () => { const du = tout.find((o) => o.id === 'corps-' + dateChoisie()); f.poids.value = du?.poids ?? ''; f.taille.value = du?.taille ?? ''; };
+  dlg.querySelectorAll('[data-par]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.par; if (v === par) return;
+    if (v === 'age') ageDepuisDate(); else { const d = dateDepuisAge(); if (d) f.date.value = d; }
+    par = v; dlg.querySelectorAll('[data-par]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.par === par)));
+    dlg.querySelector('#co-l-date').hidden = par === 'age'; dlg.querySelector('#co-l-age').hidden = par !== 'age'; remplir();
+  }));
+  f.date.addEventListener('change', remplir); f.ans.addEventListener('change', remplir); f.mois.addEventListener('change', remplir); remplir();
+  f.addEventListener('submit', (e) => e.preventDefault());
+  dlg.querySelector('[data-fermer]').addEventListener('click', async (ev) => {
+    ev.stopPropagation();
+    const erreur = dlg.querySelector('#co-erreur'), date = dateChoisie(), poids = kilos(f.poids.value), taille = centimetres(f.taille.value), naissance = f.naissance.value || null;
+    if (par === 'age' && !f.naissance.value) { erreur.textContent = 'Indique ta date de naissance pour saisir un âge.'; return; }
+    if (!date) { erreur.textContent = par === 'age' ? 'Indique un âge.' : 'Choisis une date.'; return; }
+    if (date > aujourdhui() || (naissance && date < naissance)) { erreur.textContent = 'Cette date est avant la naissance ou dans le futur.'; return; }
+    if (f.poids.value.trim() && !poids) { erreur.textContent = 'Poids entre 1,5 et 300 kg.'; return; }
+    if (f.taille.value.trim() && !taille) { erreur.textContent = 'Taille entre 30 et 250 cm, en centimètres.'; return; }
+    const t = Date.now(), tous = await lireCorps(), p = profilCorps(tous), du = tous.find((o) => o.id === 'corps-' + date);
+    if ((naissance ?? null) !== (p.naissance ?? null)) await enregistrerObjet({ ...p, naissance, cree: p.cree ?? t, modifie: t });
+    if (poids || taille) await enregistrerObjet({ ...(du ?? {}), id: 'corps-' + date, nature: 'corps', date, poids: poids ?? du?.poids ?? null, taille: taille ?? du?.taille ?? null, cree: du?.cree ?? t, modifie: t });
+    dlg.close(); await apres?.();
+  });
+  dlg.showModal();
 }

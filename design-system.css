@@ -2095,3 +2095,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-barres li b { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
 .sa-barres .sa-piste, .sa-reg-ligne .sa-reg-barre { block-size: 14px; border-radius: 999px; }
 .sa-barres .sa-mini { inline-size: 22px; block-size: 22px; }
+
+/* Statistiques : bouton + rond (ajouter une nuit, un poids, une taille) à droite sous les onglets */
+.sa-ajout-ligne { display: flex; justify-content: flex-end; margin-block: 6px; }
