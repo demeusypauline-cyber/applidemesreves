@@ -2208,7 +2208,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-planche { display: flex; align-items: flex-end; gap: 4px; padding-inline: 6px; border-block-end: 6px solid #fff; border-radius: 0 0 4px 4px; margin-block-end: 14px; min-block-size: 130px; }
 :root[data-theme="sombre"] .lo-planche { border-block-end-color: var(--creme); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-planche { border-block-end-color: var(--creme); } }
-.lo-dos { flex: 0 0 36px; block-size: var(--h); padding: 8px 0; border: 0; border-radius: 4px 4px 0 0; background: var(--f); color: var(--t); cursor: pointer; display: grid; justify-items: center; overflow: hidden; }
+.lo-dos { flex: 0 0 var(--w, 36px); block-size: var(--h); padding: 8px 0; border: 0; border-radius: 4px 4px 0 0; background: var(--f); color: var(--t); cursor: pointer; display: grid; justify-items: center; overflow: hidden; }
 .lo-dos span { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 .72rem/1.2 var(--police); letter-spacing: .02em; max-block-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lo-planche-face { gap: 12px; min-block-size: 0; }
 .lo-couverture { flex: 0 0 96px; block-size: 140px; padding: 10px 8px; border: 0; border-radius: 4px 10px 10px 4px; background: var(--f); color: var(--t); cursor: pointer; display: grid; align-content: space-between; text-align: start; border-inline-start: 5px solid #fff; }
