@@ -2097,7 +2097,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-barres .sa-mini { inline-size: 22px; block-size: 22px; }
 
 /* Statistiques : bouton + rond (ajouter une nuit, un poids, une taille) à droite sous les onglets */
-.sa-ajout-ligne { display: flex; justify-content: flex-end; margin-block: 6px; }
+.sa-ajout-ligne { display: flex; justify-content: flex-start; align-items: center; margin-block: 6px; min-block-size: 56px; }
 
 /* bouton + toujours au premier plan, au-dessus des cartes et des courbes */
 .gr-plus { z-index: 50; }
@@ -2106,3 +2106,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-duree-ligne { display: flex; align-items: flex-end; gap: 16px; }
 .so-duree-ligne .gr-champ { flex: 1; min-inline-size: 0; }
 .so-duree-ligne .so-reveil { flex: 0 0 auto; justify-content: center; }
+
+/* courbes de poids/taille : défilent à l'horizontale, arrivée sur les mesures les plus récentes */
+.sa-courbe-defile { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sa-courbe-defile::-webkit-scrollbar { display: none; }
+.sa-courbe-defile .sa-svg { max-inline-size: none; min-inline-size: 100%; }

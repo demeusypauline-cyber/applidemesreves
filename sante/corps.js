@@ -46,7 +46,7 @@ export async function afficherLigneCorps(zone, svg, apres) {
 }
 
 // Journal des pesées : toutes les entrées, modifiables (date, poids) ou supprimables
-async function ouvrirJournal(svg, redessiner, apres) {
+export async function ouvrirJournal(svg, redessiner, apres) {
   const dlg = preparerFenetre('co-dlg-journal');
   dlg._ctx = { redessiner, apres };   // les écouteurs ne sont posés qu'une fois : ils lisent toujours le contexte le plus récent
   const dessiner = async () => {
