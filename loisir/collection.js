@@ -158,11 +158,15 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}<span>${echapper(e.titre)}</span></button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[graine(e.titre) % COULEURS_DOS.length];
       return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
+    // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
+    const plat = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], ep = e.pagesTotales ? Math.round(Math.min(30, Math.max(14, 10 + e.pagesTotales / 25))) : 20, lg = 120 + (g >> 5) % 21;
+      return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px"><span>${echapper(e.titre)}</span></button>`; };
+    const piles = (liste) => rangees(rangees(liste, 6), 2).map((deux) => `<div class="lo-planche lo-planche-piles">${deux.map((pile) => `<div class="lo-pile">${pile.map(plat).join('')}</div>`).join('')}</div>`).join('');
     const sections = genre.statuts.map((st) => {
       const l = visibles.filter((e) => e.statut === st).sort(st === genre.fini ? (a, b) => (b.fin ?? '').localeCompare(a.fin ?? '') : (a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
       if (!l.length) return '';
       const face = st === 'En cours';
-      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${rangees(l, face ? PAR_RANGEE_COUV : PAR_RANGEE_DOS).map((r) => `<div class="lo-planche${face ? ' lo-planche-face' : ''}">${r.map(face ? couv : dos).join('')}</div>`).join('')}</section>`;
+      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${rangees(face ? l : l.filter((e) => e.origine !== 'Non possédé'), face ? PAR_RANGEE_COUV : PAR_RANGEE_DOS).map((r) => `<div class="lo-planche${face ? ' lo-planche-face' : ''}">${r.map(face ? couv : dos).join('')}</div>`).join('')}${face ? '' : piles(l.filter((e) => e.origine === 'Non possédé'))}</section>`;
     }).join('');
     return `<div class="lo-bibliotheque">${sections}</div>`;
   }
@@ -283,7 +287,7 @@ function ouvrirElement(svg, genre, element, apres) {
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', [...new Set([...partage.genres, ...(e.genre ? [e.genre] : [])])], e.genre, true)}</fieldset>
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Emprunté'], e.origine ?? 'Bibliothèque')}
+    ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Emprunté', 'Non possédé'], e.origine ?? 'Bibliothèque')}
       <label class="gr-champ lo-rendre" ${e.origine === 'Emprunté' ? '' : 'hidden'}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>` : ''}
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
