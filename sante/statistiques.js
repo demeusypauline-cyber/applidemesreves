@@ -59,7 +59,7 @@ const medianePonderee = (l) => { const t = [...l].sort((a, b) => a.h - b.h), tot
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
-//   besoin(j) : sur les 30 dernières nuits notées, la dette est répartie sur les jours de forme < 3 (ou retirée à ceux de forme > 3), puis médiane pondérée par forme² ; plafond 9 h 30, baisse ≤ 30 min par semaine.
+//   besoin(j) : sur les 30 dernières nuits notées, la dette est répartie sur les jours de forme < 3 (ou retirée à ceux de forme > 3), puis médiane pondérée par la forme ; plafond 9 h 30, baisse ≤ 30 min par semaine.
 export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
   const par = new Map(nuits.filter((j) => j.sommeil > 0).map((j) => [j.date, j]));
   const formes = new Map(nuits.filter((j) => j.forme).map((j) => [j.date, j.forme]));
@@ -80,8 +80,8 @@ export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
         // retirée aux jours de forme bonne (> 3) si elle est négative, au plus 1 h par nuit : une nuit de 6 h 30 compte alors par exemple 7 h 30
         const D = w.reduce((a, e) => a + (besoin - e.h), 0), cibles = w.filter((e) => (D > 0 ? e.f < 3 : e.f > 3));
         cibles.forEach((e) => { e.h += Math.sign(D) * Math.min(1, Math.abs(D) / cibles.length); });
-        // médiane pondérée par la forme au carré ; prudent : jamais plus de 9 h 30, jamais en baisse de plus de 30 min par semaine
-        const cible = medianePonderee(w.map((e) => ({ h: e.h, w: e.f * e.f })));
+        // médiane pondérée par la forme ; prudent : jamais plus de 9 h 30, jamais en baisse de plus de 30 min par semaine
+        const cible = medianePonderee(w.map((e) => ({ h: e.h, w: e.f })));
         besoin = Math.min(9.5, Math.max(6, besoin - 0.5 / 7, cible)); nbMed = w.length; source = 'donnees';
       }
     }
