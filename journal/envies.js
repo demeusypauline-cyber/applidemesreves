@@ -12,15 +12,16 @@ const aujourdhui = () => iso(new Date());
 const visibles = async (nature) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === nature);
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const CLE_CHOIX = 'idees-listes-exclues';
+const CLE_CHOIX = 'idees-listes-exclues', CLE_PAGE = 'souvenirs-page', CLE_IDEE = 'idees-courante';
 
 // ---------------- Idées ----------------
 export async function afficherIdees(conteneur, svg) {
   const exclues = new Set(JSON.parse(localStorage.getItem(CLE_CHOIX) || '[]'));   // listes que je ne veux pas dans le tirage
   let listes = await visibles('liste-perso'), idee = null, dernier = null, message = '';
   conteneur.innerHTML = '<div class="gr jo id-ecran"></div>';
-  const ecran = conteneur.querySelector('.id-ecran');
   const reste = (l) => (l.elements ?? []).filter((x) => !x.fait);
+  try { const id = localStorage.getItem(CLE_IDEE); if (id) for (const l of listes) { const e = reste(l).find((x) => x.id === id); if (e) { idee = { liste: l, element: e }; dernier = id; } } } catch { /* pas d'idée gardée */ }
+  const ecran = conteneur.querySelector('.id-ecran');
   const candidates = () => listes.filter((l) => !exclues.has(l.id)).flatMap((l) => reste(l).map((x) => ({ liste: l, element: x })));
   function dessiner() {
     const total = candidates().length;
@@ -36,7 +37,7 @@ export async function afficherIdees(conteneur, svg) {
     const c = candidates().filter((x) => x.element.id !== dernier);
     const choix = c.length ? c : candidates();
     if (!choix.length) { idee = null; message = 'Plus aucune idée dans les listes choisies.'; return dessiner(); }
-    idee = choix[Math.floor(Math.random() * choix.length)]; dernier = idee.element.id; dessiner();
+    idee = choix[Math.floor(Math.random() * choix.length)]; dernier = idee.element.id; try { localStorage.setItem(CLE_IDEE, idee.element.id); } catch { /* idée non gardée */ } dessiner();
   };
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('[data-generer], [data-autre]')) return tirer();
@@ -53,7 +54,7 @@ export async function afficherIdees(conteneur, svg) {
     await enregistrerObjet({ id, nature: 'souvenir', date: aujourdhui(), titre: element.texte, liste: liste.nom, photoMaj: t, cree: t, modifie: t });
     const maj = { ...liste, elements: liste.elements.map((x) => (x.id === element.id ? { ...x, fait: true } : x)), modifie: t };
     await enregistrerObjet(maj);
-    listes = listes.map((l) => (l.id === maj.id ? maj : l)); idee = null; message = 'Ajouté au livre des souvenirs.'; dessiner();
+    listes = listes.map((l) => (l.id === maj.id ? maj : l)); idee = null; message = 'Ajouté au livre des souvenirs.'; try { localStorage.removeItem(CLE_IDEE); } catch { /* rien à retirer */ } dessiner();
   });
   dessiner();
 }
@@ -64,41 +65,84 @@ const rotation = (date) => ((Number(date.slice(8)) * 7) % 7) - 3;
 
 export async function afficherSouvenirs(conteneur, svg) {
   const auj = aujourdhui();
-  let an = Number(auj.slice(0, 4)), mois = Number(auj.slice(5, 7)) - 1;
+  let an = Number(auj.slice(0, 4)), mois = Number(auj.slice(5, 7)) - 1;   // mois = -1 : la couverture du livre de l'année
+  try { const g = JSON.parse(localStorage.getItem(CLE_PAGE) || 'null'); if (g && Number.isInteger(g.an) && Number.isInteger(g.mois) && g.mois >= -1 && g.mois <= 11) { an = g.an; mois = g.mois; } } catch { /* page de départ : ce mois-ci */ }   // je reviens exactement à la page où j'étais
   let souvenirs = await visibles('souvenir'), pages = await visibles('page-journal');
   const urls = new Map();
-  conteneur.innerHTML = `<div class="gr jo sv-ecran"><div class="sv-livre gr-stat"><div class="sv-entete"><button type="button" class="gr-icone gr-icone-discrete" data-tourner="-1" aria-label="Page précédente">${svg('monter')}</button>
-    <h2 id="sv-titre"></h2><button type="button" class="gr-icone gr-icone-discrete" data-tourner="1" aria-label="Page suivante">${svg('monter')}</button></div><div class="sv-page" id="sv-page"></div><p class="sv-annee" id="sv-annee"></p></div></div>`;
-  const ecran = conteneur.querySelector('.sv-ecran'), page = ecran.querySelector('#sv-page');
+  conteneur.innerHTML = `<div class="gr jo sv-ecran"><div class="sv-livre" id="sv-livre"></div>
+    <div class="sv-pied"><button type="button" class="gr-icone" data-tourner="-1" aria-label="Page précédente">${svg('monter')}</button><span id="sv-num"></span><button type="button" class="gr-icone" data-tourner="1" aria-label="Page suivante">${svg('monter')}</button></div></div>`;
+  const ecran = conteneur.querySelector('.sv-ecran'), livre = ecran.querySelector('#sv-livre');
   const photo = async (s) => { if (urls.has(s.id)) return urls.get(s.id); const b = await lirePhoto(s.id).catch(() => null); const u = b ? URL.createObjectURL(b) : ''; urls.set(s.id, u); return u; };
   const ecrite = (p) => p.texte?.trim() || (p.lumieres ?? []).some((x) => x?.trim());
-  async function dessiner(sens = 0) {
-    ecran.querySelector('#sv-titre').textContent = MOIS[mois];
-    ecran.querySelector('#sv-annee').textContent = `Livre ${an}`;
-    const premier = new Date(an, mois, 1), n = new Date(an, mois + 1, 0).getDate(), decalage = (premier.getDay() + 6) % 7;
-    const pre = `${an}-${String(mois + 1).padStart(2, '0')}-`;
-    const cases = [];
-    for (let i = 0; i < decalage; i++) cases.push('<span class="sv-jour sv-vide"></span>');
-    for (let j = 1; j <= n; j++) {
-      const date = pre + String(j).padStart(2, '0'), s = souvenirs.filter((x) => x.date === date).sort((a, b) => b.cree - a.cree)[0], p = pages.find((x) => x.date === date && ecrite(x));
-      const contenu = s ? polaroid(s, null, rotation(date)).replace('<i></i>', `<img data-souvenir="${s.id}" alt="">`) : p ? `<span class="sv-pola sv-texte" style="--r:${rotation(date)}deg"><small>${echapper((p.texte || p.lumieres.find((x) => x?.trim()) || '').trim().slice(0, 40))}</small></span>` : '';
-      cases.push(`<button type="button" class="sv-jour${date === auj ? ' sv-auj' : ''}${contenu ? ' sv-plein' : ''}" data-date="${date}" aria-label="${j} ${MOIS[mois]}${s || p ? ', souvenir' : ''}"><b>${j}</b>${contenu}</button>`);
+  const charger = (racine) => racine.querySelectorAll('img[data-souvenir]').forEach((im) => { const s = souvenirs.find((x) => x.id === im.dataset.souvenir); if (s) photo(s).then((u) => { if (u && im.isConnected) im.src = u; }); });
+  // un livre ouvert : la page de gauche porte la première moitié du mois, celle de droite la seconde
+  function pagesDe(a, m) {
+    if (m < 0) {
+      const n = souvenirs.filter((x) => x.date.startsWith(a + '-')).length;
+      return { couverture: `<div class="sv-couv"><span class="sv-couv-ico">${svg('livre')}</span><h2>${a}</h2><p>${n} souvenir${n > 1 ? 's' : ''}</p></div>` };
     }
-    page.innerHTML = `<div class="sv-semaine">${JOURS.map((x) => `<span>${x}</span>`).join('')}</div><div class="sv-grille">${cases.join('')}</div>`;
-    page.classList.remove('sv-tourne-g', 'sv-tourne-d'); void page.offsetWidth;
-    if (sens) page.classList.add(sens > 0 ? 'sv-tourne-g' : 'sv-tourne-d');
-    for (const im of page.querySelectorAll('img[data-souvenir]')) { const s = souvenirs.find((x) => x.id === im.dataset.souvenir); photo(s).then((u) => { if (u && im.isConnected) im.src = u; }); }
+    const nb = new Date(a, m + 1, 0).getDate(), coupe = Math.ceil(nb / 2), pre = `${a}-${String(m + 1).padStart(2, '0')}-`;
+    const jour = (j) => {
+      const date = pre + String(j).padStart(2, '0'), s = souvenirs.filter((x) => x.date === date).sort((x, y) => y.cree - x.cree)[0], p = pages.find((x) => x.date === date && ecrite(x));
+      const cont = s ? `<span class="sv-pola" style="--r:${rotation(date)}deg"><img data-souvenir="${s.id}" alt=""></span>` : p ? `<span class="sv-pola sv-texte" style="--r:${rotation(date)}deg"><small>${echapper((p.texte || p.lumieres.find((x) => x?.trim()) || '').trim().slice(0, 30))}</small></span>` : '';
+      const lettre = JOURS[(new Date(a, m, j).getDay() + 6) % 7];
+      return `<button type="button" class="sv-jour${date === auj ? ' sv-auj' : ''}${cont ? ' sv-plein' : ''}" data-date="${date}" aria-label="${j} ${MOIS[m]}${cont ? ', souvenir' : ''}"><b>${j}<i>${lettre}</i></b>${cont}</button>`;
+    };
+    const grille = (de, a2) => `<div class="sv-grille">${Array.from({ length: a2 - de + 1 }, (_, i) => jour(de + i)).join('')}</div>`;
+    return { gauche: `<h2 class="sv-mois">${MOIS[m]}</h2>${grille(1, coupe)}`, droite: `<h2 class="sv-mois sv-annee-titre">${a}</h2>${grille(coupe + 1, nb)}` };
   }
-  const tourner = (sens) => { mois += sens; if (mois < 0) { mois = 11; an--; } else if (mois > 11) { mois = 0; an++; } dessiner(sens); };
-  const recharger = async () => { souvenirs = await visibles('souvenir'); pages = await visibles('page-journal'); dessiner(); };
+  const numero = () => (mois < 0 ? 'Livre ' + an : `${mois + 1} / 12 · ${an}`);
+  const montage = (c) => (c.couverture ? `<div class="sv-ferme"><div class="sv-feuille">${c.couverture}</div></div>` : `<div class="sv-ouvert"><div class="sv-feuille sv-gauche">${c.gauche}</div><div class="sv-feuille sv-droite">${c.droite}</div><span class="sv-reliure" aria-hidden="true"></span></div>`);
+  function afficher() { try { localStorage.setItem(CLE_PAGE, JSON.stringify({ an, mois })); } catch { /* page non gardée */ } livre.innerHTML = montage(pagesDe(an, mois)); ecran.querySelector('#sv-num').textContent = numero(); charger(livre); }
+  let enCours = false;
+  const decaler = (sens) => { mois += sens; if (mois < -1) { mois = 11; an--; } else if (mois > 11) { mois = -1; an++; } };
+  // la page qui se tourne : la droite (vers la gauche) pour avancer, la gauche (vers la droite) pour reculer ; elle repose sur le nouveau livre déjà affiché
+  function fantomeDe(sens) {
+    const vieille = livre.querySelector(sens > 0 ? '.sv-droite, .sv-ferme .sv-feuille' : '.sv-gauche, .sv-ferme .sv-feuille');
+    const fantome = vieille.cloneNode(true), r = vieille.getBoundingClientRect(), l = livre.getBoundingClientRect();
+    decaler(sens); afficher();
+    fantome.classList.add('sv-fantome');
+    Object.assign(fantome.style, { inset: 'auto', insetBlockStart: (r.top - l.top) + 'px', insetInlineStart: (r.left - l.left) + 'px', inlineSize: r.width + 'px', blockSize: r.height + 'px' });
+    livre.append(fantome); return { fantome, largeur: r.width };
+  }
+  function tourner(sens) {
+    if (enCours) return; enCours = true;
+    const { fantome } = fantomeDe(sens);
+    fantome.classList.add(sens > 0 ? 'sv-part' : 'sv-revient');
+    const fin = () => { fantome.remove(); enCours = false; };
+    fantome.addEventListener('animationend', fin, { once: true }); setTimeout(() => { if (enCours) fin(); }, 700);
+  }
+  // glisser le doigt : la page suit le doigt ; au-delà du quart de sa largeur elle se tourne, sinon elle revient
+  let doigt = null, glisse = false;
+  livre.addEventListener('pointerdown', (e) => { if (!enCours) doigt = { x: e.clientX, y: e.clientY, id: e.pointerId, page: null }; });
+  livre.addEventListener('pointermove', (e) => {
+    if (!doigt) return;
+    const dx = e.clientX - doigt.x, dy = e.clientY - doigt.y;
+    if (!doigt.page) {
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return;
+      const sens = dx < 0 ? 1 : -1; enCours = true; glisse = true;
+      try { livre.setPointerCapture(doigt.id); } catch { /* pas de capture */ }
+      doigt.page = { sens, ...fantomeDe(sens) }; doigt.page.fantome.style.animation = 'none'; doigt.page.fantome.style.transition = 'none';
+    }
+    const { sens, fantome, largeur } = doigt.page, p = Math.min(1, Math.max(0, (sens > 0 ? -dx : dx) / largeur));
+    doigt.page.p = p; fantome.style.transform = `rotateY(${sens > 0 ? -p * 100 : p * 100}deg)`; fantome.style.opacity = String(1 - p * p * 0.8);
+  });
+  const lacher = () => {
+    const d = doigt; doigt = null; if (!d?.page) return;
+    const { sens, fantome, p } = d.page, suite = p > 0.25;
+    fantome.style.transition = 'transform .22s ease-out, opacity .22s ease-out';
+    fantome.style.transform = suite ? `rotateY(${sens > 0 ? -100 : 100}deg)` : 'rotateY(0deg)'; fantome.style.opacity = suite ? '0' : '1';
+    setTimeout(() => { fantome.remove(); if (!suite) { decaler(-sens); afficher(); } enCours = false; setTimeout(() => { glisse = false; }, 50); }, 240);
+  };
+  livre.addEventListener('pointerup', lacher); livre.addEventListener('pointercancel', lacher);
+  livre.addEventListener('click', (e) => { if (glisse) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const recharger = async () => { souvenirs = await visibles('souvenir'); pages = await visibles('page-journal'); afficher(); };
   ecran.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tourner]'); if (t) return tourner(Number(t.dataset.tourner));
+    if (e.target.closest('.sv-couv')) return tourner(1);
     const j = e.target.closest('[data-date]'); if (j) ouvrirJour(svg, j.dataset.date, souvenirs.filter((x) => x.date === j.dataset.date), pages.find((x) => x.date === j.dataset.date && ecrite(x)), photo, recharger);
   });
-  let depart = null;   // glisser pour tourner la page
-  page.addEventListener('pointerdown', (e) => { depart = { x: e.clientX, y: e.clientY }; });
-  page.addEventListener('pointerup', (e) => { if (!depart) return; const dx = e.clientX - depart.x, dy = e.clientY - depart.y; depart = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) tourner(dx < 0 ? 1 : -1); });
-  await dessiner();
+  afficher();
 }
 
 function ouvrirJour(svg, date, liste, pageJournal, photo, apres) {

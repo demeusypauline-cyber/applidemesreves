@@ -176,11 +176,14 @@ async function dessinerRaccourcis() {
     if (dues) actions.push({ id: 'menage', titre: 'Ménage', detail: `${dues} à faire`, icone: 'afaire' });
     const soif = tous.filter((o) => o.nature === 'plante' && ma.joursRestants({ ...o, debut: aujourd }, aujourd) <= 0).length;
     if (soif) actions.push({ id: 'plantes', titre: 'Plantes', detail: `${soif} à arroser`, icone: 'larme' });
+    const { joursARendre, texteRendu } = await import('./loisir/collection.js');   // livres empruntés à rendre : alerte à 3 jours ou moins
+    const aRendre = tous.map((o) => ({ o, n: joursARendre(o, aujourd) })).filter((x) => x.n !== null && x.n <= 3).sort((a, b) => a.n - b.n);
+    for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (!section.isConnected) return;
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
     ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
-    : `<li><button type="button" class="raccourci" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
+    : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
   if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
@@ -297,6 +300,8 @@ $('#liste-raccourcis').addEventListener('click', async (e) => {
     location.hash = id === 'habitudes' ? '#/habitudes/aujourdhui' : id === 'menage' ? '#/maison/menage' : '#/maison/plantes';
   } else if (id === 'cycle') {
     location.hash = '#/sante/cycle';
+  } else if (id === 'livre-rendre') {
+    location.hash = '#/cinematheque/livres';
   }
 });
 
@@ -703,7 +708,14 @@ if (etat.sphere) {
 appliquer(etat);
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const avait = !!navigator.serviceWorker.controller;   // première visite : rien à recharger
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    // à chaque retour dans l'appli, on cherche une nouvelle version
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    reg.update().catch(() => {});
+  }).catch(() => {});
+  let recharge = false;   // une nouvelle version vient de prendre la main : je recharge une fois pour l'afficher (la page où j'étais est gardée)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait && !recharge) { recharge = true; location.reload(); } });
 }
 import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() => {});   // rappel de coucher (si je l'ai activé)
 

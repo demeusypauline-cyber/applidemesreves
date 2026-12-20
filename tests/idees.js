@@ -18,7 +18,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   ok(r.s === 1 && r.faits === 1, 'Une photo range un souvenir et coche l’idée dans sa liste');
   await p.goto('http://localhost:8765/index.html#/journal/souvenirs'); await p.reload(); await p.waitForSelector('.sv-grille');
   ok(await p.$$eval('.sv-pola', (e) => e.length) >= 1, 'Le livre montre le polaroid du jour');
-  const m0 = await p.textContent('#sv-titre'); await p.click('[data-tourner="-1"]'); await p.waitForTimeout(500);
-  ok((await p.textContent('#sv-titre')) !== m0, 'Tourner la page change de mois');
+  const m0 = await p.textContent('#sv-num'); await p.click('[data-tourner="-1"]'); await p.waitForTimeout(900);
+  ok((await p.textContent('#sv-num')) !== m0, 'Tourner la page change de mois');
   await b.close(); process.exit(echecs ? 1 : 0);
 })();

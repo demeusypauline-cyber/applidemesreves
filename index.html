@@ -30,15 +30,21 @@
     </div>
     <div id="taches-accueil" class="ob-jour-zone"></div>
     <div id="zones" class="groupes"></div>
-    <section class="jour" id="raccourcis" aria-labelledby="jour-titre">
-      <h2 id="jour-titre"></h2>
-      <div class="jour-ligne-sommeil"><div id="jour-glisse" class="jour-glisse"></div><div id="jour-reveil"></div></div>
-      <ul id="liste-raccourcis"></ul>
-      <div id="jour-budget" class="jour-budget"></div>
-      <div id="jour-forme"></div>
-      <div id="jour-humeur"></div>
-      <div id="jour-cycle"></div>
-    </section>
+    <div class="jours" id="raccourcis">
+      <section class="jour" aria-labelledby="jour-titre">
+        <h2 id="jour-titre"></h2>
+        <div class="jour-ligne-sommeil"><div id="jour-glisse" class="jour-glisse"></div><div id="jour-reveil"></div></div>
+        <div id="jour-cycle"></div>
+      </section>
+      <section class="jour" id="jour-carte-taches" aria-label="Mon planning et mes tâches">
+        <div id="jour-budget" class="jour-budget"></div>
+        <ul id="liste-raccourcis"></ul>
+      </section>
+      <section class="jour" aria-label="Mon humeur et ma forme">
+        <div id="jour-humeur"></div>
+        <div id="jour-forme"></div>
+      </section>
+    </div>
   </main>
 
   <!-- Vue d'une sphère : contenu + barre d'onglets propre à la sphère -->
