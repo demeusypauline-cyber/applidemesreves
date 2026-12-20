@@ -55,15 +55,15 @@ const BESOIN_DEFAUT = 8.5, FENETRE = 28, HORIZON_DETTE = 14, MIN_NUITS = 5, POID
 const mediane = (l) => { const t = [...l].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
 // médiane pondérée : une nuit de poids 5 compte comme 5 nuits identiques
 const medianePonderee = (l) => { const t = [...l].sort((a, b) => a.h - b.h), tot = t.reduce((a, x) => a + x.w, 0); let c = 0; for (let i = 0; i < t.length; i++) { c += t[i].w; if (c > tot / 2) return t[i].h; if (c === tot / 2) return (t[i].h + t[i + 1].h) / 2; } return t.at(-1).h; };
-// Cible de besoin d'après ma forme : pour chaque jour noté, je regarde combien j'ai dormi en moyenne sur les 7 nuits qui précèdent (dette accumulée),
+// Cible de besoin d'après ma forme : pour chaque jour noté, je regarde combien j'ai dormi en moyenne sur cette nuit et la précédente (dette récente),
 // arrondi à 30 min, et la forme obtenue. La cible est la plus courte moyenne qui donne une forme proche de la meilleure (à 0,25 près).
 // Il faut 14 jours notés au moins sur 90 jours, et 2 paliers avec 3 jours chacun ; sinon pas de cible.
 function cibleForme(par, d) {
   const paliers = new Map(); let n = 0;
   for (const [k, j] of par) {
     if (k > d || k <= plus(d, -90) || !j.forme) continue;
-    const nuits = [0, 1, 2, 3, 4, 5, 6].map((i) => par.get(plus(k, -i))?.sommeil).filter(Boolean);
-    if (nuits.length < 4) continue;
+    const nuits = [0, 1].map((i) => par.get(plus(k, -i))?.sommeil).filter(Boolean);
+    if (nuits.length < 2) continue;
     const m = Math.round(moy(nuits) * 2) / 2;
     if (!paliers.has(m)) paliers.set(m, []);
     paliers.get(m).push(j.forme); n++;
@@ -78,11 +78,11 @@ function cibleForme(par, d) {
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
 //   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane des nuits utiles des 28 derniers jours (spontanées, ou avec alarme si au moins aussi longues que le besoin ; chacune pèse sa forme du jour, de 1 à 5 ; ≥ 5 nuits, dette préalable ≤ 2 h).
-export function suiviBesoin(nuits, auj = aujourdhui()) {
+export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
   const par = new Map(nuits.filter((j) => j.sommeil > 0).map((j) => [j.date, j]));
   const formes = new Map(nuits.filter((j) => j.forme).map((j) => [j.date, j.forme]));
   const dates = [...par.keys()].filter((d) => d <= auj).sort();
-  let besoin = BESOIN_DEFAUT, nbMed = 0, source = 'defaut';
+  let besoin = depart, nbMed = 0, source = 'defaut';
   const ecarts = [], exploitables = [], atteint = new Map();
   let dette = 0;
   if (dates.length) for (let d = dates[0]; d <= auj; d = plus(d, 1)) {
