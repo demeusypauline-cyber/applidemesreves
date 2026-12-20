@@ -2234,7 +2234,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Livres non possédés : à plat, en pile */
 .lo-planche-piles { gap: 28px; min-block-size: 0; }
-.lo-pile { display: flex; flex-direction: column-reverse; align-items: center; inline-size: 152px; flex: none; }
+.lo-pile { display: flex; flex-direction: column-reverse; align-items: center; inline-size: auto; margin-inline: 10px; flex: none; }
 .lo-plat { inline-size: var(--l); block-size: var(--e); padding: 0 10px; border: 0; border-radius: 3px; background: var(--f); color: var(--t); cursor: pointer; display: flex; align-items: center; overflow: hidden; }
 .lo-plat + .lo-plat { margin-block-end: 0; }
 .lo-plat span { font: 700 .7rem/1 var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
