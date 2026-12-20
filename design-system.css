@@ -2111,3 +2111,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-courbe-defile { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .sa-courbe-defile::-webkit-scrollbar { display: none; }
 .sa-courbe-defile .sa-svg { max-inline-size: none; min-inline-size: 100%; }
+.sa-courbe { display: flex; align-items: flex-start; }
+.sa-courbe .sa-axe-fixe { flex: 0 0 auto; inline-size: 54px; block-size: auto; overflow: visible; }
+.sa-courbe .sa-courbe-defile { flex: 1; min-inline-size: 0; }
