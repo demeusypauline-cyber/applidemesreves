@@ -59,7 +59,7 @@ const medianePonderee = (l) => { const t = [...l].sort((a, b) => a.h - b.h), tot
 // (donc toute modification d'horaire met l'historique à jour). Une nuit manquante n'est jamais comptée comme 0 h.
 //   écart du jour = besoin − sommeil obtenu ; dette théorique = somme des écarts des 14 derniers jours ; négative, c'est une avance de sommeil
 //   (une nuit plus longue que le besoin la réduit) ; ce n'est pas une mesure physiologique exacte.
-//   besoin(j) : sur les 30 dernières nuits notées, la dette est répartie sur les jours de forme < 3 (ou retirée à ceux de forme > 3), puis médiane pondérée par la forme ; plafond 9 h 30, baisse ≤ 30 min par semaine.
+//   besoin(j) = 0,9 × besoin(j−1) + 0,1 × médiane pondérée par la forme des 30 dernières nuits notées, après répartition de la dette sur les jours de forme faible (ou de l'avance sur les bons jours).
 export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
   const par = new Map(nuits.filter((j) => j.sommeil > 0).map((j) => [j.date, j]));
   const formes = new Map(nuits.filter((j) => j.forme).map((j) => [j.date, j.forme]));
@@ -76,13 +76,12 @@ export function suiviBesoin(nuits, auj = aujourdhui(), depart = BESOIN_DEFAUT) {
       donnees.push({ date: d, h: j.sommeil, f: j.forme || 3 });
       const w = donnees.slice(-FENETRE).map((e) => ({ ...e }));   // les 30 dernières nuits notées
       if (w.length >= MIN_NUITS) {
-        // la dette de la fenêtre (par rapport au besoin de la veille) est répartie sur les jours de forme faible (< 3) si elle est positive,
-        // retirée aux jours de forme bonne (> 3) si elle est négative, au plus 1 h par nuit : une nuit de 6 h 30 compte alors par exemple 7 h 30
+        // une seule itération par jour : la dette de la fenêtre (par rapport au besoin de la veille) est répartie à parts égales sur les jours de forme < 3
+        // si elle est positive, retirée aux jours de forme > 3 si elle est négative ; puis médiane pondérée par la forme ; le besoin avance de 10 % vers cette médiane
         const D = w.reduce((a, e) => a + (besoin - e.h), 0), cibles = w.filter((e) => (D > 0 ? e.f < 3 : e.f > 3));
-        cibles.forEach((e) => { e.h += Math.sign(D) * Math.min(1, Math.abs(D) / cibles.length); });
-        // médiane pondérée par la forme ; prudent : jamais plus de 9 h 30, jamais en baisse de plus de 30 min par semaine
+        if (cibles.length) cibles.forEach((e) => { e.h += D / cibles.length; });
         const cible = medianePonderee(w.map((e) => ({ h: e.h, w: e.f })));
-        besoin = Math.min(9.5, Math.max(6, besoin - 0.5 / 7, cible)); nbMed = w.length; source = 'donnees';
+        besoin = Math.min(11, Math.max(6, (1 - POIDS) * besoin + POIDS * cible)); nbMed = w.length; source = 'donnees';
       }
     }
     dette = ecarts.filter((e) => e.date > plus(d, -HORIZON_DETTE)).reduce((a, e) => a + e.ecart, 0);
