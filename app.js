@@ -65,6 +65,8 @@ export const spheres = [
     { id: 'pages', nom: 'Journal', icone: 'journal', vue: 'journal' },
     { id: 'memos', nom: 'Mémos', icone: 'epingle', vue: 'memos' },
     { id: 'listes', nom: 'Listes', icone: 'afaire', vue: 'listes' },
+    { id: 'idees', nom: 'Idées', icone: 'de', vue: 'idees' },
+    { id: 'souvenirs', nom: 'Souvenirs', icone: 'livre', vue: 'souvenirs' },
     { id: 'explorer', nom: 'À explorer', icone: 'boussole', vue: 'explorer' },
   ] },
   { id: 'habitudes', nom: 'Habitudes', icone: 'flamme', couleur: 'var(--wine)', onglets: [
@@ -187,8 +189,8 @@ async function dessinerRaccourcis() {
     ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${!etatSommeil.auLit && !!nuitJour.lever && sommeil.typeReveil(nuitJour) === 'alarme'}"${etatSommeil.auLit || !nuitJour.lever ? ' disabled' : ''}>${svg('reveil')}</button></div>` : '';
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
-    const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
-    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, (n) => sommeil.batterie(n, true), 'Ma fatigue');
+    const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1, nuitJour[champ] === i + 1)}</button>`).join('')}</div>`;
+    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, (n, on) => sommeil.batterie(n, on), 'Ma fatigue');
     $('#jour-humeur').innerHTML = ligne('humeur', sommeil.HUMEURS, sommeil.visage, 'Mon humeur');
   }
   // mon cycle, de trois jours avant à trois jours après
@@ -400,6 +402,8 @@ const VUES = {
   'inspiration-citations': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherCitations(c, svg)),
   'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
   'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),
+  'idees': (c) => import('./journal/envies.js').then((m) => m.afficherIdees(c, svg)),
+  'souvenirs': (c) => import('./journal/envies.js').then((m) => m.afficherSouvenirs(c, svg)),
   // Sport : catalogue des sports, puis espace dédié au badminton
   'sports': (c) => import('./sport/index.js').then((m) => m.afficherSports(c, svg)),
   'seances': (c) => import('./sport/badminton.js').then((m) => m.afficherSport(c, svg, 'seances')),
