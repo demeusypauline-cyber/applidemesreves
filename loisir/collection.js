@@ -151,22 +151,31 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const COULEURS_DOS = [['var(--framboise)', '#fff'], ['var(--rose-doux)', '#000'], ['var(--jaune-beurre)', '#000'], ['var(--wine)', '#fff'], ['var(--blush)', '#000']];
   const graine = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const marque = (e) => { if (e.origine !== 'Emprunté') return ''; const n = joursARendre(e, aujourdhui()); return `<i class="lo-emprunt${n !== null && n <= 3 ? ' lo-alerte' : ''}" title="Emprunté${n !== null ? ' : ' + texteRendu(n) : ''}">${svg(n !== null && n <= 3 ? 'attention' : 'livre')}</i>`; };
+  const largeurDos = (e) => e.pagesTotales ? Math.round(Math.min(56, Math.max(26, 24 + e.pagesTotales / 14))) : 34;
   function etagere(visibles) {
     const largeur = Math.max(260, (ecran.clientWidth || 340) - 40), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 112));
     const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
-    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], haut = 120 + (g >> 3) % 25, large = e.pagesTotales ? Math.round(Math.min(56, Math.max(26, 24 + e.pagesTotales / 14))) : 34;   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
+    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], haut = 120 + (g >> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}<span>${echapper(e.titre)}</span></button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[graine(e.titre) % COULEURS_DOS.length];
       return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
     const plat = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[g % COULEURS_DOS.length], ep = e.pagesTotales ? Math.round(Math.min(30, Math.max(14, 10 + e.pagesTotales / 25))) : 20, lg = 120 + (g >> 5) % 21;
       return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px"><span>${echapper(e.titre)}</span></button>`; };
-    const piles = (liste) => rangees(rangees(liste, 6), 2).map((deux) => `<div class="lo-planche lo-planche-piles">${deux.map((pile) => `<div class="lo-pile">${pile.map(plat).join('')}</div>`).join('')}</div>`).join('');
+    const pile = (liste) => `<div class="lo-pile">${liste.map(plat).join('')}</div>`;
+    // debout et à plat se partagent les mêmes étagères : on remplit chaque planche jusqu'à la largeur disponible
+    const rayon = (l) => {
+      const elements = [...l.filter((e) => e.origine !== 'Non possédé').map((e) => ({ w: largeurDos(e) + 4, html: dos(e) })), ...rangees(l.filter((e) => e.origine === 'Non possédé'), 5).map((p) => ({ w: 156, html: pile(p) }))];
+      const planches = []; let cour = [], reste = largeur - 12;
+      for (const x of elements) { if (cour.length && x.w > reste) { planches.push(cour); cour = []; reste = largeur - 12; } cour.push(x.html); reste -= x.w; }
+      if (cour.length) planches.push(cour);
+      return planches.map((r) => `<div class="lo-planche">${r.join('')}</div>`).join('');
+    };
     const sections = genre.statuts.map((st) => {
       const l = visibles.filter((e) => e.statut === st).sort(st === genre.fini ? (a, b) => (b.fin ?? '').localeCompare(a.fin ?? '') : (a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
       if (!l.length) return '';
       const face = st === 'En cours';
-      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${rangees(face ? l : l.filter((e) => e.origine !== 'Non possédé'), face ? PAR_RANGEE_COUV : PAR_RANGEE_DOS).map((r) => `<div class="lo-planche${face ? ' lo-planche-face' : ''}">${r.map(face ? couv : dos).join('')}</div>`).join('')}${face ? '' : piles(l.filter((e) => e.origine === 'Non possédé'))}</section>`;
+      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${face ? rangees(l, PAR_RANGEE_COUV).map((r) => `<div class="lo-planche lo-planche-face">${r.map(couv).join('')}</div>`).join('') : rayon(l)}</section>`;
     }).join('');
     return `<div class="lo-bibliotheque">${sections}</div>`;
   }
