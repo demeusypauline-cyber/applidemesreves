@@ -6,7 +6,7 @@
 // synchronisation Drive et sauvegarde communes. Rien n'est envoyé ailleurs.
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
 import { reprendreHumeurs, HUMEURS, FORMES, visage, batterie, lireNuits, ouvrirNuit, idNuit } from '../sante/sommeil.js';
-import { ouvrirJournal, afficherLigneCorps, ouvrirMesure } from '../sante/corps.js';
+import { afficherLigneCorps, ouvrirMesure } from '../sante/corps.js';
 import { htmlSommeil, htmlNote, htmlCycle } from '../sante/statistiques.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -118,7 +118,7 @@ export async function afficherCycle(conteneur, svg) {
     const vue = vueStats ?? 'cycle';   // les onglets des statistiques ne dépendent plus de la pastille choisie dans l'agenda
     const corps = vue === 'sommeil' ? htmlSommeil(fiches, svg, periode) + htmlNote('forme', fiches, svg, jours) : vue === 'humeur' ? htmlNote('humeur', fiches, svg, jours) : vue === 'forme' ? htmlNote('forme', fiches, svg, jours) : await htmlCycle(jours, svg, vue === 'poids' ? 'poids' : 'cycle');
     const onglets = `<div class="sa-onglets" role="tablist" aria-label="Statistiques">${[['cycle', 'Cycle'], ['humeur', 'Humeur'], ['sommeil', 'Sommeil'], ['poids', 'Poids']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${vue === k}">${t}</button>`).join('')}</div>`;
-    const plus = vue === 'sommeil' || vue === 'poids' ? `<div class="sa-ajout-ligne">${vue === 'poids' ? `<button type="button" class="gr-icone sa-journal" id="sa-journal" aria-label="Voir mes pesées" title="Voir mes pesées">${svg('journal')}</button>` : ''}<button type="button" class="gr-plus" id="sa-plus" aria-label="${vue === 'sommeil' ? 'Ajouter ou modifier une nuit' : 'Ajouter un poids ou une taille'}" title="${vue === 'sommeil' ? 'Ajouter ou modifier une nuit' : 'Ajouter un poids ou une taille'}">${svg('plus')}</button></div>` : '';
+    const plus = vue === 'sommeil' || vue === 'poids' ? `<div class="sa-ajout-ligne"><button type="button" class="gr-plus" id="sa-plus" aria-label="${vue === 'sommeil' ? 'Ajouter ou modifier une nuit' : 'Ajouter un poids ou une taille'}" title="${vue === 'sommeil' ? 'Ajouter ou modifier une nuit' : 'Ajouter un poids ou une taille'}">${svg('plus')}</button></div>` : '';
     const html = onglets + plus + corps;
     if (moi === numero && zone.isConnected) { zone.innerHTML = html; zone.querySelectorAll('.sa-courbe-defile').forEach((e) => { e.scrollLeft = e.scrollWidth; }); zone.querySelectorAll('.sa-defile').forEach((e) => { e.scrollTop = e.scrollHeight; }); zone.querySelectorAll('.sa-col-defile').forEach((e) => { e.scrollLeft = e.scrollWidth; e.addEventListener('scrollend', () => { const pas = e.clientWidth / 7, cible = Math.round(e.scrollLeft / pas) * pas; if (Math.abs(cible - e.scrollLeft) > 1) e.scrollTo({ left: cible, behavior: 'smooth' }); }); }); }
   }
@@ -202,7 +202,6 @@ export async function afficherCycle(conteneur, svg) {
   window.addEventListener('gr-synchronise', rafraichir);
   afficherLigneCorps(ecran.querySelector('#sa-corps'), svg, dessinerStats);
   ecran.addEventListener('click', (e) => {   // bouton + des statistiques : une nuit (sommeil) ou une mesure (poids, taille, naissance), à n'importe quelle date
-    if (e.target.closest('#sa-journal')) return ouvrirJournal(svg, () => {}, dessinerStats);
     if (!e.target.closest('#sa-plus')) return;
     if ((vueStats ?? 'cycle') === 'sommeil') ouvrirNuit(svg, aujourdhui(), async () => { fiches = await lireNuits(); dessiner(); dessinerStats(); });
     else ouvrirMesure(svg, dessinerStats);

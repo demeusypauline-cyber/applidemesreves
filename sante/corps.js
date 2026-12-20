@@ -82,7 +82,7 @@ function brancher(dlg, dessiner) {
 // Ajouter ou corriger une mesure à n'importe quelle date : poids, taille ; la date de naissance sert aux courbes selon l'âge
 export async function ouvrirMesure(svg, apres) {
   const tout = await lireCorps(), pr = profilCorps(tout), dlg = preparerFenetre('co-dlg-mesure');
-  dlg.innerHTML = `<form class="gr-form" id="co-mesure" autocomplete="off"><div class="gr-entete"><h1>Poids et taille</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+  dlg.innerHTML = `<form class="gr-form" id="co-mesure" autocomplete="off"><div class="gr-entete"><h1>Poids et taille</h1><button type="button" class="gr-icone gr-icone-discrete" id="co-voir-journal" aria-label="Voir mes pesées" title="Voir mes pesées">${svg('journal')}</button><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Date de naissance<input type="date" name="naissance" value="${pr.naissance ?? ''}" max="${aujourdhui()}"></label>
     <div class="sa-periode" role="group" aria-label="Saisir par"><button type="button" class="gr-puce" data-par="date" aria-pressed="true">Date</button><button type="button" class="gr-puce" data-par="age" aria-pressed="false">Âge</button></div>
     <label class="gr-champ" id="co-l-date">Date<input type="date" name="date" value="${aujourdhui()}" max="${aujourdhui()}"></label>
@@ -105,6 +105,7 @@ export async function ouvrirMesure(svg, apres) {
   }));
   f.date.addEventListener('change', remplir); f.ans.addEventListener('change', remplir); f.mois.addEventListener('change', remplir); remplir();
   f.addEventListener('submit', (e) => e.preventDefault());
+  dlg.querySelector('#co-voir-journal').addEventListener('click', () => { dlg.close(); ouvrirJournal(svg, async () => {}, apres); });
   dlg.querySelector('[data-fermer]').addEventListener('click', async (ev) => {
     ev.stopPropagation();
     const erreur = dlg.querySelector('#co-erreur'), date = dateChoisie(), poids = kilos(f.poids.value), taille = centimetres(f.taille.value), naissance = f.naissance.value || null;
