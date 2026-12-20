@@ -42,9 +42,9 @@ export const FORMES = ['Épuisée', 'Fatiguée', 'Moyenne', 'En forme', 'Très e
 const BOUCHES = ['M8 16.2 Q12 12 16 16.2', 'M8.5 15.6 Q12 13.4 15.5 15.6', 'M8.5 15 H15.5', 'M8.5 14 Q12 16.6 15.5 14', 'M8 13.4 Q12 18.4 16 13.4'];
 export const visage = (n) => `<svg class="so-visage so-v${n}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9.8v.01M15 9.8v.01"/><path d="${BOUCHES[n - 1]}"/></svg>`;
 
-// colore = true : les barres de la pile prennent la couleur du niveau (statistiques)
+// colore = true : le corps de la pile prend la couleur du niveau (statistiques)
 const COUL_PILE = { 1: 'var(--wine)', 2: 'var(--framboise)', 3: 'var(--rose-doux)', 4: 'var(--jaune-beurre)', 5: 'var(--jaune-beurre)' };
-export const batterie = (n, colore = false) => `<svg class="so-visage" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3"/>${[1, 2, 3, 4, 5].slice(0, n).map((i) => `<path d="M${3.2 + i * 2.7} 10.5v4"${colore ? ` style="stroke:${COUL_PILE[n]};stroke-width:2.3"` : ''}/>`).join('')}</svg>`;
+export const batterie = (n, colore = false) => `<svg class="so-visage" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="16" height="9" rx="2"${colore ? ` style="fill:${COUL_PILE[n]}"` : ''}/><path d="M21 11v3"/>${[1, 2, 3, 4, 5].slice(0, n).map((i) => `<path d="M${3.2 + i * 2.7} 10.5v4"/>`).join('')}</svg>`;
 
 export const TRANCHES = [{ nom: 'Moins de 6 h', min: 0, max: 6 }, { nom: '6 à 7 h', min: 6, max: 7 }, { nom: '7 à 8 h', min: 7, max: 8 }, { nom: '8 à 9 h', min: 8, max: 9 }, { nom: '9 h et plus', min: 9, max: 99 }];
 

@@ -4,6 +4,7 @@
 import { dose, TRANCHES, HUMEURS, FORMES, visage, batterie } from './sommeil.js';
 import { imc, lireCorps, profilCorps } from './corps.js';
 import { calculer } from '../beaute/cycle.js';
+import { rappelActif } from './rappel-coucher.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -181,7 +182,7 @@ export function htmlSommeil(nuits, svg, periode = 7) {
     tuile('Durée moyenne', b.moyenne ? hdec(b.moyenne) : '—', '30 derniers jours', 'lune', svg),
     tuile('Régularité', b.regularite === null ? '—' : b.regularite + ' %', 'des horaires', 'cible', svg),
     tuile('Besoin de sommeil', hdec(b.ideale), b.source === 'donnees' ? `selon ta forme, ${b.nbMed} nuits` : 'estimation de départ', 'zzz', svg),
-    tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg),
+    tuile('Coucher idéal', b.coucherIdeal === null ? '—' : hhmm(b.coucherIdeal), b.leverMoy === null ? '' : 'pour se lever à ' + hhmm(b.leverMoy), 'lune', svg).replace(/<\/div>$/, `<button type="button" class="gr-icone gr-icone-discrete sa-rappel" id="sa-rappel" aria-pressed="${rappelActif()}" aria-label="Me prévenir à l’heure du coucher" title="Me prévenir à l’heure du coucher">${svg('cloche')}</button></div>`),
     tuile(b.dette !== null && b.dette < -0.01 ? 'Avance théorique' : 'Dette théorique', b.dette === null ? '—' : b.dette < -0.01 ? '+ ' + hdec(-b.dette) : b.dette > 0.01 ? hdec(b.dette) : '0 h', '14 derniers jours', 'reveil', svg),
   ].join('');
   const sel = [[7, '7 j'], [30, 'Mois'], [365, 'Année']].map(([n, t]) => `<button type="button" class="gr-puce" data-periode="${n}" aria-pressed="${n === periode}">${t}</button>`).join('');

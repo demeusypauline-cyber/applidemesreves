@@ -180,7 +180,7 @@ async function dessinerRaccourcis() {
   if (!section.isConnected) return;
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
     ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
-    : `<li><button type="button" class="raccourci" data-raccourci="${x.id}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
+    : `<li><button type="button" class="raccourci" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
   if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
@@ -189,8 +189,8 @@ async function dessinerRaccourcis() {
     ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${!etatSommeil.auLit && !!nuitJour.lever && sommeil.typeReveil(nuitJour) === 'alarme'}"${etatSommeil.auLit || !nuitJour.lever ? ' disabled' : ''}>${svg('reveil')}</button></div>` : '';
   // fatigue et humeur du jour : un toucher note, un second toucher sur le même choix efface
   if (sommeil) {
-    const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1, nuitJour[champ] === i + 1)}</button>`).join('')}</div>`;
-    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, (n, on) => sommeil.batterie(n, on), 'Ma fatigue');
+    const ligne = (champ, noms, dessin, nom) => `<div class="jour-choix" role="group" aria-label="${nom}">${noms.map((t, i) => `<button type="button" class="so-humeur" data-jour-${champ}="${i + 1}" title="${t}" aria-label="${t}" aria-pressed="${nuitJour[champ] === i + 1}">${dessin(i + 1)}</button>`).join('')}</div>`;
+    $('#jour-forme').innerHTML = ligne('forme', sommeil.FORMES, (n) => sommeil.batterie(n), 'Ma fatigue');
     $('#jour-humeur').innerHTML = ligne('humeur', sommeil.HUMEURS, sommeil.visage, 'Mon humeur');
   }
   // mon cycle, de trois jours avant à trois jours après
@@ -199,7 +199,10 @@ async function dessinerRaccourcis() {
     const plusJ = (n) => { const d = new Date(aujourd + 'T12:00:00'); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
     zoneCycle.innerHTML = `<a class="jour-cycle" href="#/sante/cycle" aria-label="Mon cycle, de trois jours avant à trois jours après">${[-3, -2, -1, 0, 1, 2, 3].map((n) => {
       const d = plusJ(n), t = cycle.etat.get(d) ?? '', x = jours.find((j) => j.date === d);
-      return `<span class="jour-cycle-j"><small>${new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</small><span class="sa-j" data-t="${t}" ${t === 'regles' && x?.regles && x.moment ? `data-p="${x.moment}"` : ''} ${n === 0 ? 'aria-current="date"' : ''}><span class="sa-n">${Number(d.slice(8))}</span></span></span>`;
+      // mêmes bandes continues que dans l'agenda : règles et prévues en framboise/pointillé, fertile en blush
+      const bandeDe = (dd) => { const tt = cycle.etat.get(dd) ?? ''; return tt === 'regles' || tt === 'prevues' ? 'r' : tt === 'fertile' || tt === 'ovulation' || tt === 'ovulation-prevue' ? 'f' : ''; };
+      const bande = bandeDe(d), bandeAttr = bande ? `data-bande="${bande}" ${n === -3 || bandeDe(plusJ(n - 1)) !== bande ? 'data-rg' : ''} ${n === 3 || bandeDe(plusJ(n + 1)) !== bande ? 'data-rd' : ''}` : '';
+      return `<span class="jour-cycle-j"><small>${new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'narrow' })}</small><span class="sa-j" data-t="${t}" ${bandeAttr} ${t === 'regles' && x?.regles && x.moment ? `data-p="${x.moment}"` : ''} ${n === 0 ? 'aria-current="date"' : ''}><span class="sa-n">${Number(d.slice(8))}</span></span></span>`;
     }).join('')}</a>`;
   } else zoneCycle.innerHTML = '';
   demanderBudget();
@@ -227,7 +230,7 @@ function dessinerBudgetDans(zone, b) {
   const prevu = b.mix.reduce((p, s) => p + s.m, 0);
   if (!(b.fait + prevu + b.libre)) { zone.innerHTML = ''; return; }
   const hachure = (c) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10'%3E%3Cpath d='M3 0Q0 2.5 3 5T3 10' fill='none' stroke='%23${c.slice(1)}' stroke-width='1.2'/%3E%3C/svg%3E")`;
-  const seg = [b.fait > 0 ? `<i class="fait" style="flex:${b.fait}" title="Déjà fait : ${hm(b.fait)}"></i>` : '',
+  const seg = [b.fait > 0 ? `<i class="fait" style="flex:${b.fait}" title="Déjà fait : ${hm(b.fait)}"></i>` : '<i class="fait" style="flex:none" title="Rien de fait pour l’instant"></i>',   // un petit bout noir arrondi donne déjà l'effet de mouvement
     ...b.mix.map((s) => `<i style="flex:${s.m};background-color:${s.c};${s.h ? `background-image:${hachure(s.h)}` : ''}" title="${s.nom} : ${hm(s.m)}"></i>`),
     b.libre ? `<i class="libre" style="flex:${b.libre}" title="Libre : ${hm(b.libre)}"></i>` : ''].join('');
   const reste = b.budget === null ? prevu + b.libre : Math.max(0, b.budget - b.fait);   // le temps qu'il reste, écrit dans la barre
@@ -702,6 +705,7 @@ appliquer(etat);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() => {});   // rappel de coucher (si je l'ai activé)
 
 // l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
 { let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18].includes(h)) dessinerRaccourcis(); } }, 60000); }

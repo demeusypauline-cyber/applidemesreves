@@ -202,6 +202,7 @@ export async function afficherCycle(conteneur, svg) {
   window.addEventListener('gr-synchronise', rafraichir);
   afficherLigneCorps(ecran.querySelector('#sa-corps'), svg, dessinerStats);
   ecran.addEventListener('click', (e) => {   // bouton + des statistiques : une nuit (sommeil) ou une mesure (poids, taille, naissance), à n'importe quelle date
+    if (e.target.closest('#sa-rappel')) return import('../sante/rappel-coucher.js').then((m) => m.basculerRappel()).then(() => dessinerStats());
     if (!e.target.closest('#sa-plus')) return;
     if ((vueStats ?? 'cycle') === 'sommeil') ouvrirNuit(svg, aujourdhui(), async () => { fiches = await lireNuits(); dessiner(); dessinerStats(); });
     else ouvrirMesure(svg, dessinerStats);
