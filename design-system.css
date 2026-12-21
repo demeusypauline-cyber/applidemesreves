@@ -2241,14 +2241,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Livres : un simple jeu de lumière et d'ombre en aplats (reflet à gauche, ombre à droite, ombre sous un livre à plat) */
 .lo-couverture { border-inline-start: 0; border-radius: 4px 10px 10px 4px; padding-inline-start: 18px; overflow: hidden; box-shadow: none; }
-.lo-couverture::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 12px; background: #000; opacity: .12; }
-.lo-couverture::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 12px; inline-size: 6px; background: #fff; opacity: .2; }
+.lo-couverture::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 12px; background: #000; opacity: .07; }
+.lo-couverture::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 12px; inline-size: 5px; background: #fff; opacity: .1; }
 .lo-couverture b, .lo-couverture small { position: relative; }
 .lo-dos { border-radius: 3px 3px 1px 1px; overflow: hidden; position: relative; }
-.lo-dos::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 9px; background: #fff; opacity: .2; }
-.lo-dos::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 10px; background: #000; opacity: .13; }
+.lo-dos::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 8px; background: #fff; opacity: .11; }
+.lo-dos::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 9px; background: #000; opacity: .07; }
 .lo-dos span { position: relative; }
 .lo-plat { border-radius: 3px; position: relative; box-shadow: none; overflow: hidden; }
-.lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 4px; background: #fff; opacity: .25; }
-.lo-plat::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: #000; opacity: .14; }
+.lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 3px; background: #fff; opacity: .14; }
+.lo-plat::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 3px; background: #000; opacity: .08; }
 .lo-plat span { position: relative; }
