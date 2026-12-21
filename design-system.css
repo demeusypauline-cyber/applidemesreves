@@ -2239,21 +2239,16 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-plat + .lo-plat { margin-block-end: 0; }
 .lo-plat span { font: 700 .7rem/1 var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Couverture : effet 3D arrondi, en aplats (charnière, bord des pages, coins ronds) */
-.lo-couverture { border-inline-start: 0; border-radius: 6px 14px 14px 6px; padding-inline-start: 22px; overflow: hidden; box-shadow: 4px 4px 0 0 #000; }
-.lo-couverture::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 16px; background: #000; opacity: .16; border-radius: 6px 0 0 6px; }
-.lo-couverture::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 16px; inline-size: 3px; background: #fff; opacity: .55; }
+/* Livres : un simple jeu de lumière et d'ombre en aplats (reflet à gauche, ombre à droite, ombre sous un livre à plat) */
+.lo-couverture { border-inline-start: 0; border-radius: 4px 10px 10px 4px; padding-inline-start: 18px; overflow: hidden; box-shadow: none; }
+.lo-couverture::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 12px; background: #000; opacity: .12; }
+.lo-couverture::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 12px; inline-size: 6px; background: #fff; opacity: .2; }
 .lo-couverture b, .lo-couverture small { position: relative; }
-:root[data-theme="sombre"] .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); } }
-
-/* Dos de livres : relief arrondi en aplats (reflet à gauche, ombre à droite, filets de reliure) */
-.lo-dos { border-radius: 8px 8px 2px 2px; overflow: hidden; position: relative; }
-.lo-dos::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; inline-size: 4px; background: #fff; opacity: .4; border-radius: 4px; }
-.lo-dos::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 6px; background: #000; opacity: .16; }
+.lo-dos { border-radius: 3px 3px 1px 1px; overflow: hidden; position: relative; }
+.lo-dos::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 9px; background: #fff; opacity: .2; }
+.lo-dos::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 10px; background: #000; opacity: .13; }
 .lo-dos span { position: relative; }
-.lo-plat { border-radius: 4px 4px 3px 3px; position: relative; box-shadow: 1px 3px 0 0 #000; }
-.lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 4px; background: #fff; opacity: .4; }
+.lo-plat { border-radius: 3px; position: relative; box-shadow: none; overflow: hidden; }
+.lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 4px; background: #fff; opacity: .25; }
+.lo-plat::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: #000; opacity: .14; }
 .lo-plat span { position: relative; }
-:root[data-theme="sombre"] .lo-plat { box-shadow: 1px 3px 0 0 var(--creme); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-plat { box-shadow: 1px 3px 0 0 var(--creme); } }
