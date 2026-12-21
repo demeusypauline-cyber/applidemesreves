@@ -2229,8 +2229,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour #liste-raccourcis .raccourci-alerte .raccourci-icone { background: #fff !important; }
 .jour #liste-raccourcis .raccourci-alerte svg { stroke: var(--framboise); }
 
-/* Les piles ne se colorient jamais : seulement le contour et les barres */
-:is(#jour-forme, .so-forme, .sa-mini, .sa-mode[data-mode="forme"]) svg rect { fill: none !important; }
 
 /* Livres non possédés : à plat, en pile */
 .lo-planche-piles { gap: 28px; min-block-size: 0; }
@@ -2260,5 +2258,3 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root[data-theme="sombre"] .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); } }
 
-/* Pile choisie : contour framboise (la pile elle-même n'est jamais coloriée) */
-:is(#jour-forme, #jour-humeur, .so-forme) .so-humeur[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--framboise) !important; border-radius: 14px; }
