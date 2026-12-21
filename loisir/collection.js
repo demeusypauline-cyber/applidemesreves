@@ -177,17 +177,15 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     // debout et à plat se partagent les mêmes étagères, dans l'ordre de lecture : un livre emprunté ou non possédé s'empile
     // sur la pile qui vient d'être commencée (tant qu'elle ne dépasse pas la hauteur d'un livre), sinon une nouvelle pile naît à la suite
     const rayon = (l) => {
-      const elements = []; let pileOuverte = null;
+      const planches = [{ items: [], reste: largeur - 12 }]; let pileOuverte = null;
+      const poser = (x) => { let c = planches[planches.length - 1]; if (c.items.length && x.w > c.reste) { c = { items: [], reste: largeur - 12 }; planches.push(c); } c.items.push(x); c.reste -= x.w; return planches.length - 1; };
       for (const e of l) {
-        if (e.origine !== 'Non possédé' && e.origine !== 'Emprunté') { elements.push({ w: largeurDos(e) + 4, html: dos(e) }); pileOuverte = null; continue; }
-        if (pileOuverte && pileOuverte.haut + epPlat(e) <= HAUT_MAX) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); continue; }
-        pileOuverte = { liste: [e], haut: epPlat(e), w: 0 }; elements.push(pileOuverte);
+        if (e.origine !== 'Non possédé' && e.origine !== 'Emprunté') { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
+        // tant que l'étagère en cours n'est pas finie, un livre emprunté complète sa pile
+        if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); continue; }
+        pileOuverte = { liste: [e], haut: epPlat(e), w: 140 + 2 * ECART }; pileOuverte.planche = poser(pileOuverte);
       }
-      const fini = elements.map((x) => x.liste ? { w: Math.max(...x.liste.map(lgPlat)) + 2 * ECART, html: pile(x.liste) } : x);
-      const planches = []; let cour = [], reste = largeur - 12;
-      for (const x of fini) { if (cour.length && x.w > reste) { planches.push(cour); cour = []; reste = largeur - 12; } cour.push(x.html); reste -= x.w; }
-      if (cour.length) planches.push(cour);
-      return planches.map((r) => `<div class="lo-planche">${r.join('')}</div>`).join('');
+      return planches.map((c) => `<div class="lo-planche">${c.items.map((x) => x.liste ? pile(x.liste) : x.html).join('')}</div>`).join('');
     };
     const sections = genre.statuts.map((st) => {
       const l = visibles.filter((e) => e.statut === st).sort(ordreEtagere(st));
