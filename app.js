@@ -678,6 +678,9 @@ verifierSommeilAccueil();
 // à minuit, l'accueil passe au nouveau jour même si l'appli reste ouverte
 (function minuit() { const n = new Date(), p = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5); setTimeout(() => { verifierSommeilAccueil(); minuit(); }, p - n); })();
 window.addEventListener('focus', verifierSommeilAccueil);
+// un autre appareil (téléphone, tablette) a changé le sommeil : le curseur soleil / lune et l'accueil se remettent à jour dès la synchronisation
+window.addEventListener('gr-synchronise', () => { if (document.querySelector('#jour-glisse')) dessinerRaccourcis(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
 // Retour à l'accueil quand l'appli revient après une veille ou un long passage en arrière-plan (plus d'une minute) ; une fenêtre ouverte se ferme d'abord par sa croix, qui enregistre
 let quitteA = 0;
 document.addEventListener('visibilitychange', () => {

@@ -118,5 +118,6 @@ export function demarrerSynchroAuto() {
   window.addEventListener('gr-modifie', plusTard);
   window.addEventListener('online', plusTard);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') plusTard(); });
+  setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) plusTard(); }, 60000);   // appli laissée ouverte : on va chercher ce que l'autre appareil a changé
   plusTard();
 }
