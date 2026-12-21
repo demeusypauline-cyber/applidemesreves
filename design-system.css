@@ -2252,3 +2252,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 3px; background: #fff; opacity: .14; }
 .lo-plat::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 3px; background: #000; opacity: .08; }
 .lo-plat span { position: relative; }
+
+/* Couverture : effet 3D arrondi (charnière, bord des pages, ombre pleine) */
+.lo-couverture { border-radius: 6px 14px 14px 6px; padding-inline-start: 22px; box-shadow: 4px 4px 0 0 #000; }
+.lo-couverture::before { inline-size: 16px; opacity: .16; border-radius: 6px 0 0 6px; }
+.lo-couverture::after { inset-inline-start: 16px; inline-size: 3px; opacity: .55; }
+:root[data-theme="sombre"] .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); } }
