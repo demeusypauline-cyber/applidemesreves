@@ -75,6 +75,8 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   if (champ !== 'coucher' && champ !== 'lever') throw new Error('Heure inconnue.');
   const t = instant.getTime(), h = heure(instant), date = champ === 'coucher' ? jourDeLaNuit(iso(instant), h) : iso(instant);
   const ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
+  // lever à minuit ou quelques minutes après un coucher du soir : une erreur, le coucher est annulé et rien n'est gardé
+  if (champ === 'lever' && ancien.coucher && Number(ancien.coucher.slice(0, 2)) >= 12 && ((duree(ancien.coucher, h) ?? 24) < 0.25 || h < '01:00')) { await annulerCoucher(date); return null; }
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, [champ]: h, [champ + 'Reel']: true, cree: ancien.cree ?? t, modifie: t };
   if (nuit.coucher && nuit.lever && (ancien.sommeilAuto === true || ancien.sommeil == null)) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; }   // une durée saisie à la main n'est jamais écrasée
   if (champ === 'lever' && nuit.reveil === undefined) nuit.reveil = 'spontane';   // sans réveil noté, le lever compte comme naturel ; seul le réveil par alarme se note à part
@@ -169,6 +171,11 @@ export async function finaliserNuit(date = aujourdhui()) {
 }
 // Toutes les nuits passées restées sans lever (jour sauté, appli non ouverte) sont terminées avec les heures par défaut.
 export async function verifierFinalisationSommeil(instant = new Date()) {
+  // réparation : un « lever » noté à minuit, quelques minutes après un coucher du soir, est impossible : on l'enlève, le coucher reste
+  for (const n of (await lireNuits()).filter((j) => j.coucher && j.lever && j.leverReel !== false && Number(j.coucher.slice(0, 2)) >= 12 && ((duree(j.coucher, j.lever) ?? 24) < 0.25 || j.lever < '01:00'))) {
+    const { lever, leverReel, ...reste } = n;
+    await enregistrerObjet({ ...reste, ...(n.sommeilAuto ? { sommeil: null, sommeilAuto: false } : {}), modifie: Date.now() });
+  }
   const jour = iso(instant), limite = instant.getHours() >= 18 ? jour : decaler(jour, -1);
   let fait = false;
   for (const n of (await lireNuits()).filter((j) => j.coucher && !j.finalisee && j.date <= limite).sort((a, b) => (a.date < b.date ? -1 : 1))) fait = (await finaliserNuit(n.date)) || fait;
