@@ -2246,3 +2246,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-couverture b, .lo-couverture small { position: relative; }
 :root[data-theme="sombre"] .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); } }
+
+/* Dos de livres : relief arrondi en aplats (reflet à gauche, ombre à droite, filets de reliure) */
+.lo-dos { border-radius: 8px 8px 2px 2px; overflow: hidden; position: relative; }
+.lo-dos::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; inline-size: 4px; background: #fff; opacity: .4; border-radius: 4px; }
+.lo-dos::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 6px; background: #000; opacity: .16; }
+.lo-dos span { position: relative; }
+.lo-plat { border-radius: 4px 4px 3px 3px; position: relative; box-shadow: 1px 3px 0 0 #000; }
+.lo-plat::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 4px; background: #fff; opacity: .4; }
+.lo-plat span { position: relative; }
+:root[data-theme="sombre"] .lo-plat { box-shadow: 1px 3px 0 0 var(--creme); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-plat { box-shadow: 1px 3px 0 0 var(--creme); } }
