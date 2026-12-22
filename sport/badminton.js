@@ -108,9 +108,9 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
   const detailElo = (calculer(await seancesVisibles()), calculer.detail.get(s.id) ?? []);   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
-  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><ul class="sp-sugg" hidden></ul></label>`;
+  const selectJoueur = (nom, valeur, libelle) => `<div class="sp-joueur sp-bande"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><span class="sp-bande-elo" aria-live="polite"></span><ul class="sp-sugg" hidden></ul></div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? (s.type === 'Match' ? 'Match' : 'Séance') : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="${s.type === 'Match' ? 'gr-deux' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
       ${s.type === 'Match' ? `<label class="gr-champ">Heure<input name="heure" type="time" value="${s.heure ?? ''}"></label>` : ''}
       ${s.type !== 'Match' ? `<label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label>` : ''}</div>
@@ -124,13 +124,13 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
         </div>
         <div class="sp-equipes">
           <section class="sp-equipe sp-equipe-a" aria-label="Mon équipe"><p class="sp-equipe-titre">${svg('contacts')}<span>Avec moi</span></p>
+            <div class="sp-bande sp-bande-moi"><b>Moi</b><span class="sp-bande-elo" data-moi></span></div>
             ${selectJoueur('a2', partenaire, 'Partenaire')}</section>
           <section class="sp-equipe sp-equipe-b" aria-label="Adversaires"><p class="sp-equipe-titre">${svg('badminton')}<span>Contre</span></p>
             ${selectJoueur('b1', B[0] ?? '', 'Adversaire 1')}
             ${selectJoueur('b2', B[1] ?? '', 'Adversaire 2')}</section>
         </div>
       </div></div>
-    ${seance && s.type === 'Match' && detailElo.length ? `<section class="sp-detail-elo" aria-label="Elo du match"><ul>${detailElo.map((j) => `<li><b>${echapper(j.nom)}</b><span>${Math.round(j.avant)}</span><i aria-hidden="true">→</i><span>${Math.round(j.avant + j.delta)}</span><em class="${j.delta >= 0 ? 'gain' : 'perte'}">${j.delta >= 0 ? '+' : '−'}${Math.abs(Math.round(j.delta * 10) / 10).toString().replace('.', ',')}</em></li>`).join('')}</ul></section>` : ''}
     <label class="gr-champ">Note<textarea name="note" rows="2" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
@@ -143,13 +143,24 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     ul.innerHTML = l.map((n) => `<li><button type="button" data-choisir="${echapper(n)}">${echapper(n)}</button></li>`).join('') + (q && !listeJoueurs.some((n) => n.toLocaleLowerCase('fr') === q) ? `<li><button type="button" data-choisir="${echapper(champ.value.trim())}" class="sp-sugg-nouveau">${svg('plus')}<span>${echapper(champ.value.trim())}</span></button></li>` : '');
     ul.hidden = !ul.children.length;
   };
-  form.addEventListener('input', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); });
+  form.addEventListener('input', (e) => { if (e.target.matches('[data-joueur]')) { sugg(e.target); majBandes(); } });
   form.addEventListener('focusin', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); });
   form.addEventListener('focusout', (e) => { if (e.target.matches('[data-joueur]')) setTimeout(() => { const u = e.target.parentElement.querySelector('.sp-sugg'); if (u) u.hidden = true; }, 150); });
   form.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-choisir]')) e.preventDefault(); });
   form.addEventListener('click', (e) => { const b = e.target.closest('[data-choisir]'); if (!b) return; const c = b.closest('.sp-joueur').querySelector('[data-joueur]'); c.value = b.dataset.choisir; b.closest('.sp-sugg').hidden = true; });
   const classementActuel = calculer(await seancesVisibles());
   const notesElo = new Map(classementActuel.map(p => [p.nom.toLocaleLowerCase('fr'), Math.round(p.elo)]));
+  // dans chaque bande : l'Elo du joueur ; pour un match déjà joué, son Elo avant, après, et ce qu'il gagne ou perd
+  const majBandes = () => {
+    const ligne = (nom) => {
+      const k = nom.trim().toLocaleLowerCase('fr'); if (!k) return '';
+      const d = detailElo.find((x) => x.nom.toLocaleLowerCase('fr') === k);
+      if (d) return `${Math.round(d.avant)} → ${Math.round(d.avant + d.delta)} <em class="${d.delta >= 0 ? 'gain' : 'perte'}">${d.delta >= 0 ? '+' : '−'}${Math.abs(Math.round(d.delta * 10) / 10).toString().replace('.', ',')}</em>`;
+      return String(notesElo.get(k) ?? 1000);
+    };
+    dlg.querySelector('[data-moi]').innerHTML = ligne('Moi');
+    form.querySelectorAll('[data-joueur]').forEach((c) => { c.parentElement.querySelector('.sp-bande-elo').innerHTML = ligne(c.value); });
+  };
   const actualiserElo = () => dlg.querySelectorAll('[data-elo-for]').forEach(aide => {
     const champ = form.elements.namedItem(aide.dataset.eloFor);
     const nom = champ?.value?.trim();
@@ -174,7 +185,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     }
     actualiserElo();
   });
-  actualiserElo();
+  actualiserElo(); majBandes();
+  form.addEventListener('click', () => setTimeout(majBandes, 0));
   // Score : si je tape moins de 21 dans une case, l'autre est 21 d'office ; à 21 ou plus, je ne sais pas, je ne mets rien.
   const auto = new Set();
   for (const [nom, autre] of [['scoreA', 'scoreB'], ['scoreB', 'scoreA']]) {

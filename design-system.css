@@ -2305,7 +2305,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Joueur : on tape, la liste se réduit */
 .sp-joueur { position: relative; display: block; }
-.sp-joueur input { inline-size: 100%; border: 0; border-radius: 999px; background: #F0EDEE; color: #000; padding: 14px 18px; font: 700 1rem var(--police); }
+.sp-joueur input { inline-size: auto; border: 0; border-radius: 999px; background: transparent; color: #000; padding: 14px 18px; font: 700 1rem var(--police); }
 .sp-sugg { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #F0EDEE; display: grid; gap: 2px; }
 .sp-sugg[hidden] { display: none; }
 .sp-sugg button { inline-size: 100%; text-align: start; border: 0; border-radius: 14px; background: none; padding: 10px 14px; font: 700 1rem var(--police); color: #000; display: flex; align-items: center; gap: 8px; }
@@ -2319,11 +2319,14 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sp-cl-joueur .sp-renommer { inline-size: 34px; block-size: 34px; flex: none; margin-inline-start: 4px; }
 .sp-cl-joueur .sp-renommer svg { inline-size: 18px; block-size: 18px; }
 
-/* Match ouvert : l'Elo de chacun avant, après, et ce qu'il gagne ou perd */
-.sp-detail-elo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sp-detail-elo li { display: grid; grid-template-columns: 1fr auto auto auto 4.2rem; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 16px; background: #F0EDEE; font-weight: 700; }
-.sp-detail-elo li span { font-variant-numeric: tabular-nums; }
-.sp-detail-elo li i { font-style: normal; opacity: .6; }
-.sp-detail-elo li em { font-style: normal; text-align: end; font-weight: 800; }
-.sp-detail-elo li em.gain { color: var(--wine); } .sp-detail-elo li em.perte { color: var(--framboise); }
-:root[data-theme="sombre"] .sp-detail-elo li { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] .sp-detail-elo li em { color: var(--creme); }
+/* Bandes grises : le nom du joueur (qu'on tape) et son Elo, avant → après quand le match est joué */
+.sp-bande { position: relative; display: flex; align-items: center; gap: 10px; min-block-size: 52px; padding: 0 16px; border-radius: 999px; background: #F0EDEE; }
+.sp-bande b, .sp-bande input { flex: 1; min-inline-size: 0; font: 700 1rem var(--police); color: #000; }
+.sp-bande input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; outline: none; }
+.sp-bande-elo { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--wine); }
+.sp-bande-elo em { font-style: normal; font-weight: 800; margin-inline-start: 6px; }
+.sp-bande-elo em.gain { color: var(--wine); } .sp-bande-elo em.perte { color: var(--framboise); }
+.sp-bande-moi { opacity: 1; }
+:root[data-theme="sombre"] .sp-bande { background: var(--wine); } :root[data-theme="sombre"] .sp-bande :is(b, input, .sp-bande-elo, em) { color: var(--creme) !important; }
+.sp-bande input { inline-size: 0 !important; flex: 1 1 0 !important; }
+.sp-bande .sp-bande-elo { flex: none; }
