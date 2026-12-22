@@ -57,7 +57,7 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   await p.fill('[name=scoreA]', '');
   await p.fill('[name=scoreB]', '18');
   ok(await p.$eval('[name=scoreA]', (e) => e.value) === '21', 'Je mets 18 dans l’autre case : le premier passe à 21');
-  await p.selectOption('[name=a2]', 'Alice'); await p.selectOption('[name=b1]', 'Bob'); await p.selectOption('[name=b2]', 'Carla');
+  await p.fill('[name=a2]', 'Alice'); await p.fill('[name=b1]', 'Bob'); await p.fill('[name=b2]', 'Carla');
   await p.click('#sp-dlg-seance [type=submit]'); await p.waitForTimeout(400);
   const nouveau = (await tous(p)).find((x) => x.nature === 'seance' && x.score === '21-18');
   ok(nouveau && nouveau.resultat === 'Gagné' && nouveau.equipeA.join() === 'Moi,Alice', 'Nouveau match enregistré, gagné');
@@ -65,7 +65,7 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   // simple (sans partenaire ni second adversaire) et 1 contre 2
   const ajouterMatch = async (champs, sa, sb) => {
     await p.click('#sp-ajouter'); await p.waitForSelector('#sp-dlg-seance[open]');
-    for (const [k, v] of Object.entries(champs)) await p.selectOption(`[name=${k}]`, v);
+    for (const [k, v] of Object.entries(champs)) await p.fill(`[name=${k}]`, v);
     await p.fill('[name=scoreA]', String(sa)); await p.fill('[name=scoreB]', String(sb));
     await p.click('#sp-dlg-seance [type=submit]'); await p.waitForTimeout(400);
   };

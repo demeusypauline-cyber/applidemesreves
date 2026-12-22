@@ -93,7 +93,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const partenaire = A.find((n) => !estMoi(n)) ?? '';   // facultatif : sans partenaire, c'est un simple ou un 1 contre 2
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
-  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><select name="${nom}" data-joueur-select aria-label="${libelle}"><option value="">${libelle}</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
+  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><ul class="sp-sugg" hidden></ul></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="${s.type === 'Match' ? '' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
@@ -118,6 +118,19 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
+  // je tape quelques lettres, la liste se réduit ; un nom inconnu devient un nouveau joueur
+  const sugg = (champ) => {
+    const ul = champ.parentElement.querySelector('.sp-sugg'), q = champ.value.trim().toLocaleLowerCase('fr');
+    const autres = new Set([...form.querySelectorAll('[data-joueur]')].filter((c) => c !== champ).map((c) => c.value.trim().toLocaleLowerCase('fr')).filter(Boolean));
+    const l = listeJoueurs.filter((n) => !autres.has(n.toLocaleLowerCase('fr')) && n.toLocaleLowerCase('fr').includes(q) && n.toLocaleLowerCase('fr') !== q).slice(0, 6);
+    ul.innerHTML = l.map((n) => `<li><button type="button" data-choisir="${echapper(n)}">${echapper(n)}</button></li>`).join('') + (q && !listeJoueurs.some((n) => n.toLocaleLowerCase('fr') === q) ? `<li><button type="button" data-choisir="${echapper(champ.value.trim())}" class="sp-sugg-nouveau">${svg('plus')}<span>${echapper(champ.value.trim())}</span></button></li>` : '');
+    ul.hidden = !ul.children.length;
+  };
+  form.addEventListener('input', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); });
+  form.addEventListener('focusin', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); });
+  form.addEventListener('focusout', (e) => { if (e.target.matches('[data-joueur]')) setTimeout(() => { const u = e.target.parentElement.querySelector('.sp-sugg'); if (u) u.hidden = true; }, 150); });
+  form.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-choisir]')) e.preventDefault(); });
+  form.addEventListener('click', (e) => { const b = e.target.closest('[data-choisir]'); if (!b) return; const c = b.closest('.sp-joueur').querySelector('[data-joueur]'); c.value = b.dataset.choisir; b.closest('.sp-sugg').hidden = true; });
   const classementActuel = calculer(await seancesVisibles());
   const notesElo = new Map(classementActuel.map(p => [p.nom.toLocaleLowerCase('fr'), Math.round(p.elo)]));
   const actualiserElo = () => dlg.querySelectorAll('[data-elo-for]').forEach(aide => {
