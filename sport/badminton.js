@@ -107,7 +107,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const partenaire = A.find((n) => !estMoi(n)) ?? '';   // facultatif : sans partenaire, c'est un simple ou un 1 contre 2
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
-  const detailElo = (calculer(await seancesVisibles()), calculer.detail.get(s.id) ?? []);   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
+  const autresMatchs = (await seancesVisibles()).filter((x) => x.id !== s.id);
+  let detailElo = [];   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
   const selectJoueur = (nom, valeur, libelle) => `<div class="sp-joueur sp-bande"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><span class="sp-bande-elo" aria-live="polite"></span><ul class="sp-sugg" hidden></ul></div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? (s.type === 'Match' ? echapper(dateCourte(s.date)) + (s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : '') : 'Séance') : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -143,7 +144,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     ul.innerHTML = l.map((n) => `<li><button type="button" data-choisir="${echapper(n)}">${echapper(n)}</button></li>`).join('') + (q && !listeJoueurs.some((n) => n.toLocaleLowerCase('fr') === q) ? `<li><button type="button" data-choisir="${echapper(champ.value.trim())}" class="sp-sugg-nouveau">${svg('plus')}<span>${echapper(champ.value.trim())}</span></button></li>` : '');
     ul.hidden = !ul.children.length;
   };
-  form.addEventListener('input', (e) => { if (e.target.matches('[data-joueur]')) { sugg(e.target); majBandes(); } });
+  form.addEventListener('input', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); majBandes(); });
+  form.addEventListener('change', () => majBandes());
   form.addEventListener('focusin', (e) => { if (e.target.matches('[data-joueur]')) sugg(e.target); });
   form.addEventListener('focusout', (e) => { if (e.target.matches('[data-joueur]')) setTimeout(() => { const u = e.target.parentElement.querySelector('.sp-sugg'); if (u) u.hidden = true; }, 150); });
   form.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-choisir]')) e.preventDefault(); });
@@ -152,6 +154,14 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const notesElo = new Map(classementActuel.map(p => [p.nom.toLocaleLowerCase('fr'), Math.round(p.elo)]));
   // dans chaque bande : l'Elo du joueur ; pour un match déjà joué, son Elo avant, après, et ce qu'il gagne ou perd
   const majBandes = () => {
+    // recalcul en direct : le match tel qu'il est saisi (noms, score, date) pris à sa place dans l'historique
+    const nom = (n) => form.elements.namedItem(n)?.value.trim() ?? '';
+    const A = ['Moi', nom('a2')].filter(Boolean), B = [nom('b1'), nom('b2')].filter(Boolean), pa = form.scoreA.value, pb = form.scoreB.value;
+    detailElo = [];
+    if (B.length && pa !== '' && pb !== '' && Number(pa) !== Number(pb) && form.date.value) {
+      calculer([...autresMatchs, { ...s, type: 'Match', date: form.date.value, heure: form.heure?.value || null, equipeA: A, equipeB: B, pointsA: Number(pa), pointsB: Number(pb), score: `${pa}-${pb}` }]);
+      detailElo = calculer.detail.get(s.id) ?? [];
+    }
     const ligne = (nom) => {
       const k = nom.trim().toLocaleLowerCase('fr'); if (!k) return '';
       const d = detailElo.find((x) => x.nom.toLocaleLowerCase('fr') === k);
