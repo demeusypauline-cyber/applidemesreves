@@ -99,7 +99,7 @@ const tous = (p) => p.evaluate(async () => {
     await p.click('#bt-ajouter'); await p.waitForSelector('#pf-dlg[open]');
     await p.fill('#pf-dlg [name=nom]', nom); await p.fill('#pf-dlg [name=tenue]', tenue);
     for (const [niv, liste] of [['tete', tete], ['coeur', coeur], ['fond', fond]]) for (const n of liste) { await p.fill(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, n); await p.press(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, 'Enter'); }
-    await p.click(`#pf-dlg .lo-etoiles label:nth-child(${note})`); await p.click('#pf-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#pf-dlg[open]'));
+    for (const k of ['flacon', 'debut', 'apres']) await p.click(`#pf-dlg [name=n_${k}][value="${note}"] + .sr`, { force: true }).catch(() => p.click(`#pf-dlg [data-sous]:nth-of-type(1) label:nth-child(${note})`)); await p.click('#pf-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#pf-dlg[open]'));
   };
   await parfum('Fleur', ['Bergamote'], ['Rose'], ['Vanille'], 5, 'Robe noire');
   await parfum('Nuit', ['Poivre rose'], ['Rose'], ['Oud'], 2, 'Tailleur');
