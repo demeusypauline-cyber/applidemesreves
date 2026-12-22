@@ -2258,3 +2258,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root[data-theme="sombre"] .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .lo-couverture { box-shadow: 4px 4px 0 0 var(--creme); } }
 
+
+/* Dès que le curseur quitte sa forme, la forme reste grise (le curseur seul porte la couleur) */
+:root:root .glisse.decolle .glisse-fond i { background: #D9D4D4 !important; color: #000 !important; }
+@media (prefers-color-scheme: dark) { :root:root:not([data-theme="clair"]) .glisse.decolle .glisse-fond i { background: transparent !important; color: var(--creme) !important; } }
+:root[data-theme="sombre"]:root .glisse.decolle .glisse-fond i { background: transparent !important; color: var(--creme) !important; }
+
+/* Barre du jour : le bout noir touche la barre, sans espace blanc */
+.jour-barre i.fait { margin-inline-end: -2px; border-radius: 999px 0 0 999px; }
