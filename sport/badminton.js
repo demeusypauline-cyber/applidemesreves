@@ -37,6 +37,7 @@ export function resume(seances, auj = aujourdhui()) {
 }
 
 export async function afficherSport(conteneur, svg, vue = 'seances') {
+  await heuresFictives();
   let seances = await seancesVisibles();
   let reglages = await lireReglages();
   window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))];
@@ -70,13 +71,26 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
     ecran.querySelector('#sp-liste').innerHTML = [...groupes].map(([m, l]) => `<h2 class="sp-mois">${MOIS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)} <small>${l.length}</small></h2><ul class="lo-cartes">${l.map(carte).join('')}</ul>`).join('');
   }
 
-  const recharger = async () => { if (!ecran.isConnected) return; seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
+  const recharger = async () => { if (!ecran.isConnected) return; await heuresFictives(); seances = await seancesVisibles(); reglages = await lireReglages(); window.__revesBadmintonJoueurs = [...new Set(seances.flatMap(s => [...(s.equipeA || []), ...(s.equipeB || []), ...(s.avec ? [s.avec] : [])]).map(n => String(n).trim()).filter(Boolean))]; dessiner(); };
   ecran.addEventListener('click', (e) => {
     if (e.target.closest('#sp-objectif')) return ouvrirObjectif(svg, reglages, recharger);
     if (e.target.closest('#sp-ajouter, [data-ajouter]')) return ouvrirSeance(svg, null, recharger, matchs ? 'Match' : 'Entraînement');
     const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirSeance(svg, seances.find((s) => s.id === o.dataset.ouvrir), recharger);
   });
   dessiner();
+}
+
+// Une seule fois : les anciens matchs n'ont pas d'heure ; on leur en donne une factice (9 h, 9 h 30, 10 h…) dans l'ordre où ils ont été saisis, jour par jour
+async function heuresFictives() {
+  try { if (localStorage.getItem('sport-heures-fictives')) return; } catch { return; }
+  const sans = (await seancesVisibles()).filter((m) => m.type === 'Match' && !m.heure).sort((a, b) => a.date.localeCompare(b.date) || (a.cree ?? 0) - (b.cree ?? 0));
+  const parJour = new Map();
+  for (const m of sans) {
+    const n = parJour.get(m.date) ?? 0; parJour.set(m.date, n + 1);
+    const min = 9 * 60 + n * 30, h = String(Math.min(23, Math.floor(min / 60))).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+    await enregistrerObjet({ ...m, heure: h, heureFictive: true, modifie: Date.now() });
+  }
+  try { localStorage.setItem('sport-heures-fictives', '1'); } catch { /* refait la prochaine fois : sans effet, les matchs ont déjà une heure */ }
 }
 
 async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
@@ -93,6 +107,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const partenaire = A.find((n) => !estMoi(n)) ?? '';   // facultatif : sans partenaire, c'est un simple ou un 1 contre 2
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const detailElo = (calculer(await seancesVisibles()), calculer.detail.get(s.id) ?? []);   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><ul class="sp-sugg" hidden></ul></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -115,6 +130,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
             ${selectJoueur('b2', B[1] ?? '', 'Adversaire 2')}</section>
         </div>
       </div></div>
+    ${seance && s.type === 'Match' && detailElo.length ? `<section class="sp-detail-elo" aria-label="Elo du match"><ul>${detailElo.map((j) => `<li><b>${echapper(j.nom)}</b><span>${Math.round(j.avant)}</span><i aria-hidden="true">→</i><span>${Math.round(j.avant + j.delta)}</span><em class="${j.delta >= 0 ? 'gain' : 'perte'}">${j.delta >= 0 ? '+' : '−'}${Math.abs(Math.round(j.delta * 10) / 10).toString().replace('.', ',')}</em></li>`).join('')}</ul></section>` : ''}
     <label class="gr-champ">Note<textarea name="note" rows="2" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;

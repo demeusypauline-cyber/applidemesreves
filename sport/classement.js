@@ -23,6 +23,7 @@ export function calculer(matchs) {
     .sort((a,b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? '') || (a.cree ?? 0) - (b.cree ?? 0));   // même jour : l'heure du match (sans heure : l'ordre de saisie)
   const historique = [];
   const suivi = new Map();   // joueur → Elo après chacun de ses matchs
+  const detail = new Map();   // identifiant du match → [{ nom, avant, delta }] pour chaque joueur
   const vus = new Map();   // « Alice » et « alice » sont le même joueur : on garde l'écriture vue en premier
   const nomCanonique = (x) => { const n = String(x).trim(); if (!n) return ''; const k = n.toLocaleLowerCase('fr'); if (!vus.has(k)) vus.set(k, n); return vus.get(k); };
   for (const m of tries) {
@@ -39,6 +40,7 @@ export function calculer(matchs) {
     const ecart = Math.abs(a-b);   // écart brut sur 21 : un match court (5 points) pèse moins qu'un match de 21
     const facteur = Math.min(1.25, .75 + .25 * Math.sqrt(ecart / 21));
     const delta = K * facteur * (resultatA - attenduA);
+    detail.set(m.id, [...A.map((n) => ({ nom: n, avant: notes.get(n), delta })), ...B.map((n) => ({ nom: n, avant: notes.get(n), delta: -delta }))]);
     for (const p of A) {
       notes.set(p, notes.get(p) + delta);
       const s=stats.get(p); s.joues++; s.marques+=a; s.encaisses+=b; if (resultatA===1) s.gagnes++; else if(resultatA===0) s.perdus++;
@@ -50,7 +52,7 @@ export function calculer(matchs) {
     historique.push({id:m.id, date:m.date, A, B, a, b, delta});
     for (const x of [...A, ...B]) { if (!suivi.has(x)) suivi.set(x, []); suivi.get(x).push({ date: m.date, elo: notes.get(x) }); }
   }
-  calculer.suivi = suivi;
+  calculer.suivi = suivi; calculer.detail = detail;
   return [...notes].map(([nom, elo]) => ({nom, elo, ...stats.get(nom), diff:stats.get(nom).marques-stats.get(nom).encaisses}))
     .sort((a,b) => b.elo-a.elo || b.diff-a.diff || a.nom.localeCompare(b.nom,'fr'));
 }

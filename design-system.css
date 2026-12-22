@@ -2318,3 +2318,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour-barre i.fait { border-radius: 999px; margin-inline-end: -12px; position: relative; z-index: 1; min-inline-size: 28px; }
 .sp-cl-joueur .sp-renommer { inline-size: 34px; block-size: 34px; flex: none; margin-inline-start: 4px; }
 .sp-cl-joueur .sp-renommer svg { inline-size: 18px; block-size: 18px; }
+
+/* Match ouvert : l'Elo de chacun avant, après, et ce qu'il gagne ou perd */
+.sp-detail-elo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sp-detail-elo li { display: grid; grid-template-columns: 1fr auto auto auto 4.2rem; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 16px; background: #F0EDEE; font-weight: 700; }
+.sp-detail-elo li span { font-variant-numeric: tabular-nums; }
+.sp-detail-elo li i { font-style: normal; opacity: .6; }
+.sp-detail-elo li em { font-style: normal; text-align: end; font-weight: 800; }
+.sp-detail-elo li em.gain { color: var(--wine); } .sp-detail-elo li em.perte { color: var(--framboise); }
+:root[data-theme="sombre"] .sp-detail-elo li { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] .sp-detail-elo li em { color: var(--creme); }
