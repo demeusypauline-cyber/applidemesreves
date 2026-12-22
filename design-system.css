@@ -2316,3 +2316,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Barre du jour : le bout noir est arrondi à son extrémité et recouvre le début de la barre, sans espace blanc */
 .jour-barre i.fait { border-radius: 999px; margin-inline-end: -12px; position: relative; z-index: 1; min-inline-size: 28px; }
+.sp-cl-joueur .sp-renommer { inline-size: 34px; block-size: 34px; flex: none; margin-inline-start: 4px; }
+.sp-cl-joueur .sp-renommer svg { inline-size: 18px; block-size: 18px; }

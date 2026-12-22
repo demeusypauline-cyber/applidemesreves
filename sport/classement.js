@@ -2,8 +2,8 @@
 // Les matchs sont conservés dans la même base IndexedDB que les séances.
 // Chaque équipe (1 ou 2 joueurs) reçoit une variation calculée à partir de la moyenne Elo de ses joueurs.
 // Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (HANDICAP points Elo) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
-import { echapper } from '../garde-robe/commun.js';
-import { tousLesObjets } from '../garde-robe/donnees.js';
+import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
 
 const INITIAL = 1000;
 const K = 24;
@@ -114,8 +114,29 @@ export async function afficherClassement(conteneur, svg) {
       </section>
       
       ${courbeElo(evolutionElo(matchs))}
-      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
+      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };
   dessiner();
+  // renommer un joueur : le nouveau nom remplace l'ancien dans tous les matchs
+  conteneur.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-renommer]'); if (!b) return;
+    const ancien = b.dataset.renommer, dlg = preparerFenetre('sp-dlg-renommer');
+    dlg.setAttribute('aria-label', 'Renommer ' + ancien);
+    dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Renommer</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <label class="gr-champ"><span class="sr">Nouveau nom</span><input name="nom" required autocomplete="off" autocapitalize="words" value="${echapper(ancien)}"></label>
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+    dlg.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nouveau = ev.target.nom.value.trim(), cle = (x) => String(x).trim().toLocaleLowerCase('fr');
+      if (!nouveau || cle(nouveau) === 'moi') return;
+      for (const m of matchs) {
+        if (![...(m.equipeA ?? []), ...(m.equipeB ?? [])].some((x) => cle(x) === cle(ancien))) continue;
+        const r = (l) => (l ?? []).map((x) => (cle(x) === cle(ancien) ? nouveau : x));
+        await enregistrerObjet({ ...m, equipeA: r(m.equipeA), equipeB: r(m.equipeB), modifie: Date.now() });
+      }
+      dlg.close(); matchs = await visible(); dessiner();
+    });
+    dlg.showModal();
+  });
 }
