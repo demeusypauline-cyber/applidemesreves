@@ -1,13 +1,13 @@
 // Sport › Classement : classement individuel Elo pour les matchs en double.
 // Les matchs sont conservés dans la même base IndexedDB que les séances.
 // Chaque équipe (1 ou 2 joueurs) reçoit une variation calculée à partir de la moyenne Elo de ses joueurs.
-// Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (HANDICAP points Elo) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
+// Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (10 % de l'Elo moyen des joueurs du match, soit environ 100 points) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
 
 const INITIAL = 1000;
 const K = 24;
-const HANDICAP = 150;   // avantage d'un duo face à un joueur seul (≈ 70 % de chances à niveau égal)
+const PART_HANDICAP = 0.10;   // avantage d'un duo face à un joueur seul : 10 % de l'Elo moyen des joueurs du match (≈ 100 points vers 1000, soit ≈ 64 % de chances à niveau égal)
 const visible = async () => (await tousLesObjets()).filter(o => !o.supprime && o.nature === 'seance' && o.type === 'Match');
 
 function lireScore(m) {
@@ -34,8 +34,9 @@ export function calculer(matchs) {
     if (A.length < 1 || A.length > 2 || B.length < 1 || B.length > 2 || new Set([...A,...B].map(x => x.toLocaleLowerCase('fr'))).size !== A.length + B.length) continue;
     [...A,...B].forEach(note);
     const moy = (E) => E.reduce((t, n) => t + notes.get(n), 0) / E.length;
-    const moyA = moy(A) + (A.length > B.length ? HANDICAP : 0);
-    const moyB = moy(B) + (B.length > A.length ? HANDICAP : 0);
+    const handicap = PART_HANDICAP * [...A, ...B].reduce((t, n) => t + notes.get(n), 0) / (A.length + B.length);
+    const moyA = moy(A) + (A.length > B.length ? handicap : 0);
+    const moyB = moy(B) + (B.length > A.length ? handicap : 0);
     moyennes.set(m.id, { A: moyA, B: moyB });
     const attenduA = 1 / (1 + Math.pow(10, (moyB - moyA) / 400));
     const resultatA = a === b ? .5 : a > b ? 1 : 0;
