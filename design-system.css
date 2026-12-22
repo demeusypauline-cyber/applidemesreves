@@ -2335,3 +2335,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sp-bande input::placeholder { font-weight: 400; }
 .sp-bande-elo { font-weight: 500; font-size: .85rem; }
 .sp-bande-elo em { font-weight: 600; }
+
+/* Ligne joueur : la bande grise, puis le gain ou la perte d'Elo à l'extérieur */
+.sp-ligne { display: flex; align-items: center; gap: 10px; }
+.sp-ligne .sp-bande { flex: 1; min-inline-size: 0; }
+.sp-delta { flex: none; min-inline-size: 3.6rem; text-align: end; font: 700 .95rem var(--police); font-variant-numeric: tabular-nums; }
+.sp-delta em { font-style: normal; }
+.sp-delta em.gain { color: var(--wine); } .sp-delta em.perte { color: var(--framboise); }
+:root[data-theme="sombre"] .sp-delta em { color: var(--creme); }

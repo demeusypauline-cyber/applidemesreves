@@ -109,7 +109,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
   const autresMatchs = (await seancesVisibles()).filter((x) => x.id !== s.id);
   let detailElo = [];   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
-  const selectJoueur = (nom, valeur, libelle) => `<div class="sp-joueur sp-bande"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><span class="sp-bande-elo" aria-live="polite"></span><ul class="sp-sugg" hidden></ul></div>`;
+  const selectJoueur = (nom, valeur, libelle) => `<div class="sp-ligne"><div class="sp-joueur sp-bande"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><span class="sp-bande-elo" aria-live="polite"></span><ul class="sp-sugg" hidden></ul></div><span class="sp-delta" aria-live="polite"></span></div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? (s.type === 'Match' ? echapper(dateCourte(s.date)) + (s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : '') : 'Séance') : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="${s.type === 'Match' ? 'gr-deux' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
@@ -125,7 +125,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
         </div>
         <div class="sp-equipes">
           <section class="sp-equipe sp-equipe-a" aria-label="Mon équipe"><p class="sp-equipe-titre">${svg('contacts')}<span>Avec moi</span><small class="sp-moy" data-moy="A"></small></p>
-            <div class="sp-bande sp-bande-moi"><b>Moi</b><span class="sp-bande-elo" data-moi></span></div>
+            <div class="sp-ligne"><div class="sp-bande sp-bande-moi"><b>Moi</b><span class="sp-bande-elo" data-moi></span></div><span class="sp-delta" data-delta-moi aria-live="polite"></span></div>
             ${selectJoueur('a2', partenaire, 'Partenaire')}</section>
           <section class="sp-equipe sp-equipe-b" aria-label="Adversaires"><p class="sp-equipe-titre">${svg('badminton')}<span>Contre</span><small class="sp-moy" data-moy="B"></small></p>
             ${selectJoueur('b1', B[0] ?? '', 'Adversaire 1')}
@@ -169,13 +169,13 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     }
     ecrire('A', moy.A); ecrire('B', moy.B);
     const ligne = (nom) => {
-      const k = nom.trim().toLocaleLowerCase('fr'); if (!k) return '';
+      const k = nom.trim().toLocaleLowerCase('fr'); if (!k) return ['', ''];
       const d = detailElo.find((x) => x.nom.toLocaleLowerCase('fr') === k);
-      if (d) return `${Math.round(d.avant)} → ${Math.round(d.avant + d.delta)} <em class="${d.delta >= 0 ? 'gain' : 'perte'}">${d.delta >= 0 ? '+' : '−'}${Math.abs(Math.round(d.delta * 10) / 10).toString().replace('.', ',')}</em>`;
-      return String(notesElo.get(k) ?? 1000);
+      if (d) return [`${Math.round(d.avant)} → ${Math.round(d.avant + d.delta)}`, `<em class="${d.delta >= 0 ? 'gain' : 'perte'}">${d.delta >= 0 ? '+' : '−'}${Math.abs(Math.round(d.delta * 10) / 10).toString().replace('.', ',')}</em>`];
+      return [String(notesElo.get(k) ?? 1000), ''];
     };
-    dlg.querySelector('[data-moi]').innerHTML = ligne('Moi');
-    form.querySelectorAll('[data-joueur]').forEach((c) => { c.parentElement.querySelector('.sp-bande-elo').innerHTML = ligne(c.value); });
+    const [em, dm] = ligne('Moi'); dlg.querySelector('[data-moi]').innerHTML = em; dlg.querySelector('[data-delta-moi]').innerHTML = dm;
+    form.querySelectorAll('[data-joueur]').forEach((c) => { const [e, d] = ligne(c.value); c.parentElement.querySelector('.sp-bande-elo').innerHTML = e; c.closest('.sp-ligne').querySelector('.sp-delta').innerHTML = d; });
   };
   const actualiserElo = () => dlg.querySelectorAll('[data-elo-for]').forEach(aide => {
     const champ = form.elements.namedItem(aide.dataset.eloFor);
