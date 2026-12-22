@@ -2349,3 +2349,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sp .lo-carte .lo-texte small { font-size: .85rem; }
 .sp-cl-diff.positif { color: var(--wine); } .sp-cl-diff.negatif { color: var(--framboise); }
 .sp-cl-joueur.sp-cl-moi .sp-cl-diff { color: #fff !important; }
+
+/* Parfums › Stats : un ingrédient vu dans moins de 3 parfums est estompé (pas assez de données) ; le petit chiffre = nombre de parfums */
+.bt-parfums .pf-peu { opacity: .55; }
+.bt-parfums .gr-puce small { font-size: .72rem; opacity: .7; margin-inline-start: 2px; }

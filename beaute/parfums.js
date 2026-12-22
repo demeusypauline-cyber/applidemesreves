@@ -17,20 +17,30 @@ export const SOUS_NOTES = [['odeur', 'Odeur'], ['sillage', 'Sillage'], ['tenue',
 export const moyenneNotes = (notes) => { const v = Object.values(notes ?? {}).filter((x) => x > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
 const SAISONS = Object.keys(TEINTES_SAISON);
 
+// Mêmes ingrédients écrits de plusieurs façons : regroupés pour que les chiffres ne se dispersent pas.
+const SYNONYMES = { 'Vetivier': 'Vétiver', 'Bois de santal': 'Santal', 'Noix de coco': 'Coco', 'Fleur d\'oranger': 'Fleur d’oranger' };
+export const canon = (n) => SYNONYMES[n] ?? n;
+// Seule la note « Odeur » dit si j'aime un ingrédient : le sillage, la tenue et la fraîcheur disent comment le parfum se comporte, pas si je l'aime.
+const odeurDe = (p) => p.notes?.odeur || p.note || 0;
+export const POIDS_PRUDENCE = 3;   // un ingrédient vu dans 1 ou 2 parfums est ramené vers ma moyenne ; à partir de ~10 parfums, il pèse presque tout son poids
+export const SEUIL_FIABLE = 3;     // en dessous de 3 parfums : « pas assez de données »
 // Pour chaque note, séparément pour la tête, le cœur et le fond (une vanille de fond n'est pas une vanille de tête) :
-// moyenne des notes des parfums qui la contiennent (seuls comptent les parfums que j'ai notés).
+// écart entre la note « Odeur » moyenne des parfums qui la contiennent et ma note « Odeur » moyenne sur tous mes parfums.
 export function scoresOdeurs(parfums, niveau = null) {
+  const notes = parfums.filter((p) => odeurDe(p) > 0);
+  const generale = notes.length ? notes.reduce((t, p) => t + odeurDe(p), 0) / notes.length : 0;
   const t = new Map();
-  for (const p of parfums) {
-    if (!p.note) continue;
+  for (const p of notes) {
     for (const [niv] of NIVEAUX_NOTES) {
       if (niveau && niv !== niveau) continue;
-      for (const n of p[niv] ?? []) { const cle = niv + '|' + n; const e = t.get(cle) ?? { nom: n, niveau: niv, somme: 0, nb: 0 }; e.somme += p.note; e.nb++; t.set(cle, e); }
+      for (const brut of new Set((p[niv] ?? []).map(canon))) { const cle = niv + '|' + brut; const e = t.get(cle) ?? { nom: brut, niveau: niv, somme: 0, nb: 0 }; e.somme += odeurDe(p); e.nb++; t.set(cle, e); }
     }
   }
-  return [...t.values()].map((e) => ({ nom: e.nom, niveau: e.niveau, moyenne: e.somme / e.nb, nb: e.nb })).sort((a, b) => b.moyenne - a.moyenne || b.nb - a.nb || a.nom.localeCompare(b.nom, 'fr'));
+  return [...t.values()].map((e) => { const ajuste = (e.somme + POIDS_PRUDENCE * generale) / (e.nb + POIDS_PRUDENCE); return { nom: e.nom, niveau: e.niveau, moyenne: e.somme / e.nb, ecart: ajuste - generale, nb: e.nb, fiable: e.nb >= SEUIL_FIABLE }; })
+    .sort((a, b) => b.ecart - a.ecart || b.nb - a.nb || a.nom.localeCompare(b.nom, 'fr'));
 }
-const toutesLesNotes = (p) => NIVEAUX_NOTES.flatMap(([niv]) => p[niv] ?? []);
+const toutesLesNotes = (p) => NIVEAUX_NOTES.flatMap(([niv]) => (p[niv] ?? []).map(canon));
+const signe = (n) => (n > 0.05 ? '+' : n < -0.05 ? '−' : '') + virgule(Math.abs(n));
 const virgule = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
 const etoiles = (svg, n) => `<span class="lo-etoiles-lecture" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map((i) => { const f = Math.max(0, Math.min(1, n - (i - 1))); return `<span${f >= 1 ? ' data-pleine' : f > 0 ? ` data-part style="--f:${Math.round(f * 100)}%"` : ''}>${svg('etoile')}${f > 0 && f < 1 ? svg('etoile') : ''}</span>`; }).join('')}</span>`;
 
@@ -48,16 +58,16 @@ export async function afficherParfums(conteneur, svg) {
 
   function dessiner() {
     const scores = scoresOdeurs(parfums);
-    const puce = (s) => `<button type="button" class="gr-puce" data-odeur="${echapper(s.nom)}" aria-pressed="${recherche.toLowerCase() === s.nom.toLowerCase()}">${echapper(s.nom)} <b>${virgule(s.moyenne)}</b></button>`;
+    const puce = (s) => `<button type="button" class="gr-puce${s.fiable ? '' : ' pf-peu'}" data-odeur="${echapper(s.nom)}" title="${s.nb} parfum${s.nb > 1 ? 's' : ''} · odeur moyenne ${virgule(s.moyenne)}${s.fiable ? '' : ' · pas assez de données'}" aria-pressed="${recherche.toLowerCase() === s.nom.toLowerCase()}">${echapper(s.nom)} <b>${signe(s.ecart)}</b> <small>${s.nb}</small></button>`;
     // chaque bloc est séparé par niveau : tête, cœur, fond
     const bloc = (titre, icone, garde, max) => {
       const lignes = NIVEAUX_NOTES.map(([niv, nom]) => [nom, scores.filter((s) => s.niveau === niv && garde(s)).slice(0, max)]).filter(([, l]) => l.length);
       return lignes.length ? `<h2>${svg(icone)}<span>${titre}</span></h2>${lignes.map(([nom, l]) => `<div class="pf-niv"><h3>${nom.replace('Notes de ', '')}</h3><div class="gr-puces" role="group" aria-label="${titre} : ${nom.toLowerCase()}">${l.map(puce).join('')}</div></div>`).join('')}` : '';
     };
-    const haut = bloc('Note moyenne de chaque ingrédient', 'etoile', () => true, 99), bas = '';
+    const haut = bloc('Ce que j’aime : écart avec ma note d’odeur moyenne', 'etoile', () => true, 99), bas = '';
     ecran.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', b.dataset.onglet === onglet));
     ecran.querySelector('#pf-odeurs').hidden = onglet !== 'stats'; ecran.querySelector('#lo-liste').hidden = onglet === 'stats';
-    ecran.querySelector('#pf-odeurs').innerHTML = haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note des parfums pour voir la moyenne de chaque ingrédient.</p>';
+    ecran.querySelector('#pf-odeurs').innerHTML = haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note l’odeur de tes parfums pour voir quels ingrédients tu aimes.</p>';
     const f = recherche.trim().toLowerCase();
     const liste = parfums.filter((p) => (p.etat === 'Fini') === (onglet === 'finis')).filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => (t ?? '').toLowerCase().includes(f)))
       .sort((a, b) => (b.note ?? 0) - (a.note ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
