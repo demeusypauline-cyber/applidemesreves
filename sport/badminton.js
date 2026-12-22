@@ -59,7 +59,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
          <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('fermer')}</span><h2>Perdus</h2><b>${r.perdus}</b></div>`
       : `<button type="button" class="gr-tuile gr-tuile-teinte" id="sp-objectif" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Cette semaine</h2><b>${r.semaine} / ${objectif}</b></button>
          <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('chrono')}</span><h2>Ce mois</h2><b>${duree(r.minutesMois) || '0 h'}</b><span>${r.seancesMois} séance${r.seancesMois > 1 ? 's' : ''}</span></div>`;
-    const liste = seances.filter((s) => !matchs || s.type === 'Match').sort((a, b) => b.date.localeCompare(a.date) || (b.cree ?? 0) - (a.cree ?? 0));
+    const liste = seances.filter((s) => !matchs || s.type === 'Match').sort((a, b) => b.date.localeCompare(a.date) || (b.heure ?? '').localeCompare(a.heure ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
     if (!liste.length) {
       ecran.querySelector('#sp-liste').innerHTML = `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${matchs ? 'Mon premier match' : 'Ma première séance'}</span></button></div>`;
       return;
@@ -96,7 +96,8 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><ul class="sp-sugg" hidden></ul></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <div class="${s.type === 'Match' ? '' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
+    <div class="${s.type === 'Match' ? 'gr-deux' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
+      ${s.type === 'Match' ? `<label class="gr-champ">Heure<input name="heure" type="time" value="${s.heure ?? ''}"></label>` : ''}
       ${s.type !== 'Match' ? `<label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label>` : ''}</div>
     ${s.type !== 'Match' ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, s.type)}</fieldset>` : ''}
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
@@ -184,7 +185,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       match.equipeA=A; match.equipeB=B; match.format = A.length === B.length ? (A.length === 1 ? 'Simple' : 'Double') : 'Inégal';
       match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     }
-    await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: t === 'Match' ? null : (Number(form.duree.value) || null), note: form.note.value.trim(), ...match, modifie: Date.now() });
+    await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: t === 'Match' ? null : (Number(form.duree.value) || null), note: form.note.value.trim(), ...(t === 'Match' ? { heure: form.heure?.value || null } : {}), ...match, modifie: Date.now() });
     dlg.close(); apres();
   });
   dlg.querySelector('#sp-supprimer')?.addEventListener('click', async () => {

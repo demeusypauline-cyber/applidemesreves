@@ -20,7 +20,7 @@ export function calculer(matchs) {
   const stats = new Map();
   const note = nom => { if (!notes.has(nom)) notes.set(nom, INITIAL); if (!stats.has(nom)) stats.set(nom, { joues: 0, gagnes: 0, perdus: 0, marques: 0, encaisses: 0 }); };
   const tries = [...matchs].filter(m => Array.isArray(m.equipeA) && Array.isArray(m.equipeB) && m.equipeA.length >= 1 && m.equipeA.length <= 2 && m.equipeB.length >= 1 && m.equipeB.length <= 2 && lireScore(m))
-    .sort((a,b) => a.date.localeCompare(b.date) || (a.cree ?? 0) - (b.cree ?? 0));
+    .sort((a,b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? '') || (a.cree ?? 0) - (b.cree ?? 0));   // même jour : l'heure du match (sans heure : l'ordre de saisie)
   const historique = [];
   const suivi = new Map();   // joueur → Elo après chacun de ses matchs
   const vus = new Map();   // « Alice » et « alice » sont le même joueur : on garde l'écriture vue en premier
