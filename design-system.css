@@ -2267,10 +2267,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Barre du jour : le bout noir touche la barre, sans espace blanc */
 .jour-barre i.fait { margin-inline-end: -2px; border-radius: 999px 0 0 999px; }
 
-/* Badminton : mon Elo en grand */
-.sp-mon-elo { display: grid; justify-items: center; gap: 2px; padding: 20px 16px; border-radius: 28px; background: var(--framboise); color: #fff; margin-block-end: 14px; }
-.sp-mon-elo small { font: 700 .95rem var(--police); letter-spacing: .04em; text-transform: uppercase; }
-.sp-mon-elo b { font: 900 clamp(3.6rem, 22vw, 5.5rem)/1 var(--police); }
+/* Badminton : mon Elo, grand mais sobre */
+.sp-mon-elo { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding: 14px 16px; border-radius: 24px; background: #fff; color: #000; margin-block-end: 14px; }
+.sp-mon-elo small { font: 700 .9rem var(--police); color: var(--wine); letter-spacing: .02em; }
+.sp-mon-elo b { font: 800 clamp(2.4rem, 13vw, 3.2rem)/1 var(--police); color: var(--framboise); }
+:root[data-theme="sombre"] .sp-mon-elo { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] .sp-mon-elo small, :root[data-theme="sombre"] .sp-mon-elo b { color: var(--creme); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sp-mon-elo { background: var(--wine); } :root:not([data-theme="clair"]) .sp-mon-elo small, :root:not([data-theme="clair"]) .sp-mon-elo b { color: var(--creme); } }
 
 /* Nouveau match : le score en grand, puis qui jouait */
 .sp-match-saisie { display: grid; gap: 14px; }
