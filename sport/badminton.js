@@ -49,7 +49,7 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
   const carte = (s) => {
     const equipes = s.equipeA?.length >= 1 && s.equipeB?.length >= 1 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;
     const sous = s.type === 'Match' ? [s.score, equipes].filter(Boolean).join(' · ') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
-    return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">${s.type === 'Match' && s.resultat ? `<span class="sp-resultat sp-resultat-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}" aria-label="${s.resultat}" title="${s.resultat}">${s.resultat === 'Gagné' ? '✓' : '×'}</span>` : ''}<span class="lo-texte"><b>${echapper(dateCourte(s.date))}${s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : ''} · ${echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`;
+    return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">${s.type === 'Match' && s.resultat ? `<span class="sp-resultat sp-resultat-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}" aria-label="${s.resultat}" title="${s.resultat}">${s.resultat === 'Gagné' ? '✓' : '×'}</span>` : ''}<span class="lo-texte"><b>${echapper(dateCourte(s.date))}${s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : ''}${s.type === 'Match' ? '' : ' · ' + echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`;
   };
 
   function dessiner() {
@@ -110,7 +110,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const detailElo = (calculer(await seancesVisibles()), calculer.detail.get(s.id) ?? []);   // l'Elo de chacun avant le match et ce qu'il gagne ou perd
   const selectJoueur = (nom, valeur, libelle) => `<div class="sp-joueur sp-bande"><span class="sr">${libelle}</span><input name="${nom}" data-joueur type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${libelle}" value="${echapper(valeur ?? '')}"><span class="sp-bande-elo" aria-live="polite"></span><ul class="sp-sugg" hidden></ul></div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? (s.type === 'Match' ? 'Match' : 'Séance') : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? (s.type === 'Match' ? echapper(dateCourte(s.date)) + (s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : '') : 'Séance') : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="${s.type === 'Match' ? 'gr-deux' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
       ${s.type === 'Match' ? `<label class="gr-champ">Heure<input name="heure" type="time" value="${s.heure ?? ''}"></label>` : ''}
       ${s.type !== 'Match' ? `<label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" step="5" inputmode="numeric" value="${s.duree ?? ''}"></label>` : ''}</div>
