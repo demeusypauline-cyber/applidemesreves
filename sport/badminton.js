@@ -48,8 +48,8 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
 
   const carte = (s) => {
     const equipes = s.equipeA?.length >= 1 && s.equipeB?.length >= 1 ? `${s.equipeA.join(' & ')} vs ${s.equipeB.join(' & ')}` : s.avec;
-    const sous = s.type === 'Match' ? [s.score, equipes].filter(Boolean).join(' · ') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
-    return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">${s.type === 'Match' && s.resultat ? `<span class="sp-resultat sp-resultat-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}" aria-label="${s.resultat}" title="${s.resultat}">${s.resultat === 'Gagné' ? '✓' : '×'}</span>` : ''}<span class="lo-texte"><b>${echapper(dateCourte(s.date))}${s.heure ? ' · ' + echapper(s.heure.replace(':', ' h ')) : ''}${s.type === 'Match' ? '' : ' · ' + echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`;
+    const sous = s.type === 'Match' ? (s.score ?? '') : [duree(s.duree), s.note].filter(Boolean).join(' · ');
+    return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${s.id}">${s.type === 'Match' && s.resultat ? `<span class="sp-resultat sp-resultat-${s.resultat === 'Gagné' ? 'gagne' : 'perdu'}" aria-label="${s.resultat}" title="${s.resultat}">${s.resultat === 'Gagné' ? '✓' : '×'}</span>` : ''}<span class="lo-texte"><b>${s.type === 'Match' ? echapper(equipes || 'Match') : echapper(dateCourte(s.date)) + ' · ' + echapper(s.type)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`;
   };
 
   function dessiner() {
