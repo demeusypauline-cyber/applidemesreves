@@ -109,6 +109,10 @@ export async function afficherClassement(conteneur, svg) {
   let matchs = await visible();
   const dessiner = () => {
     const classement = calculer(matchs);
+    // variation de classement : places gagnées ou perdues grâce au dernier match joué
+    const ordre = [...matchs].filter((m) => lireScore(m)).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? '') || (a.cree ?? 0) - (b.cree ?? 0));
+    const rangAvant = new Map(ordre.length > 1 ? calculer(ordre.slice(0, -1)).map((p, i) => [p.nom.toLocaleLowerCase('fr'), i + 1]) : []);
+    classement.forEach((p, i) => { const avant = rangAvant.get(p.nom.toLocaleLowerCase('fr')); p.variation = avant === undefined ? null : avant - (i + 1); });
     const joues = matchs.filter(m => Array.isArray(m.equipeA) && Array.isArray(m.equipeB)).length;
     conteneur.innerHTML = `<div class="gr sp sp-classement">
       <section class="sp-mon-elo" aria-label="Mon Elo"><small>Mon Elo</small><b>${(() => { const moi = classement.find((p) => String(p.nom).trim().toLocaleLowerCase('fr') === 'moi'); return moi ? Math.round(moi.elo) : '—'; })()}</b></section>
@@ -118,7 +122,7 @@ export async function afficherClassement(conteneur, svg) {
       </section>
       
       ${courbeElo(evolutionElo(matchs))}
-      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${Math.round(p.elo)>=INITIAL?'positif':'negatif'}" title="Variation depuis ${INITIAL}">${Math.round(p.elo)-INITIAL>0?'+':Math.round(p.elo)-INITIAL<0?'−':''}${Math.abs(Math.round(p.elo)-INITIAL)}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
+      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.variation > 0 ? 'positif' : p.variation < 0 ? 'negatif' : ''}" title="Places gagnées ou perdues au dernier match">${p.variation === null ? '·' : p.variation > 0 ? '↑ ' + p.variation : p.variation < 0 ? '↓ ' + (-p.variation) : '='}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };
   dessiner();

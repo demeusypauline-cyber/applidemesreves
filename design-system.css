@@ -2347,3 +2347,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Badminton : noms des joueurs sur les vignettes, moins gros et moins gras */
 .sp .lo-carte .lo-texte b { font-weight: 500; font-size: .95rem; }
 .sp .lo-carte .lo-texte small { font-size: .85rem; }
+.sp-cl-diff.positif { color: var(--wine); } .sp-cl-diff.negatif { color: var(--framboise); }
+.sp-cl-joueur.sp-cl-moi .sp-cl-diff { color: #fff !important; }
