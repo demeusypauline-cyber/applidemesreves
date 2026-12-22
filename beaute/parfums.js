@@ -13,18 +13,18 @@ export const NOTES = ['Bergamote', 'Citron', 'Orange', 'Mandarine', 'Pamplemouss
   'Gardénia', 'Lavande', 'Vanille', 'Caramel', 'Praliné', 'Chocolat', 'Café', 'Miel', 'Lait', 'Amande', 'Tonka', 'Musc', 'Ambre', 'Santal', 'Cèdre', 'Vétiver', 'Patchouli', 'Oud',
   'Cuir', 'Encens', 'Cannelle', 'Poivre rose', 'Gingembre', 'Cardamome', 'Menthe', 'Thé', 'Sel marin', 'Accord aquatique', 'Herbe coupée'];
 export const OCCASIONS = ['Quotidien', 'Travail', 'Soirée', 'Rendez-vous', 'Détente', 'Sport', 'Vacances'];
-// Je note l'odeur à trois moments (je ne sais pas isoler chaque ingrédient) : au flacon, au début sur la peau, puis après un moment.
-export const SOUS_NOTES = [['flacon', 'Au flacon'], ['debut', 'Sur la peau, au début'], ['apres', 'Après un moment'], ['sillage', 'Sillage'], ['tenue', 'Tenue'], ['fraicheur', 'Fraîcheur']];
+// Je note l'odeur à deux moments (je ne sais pas isoler chaque ingrédient) : au flacon (c'est pareil sur la peau au début), puis après un moment.
+export const SOUS_NOTES = [['flacon', 'Au flacon'], ['apres', 'Après un moment'], ['sillage', 'Sillage'], ['tenue', 'Tenue'], ['fraicheur', 'Fraîcheur']];
 export const moyenneNotes = (notes) => { const v = Object.values(notes ?? {}).filter((x) => x > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
 const SAISONS = Object.keys(TEINTES_SAISON);
 
 // Mêmes ingrédients écrits de plusieurs façons : regroupés pour que les chiffres ne se dispersent pas.
 const SYNONYMES = { 'Vetivier': 'Vétiver', 'Bois de santal': 'Santal', 'Noix de coco': 'Coco', 'Fleur d\'oranger': 'Fleur d’oranger' };
 export const canon = (n) => SYNONYMES[n] ?? n;
-// Les notes de tête se jugent sur l'odeur au flacon et au début sur la peau ; le cœur et le fond sur l'odeur après un moment.
+// Les notes de tête se jugent sur l'odeur au flacon ; le cœur et le fond sur l'odeur après un moment.
 // Jamais la note globale du parfum (sillage, tenue, fraîcheur n'y ont pas leur place). Anciennes fiches : l'ancienne note « Odeur » compte pour « après un moment ».
 const moy2 = (l) => { const v = l.filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
-const odeurDe = (p, niv) => (niv === 'tete' ? moy2([p.notes?.flacon, p.notes?.debut]) : p.notes?.apres) || p.notes?.odeur || 0;
+const odeurDe = (p, niv) => (niv === 'tete' ? p.notes?.flacon : p.notes?.apres) || p.notes?.odeur || 0;
 export const POIDS_PRUDENCE = 3;   // un ingrédient vu dans 1 ou 2 parfums est ramené vers ma moyenne ; à partir de ~10 parfums, il pèse presque tout son poids
 export const SEUIL_FIABLE = 3;     // en dessous de 3 parfums : « pas assez de données »
 // Pour chaque note, séparément pour la tête, le cœur et le fond (une vanille de fond n'est pas une vanille de tête) :
