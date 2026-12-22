@@ -124,10 +124,10 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
           <label class="sp-score sp-score-b"><span class="sr">Points adverses</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${pB}"></label>
         </div>
         <div class="sp-equipes">
-          <section class="sp-equipe sp-equipe-a" aria-label="Mon équipe"><p class="sp-equipe-titre">${svg('contacts')}<span>Avec moi</span></p>
+          <section class="sp-equipe sp-equipe-a" aria-label="Mon équipe"><p class="sp-equipe-titre">${svg('contacts')}<span>Avec moi</span><small class="sp-moy" data-moy="A"></small></p>
             <div class="sp-bande sp-bande-moi"><b>Moi</b><span class="sp-bande-elo" data-moi></span></div>
             ${selectJoueur('a2', partenaire, 'Partenaire')}</section>
-          <section class="sp-equipe sp-equipe-b" aria-label="Adversaires"><p class="sp-equipe-titre">${svg('badminton')}<span>Contre</span></p>
+          <section class="sp-equipe sp-equipe-b" aria-label="Adversaires"><p class="sp-equipe-titre">${svg('badminton')}<span>Contre</span><small class="sp-moy" data-moy="B"></small></p>
             ${selectJoueur('b1', B[0] ?? '', 'Adversaire 1')}
             ${selectJoueur('b2', B[1] ?? '', 'Adversaire 2')}</section>
         </div>
@@ -157,11 +157,17 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     // recalcul en direct : le match tel qu'il est saisi (noms, score, date) pris à sa place dans l'historique
     const nom = (n) => form.elements.namedItem(n)?.value.trim() ?? '';
     const A = ['Moi', nom('a2')].filter(Boolean), B = [nom('b1'), nom('b2')].filter(Boolean), pa = form.scoreA.value, pb = form.scoreB.value;
-    detailElo = [];
+    detailElo = []; let moy = null;
     if (B.length && pa !== '' && pb !== '' && Number(pa) !== Number(pb) && form.date.value) {
       calculer([...autresMatchs, { ...s, type: 'Match', date: form.date.value, heure: form.heure?.value || null, equipeA: A, equipeB: B, pointsA: Number(pa), pointsB: Number(pb), score: `${pa}-${pb}` }]);
-      detailElo = calculer.detail.get(s.id) ?? [];
+      detailElo = calculer.detail.get(s.id) ?? []; moy = calculer.moyennes.get(s.id) ?? null;
     }
+    const ecrire = (cote, v) => { const e = dlg.querySelector(`[data-moy="${cote}"]`); if (e) e.textContent = v === null ? '' : 'Elo équipe ' + Math.round(v); };
+    if (!moy) {   // match pas encore complet : moyenne simple des Elo actuels
+      const m = (l) => l.length ? l.reduce((t, n) => t + (notesElo.get(n.toLocaleLowerCase('fr')) ?? 1000), 0) / l.length : null;
+      moy = { A: m(A), B: m(B) };
+    }
+    ecrire('A', moy.A); ecrire('B', moy.B);
     const ligne = (nom) => {
       const k = nom.trim().toLocaleLowerCase('fr'); if (!k) return '';
       const d = detailElo.find((x) => x.nom.toLocaleLowerCase('fr') === k);

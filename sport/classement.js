@@ -23,6 +23,7 @@ export function calculer(matchs) {
     .sort((a,b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? '') || (a.cree ?? 0) - (b.cree ?? 0));   // même jour : l'heure du match (sans heure : l'ordre de saisie)
   const historique = [];
   const suivi = new Map();   // joueur → Elo après chacun de ses matchs
+  const moyennes = new Map();   // identifiant du match → { A, B } : l'Elo moyen de chaque équipe tel qu'il entre dans le calcul (avantage du duo compris)
   const detail = new Map();   // identifiant du match → [{ nom, avant, delta }] pour chaque joueur
   const vus = new Map();   // « Alice » et « alice » sont le même joueur : on garde l'écriture vue en premier
   const nomCanonique = (x) => { const n = String(x).trim(); if (!n) return ''; const k = n.toLocaleLowerCase('fr'); if (!vus.has(k)) vus.set(k, n); return vus.get(k); };
@@ -35,6 +36,7 @@ export function calculer(matchs) {
     const moy = (E) => E.reduce((t, n) => t + notes.get(n), 0) / E.length;
     const moyA = moy(A) + (A.length > B.length ? HANDICAP : 0);
     const moyB = moy(B) + (B.length > A.length ? HANDICAP : 0);
+    moyennes.set(m.id, { A: moyA, B: moyB });
     const attenduA = 1 / (1 + Math.pow(10, (moyB - moyA) / 400));
     const resultatA = a === b ? .5 : a > b ? 1 : 0;
     const ecart = Math.abs(a-b);   // écart brut sur 21 : un match court (5 points) pèse moins qu'un match de 21
@@ -52,7 +54,7 @@ export function calculer(matchs) {
     historique.push({id:m.id, date:m.date, A, B, a, b, delta});
     for (const x of [...A, ...B]) { if (!suivi.has(x)) suivi.set(x, []); suivi.get(x).push({ date: m.date, elo: notes.get(x) }); }
   }
-  calculer.suivi = suivi; calculer.detail = detail;
+  calculer.suivi = suivi; calculer.detail = detail; calculer.moyennes = moyennes;
   return [...notes].map(([nom, elo]) => ({nom, elo, ...stats.get(nom), diff:stats.get(nom).marques-stats.get(nom).encaisses}))
     .sort((a,b) => b.elo-a.elo || b.diff-a.diff || a.nom.localeCompare(b.nom,'fr'));
 }

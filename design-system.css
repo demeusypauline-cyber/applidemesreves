@@ -2330,3 +2330,4 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root[data-theme="sombre"] .sp-bande { background: var(--wine); } :root[data-theme="sombre"] .sp-bande :is(b, input, .sp-bande-elo, em) { color: var(--creme) !important; }
 .sp-bande input { inline-size: 0 !important; flex: 1 1 0 !important; }
 .sp-bande .sp-bande-elo { flex: none; }
+.sp-equipe-titre .sp-moy { margin-inline-start: auto; font: 700 .85rem var(--police); color: var(--wine); font-variant-numeric: tabular-nums; }
