@@ -93,7 +93,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const partenaire = A.find((n) => !estMoi(n)) ?? '';   // facultatif : sans partenaire, c'est un simple ou un 1 contre 2
   // « Moi » n'est pas dans la liste des joueurs.
   const listeJoueurs = [...new Set([...joueurs, s.equipeA?.[0], s.equipeA?.[1], s.equipeB?.[0], s.equipeB?.[1]].map(n => String(n ?? '').trim()).filter(n => n && n.toLocaleLowerCase('fr') !== 'moi'))].sort((a,b)=>a.localeCompare(b,'fr'));
-  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ">${libelle}<select name="${nom}" data-joueur-select><option value="">Choisir un joueur…</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
+  const selectJoueur = (nom, valeur, libelle) => `<label class="gr-champ sp-joueur"><span class="sr">${libelle}</span><select name="${nom}" data-joueur-select aria-label="${libelle}"><option value="">${libelle}</option>${listeJoueurs.map(n=>`<option value="${echapper(n)}" ${n===valeur?'selected':''}>${echapper(n)}</option>`).join('')}<option value="__nouveau__">＋ Ajouter un joueur…</option></select><small class="sp-elo-aide" data-elo-for="${nom}"></small></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-seance">${seance ? 'Séance' : s.type === 'Match' ? 'Nouveau match' : 'Nouvelle séance'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="${s.type === 'Match' ? '' : 'gr-deux'}"><label class="gr-champ">Date<input name="date" type="date" required value="${s.date}"></label>
@@ -101,28 +101,22 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     ${s.type !== 'Match' ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, s.type)}</fieldset>` : ''}
     <div class="sp-match" ${s.type === 'Match' ? '' : 'hidden'}>
       <div class="sp-match-saisie">
+        <div class="sp-scores" aria-label="Score du match">
+          <label class="sp-score sp-score-a"><span class="sr">Mes points</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${pA}"></label>
+          <span class="sp-score-separateur">–</span>
+          <label class="sp-score sp-score-b"><span class="sr">Points adverses</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${pB}"></label>
+        </div>
         <div class="sp-equipes">
-          <section class="sp-equipe sp-equipe-a">
-            <p class="sp-equipe-titre"><span>Équipe 1</span><small>Avec toi</small></p>
-            ${selectJoueur('a2', partenaire, 'Ton/ta partenaire')}
-          </section>
-          <div class="sp-scores" aria-label="Score du match">
-            <label class="gr-champ"><span>Points équipe 1</span><input name="scoreA" type="number" min="0" max="99" inputmode="numeric" placeholder="21" value="${pA}"></label>
-            <span class="sp-score-separateur">–</span>
-            <label class="gr-champ"><span>Points équipe 2</span><input name="scoreB" type="number" min="0" max="99" inputmode="numeric" placeholder="15" value="${pB}"></label>
-          </div>
-          <section class="sp-equipe sp-equipe-b">
-            <p class="sp-equipe-titre"><span>Équipe 2</span><small>Adversaires</small></p>
-            <div class="gr-deux">
-              ${selectJoueur('b1', B[0] ?? '', 'Joueur 1')}
-              ${selectJoueur('b2', B[1] ?? '', 'Joueur 2')}
-            </div>
-          </section>
+          <section class="sp-equipe sp-equipe-a" aria-label="Mon équipe"><p class="sp-equipe-titre">${svg('contacts')}<span>Avec moi</span></p>
+            ${selectJoueur('a2', partenaire, 'Partenaire')}</section>
+          <section class="sp-equipe sp-equipe-b" aria-label="Adversaires"><p class="sp-equipe-titre">${svg('badminton')}<span>Contre</span></p>
+            ${selectJoueur('b1', B[0] ?? '', 'Adversaire 1')}
+            ${selectJoueur('b2', B[1] ?? '', 'Adversaire 2')}</section>
         </div>
       </div></div>
-    <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
+    <label class="gr-champ">Note<textarea name="note" rows="2" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   const classementActuel = calculer(await seancesVisibles());
   const notesElo = new Map(classementActuel.map(p => [p.nom.toLocaleLowerCase('fr'), Math.round(p.elo)]));

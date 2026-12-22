@@ -2266,3 +2266,37 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Barre du jour : le bout noir touche la barre, sans espace blanc */
 .jour-barre i.fait { margin-inline-end: -2px; border-radius: 999px 0 0 999px; }
+
+/* Badminton : mon Elo en grand */
+.sp-mon-elo { display: grid; justify-items: center; gap: 2px; padding: 20px 16px; border-radius: 28px; background: var(--framboise); color: #fff; margin-block-end: 14px; }
+.sp-mon-elo small { font: 700 .95rem var(--police); letter-spacing: .04em; text-transform: uppercase; }
+.sp-mon-elo b { font: 900 clamp(3.6rem, 22vw, 5.5rem)/1 var(--police); }
+
+/* Nouveau match : le score en grand, puis qui jouait */
+.sp-match-saisie { display: grid; gap: 14px; }
+.sp-scores { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.sp-score { display: block; }
+.sp-score input { inline-size: 104px; block-size: 92px; border: 0; border-radius: 24px; text-align: center; font: 900 3rem/1 var(--police); -moz-appearance: textfield; appearance: textfield; }
+.sp-score input::-webkit-outer-spin-button, .sp-score input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sp-score-a input { background: var(--framboise); color: #fff; }
+.sp-score-a input::placeholder { color: #fff; opacity: .45; }
+.sp-score-b input { background: var(--jaune-beurre); color: #000; }
+.sp-score-b input::placeholder { color: #000; opacity: .35; }
+.sp-score-separateur { font: 900 2rem var(--police); }
+.sp-equipes { display: grid; gap: 10px; }
+.sp-equipe { display: grid; gap: 8px; padding: 12px; border-radius: 20px; background: var(--blush); }
+.sp-equipe-b { background: #fff; box-shadow: inset 0 0 0 2px var(--blush); }
+.sp-equipe-titre { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 800; }
+.sp-equipe-titre svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sp-joueur select { inline-size: 100%; }
+.sp-valider { background: var(--framboise) !important; color: #fff !important; }
+.sp-valider svg { stroke: #fff; }
+.sp-match-saisie, .sp-equipes, .sp-equipe, .sp-equipe-b { background: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+.sp-equipe-titre { justify-content: flex-start; color: var(--wine); font-size: .95rem; }
+.sp-equipes { gap: 14px; }
+.sp-joueur { margin: 0; }
+.sp-scores { background: none !important; padding: 0 !important; border-radius: 0 !important; }
+.sp-equipe { border: 0 !important; margin: 0; }
+.sp-equipe-titre { display: flex !important; justify-content: flex-start !important; }
+.sp-equipe-titre span { margin: 0 !important; text-align: start; }
+.sp-scores { display: flex !important; justify-content: center !important; }

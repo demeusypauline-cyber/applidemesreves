@@ -107,14 +107,13 @@ export async function afficherClassement(conteneur, svg) {
     const classement = calculer(matchs);
     const joues = matchs.filter(m => Array.isArray(m.equipeA) && Array.isArray(m.equipeB)).length;
     conteneur.innerHTML = `<div class="gr sp sp-classement">
+      <section class="sp-mon-elo" aria-label="Mon Elo"><small>Mon Elo</small><b>${(() => { const moi = classement.find((p) => String(p.nom).trim().toLocaleLowerCase('fr') === 'moi'); return moi ? Math.round(moi.elo) : '—'; })()}</b></section>
       <section class="gr-tuiles">
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('badminton')}</span><h2>Matchs classés</h2><b>${joues}</b></div>
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('contacts')}</span><h2>Joueurs</h2><b>${classement.length}</b></div>
       </section>
       
       ${courbeElo(evolutionElo(matchs))}
-      ${(() => { const l = partenaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes partenaires</h2></div>${barres(l, 'sp-barres-partenaires')}</section>` : ''; })()}
-      ${(() => { const l = adversaires(matchs); return l.length ? `<section class="gr-stat"><div class="gr-titre-groupe"><h2>Mes adversaires</h2></div>${barres(l, 'sp-barres-adversaires')}</section>` : ''; })()}
       ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.diff>=0?'positif':'negatif'}">${p.diff>0?'+':''}${p.diff}</span></li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };

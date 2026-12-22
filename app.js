@@ -702,7 +702,20 @@ programmerFinalisationSommeil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 // synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
 try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
+// Reprise : si l'appli a été fermée par le téléphone, on rouvre sur le dernier écran et à la même hauteur de défilement
+const CLE_REPRISE = 'reves-reprise';
+let reprise = null;
+try { reprise = JSON.parse(localStorage.getItem(CLE_REPRISE) ?? 'null'); } catch { /* aucune reprise */ }
+if (reprise?.hash && (!location.hash || location.hash === '#/' || location.hash === '#') && reprise.hash !== '#/' && Date.now() - reprise.t < 36e5 * 36 && (matchMedia('(display-mode: standalone)').matches || Date.now() - reprise.t > 20000)) history.replaceState(null, '', reprise.hash);
+else reprise = null;
 etat = lireAdresse();
+const garderReprise = () => { try { localStorage.setItem(CLE_REPRISE, JSON.stringify({ hash: location.hash || '#/', y: Math.round(window.scrollY), t: Date.now() })); } catch { /* non gardé */ } };
+let minuteurReprise = null;
+window.addEventListener('scroll', () => { clearTimeout(minuteurReprise); minuteurReprise = setTimeout(garderReprise, 400); }, { passive: true });
+window.addEventListener('hashchange', () => setTimeout(garderReprise, 50));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') garderReprise(); });
+window.addEventListener('pagehide', garderReprise);
+
 // Ouverture directe sur une sphère : glisser l'accueil dessous, pour que « retour » y mène.
 if (etat.sphere) {
   const adresse = location.hash;
@@ -710,13 +723,15 @@ if (etat.sphere) {
   history.pushState({ depuisAccueil: true }, '', adresse);
 }
 appliquer(etat);
+// remonter à la hauteur où j'étais (le contenu se dessine en plusieurs temps : on réessaie un moment)
+if (reprise?.y > 0) { const y = reprise.y; let essais = 0; const iv = setInterval(() => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) < 4 || ++essais > 12) clearInterval(iv); }, 250); }
 
 if ('serviceWorker' in navigator) {
   const avait = !!navigator.serviceWorker.controller;   // première visite : rien à recharger
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // à chaque retour dans l'appli, on cherche une nouvelle version
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg?.update?.()?.catch?.(() => {}); });
+    reg?.update?.()?.catch?.(() => {});
   }).catch(() => {});
   let recharge = false;   // une nouvelle version vient de prendre la main : je recharge une fois pour l'afficher (la page où j'étais est gardée)
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait && !recharge) { recharge = true; location.reload(); } });
