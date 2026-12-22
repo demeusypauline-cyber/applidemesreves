@@ -2331,3 +2331,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sp-bande input { inline-size: 0 !important; flex: 1 1 0 !important; }
 .sp-bande .sp-bande-elo { flex: none; }
 .sp-equipe-titre .sp-moy { margin-inline-start: auto; font: 700 .85rem var(--police); color: var(--wine); font-variant-numeric: tabular-nums; }
+.sp-bande b, .sp-bande input { font-weight: 500; font-size: .9rem; }
+.sp-bande input::placeholder { font-weight: 400; }
+.sp-bande-elo { font-weight: 500; font-size: .85rem; }
+.sp-bande-elo em { font-weight: 600; }
