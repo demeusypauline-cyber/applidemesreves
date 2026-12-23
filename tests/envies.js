@@ -34,6 +34,23 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.reload(); await p.waitForSelector('#ev-ajouter');
   ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 2, 'Cadeaux repris une seule fois (pas de doublon au rechargement)');
 
+  // listes importées par le nom : rattachées à la fiche (surnom, prénom) ou créée ; photos récupérées depuis les liens
+  await p.evaluate(async () => {
+    const d = await import('./garde-robe/donnees.js');
+    await d.enregistrerObjet({ id: 'c3', nature: 'contact', prenom: 'Zoé', nom: 'Dupont', surnom: 'Mamie Z', cree: 3, modifie: 3 });
+    await d.enregistrerObjet({ id: 'li1', nature: 'envie-liste', nom: 'Importée', personneNom: 'Mamie Z', cree: 4, modifie: 4 });
+    await d.enregistrerObjet({ id: 'li2', nature: 'envie-liste', nom: 'Inconnue', personneNom: 'Claire Martin', cree: 5, modifie: 5 });
+    await d.enregistrerObjet({ id: 'ii1', nature: 'envie-idee', liste: 'li1', titre: 'Saucière', genre: 'precis', liens: ['https://boutique.exemple/p/sauciere'], statut: 'idee', cree: 6, modifie: 6 });
+    await d.enregistrerObjet({ id: 'ii2', nature: 'envie-idee', liste: 'li1', titre: 'Pull', genre: 'general', liens: [], statut: 'idee', cree: 7, modifie: 7 });
+  });
+  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  const rat = await tous(p), claire = rat.find((x) => x.nature === 'contact' && x.prenom === 'Claire');
+  ok(rat.find((x) => x.id === 'li1').personne === 'c3' && !rat.find((x) => x.id === 'li1').personneNom, 'Liste importée : rattachée à la fiche par son surnom');
+  ok(claire && claire.nom === 'Martin' && rat.find((x) => x.id === 'li2').personne === claire.id, 'Liste importée : fiche créée si la personne est inconnue');
+  await p.waitForSelector('#ev-completer:not([hidden])');
+  appels = 0; await p.click('#ev-completer-bouton'); await p.waitForFunction(() => /récupérée/.test(document.querySelector('#ev-completer-etat')?.textContent ?? ''));
+  const sa = (await tous(p)).find((x) => x.id === 'ii1');
+  ok(sa.photoMaj > 0 && appels === 2 && await p.$eval('#ev-completer', (d) => d.hidden), 'Photos manquantes : récupérées depuis le lien, une demande par idée avec lien, le bouton disparaît');
   // une liste attribuée à Bob
   await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-liste[open]');
   await p.fill('#ev-dlg-liste [name=nom]', 'Noël');
@@ -137,7 +154,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // une liste pour moi, passe en premier
   await p.click('#ev-ajouter'); await p.fill('#ev-dlg-liste [name=nom]', 'Pour moi'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
-  ok(await p.$$eval('.ev-personne h2', (l) => l.map((x) => x.querySelector(':scope > span:last-child').textContent.trim()).join()) === 'Moi,Alice Test,Bob Exemple', 'Moi en premier, puis les contacts');
+  ok(await p.$$eval('.ev-personne h2', (l) => l.map((x) => x.querySelector(':scope > span:last-child').textContent.trim()).join()) === 'Moi,Alice Test,Bob Exemple,Claire Martin,Zoé Dupont', 'Moi en premier, puis les contacts');
 
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();

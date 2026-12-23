@@ -58,6 +58,44 @@ const inspisParIdee = (tous) => {
   for (const x of tous.filter((o) => !o.supprime && o.nature === 'envie-inspi' && o.photoMaj).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))) m.set(x.idee, [...(m.get(x.idee) ?? []), x.id]);
   return m;
 };
+// Des listes importées par le nom de la personne (« Maman », « Mathis ») : je les rattache à la bonne fiche contact, ou j'en crée une.
+export async function rattacherListes() {
+  const tous = await tousLesObjets(), aRattacher = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personneNom && !o.personne);
+  if (!aRattacher.length) return false;
+  const contacts = tous.filter((o) => !o.supprime && o.nature === 'contact'), bas = (t) => String(t ?? '').trim().toLowerCase();
+  for (const l of aRattacher) {
+    const nom = bas(l.personneNom);
+    const [complet, surnom, prenom] = [contacts.filter((c) => bas(nomComplet(c)) === nom), contacts.filter((c) => bas(c.surnom) === nom), contacts.filter((c) => bas(c.prenom) === nom)];
+    let c = [complet, surnom, prenom].find((g) => g.length === 1)?.[0];
+    if (!c) {
+      const mots = String(l.personneNom).trim().split(/\s+/), t = Date.now();
+      c = { id: nouvelId(), nature: 'contact', prenom: mots[0], nom: mots.slice(1).join(' '), tags: [], cadeaux: [], notes: [], cree: t, modifie: t };
+      await enregistrerObjet(c); contacts.push(c);
+    }
+    const { personneNom, ...reste } = l;
+    await enregistrerObjet({ ...reste, personne: c.id, modifie: Date.now() });
+  }
+  return true;
+}
+
+// Les idées importées avec un lien mais sans photo : je demande la photo (et le prix) à la page du lien, via le script Drive.
+async function completerPhotos(idees, avancer) {
+  let faites = 0, echecs = 0;
+  for (const i of idees) {
+    avancer?.(faites + echecs, idees.length);
+    try {
+      const r = await apercuLien(i.liens[0]), maj = {};
+      if (r.data) {
+        const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
+        const blob = await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700);
+        await enregistrerPhoto(i.id, blob); maj.photoMaj = Date.now();
+      }
+      if (r.prix && !i.prix) maj.prix = Number(String(r.prix).replace(',', '.')) || i.prix;
+      if (Object.keys(maj).length) { await enregistrerObjet({ ...i, ...maj, modifie: Date.now() }); faites++; } else echecs++;
+    } catch (err) { echecs++; if (/mis à jour|adresse|clé|synchro/i.test(err.message)) { echecs += idees.length - faites - echecs; throw err; } }
+  }
+  return { faites, echecs };
+}
 async function remplirPhotos(racine) {
   for (const s of racine.querySelectorAll('[data-couv]')) { const url = await urlPhoto(s.dataset.couv); if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`; }
   for (const s of racine.querySelectorAll('[data-mosaique]')) {
@@ -87,7 +125,7 @@ export async function reprendreCadeaux() {
 export async function afficherEnvies(conteneur, svg) {
   let listes = [], idees = [], contacts = [], vision = new Map();
   const charger = async () => {
-    await reprendreCadeaux();
+    await reprendreCadeaux(); await rattacherListes();
     const tous = await tousLesObjets();
     listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste');
     idees = tous.filter((o) => !o.supprime && o.nature === 'envie-idee');
@@ -98,6 +136,7 @@ export async function afficherEnvies(conteneur, svg) {
   let vue = 'listes', filtre = '';
   try { vue = sessionStorage.getItem('reves-onglet-envies') || 'listes'; } catch { /* par défaut */ }
   conteneur.innerHTML = `<div class="gr lo ev"><div class="sa-onglets" role="tablist" aria-label="Wishlist">${[['listes', 'Listes'], ['tout', 'Tout']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${k === vue}">${t}</button>`).join('')}</div>
+    <div class="ev-completer" id="ev-completer" hidden><button type="button" class="gr-rond" id="ev-completer-bouton" aria-label="Récupérer les photos et les prix depuis les liens">${svg('photo')}</button><span id="ev-completer-etat" role="status"></span></div>
     <div id="ev-liste"></div>
     <button type="button" class="gr-plus" id="ev-ajouter" aria-label="Ajouter une liste">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.ev');
@@ -131,12 +170,14 @@ export async function afficherEnvies(conteneur, svg) {
       }).join('')}</ul></section>`;
     }))).join('') : '<p class="gr-vide">Ma première liste : appuie sur +.</p>';
   }
-  const recharger = async () => { await charger(); await dessiner(); };
+  const sansPhoto = () => idees.filter((i) => (i.liens ?? []).length && !i.photoMaj && !i.completeEssaye);
+  const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} avec un lien, sans photo` : ''; };
+  const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
   ecran.addEventListener('change', async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
     const i = idees.find((x) => x.id === p.dataset.pris); if (i) { await marquerAchete(i, p.checked); await recharger(); }
   });
-  ecran.addEventListener('click', (e) => {
+  ecran.addEventListener('click', async (e) => {
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; try { sessionStorage.setItem('reves-onglet-envies', vue); } catch { /* non gardé */ } return dessiner(); }
     const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
     const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
@@ -144,11 +185,20 @@ export async function afficherEnvies(conteneur, svg) {
     const pour = e.target.closest('[data-pour]'); if (pour) { filtre = filtre === pour.dataset.pour ? '' : pour.dataset.pour; return dessiner(); }
     const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await recharger(); }); }
     const l = e.target.closest('[data-liste]'); if (l) return ouvrirContenu(svg, l.dataset.liste, recharger);
+    if (e.target.closest('#ev-completer-bouton')) {
+      const etat = ecran.querySelector('#ev-completer-etat'), liste = sansPhoto();
+      try {
+        const r = await completerPhotos(liste, (k, n) => { etat.textContent = `Photos : ${k}/${n}…`; });
+        for (const i of liste) await enregistrerObjet({ ...(await tousLesObjets()).find((x) => x.id === i.id), completeEssaye: true, modifie: Date.now() });   // un lien sans photo n'est redemandé qu'à la main
+        miniatures.clear(); await recharger(); etat.textContent = `${r.faites} récupérée${r.faites > 1 ? 's' : ''}${r.echecs ? `, ${r.echecs} sans résultat` : ''}`;
+      } catch (err) { etat.textContent = err.message; }
+      return;
+    }
     if (e.target.closest('#ev-ajouter')) return ouvrirListe(svg, null, contacts, async (n) => { await recharger(); ouvrirContenu(svg, n.id, recharger); });
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
-  await dessiner();
+  await dessiner(); majCompleter();
 }
 
 // Créer ou modifier une liste : nom et personne
