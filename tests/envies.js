@@ -113,6 +113,19 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForSelector('#ev-dlg-planche[open]');   // une idée générale enregistrée ouvre sa planche
   await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
+  // tags libres + préférence en cœurs (1 à 3) : tri et filtre
+  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Pull de la tenue'); await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true });
+  await p.fill('#ev-autre-tag', 'Outfit 1'); await p.press('#ev-autre-tag', 'Enter');
+  for (let k = 0; k < 3; k++) await p.click('#ev-coeurs');
+  await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  const tn = (await tous(p)).find((x) => x.titre === 'Pull de la tenue');
+  ok(tn.coeurs === 3 && tn.tags.join() === 'Outfit 1', 'Tag libre et préférence 3 cœurs enregistrés');
+  await p.waitForFunction(() => /Pull de la tenue/.test(document.querySelector('#ev-dlg-contenu .ev-carte')?.innerText ?? ''));
+  ok(true, 'Tri : la préférence (cœurs) passe avant le reste');
+  await p.click('#ev-dlg-contenu [data-tag="Outfit 1"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1);
+  ok(true, 'Filtre par tag : une seule carte');
+  await p.click('#ev-dlg-contenu [data-tag="Outfit 1"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length > 1);
   // une même inspiration mène à plusieurs articles
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
   await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
