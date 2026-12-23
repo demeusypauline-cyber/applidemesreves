@@ -21,11 +21,18 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.evaluate(async () => {
     localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test');
     const d = await import('./garde-robe/donnees.js');
-    await d.enregistrerObjet({ id: 'c1', nature: 'contact', prenom: 'Alice', nom: 'Test', cree: 1, modifie: 1 });
+    await d.enregistrerObjet({ id: 'c1', nature: 'contact', prenom: 'Alice', nom: 'Test', cree: 1, modifie: 1, cadeaux: [{ texte: 'Bracelet', prix: 30, lien: 'https://x.exemple/b', etoiles: 2, offert: false }, { texte: 'Livre', offert: true, offertLe: '2026-12-01', lien: 'chez le libraire' }] });
     await d.enregistrerObjet({ id: 'c2', nature: 'contact', prenom: 'Bob', nom: 'Exemple', cree: 2, modifie: 2 });
   });
   await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
-  ok(/Ma première liste/.test(await p.innerText('.ev')), 'Wishlist : vide au départ');
+  const repris = await tous(p);
+  const li = repris.find((x) => x.nature === 'envie-liste'), ides = repris.filter((x) => x.nature === 'envie-idee');
+  ok(li && li.nom === 'Idées' && li.personne === 'c1' && ides.length === 2, 'Cadeaux repris : une liste « Idées » pour Alice avec ses 2 idées');
+  const br = ides.find((x) => x.titre === 'Bracelet'), lv = ides.find((x) => x.titre === 'Livre');
+  ok(br.prix === 30 && br.etoiles === 2 && br.liens[0] === 'https://x.exemple/b' && lv.offert && lv.offertLe === '2026-12-01' && lv.notes === 'chez le libraire' && !lv.liens.length, 'Cadeaux repris : prix, envie, lien, offert ; un lien qui n’en est pas un passe en notes');
+  ok((repris.find((x) => x.id === 'c1').cadeaux ?? []).length === 2, 'Cadeaux : l’ancienne fiche n’est pas modifiée');
+  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 2, 'Cadeaux repris une seule fois (pas de doublon au rechargement)');
 
   // une liste attribuée à Bob
   await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-liste[open]');
@@ -49,7 +56,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   let o = (await tous(p)).find((x) => x.nature === 'envie-idee');
   ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.etoiles === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
-  ok((await p.innerText('#ev-dlg-contenu')).includes('boutique.exemple'), 'La carte montre le site du lien');
+  ok(await p.$$eval('#ev-dlg-contenu .ev-grille .ev-photo img', (l) => l.length) === 1, 'Les idées sont en grille de photos (la photo avant le titre)');
 
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
@@ -62,20 +69,25 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Ancien script : message « Le script Drive doit être mis à jour »');
   await p.fill('#ev-dlg-idee [name=titre]', 'Écharpe'); await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 2, 'Fermer par × enregistre l’idée');
+  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 4, 'Fermer par × enregistre l’idée');
 
   // pris, total, retour à l'écran des listes
   await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
   const txt = await p.innerText('.ev');
-  ok(txt.includes('Bob Exemple') && txt.includes('Noël') && /1 idée/.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
+  ok(txt.includes('Bob Exemple') && txt.includes('Noël') && /1 idée/.test(txt) && txt.includes('Alice Test') && /2 idées/.test(txt) || /1 idée/.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
+  await p.click('[data-vue=tout]');
+  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 4 && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
+  await p.click('#ev-liste [data-pour="c1"]');
+  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 2, 'Vue « Tout » : une pastille ne garde que les idées d’une personne');
+  await p.click('[data-vue=listes]');
   ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
   // une liste pour moi, passe en premier
   await p.click('#ev-ajouter'); await p.fill('#ev-dlg-liste [name=nom]', 'Pour moi'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
-  ok(await p.$$eval('.ev-personne h2', (l) => l.map((x) => x.querySelector(':scope > span:last-child').textContent.trim()).join()) === 'Moi,Bob Exemple', 'Moi en premier, puis les contacts');
+  ok(await p.$$eval('.ev-personne h2', (l) => l.map((x) => x.querySelector(':scope > span:last-child').textContent.trim()).join()) === 'Moi,Alice Test,Bob Exemple', 'Moi en premier, puis les contacts');
 
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();

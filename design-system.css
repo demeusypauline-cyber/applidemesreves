@@ -2358,9 +2358,17 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-personne h2 { display: flex; align-items: center; gap: 10px; font: 700 1.05rem var(--police); color: var(--wine); margin: 18px 0 8px; }
 .ev-avatar { inline-size: 32px; block-size: 32px; }
 .ev-pour { margin: 0 0 8px; color: var(--wine); } .ev-pour b { font-weight: 700; }
-.ev-contenu .lo-carte { position: relative; }
-.ev-pris .lo-texte b { text-decoration: line-through; } .ev-pris { opacity: .55; }
-.ev-pris-case { position: absolute; inset-inline-end: 12px; inset-block-start: 50%; transform: translateY(-50%); cursor: pointer; }
+.ev-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ev-carte { position: relative; }
+.ev-vignette { all: unset; display: block; inline-size: 100%; cursor: pointer; }
+.ev-photo { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 18px; background: var(--blush); }
+.ev-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.ev-photo svg { inline-size: 36%; block-size: 36%; stroke: var(--wine); fill: none; opacity: .6; }
+.ev-legende { display: flex; flex-direction: column; gap: 1px; padding: 6px 4px 0; }
+.ev-legende b { font: 600 .85rem var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-legende small { font: 500 .8rem var(--police); color: var(--wine); }
+.ev-pris .ev-vignette { opacity: .5; } .ev-pris .ev-legende b { text-decoration: line-through; }
+.ev-pris-case { position: absolute; inset-inline-end: 8px; inset-block-start: 8px; cursor: pointer; }
 .ev-pris-case input { position: absolute; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: pointer; }
 .ev-pris-case span { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; border: 2px solid var(--rose-doux); background: #fff; }
 .ev-pris-case svg { inline-size: 16px; block-size: 16px; stroke: #fff; fill: none; stroke-width: 3; }
@@ -2369,3 +2377,5 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-lien-ligne textarea { flex: 1; min-inline-size: 0; }
 .ev-statut { margin: -4px 0 8px; font: 600 .85rem var(--police); color: var(--wine); }
 .ev-envie { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-weight: 700; color: var(--wine); }
+.ev-filtre { margin: 4px 0 12px; }
+.ev-legende .ev-sous { font-weight: 500; color: var(--wine); opacity: .75; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
