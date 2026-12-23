@@ -2353,3 +2353,19 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Parfums › Stats : un ingrédient vu dans moins de 3 parfums est estompé (pas assez de données) ; le petit chiffre = nombre de parfums */
 .bt-parfums .pf-peu { opacity: .55; }
 .bt-parfums .gr-puce small { font-size: .72rem; opacity: .7; margin-inline-start: 2px; }
+
+/* Relations › Wishlist */
+.ev-personne h2 { display: flex; align-items: center; gap: 10px; font: 700 1.05rem var(--police); color: var(--wine); margin: 18px 0 8px; }
+.ev-avatar { inline-size: 32px; block-size: 32px; }
+.ev-pour { margin: 0 0 8px; color: var(--wine); } .ev-pour b { font-weight: 700; }
+.ev-contenu .lo-carte { position: relative; }
+.ev-pris .lo-texte b { text-decoration: line-through; } .ev-pris { opacity: .55; }
+.ev-pris-case { position: absolute; inset-inline-end: 12px; inset-block-start: 50%; transform: translateY(-50%); cursor: pointer; }
+.ev-pris-case input { position: absolute; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: pointer; }
+.ev-pris-case span { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; border: 2px solid var(--rose-doux); background: #fff; }
+.ev-pris-case svg { inline-size: 16px; block-size: 16px; stroke: #fff; fill: none; stroke-width: 3; }
+.ev-pris-case input:checked + span { background: var(--framboise); border-color: var(--framboise); }
+.ev-lien-ligne { display: flex; gap: 10px; align-items: center; }
+.ev-lien-ligne textarea { flex: 1; min-inline-size: 0; }
+.ev-statut { margin: -4px 0 8px; font: 600 .85rem var(--police); color: var(--wine); }
+.ev-envie { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-weight: 700; color: var(--wine); }

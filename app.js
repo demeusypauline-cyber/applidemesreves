@@ -21,6 +21,7 @@ export const spheres = [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
     { id: 'cadeaux', nom: 'Cadeaux', icone: 'cadeau', vue: 'cadeaux-relations' },
+    { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'envies-relations' },
     { id: 'arbre', nom: 'Mon arbre', icone: 'arbre', vue: 'arbre-relations' },
     { id: 'agenda', nom: 'Agenda', icone: 'planning', vue: 'agenda-relations' },
   ] },
@@ -383,6 +384,7 @@ const VUES = {
   'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
   'agenda-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherAgenda(c, svg)),
   'arbre-relations': (c) => import('./relations/arbre.js').then((m) => m.afficherArbre(c, svg)),
+  'envies-relations': (c) => import('./relations/envies.js').then((m) => m.afficherEnvies(c, svg)),
   'cadeaux-relations': (c) => import('./relations/cadeaux.js').then((m) => m.afficherCadeaux(c, svg)),
   'tags-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherTags(c, svg)),
   // Objectifs : mes objectifs SMART
