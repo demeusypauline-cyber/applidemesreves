@@ -2379,3 +2379,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-envie { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-weight: 700; color: var(--wine); }
 .ev-filtre { margin: 4px 0 12px; }
 .ev-legende .ev-sous { font-weight: 500; color: var(--wine); opacity: .75; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-general .ev-photo { border: 2px dashed var(--rose-doux); background: transparent; }
+.ev-vignette { position: relative; }
+.ev-marque { position: absolute; inset-inline-start: 8px; inset-block-start: 8px; display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; background: var(--jaune-beurre); }
+.ev-marque svg { inline-size: 16px; block-size: 16px; stroke: var(--wine); fill: var(--wine); }

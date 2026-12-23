@@ -54,10 +54,27 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-etoiles'); await p.click('#ev-etoiles');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  let o = (await tous(p)).find((x) => x.nature === 'envie-idee');
+  let o = (await tous(p)).find((x) => x.titre === 'Mon sac');
   ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.etoiles === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
   ok(await p.$$eval('#ev-dlg-contenu .ev-grille .ev-photo img', (l) => l.length) === 1, 'Les idées sont en grille de photos (la photo avant le titre)');
 
+  ok(await p.$eval('#ev-dlg-contenu [data-idee]', (b) => b.closest('li').classList.contains('ev-general')) === false && o.genre === 'precis', 'Idée avec un lien : précise automatiquement');
+  // idée générale : juste « une ceinture », sans lien
+  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=general]'), 'Nouvelle idée : générale par défaut');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  ok((await tous(p)).find((x) => x.titre === 'Une ceinture').genre === 'general' && await p.$$eval('#ev-dlg-contenu .ev-general', (l) => l.length) === 1, 'Idée générale : enregistrée et marquée dans la grille');
+  await p.click('#ev-dlg-contenu [data-genre=precis]');
+  await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1).catch(() => {});
+  ok(await p.$$eval('#ev-dlg-contenu .ev-carte', (l) => l.length) === 1, 'Filtre « Précises » : seule l’idée précise reste');
+  await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
+  // inspi : visible, mais ne compte pas comme idée
+  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Style bohème'); await p.click('#ev-dlg-idee [name=sorte][value=inspi]'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  ok((await tous(p)).find((x) => x.titre === 'Style bohème').sorte === 'inspi' && await p.$$eval('#ev-dlg-contenu .ev-inspi .ev-marque', (l) => l.length) === 1, 'Inspi : enregistrée et marquée d’une étoile dans la grille');
+  await p.click('#ev-dlg-contenu [data-sorte=inspi]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1);
+  await p.click('#ev-dlg-contenu [data-sorte=inspi]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 3);
+  ok(true, 'Filtre « Inspis » : seules les inspis restent');
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
@@ -69,7 +86,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Ancien script : message « Le script Drive doit être mis à jour »');
   await p.fill('#ev-dlg-idee [name=titre]', 'Écharpe'); await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 4, 'Fermer par × enregistre l’idée');
+  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 6, 'Fermer par × enregistre l’idée');
 
   // pris, total, retour à l'écran des listes
   await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
@@ -78,7 +95,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const txt = await p.innerText('.ev');
   ok(txt.includes('Bob Exemple') && txt.includes('Noël') && /1 idée/.test(txt) && txt.includes('Alice Test') && /2 idées/.test(txt) || /1 idée/.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
   await p.click('[data-vue=tout]');
-  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 4 && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
+  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 6 && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
   await p.click('#ev-liste [data-pour="c1"]');
   ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 2, 'Vue « Tout » : une pastille ne garde que les idées d’une personne');
   await p.click('[data-vue=listes]');
