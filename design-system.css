@@ -2418,3 +2418,13 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-completer { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--wine); font: 600 .85rem var(--police); }
 .ev-completer[hidden] { display: none; }
 .ev-completer .gr-rond { inline-size: 36px; block-size: 36px; }
+.ev-page { padding-block-end: 90px; }
+.ev-page .gr-form { max-inline-size: none; }
+/* Wishlist : barre « colle un lien », lien vers le site sur la carte */
+.ev-colle { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.ev-colle-champ { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 14px; background: #fff; border: 2px solid var(--rose-doux); border-radius: 999px; }
+.ev-colle-champ svg { inline-size: 18px; block-size: 18px; flex: none; stroke: var(--wine); fill: none; }
+.ev-colle-champ input { flex: 1; min-inline-size: 0; border: 0; background: transparent; padding: 12px 0; font: inherit; color: var(--wine); outline: none; }
+.ev-colle-etat { margin: 0 0 8px; min-block-size: 1.2em; color: var(--wine); font: 500 .85rem var(--police); }
+.ev-aller { position: absolute; inset-inline-start: 8px; inset-block-start: 8px; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--rose-doux); }
+.ev-aller svg { inline-size: 16px; block-size: 16px; stroke: var(--wine); fill: none; }

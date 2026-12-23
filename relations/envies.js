@@ -44,8 +44,9 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   const pour = listesConnues.get(i.liste)?.personne !== MOI ? (STATUTS.find(([k]) => k === statutDe(i))?.[1] ?? '') : '';
   const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
   return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
-  <span class="ev-photo${i.photoMaj || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : ''}>${svg('cadeau')}</span>
+  <span class="ev-photo${i.photoMaj || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
   <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small>${euro(i.prix)}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
+  ${!general && lienValide(i.liens?.[0]) ? `<a class="ev-aller" href="${echapper(i.liens[0])}" target="_blank" rel="noopener noreferrer" aria-label="Voir sur le site : ${echapper(i.titre)}">${svg('lien')}</a>` : ''}
   ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label>`}</li>`;
 }).join('')}</ul>`;
 const urlPhoto = async (id) => {
@@ -99,6 +100,7 @@ async function completerPhotos(idees, avancer) {
 }
 async function remplirPhotos(racine) {
   for (const s of racine.querySelectorAll('[data-couv]')) { const url = await urlPhoto(s.dataset.couv); if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`; }
+  for (const s of racine.querySelectorAll('[data-url]')) { const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onload = () => { if (s.isConnected) s.replaceChildren(img); }; img.src = s.dataset.url; }
   for (const s of racine.querySelectorAll('[data-mosaique]')) {
     const urls = (await Promise.all(s.dataset.mosaique.split(',').map(urlPhoto))).filter(Boolean);
     if (urls.length && s.isConnected) s.innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
@@ -133,13 +135,19 @@ export async function afficherEnvies(conteneur, svg) {
     vision = inspisParIdee(tous); listesConnues = new Map(listes.map((l) => [l.id, l]));
     contacts = await contactsVisibles();
   };
+  pageEnvies = { conteneur };
+  // une liste demandée depuis la fiche d'un contact s'ouvre en page, puis le retour ramène à l'écran d'où je viens
+  const lire = (k) => { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } catch { return null; } };
+  const demande = lire('reves-envies-ouvrir'), retour = lire('reves-envies-retour');
+  if (demande) return ouvrirContenu(svg, demande, () => (retour ? (location.hash = retour) : afficherEnvies(conteneur, svg)));
   await charger();
-  let vue = 'listes', filtre = '';
-  try { vue = sessionStorage.getItem('reves-onglet-envies') || 'listes'; } catch { /* par défaut */ }
-  conteneur.innerHTML = `<div class="gr lo ev"><div class="sa-onglets" role="tablist" aria-label="Wishlist">${[['listes', 'Listes'], ['tout', 'Tout']].map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${k === vue}">${t}</button>`).join('')}</div>
+  const rouvrir = () => afficherEnvies(conteneur, svg);
+  const vue = 'tout';   // ma wishlist s'affiche tout de suite, sans choisir d'onglet
+  conteneur.innerHTML = `<div class="gr lo ev">
+    ${barreLien(svg)}
     <div class="ev-completer" id="ev-completer" hidden><button type="button" class="gr-rond" id="ev-completer-bouton" aria-label="Récupérer les photos et les prix depuis les liens">${svg('photo')}</button><span id="ev-completer-etat" role="status"></span></div>
     <div id="ev-liste"></div>
-    <button type="button" class="gr-plus" id="ev-ajouter" aria-label="Ajouter une liste">${svg('plus')}</button></div>`;
+    <button type="button" class="gr-plus" id="ev-ajouter" aria-label="Ajouter une idée">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.ev');
   const nomPersonne = (id) => (id === MOI ? 'Moi' : (contacts.find((c) => c.id === id) ? nomComplet(contacts.find((c) => c.id === id)) : 'Sans personne'));
 
@@ -147,19 +155,15 @@ export async function afficherEnvies(conteneur, svg) {
     // toutes les idées réunies, de toutes les listes ; des pastilles pour ne garder qu'une personne
     const parListe = new Map(listes.map((l) => [l.id, l]));
     const aVoir = idees.filter((i) => parListe.has(i.liste));
-    const personnes = [...new Set(aVoir.map((i) => parListe.get(i.liste).personne))].filter((k) => k === MOI || contacts.some((c) => c.id === k)).sort((a, b) => (a === MOI ? -1 : b === MOI ? 1 : nomPersonne(a).localeCompare(nomPersonne(b), 'fr')));
-    if (!personnes.includes(filtre)) filtre = '';
     if (categorieVu && !aVoir.some((i) => i.categorie === categorieVu)) categorieVu = '';
     if (tagVu && !aVoir.some((i) => (i.tags ?? []).includes(tagVu))) tagVu = '';
-    const liste = aVoir.filter((i) => !filtre || parListe.get(i.liste).personne === filtre).filter(passeFiltres).sort(ordre);
-    ecran.querySelector('#ev-liste').innerHTML = `${pastilles(aVoir)}${personnes.length > 1 ? `<div class="gr-puces ev-filtre" role="group" aria-label="Pour qui">${personnes.map((k) => `<button type="button" class="gr-puce" data-pour="${echapper(k)}" aria-pressed="${k === filtre}">${echapper(nomPersonne(k))}</button>`).join('')}</div>` : ''}
-      ${liste.length ? grille(svg, liste, { inspis: vision, tous: idees, sous: (i) => `${nomPersonne(parListe.get(i.liste).personne)} · ${parListe.get(i.liste).nom}` }) : '<p class="gr-vide">Aucune idée pour l’instant.</p>'}`;
+    const liste = aVoir.filter(passeFiltres).sort(ordre);
+    ecran.querySelector('#ev-liste').innerHTML = `${pastilles(aVoir)}
+      ${liste.length ? grille(svg, liste, { inspis: vision, tous: idees, sous: () => '' }) : '<p class="gr-vide">Ma première idée : appuie sur +.</p>'}`;
     await remplirPhotos(ecran);
   }
   async function dessiner() {
-    ecran.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-selected', b.dataset.vue === vue));
-    ecran.querySelector('#ev-ajouter').hidden = vue === 'tout';
-    if (vue === 'tout') return dessinerTout();
+    return dessinerTout();
     const groupes = new Map();
     for (const l of listes) { const k = contacts.some((c) => c.id === l.personne) || l.personne === MOI ? l.personne : ''; groupes.set(k, [...(groupes.get(k) ?? []), l]); }
     const ordre = [...groupes.keys()].sort((a, b) => (a === MOI ? -1 : b === MOI ? 1 : a === '' ? 1 : b === '' ? -1 : nomPersonne(a).localeCompare(nomPersonne(b), 'fr')));
@@ -175,18 +179,26 @@ export async function afficherEnvies(conteneur, svg) {
   const sansPhoto = () => idees.filter((i) => (i.liens ?? []).length && !i.photoMaj && !i.completeEssaye);
   const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} avec un lien, sans photo` : ''; };
   const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
+  const listeMoi = async () => {
+    let l = [...listes].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))[0];
+    if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: 'Ma wishlist', personne: MOI, cree: t, modifie: t }; await enregistrerObjet(l); }
+    return l;
+  };
+  ecran.addEventListener('submit', async (e) => {
+    const f = e.target.closest('[data-colle]'); if (!f) return;
+    e.preventDefault(); const etat = f.nextElementSibling, texte = f.lien.value; if (!texte.trim()) return;
+    if (await ajouterParLien(texte, await listeMoi(), (m) => { etat.textContent = m; })) { f.lien.value = ''; miniatures.clear(); await recharger(); }
+  });
   ecran.addEventListener('change', async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
     const i = idees.find((x) => x.id === p.dataset.pris); if (i) { await marquerAchete(i, p.checked); await recharger(); }
   });
   ecran.addEventListener('click', async (e) => {
-    const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; try { sessionStorage.setItem('reves-onglet-envies', vue); } catch { /* non gardé */ } return dessiner(); }
     const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
     const tg = e.target.closest('[data-tag]'); if (tg) { tagVu = tagVu === tg.dataset.tag ? '' : tg.dataset.tag; return dessiner(); }
     const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = genreVu === g.dataset.genre ? '' : g.dataset.genre; return dessiner(); }
-    const pour = e.target.closest('[data-pour]'); if (pour) { filtre = filtre === pour.dataset.pour ? '' : pour.dataset.pour; return dessiner(); }
-    const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await recharger(); }); }
+    const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await rouvrir(); }); }
     const l = e.target.closest('[data-liste]'); if (l) return ouvrirContenu(svg, l.dataset.liste, recharger);
     if (e.target.closest('#ev-completer-bouton')) {
       const etat = ecran.querySelector('#ev-completer-etat'), liste = sansPhoto();
@@ -197,7 +209,11 @@ export async function afficherEnvies(conteneur, svg) {
       } catch (err) { etat.textContent = err.message; }
       return;
     }
-    if (e.target.closest('#ev-ajouter')) return ouvrirListe(svg, null, [], async (n) => { await recharger(); ouvrirContenu(svg, n.id, recharger); }, MOI);
+    if (e.target.closest('[data-partager]')) { const r = await partager('Ma wishlist', idees.filter((i) => listes.some((l) => l.id === i.liste))); if (r === 'copie') ecran.querySelector('.ev-colle-etat').textContent = 'Liste copiée : colle-la dans un message.'; return; }
+    if (e.target.closest('#ev-ajouter')) {
+      const l = await listeMoi();
+      return ouvrirIdeeOuPlanche(svg, null, l, async () => { miniatures.clear(); await rouvrir(); });
+    }
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
@@ -251,9 +267,10 @@ async function marquerAchete(i, achete) {
 
 // Le contenu d'une liste : ses idées
 export async function ouvrirContenu(svg, listeId, apres) {
-  const dlg = preparerFenetre('ev-dlg-contenu');
+  const dlg = fenetre('ev-dlg-contenu');
+  const rafraichir = () => { if (!pageEnvies) apres?.(); };   // en page, « apres » ramène à l'écran d'avant, seulement à la fermeture
   dlg.setAttribute('aria-labelledby', 'ev-titre-contenu');
-  let l, contacts = await contactsVisibles(), eviteOuvert = false;
+  let l, contacts = await contactsVisibles();
   async function dessiner() {
     const tous = await tousLesObjets();
     l = tous.find((o) => o.id === listeId && !o.supprime); if (!l) return dlg.open && dlg.close();
@@ -266,8 +283,9 @@ export async function ouvrirContenu(svg, listeId, apres) {
     const c = contacts.find((x) => x.id === l.personne);
     dlg.innerHTML = `<div class="gr-form ev-contenu">
       <div class="gr-entete"><h1 id="ev-titre-contenu">${echapper(l.nom)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-liste aria-label="Modifier la liste">${svg('crayon')}</button>
-        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="${pageEnvies ? 'Retour' : 'Fermer'}">${iconeRetour(svg)}</button></div>
       <p class="ev-pour">Pour <b>${echapper(l.personne === MOI ? 'moi' : c ? nomComplet(c) : '—')}</b></p>
+      ${barreLien(svg)}
       <details class="ev-evite"${eviteOuvert ? ' open' : ''}><summary>${svg('attention')}<span>À éviter</span>${evites.length ? `<small>${evites.length}</small>` : ''}</summary>
         <div class="gr-puces">${evites.map((x) => `<span class="gr-puce ev-puce-evite">${echapper(x.texte)}<button type="button" data-retirer-evite="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></span>`).join('')}</div>
         <form class="re-ajout ev-form-evite" id="ev-form-evite"><label class="gr-champ"><span class="sr">À éviter</span><input name="texte" autocomplete="off" placeholder="Ce qu’elle ne veut pas"></label><button type="submit" class="gr-rond" aria-label="Ajouter à éviter">${svg('plus')}</button></form></details>
@@ -279,27 +297,34 @@ export async function ouvrirContenu(svg, listeId, apres) {
   }
   dlg.addEventListener('toggle', (e) => { if (e.target.matches('.ev-evite')) eviteOuvert = e.target.open; }, true);
   dlg.onsubmit = async (e) => {
+    const colle = e.target.closest('[data-colle]');
+    if (colle) {
+      e.preventDefault(); const etat = colle.nextElementSibling; if (!colle.lien.value.trim()) return;
+      if (await ajouterParLien(colle.lien.value, l, (m) => { etat.textContent = m; })) { miniatures.clear(); if (pageEnvies) return ouvrirContenu(svg, l.id, apres); await dessiner(); rafraichir(); }
+      return;
+    }
     if (e.target.id !== 'ev-form-evite') return;
     e.preventDefault(); const texte = e.target.texte.value.trim(); if (!texte) return;
     const t = Date.now(); eviteOuvert = true;
     await enregistrerObjet({ id: nouvelId(), nature: 'envie-evite', personne: l.personne, texte, cree: t, modifie: t }); await dessiner();
   };
   dlg.onclick = async (e) => {
+    if (e.target.closest('[data-partager]')) { const tous = await tousLesObjets(); const r = await partager(l.nom + (contacts.find((x) => x.id === l.personne) ? ` — ${nomComplet(contacts.find((x) => x.id === l.personne))}` : ''), tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id)); if (r === 'copie') dlg.querySelector('.ev-colle-etat').textContent = 'Liste copiée : colle-la dans un message.'; return; }
     const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; await supprimerObjet(re.dataset.retirerEvite); return dessiner(); }
     if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
     const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
     const tg = e.target.closest('[data-tag]'); if (tg) { tagVu = tagVu === tg.dataset.tag ? '' : tg.dataset.tag; return dessiner(); }
     const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = genreVu === g.dataset.genre ? '' : g.dataset.genre; return dessiner(); }
-    if (e.target.closest('[data-modifier-liste]')) return ouvrirListe(svg, l, contacts, async (n) => { if (!n) return apres?.(); await dessiner(); apres?.(); });
-    if (e.target.closest('[data-ajouter-idee]')) return ouvrirIdee(svg, null, l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
+    if (e.target.closest('[data-modifier-liste]')) return ouvrirListe(svg, l, contacts, async (n) => { if (!n) return apres?.(); await dessiner(); rafraichir(); });
+    if (e.target.closest('[data-ajouter-idee]')) return ouvrirIdee(svg, null, l, async () => { miniatures.clear(); if (pageEnvies) return ouvrirContenu(svg, l.id, apres); await dessiner(); rafraichir(); });
     const o = e.target.closest('[data-idee]');
-    if (o) return ouvrirIdeeOuPlanche(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
+    if (o) return ouvrirIdeeOuPlanche(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), l, async () => { miniatures.clear(); if (pageEnvies) return ouvrirContenu(svg, l.id, apres); await dessiner(); rafraichir(); });
   };
   dlg.onchange = async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
     const i = (await tousLesObjets()).find((x) => x.id === p.dataset.pris); if (!i) return;
-    await marquerAchete(i, p.checked); await dessiner(); apres?.();
+    await marquerAchete(i, p.checked); await dessiner(); rafraichir();
   };
   await dessiner();
   if (!dlg.open) dlg.showModal();
@@ -315,18 +340,57 @@ export async function wishlistDeContact(svg, c, apres) {
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-wl-liste="${l.id}"><span class="lo-icone">${svg('cadeau')}</span><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${[reste.length ? `${reste.length} idée${reste.length > 1 ? 's' : ''}` : mes.length ? 'Tout est pris' : 'Aucune idée', total ? euro(total) : ''].filter(Boolean).join(' · ')}</small></span></button></li>`;
     }).join('')}</ul>` : '<p class="gr-vide">Aucune liste pour l’instant.</p>'}
     <button type="button" class="gr-rond" data-wl-ajouter aria-label="Nouvelle liste pour ${echapper(c.prenom || 'cette personne')}">${svg('plus')}</button></section>`;
+  const versListe = (e, id) => {   // la fiche se ferme, la liste s'ouvre en page dans l'onglet Wishlist
+    try { sessionStorage.setItem('reves-envies-ouvrir', id); sessionStorage.setItem('reves-envies-retour', '#/relations/contacts'); } catch { /* non gardé */ }
+    e.target.closest('dialog')?.close(); location.hash = '#/relations/wishlist';
+  };
   const gerer = (e) => {
-    const l = e.target.closest('[data-wl-liste]'); if (l) { ouvrirContenu(svg, l.dataset.wlListe, apres); return true; }
-    if (e.target.closest('[data-wl-ajouter]')) { ouvrirListe(svg, null, [], async (n) => { await apres?.(); ouvrirContenu(svg, n.id, apres); }, c.id); return true; }
+    const l = e.target.closest('[data-wl-liste]'); if (l) { versListe(e, l.dataset.wlListe); return true; }
+    if (e.target.closest('[data-wl-ajouter]')) { ouvrirListe(svg, null, [], async (n) => { if (n) versListe(e, n.id); }, c.id); return true; }
     return false;
   };
   return { html, gerer };
 }
 
+// « Colle un lien » : l'idée se crée toute seule (titre, prix, photo lus sur la page, si le script Drive est à jour).
+const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="gr-champ ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('exporter')}</button></form><p class="ev-colle-etat" role="status"></p>`;
+async function ajouterParLien(texte, liste, dire) {
+  const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
+  const t = Date.now(), hote = new URL(lien).hostname.replace(/^www\./, '');
+  const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: hote, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
+  await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
+  try {
+    const r = await apercuLien(lien), maj = { ...i };
+    if (r.titre) maj.titre = r.titre;
+    if (r.prix) maj.prix = Number(String(r.prix).replace(',', '.')) || null;
+    if (r.data) { const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); await enregistrerPhoto(i.id, await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700)); maj.photoMaj = Date.now(); }
+    maj.modifie = Date.now(); await enregistrerObjet(maj); dire('');
+  } catch (err) { dire(`Ajouté sans photo : ${err.message}`); }
+  return i.id;
+}
+// Partager une liste : un texte simple (nom, prix, lien) via le partage du téléphone, sinon copié.
+async function partager(titre, idees) {
+  const lignes = idees.filter((i) => statutDe(i) !== 'achete' && genreDe(i) !== 'general').sort(ordre).map((i) => `• ${i.titre}${i.prix ? ` (${euro(i.prix)})` : ''}${i.liens?.[0] ? `\n  ${i.liens[0]}` : ''}`);
+  const texte = `${titre}\n\n${lignes.join('\n') || 'Rien pour l’instant.'}`;
+  try { if (navigator.share) return await navigator.share({ title: titre, text: texte }); await navigator.clipboard.writeText(texte); return 'copie'; } catch { return null; }
+}
+
+// Les listes et les planches sont des pages (pas des pop-up) : elles remplacent l'écran de l'onglet ; les petits formulaires restent des fenêtres.
+let pageEnvies = null, eviteOuvert = false;   // « À éviter » reste ouvert quand la page se redessine
+function fenetre(id) {
+  if (!pageEnvies) return preparerFenetre(id);
+  const hote = pageEnvies.conteneur; hote.innerHTML = `<div class="gr lo ev ev-page" id="${id}" open></div>`;
+  const page = hote.firstElementChild;
+  page.close = () => page.removeAttribute('open'); page.showModal = () => {};
+  Object.defineProperty(page, 'open', { get() { return this.hasAttribute('open'); } });
+  window.scrollTo(0, 0); return page;
+}
+const iconeRetour = (svg) => (pageEnvies ? svg('maison') : svg('fermer'));
+
 // Une idée générale est une planche (une catégorie : « les ceintures ») : un vision board de photos d'inspiration, puis les objets précis trouvés dedans.
 const ouvrirIdeeOuPlanche = (svg, i, liste, apres) => (i && genreDe(i) === 'general' ? ouvrirPlanche(svg, i.id, liste, apres) : ouvrirIdee(svg, i, liste, apres));
 async function ouvrirPlanche(svg, ideeId, liste, apres) {
-  const dlg = preparerFenetre('ev-dlg-planche');
+  const dlg = fenetre('ev-dlg-planche');
   dlg.setAttribute('aria-labelledby', 'ev-titre-planche');
   let g = null;
   async function dessiner() {
@@ -336,7 +400,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
     const photos = inspisParIdee(tous).get(g.id) ?? [], objets = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.parent === g.id).sort(ordre);
     dlg.innerHTML = `<div class="gr-form ev-planche">
       <div class="gr-entete"><h1 id="ev-titre-planche">${echapper(g.titre)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-planche aria-label="Modifier">${svg('crayon')}</button>
-        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="${pageEnvies ? 'Retour' : 'Fermer'}">${iconeRetour(svg)}</button></div>
       ${g.categorie || (g.tags ?? []).length ? `<p class="ev-pour">${[g.categorie, ...(g.tags ?? []).map((t) => `#${t}`)].filter(Boolean).map((t) => `<b>${echapper(t)}</b>`).join(' · ')}</p>` : ''}
       <div class="ev-vision">${photos.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('')}
         <label class="ev-ajout-inspi" aria-label="Ajouter des photos d’inspiration">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-planche-fichier" hidden></label></div>
@@ -345,7 +409,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
     for (const e of dlg.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
     await remplirPhotos(dlg);
   }
-  const fini = async () => { miniatures.clear(); await dessiner(); apres?.(); };
+  const fini = async () => { miniatures.clear(); await dessiner(); if (!pageEnvies) apres?.(); };
   dlg.onclick = async (e) => {
     if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
     const r = e.target.closest('[data-retirer-inspi]'); if (r) { await supprimerObjet(r.dataset.retirerInspi); return dessiner(); }

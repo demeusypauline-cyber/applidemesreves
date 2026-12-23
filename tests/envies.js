@@ -55,9 +55,6 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(sa.photoMaj > 0 && appels === 2 && await p.$eval('#ev-completer', (d) => d.hidden), 'Photos manquantes : récupérées depuis le lien, une demande par idée avec lien, le bouton disparaît');
   // l'onglet Wishlist ne montre que mes listes ; celles des autres sont dans la fiche du contact
   ok(!(await p.innerText('.ev')).includes('Zoé') && !(await p.innerText('.ev')).includes('Claire'), 'Wishlist : seules mes listes sont visibles, pas celles des autres');
-  await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-liste[open]');
-  ok(await p.$eval('#ev-dlg-liste .ev-personnes', (f) => f.hidden), 'Nouvelle liste (onglet Wishlist) : pas de choix de personne, c’est la mienne');
-  await p.click('#ev-dlg-liste [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-liste[open]'));
   await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('[data-ouvrir="c2"]');
   await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ajouter]');
   await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-liste[open]');
@@ -102,6 +99,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture cuir Céline'); await p.fill('#ev-dlg-idee [name=prix]', '390'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 1);
   await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
+  await p.waitForFunction(() => document.querySelector('#ev-dlg-contenu') && /1 article trouvé/.test(document.querySelector('#ev-dlg-contenu').innerText));
   ok(await p.$$eval('#ev-dlg-contenu .ev-mosaique', (l) => l.length) === 1 && (await p.innerText('#ev-dlg-contenu')).includes('1 article trouvé') && (await p.innerText('#ev-dlg-contenu')).includes('Pour : Une ceinture'), 'Idée générale : mosaïque d’inspis et « 1 article trouvé » ; l’article dit « Pour : Une ceinture »');
   await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
   ok(true, 'Filtre par catégorie');
@@ -135,6 +133,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture tressée Zara'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 2); await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
+  await p.waitForFunction(() => /2 articles trouvés/.test(document.querySelector('#ev-dlg-contenu')?.innerText ?? ''));
   ok((await p.innerText('#ev-dlg-contenu')).includes('2 articles trouvés'), 'Une inspiration mène à plusieurs articles précis (2 articles trouvés)');
   // statut : liste d'un autre = Idée / Souhaité / Acheté ; fiabilité par liste ; proposer aussi à une autre personne
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]'); await p.waitForSelector('#ev-dlg-idee[open]');
@@ -162,15 +161,28 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
   // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien
-  await p.waitForSelector('[data-wl-liste]');
+  await p.waitForSelector('[data-ouvrir="c2"]'); ok(p.url().endsWith('#/relations/contacts'), 'Retour de la page de liste : on revient à la liste des contacts');
+  await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-liste]');
   ok((await p.innerText('.re-wishlist')).includes('Noël') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
   await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
   ok(!(await p.innerText('.ev')).includes('Bob'), 'Wishlist : la liste de Bob n’apparaît pas ici');
-  // une liste pour moi
-  await p.click('#ev-ajouter'); await p.fill('#ev-dlg-liste [name=nom]', 'Pour moi'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
-  await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
-  ok(/Pour moi/.test(await p.innerText('.ev')) && (await tous(p)).find((x) => x.nom === 'Pour moi').personne === 'moi', 'Ma liste apparaît dans la Wishlist');
-  await p.click('[data-vue=tout]'); await p.waitForTimeout(300);
+  // « colle un lien » : une idée se crée toute seule (titre, prix, photo) ; la carte a un lien vers le site
+  reponse = { titre: 'Sac Colle', prix: 35, devise: 'EUR', data: PNG, type: 'image/png' };
+  await p.fill('[data-colle] [name=lien]', 'https://boutique.exemple/p/colle'); await p.press('[data-colle] [name=lien]', 'Enter');
+  await p.waitForFunction(() => /Sac Colle/.test(document.querySelector('#ev-liste')?.innerText ?? ''));
+  const col = (await tous(p)).find((x) => x.titre === 'Sac Colle');
+  ok(col && col.prix === 35 && col.photoMaj && col.genre === 'precis' && col.liens[0] === 'https://boutique.exemple/p/colle', 'Colle un lien : idée précise créée avec titre, prix et photo');
+  ok(await p.$eval('#ev-liste [data-idee][aria-label="Sac Colle"]', (b) => !!b.closest('li').querySelector('a.ev-aller[href="https://boutique.exemple/p/colle"]')), 'Carte : un lien vers le site du produit');
+  // partager : le texte de la liste part au partage du téléphone
+  await p.evaluate(() => { window.__partage = null; navigator.share = async (d) => { window.__partage = d.text; }; });
+  await p.click('[data-partager]'); await p.waitForFunction(() => window.__partage);
+  ok((await p.evaluate(() => window.__partage)).includes('Sac Colle (35 €)'), 'Partager : le texte de la liste (nom, prix, lien)');
+  // photo par adresse : affichée sans l'avoir téléchargée
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const l = (await d.tousLesObjets()).find((o) => o.nature === 'envie-liste' && o.personne === 'moi');
+    await d.enregistrerObjet({ id: 'ph1', nature: 'envie-idee', liste: l.id, titre: 'Photo distante', genre: 'precis', liens: [], statut: 'souhaite', photoUrl: 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cree: 99, modifie: 99 }); });
+  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.waitForFunction(() => document.querySelector('#ev-liste [data-idee][aria-label="Photo distante"] .ev-photo img'));
+  ok(true, 'Photo par adresse (photoUrl) : affichée sur la carte');
   ok(!(await p.innerText('#ev-liste')).includes('Bob'), 'Vue « Tout » : seulement mes idées');
   ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
