@@ -43,9 +43,7 @@ const tous = (p) => p.evaluate(async () => {
   ok(fiche.includes('pas encore de contact noté'), 'Fiche : rythme sans contact noté');
 
   // Idée cadeau, note avec lien, contacté
-  await p.fill('#re-form-cadeau [name=texte]', 'Bracelet'); await p.press('#re-form-cadeau [name=texte]', 'Enter'); await p.waitForSelector('.re-cadeaux li');
-  await p.click('[data-etoiles="0"]'); await p.click('[data-etoiles="0"]'); await p.waitForSelector('[data-etoiles="0"][data-n="2"]'); await p.check('[data-offert="0"]'); await p.waitForSelector('.re-offert');
-  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).toLowerCase().includes('déjà offerts'), 'Idée cadeau : 2 étoiles d’envie, puis cochée « offert » (rangée dans Déjà offerts)');
+  ok(await p.$('.re-wishlist [data-wl-ajouter]') !== null && !(await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Idées cadeaux'), 'Fiche : un bloc Wishlist, plus l’ancien bloc Idées cadeaux');
   await p.fill('#re-form-note [name=texte]', 'A vu [[Alice]] au café'); await p.press('#re-form-note [name=texte]', 'Enter'); await p.waitForSelector('.re-notes .re-lien');
   ok(true, 'Note datée : [[Prénom]] devient un lien vers la fiche');
   await p.click('#re-contacte'); await p.waitForTimeout(200);
@@ -74,7 +72,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('En stage'), 'Modifier : la fiche se met à jour');
   await p.click('#re-dlg-fiche [data-fermer]');
   const alice = (await tous(p)).find((x) => x.prenom === 'Alice');
-  ok(alice.nature === 'contact' && alice.cadeaux[0].offert && alice.notes.length === 1 && alice.tags[0] === 'Amies', 'Enregistré (nature contact) : cadeaux, notes, tags');
+  ok(alice.nature === 'contact' && alice.notes.length === 1 && alice.tags[0] === 'Amies', 'Enregistré (nature contact) : cadeaux, notes, tags');
 
   // Tags
   await p.goto(ADRESSE + '#/relations/tags'); await p.waitForSelector('.re-groupe');

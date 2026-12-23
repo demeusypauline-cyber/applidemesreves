@@ -335,11 +335,6 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         ${(c.historique ?? []).length > 1 ? `<ul class="re-frise" aria-label="Derniers échanges">${[...c.historique].slice(-6).reverse().map((d) => `<li>${dateCourte(d)}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
       ${wl.html}
-      <section class="re-bloc"><h2>${svg('cadeau')}Idées cadeaux</h2>
-        ${idees.length ? `<ul class="re-cadeaux">${idees.map(ligneCadeau).join('')}</ul>` : ''}
-        <form class="re-ajout" id="re-form-cadeau"><label class="gr-champ"><span class="sr">Nouvelle idée cadeau</span><input name="texte" autocomplete="off" placeholder="Nouvelle idée"></label><button type="submit" class="gr-rond" aria-label="Ajouter l’idée">${svg('plus')}</button></form>
-        ${offerts.length ? `<h3>Déjà offerts</h3><ul class="re-cadeaux">${offerts.map(ligneCadeau).join('')}</ul>` : ''}
-        <button type="button" class="gr-pilule gr-pilule-claire" id="re-wishlist">${svg('cadeau')}<span>Wishlist et dates</span></button></section>
       <section class="re-bloc"><h2>${svg('crayon')}Notes</h2>
         <form class="re-ajout" id="re-form-note"><label class="gr-champ"><span class="sr">Nouvelle note</span><input name="texte" autocomplete="off" placeholder="Ce qu’il ou elle m’a dit…"></label><button type="submit" class="gr-rond" aria-label="Ajouter la note">${svg('plus')}</button></form>
         ${notes.length ? `<ul class="re-notes">${notes.map((n) => `<li><small>${dateCourte(n.date)}</small><p>${lier(n.texte, contacts)}</p><button type="button" class="gr-icone gr-icone-discrete" data-retirer-note="${echapper(n.id)}" aria-label="Retirer la note">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}</section>
