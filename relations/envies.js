@@ -60,7 +60,7 @@ const inspisParIdee = (tous) => {
 };
 // Des listes importées par le nom de la personne (« Maman », « Mathis ») : je les rattache à la bonne fiche contact, ou j'en crée une.
 export async function rattacherListes() {
-  const tous = await tousLesObjets(), aRattacher = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personneNom && !o.personne);
+  const tous = await tousLesObjets(), aRattacher = tous.filter((o) => !o.supprime && (o.nature === 'envie-liste' || o.nature === 'envie-evite') && o.personneNom && !o.personne);
   if (!aRattacher.length) return false;
   const contacts = tous.filter((o) => !o.supprime && o.nature === 'contact'), bas = (t) => String(t ?? '').trim().toLowerCase();
   for (const l of aRattacher) {

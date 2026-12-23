@@ -40,12 +40,14 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await d.enregistrerObjet({ id: 'c3', nature: 'contact', prenom: 'Zoé', nom: 'Dupont', surnom: 'Mamie Z', cree: 3, modifie: 3 });
     await d.enregistrerObjet({ id: 'li1', nature: 'envie-liste', nom: 'Importée', personneNom: 'Mamie Z', cree: 4, modifie: 4 });
     await d.enregistrerObjet({ id: 'li2', nature: 'envie-liste', nom: 'Inconnue', personneNom: 'Claire Martin', cree: 5, modifie: 5 });
+    await d.enregistrerObjet({ id: 'ev1', nature: 'envie-evite', personneNom: 'Mamie Z', texte: 'rose', cree: 5, modifie: 5 });
     await d.enregistrerObjet({ id: 'ii1', nature: 'envie-idee', liste: 'li1', titre: 'Saucière', genre: 'precis', liens: ['https://boutique.exemple/p/sauciere'], statut: 'idee', cree: 6, modifie: 6 });
     await d.enregistrerObjet({ id: 'ii2', nature: 'envie-idee', liste: 'li1', titre: 'Pull', genre: 'general', liens: [], statut: 'idee', cree: 7, modifie: 7 });
   });
   await p.reload(); await p.waitForSelector('#ev-ajouter');
   const rat = await tous(p), claire = rat.find((x) => x.nature === 'contact' && x.prenom === 'Claire');
   ok(rat.find((x) => x.id === 'li1').personne === 'c3' && !rat.find((x) => x.id === 'li1').personneNom, 'Liste importée : rattachée à la fiche par son surnom');
+  ok(rat.find((x) => x.id === 'ev1').personne === 'c3', 'Mots à éviter importés : rattachés à la même personne');
   ok(claire && claire.nom === 'Martin' && rat.find((x) => x.id === 'li2').personne === claire.id, 'Liste importée : fiche créée si la personne est inconnue');
   await p.waitForSelector('#ev-completer:not([hidden])');
   appels = 0; await p.click('#ev-completer-bouton'); await p.waitForFunction(() => /récupérée/.test(document.querySelector('#ev-completer-etat')?.textContent ?? ''));
