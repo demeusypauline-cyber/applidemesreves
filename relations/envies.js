@@ -128,7 +128,7 @@ export async function afficherEnvies(conteneur, svg) {
   const charger = async () => {
     await reprendreCadeaux(); await rattacherListes();
     const tous = await tousLesObjets();
-    listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste');
+    listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === MOI);   // les listes des autres sont dans la fiche de chaque contact
     idees = tous.filter((o) => !o.supprime && o.nature === 'envie-idee');
     vision = inspisParIdee(tous); listesConnues = new Map(listes.map((l) => [l.id, l]));
     contacts = await contactsVisibles();
@@ -197,7 +197,7 @@ export async function afficherEnvies(conteneur, svg) {
       } catch (err) { etat.textContent = err.message; }
       return;
     }
-    if (e.target.closest('#ev-ajouter')) return ouvrirListe(svg, null, contacts, async (n) => { await recharger(); ouvrirContenu(svg, n.id, recharger); });
+    if (e.target.closest('#ev-ajouter')) return ouvrirListe(svg, null, [], async (n) => { await recharger(); ouvrirContenu(svg, n.id, recharger); }, MOI);
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
@@ -205,15 +205,15 @@ export async function afficherEnvies(conteneur, svg) {
 }
 
 // Créer ou modifier une liste : nom et personne
-function ouvrirListe(svg, liste, contacts, apres) {
+export function ouvrirListe(svg, liste, contacts, apres, pour = null) {
   const dlg = preparerFenetre('ev-dlg-liste');
   dlg.setAttribute('aria-labelledby', 'ev-titre-liste');
-  const l = liste ? structuredClone(liste) : { id: nouvelId(), nature: 'envie-liste', nom: '', personne: MOI, cree: Date.now() };
+  const l = liste ? structuredClone(liste) : { id: nouvelId(), nature: 'envie-liste', nom: '', personne: pour ?? MOI, cree: Date.now() };
   const choix = [{ id: MOI, nom: 'Moi' }, ...contacts.map((c) => ({ id: c.id, nom: nomComplet(c) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))];
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="ev-titre-liste">${liste ? echapper(l.nom) : 'Nouvelle liste'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" required autocomplete="off" placeholder="Ex. Noël, Anniversaire" value="${echapper(l.nom)}"></label>
-    <fieldset class="gr-groupe ev-personnes"><legend>Pour qui</legend><div class="gr-puces lo-choix">
+    <fieldset class="gr-groupe ev-personnes" ${pour ? 'hidden' : ''}><legend>Pour qui</legend><div class="gr-puces lo-choix">
       ${choix.map((c) => `<label class="gr-puce"><input type="radio" name="personne" value="${echapper(c.id)}" ${c.id === l.personne ? 'checked' : ''}>${echapper(c.nom)}</label>`).join('')}
       <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher une personne" aria-label="Chercher une personne"></label></div></fieldset>
     <div class="gr-actions">${liste ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer-liste" aria-label="Supprimer la liste">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
@@ -229,7 +229,7 @@ function ouvrirListe(svg, liste, contacts, apres) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const nom = form.nom.value.trim(); if (!nom) return;
-    const n = { ...l, nom, personne: form.querySelector('[name=personne]:checked')?.value ?? MOI, modifie: Date.now() };
+    const n = { ...l, nom, personne: pour ?? form.querySelector('[name=personne]:checked')?.value ?? MOI, modifie: Date.now() };
     await enregistrerObjet(n); dlg.close(); apres?.(n);
   });
   dlg.querySelector('#ev-supprimer-liste')?.addEventListener('click', async () => {
@@ -250,7 +250,7 @@ async function marquerAchete(i, achete) {
 }
 
 // Le contenu d'une liste : ses idées
-async function ouvrirContenu(svg, listeId, apres) {
+export async function ouvrirContenu(svg, listeId, apres) {
   const dlg = preparerFenetre('ev-dlg-contenu');
   dlg.setAttribute('aria-labelledby', 'ev-titre-contenu');
   let l, contacts = await contactsVisibles(), eviteOuvert = false;
@@ -303,6 +303,24 @@ async function ouvrirContenu(svg, listeId, apres) {
   };
   await dessiner();
   if (!dlg.open) dlg.showModal();
+}
+
+// Dans la fiche d'un contact : ses listes de souhaits (celles des autres ne sont pas dans l'onglet Wishlist, qui ne montre que les miennes).
+export async function wishlistDeContact(svg, c, apres) {
+  const tous = await tousLesObjets(), listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === c.id).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+  listesConnues = new Map(tous.filter((o) => !o.supprime && o.nature === 'envie-liste').map((x) => [x.id, x]));
+  const html = `<section class="re-bloc re-wishlist"><h2>${svg('cadeau')}Wishlist</h2>
+    ${listes.length ? `<ul class="lo-cartes">${listes.map((l) => {
+      const mes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id), reste = mes.filter((i) => statutDe(i) !== 'achete'), total = reste.reduce((t, i) => t + (i.prix || 0), 0);
+      return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-wl-liste="${l.id}"><span class="lo-icone">${svg('cadeau')}</span><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${[reste.length ? `${reste.length} idée${reste.length > 1 ? 's' : ''}` : mes.length ? 'Tout est pris' : 'Aucune idée', total ? euro(total) : ''].filter(Boolean).join(' · ')}</small></span></button></li>`;
+    }).join('')}</ul>` : '<p class="gr-vide">Aucune liste pour l’instant.</p>'}
+    <button type="button" class="gr-rond" data-wl-ajouter aria-label="Nouvelle liste pour ${echapper(c.prenom || 'cette personne')}">${svg('plus')}</button></section>`;
+  const gerer = (e) => {
+    const l = e.target.closest('[data-wl-liste]'); if (l) { ouvrirContenu(svg, l.dataset.wlListe, apres); return true; }
+    if (e.target.closest('[data-wl-ajouter]')) { ouvrirListe(svg, null, [], async (n) => { await apres?.(); ouvrirContenu(svg, n.id, apres); }, c.id); return true; }
+    return false;
+  };
+  return { html, gerer };
 }
 
 // Une idée générale est une planche (une catégorie : « les ceintures ») : un vision board de photos d'inspiration, puis les objets précis trouvés dedans.

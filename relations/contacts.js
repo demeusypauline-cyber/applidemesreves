@@ -275,6 +275,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   let liens = [];
   const apresLien = async () => { contacts = await contactsVisibles(); await dessiner(); apres?.(); };
 
+  let wl = { html: '', gerer: () => false };
   async function dessiner() {
     const p = prochainAnniversaire(c), age = ageActuel(c), r = retard(c);
     const a = c.anniversaire;
@@ -289,6 +290,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ligne('lieu', 'Adresse', c.adresse),
     ].join('');
     // idées classées par envie (0 à 3 étoiles, touchées pour changer), puis les cadeaux déjà offerts
+    wl = await (await import('./envies.js')).wishlistDeContact(svg, c, async () => { await apres?.(); await dessiner(); });
     const cadeaux = (c.cadeaux ?? []).map((x, i) => ({ ...x, i }));
     const idees = cadeaux.filter((x) => !x.offert).sort((a, b) => (b.etoiles ?? 0) - (a.etoiles ?? 0));
     const offerts = cadeaux.filter((x) => x.offert);
@@ -332,6 +334,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
         ${(c.historique ?? []).length > 1 ? `<ul class="re-frise" aria-label="Derniers échanges">${[...c.historique].slice(-6).reverse().map((d) => `<li>${dateCourte(d)}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
+      ${wl.html}
       <section class="re-bloc"><h2>${svg('cadeau')}Idées cadeaux</h2>
         ${idees.length ? `<ul class="re-cadeaux">${idees.map(ligneCadeau).join('')}</ul>` : ''}
         <form class="re-ajout" id="re-form-cadeau"><label class="gr-champ"><span class="sr">Nouvelle idée cadeau</span><input name="texte" autocomplete="off" placeholder="Nouvelle idée"></label><button type="submit" class="gr-rond" aria-label="Ajouter l’idée">${svg('plus')}</button></form>
@@ -343,6 +346,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     </div>`;
   }
   dlg.onclick = async (e) => {
+    if (wl.gerer(e)) return;
     if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
     if (e.target.closest('#re-contacte')) return garder(noterContact(c));
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);

@@ -53,13 +53,17 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   appels = 0; await p.click('#ev-completer-bouton'); await p.waitForFunction(() => /récupérée/.test(document.querySelector('#ev-completer-etat')?.textContent ?? ''));
   const sa = (await tous(p)).find((x) => x.id === 'ii1');
   ok(sa.photoMaj > 0 && appels === 2 && await p.$eval('#ev-completer', (d) => d.hidden), 'Photos manquantes : récupérées depuis le lien, une demande par idée avec lien, le bouton disparaît');
-  // une liste attribuée à Bob
+  // l'onglet Wishlist ne montre que mes listes ; celles des autres sont dans la fiche du contact
+  ok(!(await p.innerText('.ev')).includes('Zoé') && !(await p.innerText('.ev')).includes('Claire'), 'Wishlist : seules mes listes sont visibles, pas celles des autres');
   await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-liste[open]');
-  await p.fill('#ev-dlg-liste [name=nom]', 'Noël');
-  ok(await p.$$eval('#ev-dlg-liste .gr-puce:not([hidden])', (l) => l.length) === 1, 'Liste : seul « Moi » est visible au départ, pas tous les contacts');
-  await p.fill('#ev-dlg-liste [data-cherche]', 'bo'); await p.click('#ev-dlg-liste .gr-puce:not([hidden]):has-text("Bob")');
-  await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
-  ok((await p.innerText('#ev-dlg-contenu .ev-pour')).includes('Bob Exemple'), 'Liste attribuée à Bob');
+  ok(await p.$eval('#ev-dlg-liste .ev-personnes', (f) => f.hidden), 'Nouvelle liste (onglet Wishlist) : pas de choix de personne, c’est la mienne');
+  await p.click('#ev-dlg-liste [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-liste[open]'));
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('[data-ouvrir="c2"]');
+  await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ajouter]');
+  await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-liste[open]');
+  ok(await p.$eval('#ev-dlg-liste .ev-personnes', (f) => f.hidden), 'Fiche contact : nouvelle liste directement pour cette personne');
+  await p.fill('#ev-dlg-liste [name=nom]', 'Noël'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
+  ok((await p.innerText('#ev-dlg-contenu .ev-pour')).includes('Bob Exemple'), 'Liste attribuée à Bob (depuis sa fiche)');
 
   // une idée : coller un lien remplit le titre, le prix et la photo
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
@@ -157,19 +161,18 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
-  const txt = await p.innerText('.ev');
-  ok(txt.includes('Bob Exemple') && txt.includes('Noël') && txt.includes('Alice Test') && /2 idées/.test(txt) && /\d idées · /.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
-  await p.click('[data-vue=tout]');
-  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === (await tous(p)).filter((x) => x.nature === 'envie-idee' && !x.supprime).length && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
-  await p.click('#ev-liste [data-pour="c1"]');
-  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 3, 'Vue « Tout » : une pastille ne garde que les idées d’une personne');
-  await p.click('[data-vue=listes]');
-  ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
-
-  // une liste pour moi, passe en premier
+  // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien
+  await p.waitForSelector('[data-wl-liste]');
+  ok((await p.innerText('.re-wishlist')).includes('Noël') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
+  await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
+  ok(!(await p.innerText('.ev')).includes('Bob'), 'Wishlist : la liste de Bob n’apparaît pas ici');
+  // une liste pour moi
   await p.click('#ev-ajouter'); await p.fill('#ev-dlg-liste [name=nom]', 'Pour moi'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
-  ok(await p.$$eval('.ev-personne h2', (l) => l.map((x) => x.querySelector(':scope > span:last-child').textContent.trim()).join()) === 'Moi,Alice Test,Bob Exemple,Claire Martin,Zoé Dupont', 'Moi en premier, puis les contacts');
+  ok(/Pour moi/.test(await p.innerText('.ev')) && (await tous(p)).find((x) => x.nom === 'Pour moi').personne === 'moi', 'Ma liste apparaît dans la Wishlist');
+  await p.click('[data-vue=tout]'); await p.waitForTimeout(300);
+  ok(!(await p.innerText('#ev-liste')).includes('Bob'), 'Vue « Tout » : seulement mes idées');
+  ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
