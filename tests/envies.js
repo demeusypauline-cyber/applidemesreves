@@ -29,7 +29,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const li = repris.find((x) => x.nature === 'envie-liste'), ides = repris.filter((x) => x.nature === 'envie-idee');
   ok(li && li.nom === 'Idées' && li.personne === 'c1' && ides.length === 2, 'Cadeaux repris : une liste « Idées » pour Alice avec ses 2 idées');
   const br = ides.find((x) => x.titre === 'Bracelet'), lv = ides.find((x) => x.titre === 'Livre');
-  ok(br.prix === 30 && br.etoiles === 2 && br.liens[0] === 'https://x.exemple/b' && lv.offert && lv.offertLe === '2026-12-01' && lv.notes === 'chez le libraire' && !lv.liens.length, 'Cadeaux repris : prix, envie, lien, offert ; un lien qui n’en est pas un passe en notes');
+  ok(br.prix === 30 && br.coeurs === 2 && br.liens[0] === 'https://x.exemple/b' && lv.offert && lv.offertLe === '2026-12-01' && lv.notes === 'chez le libraire' && !lv.liens.length, 'Cadeaux repris : prix, envie, lien, offert ; un lien qui n’en est pas un passe en notes');
   ok((repris.find((x) => x.id === 'c1').cadeaux ?? []).length === 2, 'Cadeaux : l’ancienne fiche n’est pas modifiée');
   await p.reload(); await p.waitForSelector('#ev-ajouter');
   ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 2, 'Cadeaux repris une seule fois (pas de doublon au rechargement)');
@@ -71,10 +71,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // ce que j'ai déjà écrit n'est jamais écrasé
   await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
-  await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-etoiles'); await p.click('#ev-etoiles');
+  await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-coeurs'); await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   let o = (await tous(p)).find((x) => x.titre === 'Mon sac');
-  ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.etoiles === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
+  ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.coeurs === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
   ok(await p.$$eval('#ev-dlg-contenu .ev-grille .ev-photo img', (l) => l.length) === 1, 'Les idées sont en grille de photos (la photo avant le titre)');
 
   ok(await p.$eval('#ev-dlg-contenu [data-idee]', (b) => b.closest('li').classList.contains('ev-general')) === false && o.genre === 'precis', 'Idée avec un lien : précise automatiquement');
@@ -135,11 +135,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // statut : liste d'un autre = Idée / Souhaité / Acheté ; fiabilité par liste ; proposer aussi à une autre personne
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(await p.$$eval('#ev-dlg-idee [name=statut]', (l) => l.map((x) => x.value).join()) === 'idee,souhaite,achete' && await p.isChecked('#ev-dlg-idee [name=statut][value=idee]'), 'Statut pour un autre : Idée, Souhaité, Acheté (Idée par défaut)');
-  for (let k = 0; k < 2; k++) await p.click('#ev-etoiles');   // 2 étoiles + 2 = 4
+  await p.click('#ev-coeurs');   // 2 cœurs + 1 = 3
   await p.click('#ev-dlg-idee [data-aussi="envie-liste-c1"]'); await p.waitForFunction(() => document.querySelector('#ev-dlg-idee [data-aussi="envie-liste-c1"]').getAttribute('aria-pressed') === 'true');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   const sacs = (await tous(p)).filter((x) => x.titre === 'Mon sac');
-  ok(sacs.length === 2 && sacs.find((x) => x.liste === 'envie-liste-c1').etoiles === 0 && sacs.find((x) => x.liste !== 'envie-liste-c1').etoiles === 4 && sacs[0].origine && sacs[0].origine === sacs[1].origine, 'Proposer aussi à : une copie dans l’autre liste, avec sa propre fiabilité (4 étoiles ici, 0 là-bas)');
+  ok(sacs.length === 2 && sacs.every((x) => x.coeurs === 3) && sacs[0].origine && sacs[0].origine === sacs[1].origine, 'Proposer aussi à : une copie dans l’autre liste, avec sa propre fiabilité (la préférence est copiée)');
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
