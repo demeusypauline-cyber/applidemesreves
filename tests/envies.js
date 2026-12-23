@@ -80,6 +80,16 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
   ok(true, 'Filtre par catégorie');
   await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 3);
+  // anti-wishlist : repliée, quelques mots par personne ; un mot dans le titre d'une idée la signale
+  ok(await p.$eval('#ev-dlg-contenu .ev-evite', (d) => !d.open), 'À éviter : replié par défaut (pas de place prise)');
+  await p.click('#ev-dlg-contenu .ev-evite summary'); await p.fill('#ev-form-evite [name=texte]', 'ceinture'); await p.press('#ev-form-evite [name=texte]', 'Enter');
+  await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 1);
+  ok(await p.$eval('#ev-dlg-contenu .ev-evite', (d) => d.open) && (await tous(p)).some((x) => x.nature === 'envie-evite' && x.texte === 'ceinture'), 'À éviter : un mot ajouté, la section reste ouverte');
+  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture en cuir');
+  ok(/À éviter : « ceinture »/.test(await p.innerText('#ev-statut')), 'Une idée dont le titre contient un mot à éviter est signalée');
+  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
   // une même inspiration mène à plusieurs articles
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.click('#ev-trouver'); await p.waitForFunction(() => /Nouvelle idée/.test(document.querySelector('#ev-titre-idee')?.textContent ?? ''));

@@ -30,6 +30,9 @@ const pastilles = (idees = []) => {
 };
 const passeFiltres = (i) => (!genreVu || genreDe(i) === genreVu) && (!categorieVu || i.categorie === categorieVu) && (!statutVu || statutDe(i) === statutVu);
 const ordre = (a, b) => (statutDe(a) === 'achete' ? 1 : 0) - (statutDe(b) === 'achete' ? 1 : 0) || (b.etoiles ?? 0) - (a.etoiles ?? 0) || (b.cree ?? 0) - (a.cree ?? 0);   // fiabilité d'abord, acheté en dernier
+// anti-wishlist : ce qu'une personne ne veut pas (ou que je ne dois pas offrir), en quelques mots ; rangé par personne, pas par liste
+const evitesDe = (tous, personne) => tous.filter((o) => !o.supprime && o.nature === 'envie-evite' && o.personne === personne).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+export const idee_a_eviter = (titre, evites) => evites.find((e) => String(titre).toLowerCase().includes(String(e.texte).toLowerCase()) && e.texte.trim());
 const miniatures = new Map();
 // grille de vignettes façon « favoris d'une marque » : la photo d'abord, puis le nom et le prix.
 // Une idée générale montre son vision board (ses inspis en mosaïque) ; une idée précise dit à quelle idée elle répond.
@@ -197,11 +200,12 @@ async function marquerAchete(i, achete) {
 async function ouvrirContenu(svg, listeId, apres) {
   const dlg = preparerFenetre('ev-dlg-contenu');
   dlg.setAttribute('aria-labelledby', 'ev-titre-contenu');
-  let l, contacts = await contactsVisibles();
+  let l, contacts = await contactsVisibles(), eviteOuvert = false;
   async function dessiner() {
     const tous = await tousLesObjets();
     l = tous.find((o) => o.id === listeId && !o.supprime); if (!l) return dlg.open && dlg.close();
     listesConnues = new Map(tous.filter((o) => !o.supprime && o.nature === 'envie-liste').map((x) => [x.id, x]));
+    const evites = evitesDe(tous, l.personne);
     const toutes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id), vue = inspisParIdee(tous);
     if (categorieVu && !toutes.some((i) => i.categorie === categorieVu)) categorieVu = '';
     const mes = toutes.filter(passeFiltres).sort(ordre);
@@ -210,13 +214,24 @@ async function ouvrirContenu(svg, listeId, apres) {
       <div class="gr-entete"><h1 id="ev-titre-contenu">${echapper(l.nom)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-liste aria-label="Modifier la liste">${svg('crayon')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <p class="ev-pour">Pour <b>${echapper(l.personne === MOI ? 'moi' : c ? nomComplet(c) : '—')}</b></p>
+      <details class="ev-evite"${eviteOuvert ? ' open' : ''}><summary>${svg('attention')}<span>À éviter</span>${evites.length ? `<small>${evites.length}</small>` : ''}</summary>
+        <div class="gr-puces">${evites.map((x) => `<span class="gr-puce ev-puce-evite">${echapper(x.texte)}<button type="button" data-retirer-evite="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></span>`).join('')}</div>
+        <form class="re-ajout ev-form-evite" id="ev-form-evite"><label class="gr-champ"><span class="sr">À éviter</span><input name="texte" autocomplete="off" placeholder="Ce qu’elle ne veut pas"></label><button type="submit" class="gr-rond" aria-label="Ajouter à éviter">${svg('plus')}</button></form></details>
       ${pastilles(toutes)}
       ${mes.length ? grille(svg, mes, { inspis: vue, tous }) : '<p class="gr-vide">Aucune idée : appuie sur +.</p>'}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-ajouter-idee aria-label="Ajouter une idée">${svg('plus')}</button></div></div>`;
     await remplirPhotos(dlg);
     return mes;
   }
+  dlg.addEventListener('toggle', (e) => { if (e.target.matches('.ev-evite')) eviteOuvert = e.target.open; }, true);
+  dlg.onsubmit = async (e) => {
+    if (e.target.id !== 'ev-form-evite') return;
+    e.preventDefault(); const texte = e.target.texte.value.trim(); if (!texte) return;
+    const t = Date.now(); eviteOuvert = true;
+    await enregistrerObjet({ id: nouvelId(), nature: 'envie-evite', personne: l.personne, texte, cree: t, modifie: t }); await dessiner();
+  };
   dlg.onclick = async (e) => {
+    const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; await supprimerObjet(re.dataset.retirerEvite); return dessiner(); }
     if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
     const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
     const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
@@ -248,6 +263,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const contactsTous = tous.filter((o) => !o.supprime && o.nature === 'contact');
   const nomDe = (l) => `${l.personne === MOI ? 'Moi' : (() => { const c = contactsTous.find((x) => x.id === l.personne); return c ? nomComplet(c) : '—'; })()} · ${l.nom}`;
   const autres = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.id !== liste.id).sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'fr'));
+  const evites = evitesDe(tous, liste.personne);
   const racine = i.origine ?? i.id;
   const dejaCopiee = (listeId) => tous.some((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === listeId && o.id !== i.id && (o.origine === racine || o.id === racine));
   const statuts = STATUTS.filter(([k]) => !(liste.personne === MOI && k === 'idee'));
@@ -338,6 +354,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   form.addEventListener('change', (ev) => { if (ev.target.name === 'genre') { choisi = true; montrerSelonGenre(); } });
   const preciser = () => { if (!choisi && liensDe(form.liens.value).length) { form.querySelector('[name=genre][value=precis]').checked = true; montrerSelonGenre(); } };
   form.liens.addEventListener('input', preciser);
+  // à éviter : un mot de l'anti-wishlist dans le titre, et je le dis tout de suite
+  form.titre.addEventListener('input', () => { const e = idee_a_eviter(form.titre.value, evites); if (e) dire(`À éviter : « ${e.texte} »`); else if (/^À éviter/.test(statut.textContent)) dire(''); });
   // lien collé : titre, prix et photo de la page, sans jamais écraser ce que j'ai déjà écrit
   let dernier = '';
   const dire = (t) => { statut.hidden = !t; statut.textContent = t; };

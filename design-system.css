@@ -2399,3 +2399,16 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-note svg { inline-size: 12px; block-size: 12px; fill: none; stroke: var(--rose-doux); }
 .ev-note [data-pleine] svg { fill: var(--framboise); stroke: var(--framboise); }
 .ev-aussi .gr-puce[aria-pressed="true"] { background: var(--framboise); color: #fff; }
+
+/* Wishlist : « À éviter », replié pour ne pas prendre de place */
+.ev-evite { margin: 0 0 8px; }
+.ev-evite summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; padding: 4px 10px; border-radius: 999px; background: var(--blush); color: var(--wine); font: 600 .85rem var(--police); }
+.ev-evite summary::-webkit-details-marker { display: none; }
+.ev-evite summary svg { inline-size: 16px; block-size: 16px; }
+.ev-evite summary small { font-weight: 700; }
+.ev-evite[open] > :not(summary) { margin-block-start: 8px; }
+.ev-puce-evite { display: inline-flex; align-items: center; gap: 4px; }
+.ev-puce-evite button { all: unset; cursor: pointer; display: inline-grid; place-items: center; }
+.ev-puce-evite svg { inline-size: 14px; block-size: 14px; }
+.ev-form-evite { display: flex; gap: 8px; align-items: center; }
+.ev-form-evite .gr-champ { flex: 1; margin: 0; }
