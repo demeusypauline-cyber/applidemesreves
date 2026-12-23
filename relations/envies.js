@@ -45,7 +45,7 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
   <span class="ev-photo${i.photoMaj || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : ''}>${svg('cadeau')}</span>
   <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.etoiles ? `<span class="ev-note" role="img" aria-label="Fiabilité : ${i.etoiles} sur 5">${[1, 2, 3, 4, 5].map((k) => `<span${k <= i.etoiles ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>` : ''}${i.prix ? `<small>${euro(i.prix)}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
-  <label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label></li>`;
+  ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label>`}</li>`;
 }).join('')}</ul>`;
 const urlPhoto = async (id) => {
   let url = miniatures.get(id);
@@ -142,7 +142,7 @@ export async function afficherEnvies(conteneur, svg) {
     const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = genreVu === g.dataset.genre ? '' : g.dataset.genre; return dessiner(); }
     const pour = e.target.closest('[data-pour]'); if (pour) { filtre = filtre === pour.dataset.pour ? '' : pour.dataset.pour; return dessiner(); }
-    const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdee(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await recharger(); }); }
+    const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await recharger(); }); }
     const l = e.target.closest('[data-liste]'); if (l) return ouvrirContenu(svg, l.dataset.liste, recharger);
     if (e.target.closest('#ev-ajouter')) return ouvrirListe(svg, null, contacts, async (n) => { await recharger(); ouvrirContenu(svg, n.id, recharger); });
   });
@@ -239,12 +239,58 @@ async function ouvrirContenu(svg, listeId, apres) {
     if (e.target.closest('[data-modifier-liste]')) return ouvrirListe(svg, l, contacts, async (n) => { if (!n) return apres?.(); await dessiner(); apres?.(); });
     if (e.target.closest('[data-ajouter-idee]')) return ouvrirIdee(svg, null, l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
     const o = e.target.closest('[data-idee]');
-    if (o) return ouvrirIdee(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
+    if (o) return ouvrirIdeeOuPlanche(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
   };
   dlg.onchange = async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
     const i = (await tousLesObjets()).find((x) => x.id === p.dataset.pris); if (!i) return;
     await marquerAchete(i, p.checked); await dessiner(); apres?.();
+  };
+  await dessiner();
+  if (!dlg.open) dlg.showModal();
+}
+
+// Une idée générale est une planche (une catégorie : « les ceintures ») : un vision board de photos d'inspiration, puis les objets précis trouvés dedans.
+const ouvrirIdeeOuPlanche = (svg, i, liste, apres) => (i && genreDe(i) === 'general' ? ouvrirPlanche(svg, i.id, liste, apres) : ouvrirIdee(svg, i, liste, apres));
+async function ouvrirPlanche(svg, ideeId, liste, apres) {
+  const dlg = preparerFenetre('ev-dlg-planche');
+  dlg.setAttribute('aria-labelledby', 'ev-titre-planche');
+  let g = null;
+  async function dessiner() {
+    const tous = await tousLesObjets();
+    listesConnues = new Map(tous.filter((o) => !o.supprime && o.nature === 'envie-liste').map((x) => [x.id, x]));
+    g = tous.find((o) => o.id === ideeId && !o.supprime); if (!g) return dlg.open && dlg.close();
+    const photos = inspisParIdee(tous).get(g.id) ?? [], objets = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.parent === g.id).sort(ordre);
+    dlg.innerHTML = `<div class="gr-form ev-planche">
+      <div class="gr-entete"><h1 id="ev-titre-planche">${echapper(g.titre)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-planche aria-label="Modifier">${svg('crayon')}</button>
+        <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      ${g.categorie ? `<p class="ev-pour"><b>${echapper(g.categorie)}</b></p>` : ''}
+      <div class="ev-vision">${photos.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('')}
+        <label class="ev-ajout-inspi" aria-label="Ajouter des photos d’inspiration">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-planche-fichier" hidden></label></div>
+      ${objets.length ? grille(svg, objets, { inspis: new Map(), tous }) : '<p class="gr-vide">Aucun objet : appuie sur +.</p>'}
+      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-ajouter-objet aria-label="Ajouter un objet dans cette planche">${svg('plus')}</button></div></div>`;
+    for (const e of dlg.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
+    await remplirPhotos(dlg);
+  }
+  const fini = async () => { miniatures.clear(); await dessiner(); apres?.(); };
+  dlg.onclick = async (e) => {
+    if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
+    const r = e.target.closest('[data-retirer-inspi]'); if (r) { await supprimerObjet(r.dataset.retirerInspi); return dessiner(); }
+    if (e.target.closest('[data-modifier-planche]')) return ouvrirIdee(svg, g, liste, fini);
+    if (e.target.closest('[data-ajouter-objet]')) return ouvrirIdee(svg, null, liste, fini, { genre: 'precis', parent: g.id, ...(g.categorie ? { categorie: g.categorie } : {}) });
+    const o = e.target.closest('[data-idee]'); if (o) return ouvrirIdee(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), liste, fini);
+  };
+  dlg.onchange = async (e) => {
+    if (e.target.id === 'ev-planche-fichier') {
+      let k = 0;
+      for (const f of e.target.files) {
+        const id = nouvelId(), blob = await reduirePhoto(f, 700), t = Date.now() + k++;
+        await enregistrerObjet({ id, nature: 'envie-inspi', idee: g.id, photoMaj: t, cree: t, modifie: t }); await enregistrerPhoto(id, blob);
+      }
+      return fini();
+    }
+    const p = e.target.closest('[data-pris]'); if (!p) return;
+    const i = (await tousLesObjets()).find((x) => x.id === p.dataset.pris); if (i) { await marquerAchete(i, p.checked); await fini(); }
   };
   await dessiner();
   if (!dlg.open) dlg.showModal();
@@ -270,34 +316,30 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   if (!statuts.some(([k]) => k === statutDe(i))) i.statut = 'souhaite';
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="ev-titre-idee">${element ? echapper(i.titre) : 'Nouvelle idée'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <fieldset class="gr-groupe"><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
     <fieldset class="gr-groupe"><legend>Type d’idée</legend><div class="gr-puces">${[['general', 'Générale'], ['precis', 'Précise']].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="genre" value="${k}" ${genreDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Idée<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
     <fieldset class="gr-groupe"><legend>Catégorie</legend><div class="gr-puces" id="ev-categories">${categories.map((c) => `<label class="gr-puce"><input type="radio" name="categorie" value="${echapper(c)}" ${i.categorie === c ? 'checked' : ''}>${echapper(c)}</label>`).join('')}
       <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" id="ev-autre-categorie" autocomplete="off" placeholder="Autre catégorie" aria-label="Ajouter une catégorie"></label></div></fieldset>
-    <fieldset class="gr-groupe ev-inspis" ${genreDe(i) === 'general' ? '' : 'hidden'}><legend>Inspis</legend><div class="ev-vision" id="ev-vision"></div>
-      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter des inspis">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-inspi-fichier" hidden></label></fieldset>
     ${generales.length ? `<fieldset class="gr-groupe ev-parent" ${genreDe(i) === 'precis' ? '' : 'hidden'}><legend>Répond à l’idée</legend><div class="gr-puces">${[{ id: '', titre: 'Aucune' }, ...generales].map((g) => `<label class="gr-puce"><input type="radio" name="parent" value="${g.id}" ${(i.parent ?? '') === g.id ? 'checked' : ''}>${echapper(g.titre)}</label>`).join('')}</div></fieldset>` : ''}
-    <label class="gr-champ">Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
+    <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
     <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
-    <label class="gr-champ">Prix<input name="prix" inputmode="decimal" autocomplete="off" placeholder="€" value="${i.prix ? String(i.prix).replace('.', ',') : ''}"></label>
-    <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
+    <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Prix<input name="prix" inputmode="decimal" autocomplete="off" placeholder="€" value="${i.prix ? String(i.prix).replace('.', ',') : ''}"></label>
+    <div class="lo-zone-photo ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="ev-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
-    <div class="ev-envie"><span>Fiabilité</span><button type="button" class="re-etoiles" id="ev-etoiles" aria-label="Fiabilité : ${i.etoiles ?? 0} sur 5">${[1, 2, 3, 4, 5].map((k) => `<span${k <= (i.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button></div>
-    ${element && autres.length ? `<fieldset class="gr-groupe ev-aussi"><legend>Proposer aussi à</legend><div class="gr-puces">${autres.map((l) => `<button type="button" class="gr-puce" data-aussi="${l.id}" aria-pressed="${dejaCopiee(l.id)}">${echapper(nomDe(l))}</button>`).join('')}</div></fieldset>` : ''}
-    <section class="ev-articles" id="ev-articles" ${element && genreDe(i) === 'general' ? '' : 'hidden'}></section>
+    <div class="ev-envie ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span>Fiabilité</span><button type="button" class="re-etoiles" id="ev-etoiles" aria-label="Fiabilité : ${i.etoiles ?? 0} sur 5">${[1, 2, 3, 4, 5].map((k) => `<span${k <= (i.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button></div>
+    ${element && autres.length ? `<fieldset class="gr-groupe ev-aussi ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Proposer aussi à</legend><div class="gr-puces">${autres.map((l) => `<button type="button" class="gr-puce" data-aussi="${l.id}" aria-pressed="${dejaCopiee(l.id)}">${echapper(nomDe(l))}</button>`).join('')}</div></fieldset>` : ''}
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form'), statut = form.querySelector('#ev-statut');
   let etoiles = i.etoiles ?? 0, photo = null;   // photo : nouvelle image (Blob) ou 'retirer'
   const genreChoisi = () => form.querySelector('[name=genre]:checked')?.value ?? 'general';
   const montrerSelonGenre = () => {
-    form.querySelector('.ev-inspis').hidden = genreChoisi() !== 'general';
+    form.querySelectorAll('.ev-objet').forEach((x) => { x.hidden = genreChoisi() === 'general'; });
     const par = form.querySelector('.ev-parent'); if (par) par.hidden = genreChoisi() !== 'precis';
-    form.querySelector('#ev-articles').hidden = !(element && genreChoisi() === 'general');
   };
   form.querySelector('#ev-etoiles').addEventListener('click', (e) => {
     etoiles = (etoiles + 1) % 6; const b = e.currentTarget; b.setAttribute('aria-label', `Fiabilité : ${etoiles} sur 5`);
@@ -318,36 +360,6 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   if (i.photoMaj) lirePhoto(i.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
   form.querySelector('#ev-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 700); montrer(URL.createObjectURL(photo)); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
-
-  // vision board : les inspis de l'idée générale
-  const vision = form.querySelector('#ev-vision');
-  async function dessinerVision() {
-    const mes = [...inspisParIdee(await tousLesObjets()).get(i.id) ?? []];
-    vision.innerHTML = mes.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('');
-    for (const e of vision.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
-  }
-  form.querySelector('#ev-inspi-fichier').addEventListener('change', async (ev) => {
-    let k = 0;
-    for (const f of ev.target.files) {
-      const id = nouvelId(), blob = await reduirePhoto(f, 700), t = Date.now() + k++;
-      await enregistrerObjet({ id, nature: 'envie-inspi', idee: i.id, photoMaj: t, cree: t, modifie: t }); await enregistrerPhoto(id, blob);
-    }
-    ev.target.value = ''; await dessinerVision();
-  });
-  vision.addEventListener('click', async (ev) => {
-    const r = ev.target.closest('[data-retirer-inspi]'); if (!r) return;
-    await supprimerObjet(r.dataset.retirerInspi); await dessinerVision();
-  });
-  dessinerVision();
-
-  // articles trouvés pour une idée générale
-  const articles = form.querySelector('#ev-articles');
-  const dessinerArticles = () => {
-    const mes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.parent === i.id);
-    articles.innerHTML = `<h2>Articles trouvés</h2>${mes.length ? `<ul class="ev-articles-liste">${mes.map((a) => `<li><b>${echapper(a.titre)}</b>${a.prix ? `<small>${euro(a.prix)}</small>` : ''}</li>`).join('')}</ul>` : ''}
-      <button type="button" class="gr-rond" id="ev-trouver" aria-label="Ajouter l’article trouvé pour cette idée">${svg('plus')}</button>`;
-  };
-  dessinerArticles();
 
   // une idée avec un lien devient précise, sauf si j'ai déjà choisi moi-même
   let choisi = !!element;
@@ -388,7 +400,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
     return n;
   }
-  form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (await enregistrer()) { dlg.close(); apres?.(); } });
+  form.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = await enregistrer(); if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
   form.addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-aussi]');
     if (b && b.getAttribute('aria-pressed') !== 'true') {
@@ -400,13 +412,6 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
       if (n.photoMaj) { const ph = await lirePhoto(n.id).catch(() => null); if (ph) await enregistrerPhoto(id, ph); }
       b.setAttribute('aria-pressed', 'true'); dire('Ajoutée : à classer dans cette liste'); apres?.();
       return;
-    }
-    // « article trouvé » : j'enregistre l'idée générale, puis j'ouvre une idée précise qui lui répond (même catégorie)
-    if (ev.target.closest('#ev-trouver')) {
-      if (!form.checkValidity()) return form.reportValidity();
-      const n = await enregistrer(); if (!n) return;
-      dlg.close(); await apres?.();
-      ouvrirIdee(svg, null, liste, apres, { genre: 'precis', parent: n.id, ...(n.categorie ? { categorie: n.categorie } : {}) });
     }
   });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });

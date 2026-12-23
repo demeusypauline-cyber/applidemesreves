@@ -44,13 +44,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
   // une idée : coller un lien remplit le titre, le prix et la photo
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /titre/.test(document.querySelector('#ev-statut').textContent));
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Sac Luna' && await p.inputValue('#ev-dlg-idee [name=prix]') === '49,9', 'Lien : titre et prix récupérés');
   ok(await p.$('#ev-dlg-idee #ev-apercu img') !== null, 'Lien : photo récupérée');
   ok(/titre, prix, photo/.test(await p.innerText('#ev-statut')), 'Lien : le message dit ce qui a été trouvé');
   // ce que j'ai déjà écrit n'est jamais écrasé
-  await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
+  await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-etoiles'); await p.click('#ev-etoiles');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
@@ -62,20 +62,23 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // idée générale : juste « une ceinture », sans lien
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(await p.isChecked('#ev-dlg-idee [name=genre][value=general]'), 'Nouvelle idée : générale par défaut');
-  await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [name=categorie][value="Accessoires"]', { force: true }); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForSelector('#ev-dlg-planche[open]');
+  ok((await p.innerText('#ev-titre-planche')) === 'Une ceinture' && await p.$('#ev-dlg-planche .ev-ajout-inspi') !== null, 'Idée générale : après l’avoir créée, sa planche s’ouvre (vision board + objets)');
+  await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   ok((await tous(p)).find((x) => x.titre === 'Une ceinture').genre === 'general' && await p.$$eval('#ev-dlg-contenu .ev-general', (l) => l.length) === 1, 'Idée générale : enregistrée et marquée dans la grille');
   await p.click('#ev-dlg-contenu [data-genre=precis]');
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1).catch(() => {});
   ok(await p.$$eval('#ev-dlg-contenu .ev-carte', (l) => l.length) === 1, 'Filtre « Précises » : seule l’idée précise reste');
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
   // vision board : des inspis sur une idée générale, visibles en mosaïque ; un article précis lui répond
-  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.setInputFiles('#ev-inspi-fichier', [{ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }, { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }]);
-  await p.waitForFunction(() => document.querySelectorAll('#ev-vision .ev-inspi-vignette').length === 2);
-  await p.click('#ev-dlg-idee [name=categorie][value="Accessoires"]', { force: true });
-  await p.click('#ev-trouver'); await p.waitForFunction(() => /Nouvelle idée/.test(document.querySelector('#ev-titre-idee')?.textContent ?? ''));
-  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=precis]') && await p.isChecked('#ev-dlg-idee [name=categorie][value="Accessoires"]') && await p.isChecked('#ev-dlg-idee [name=parent]:not([value=""])'), 'Article trouvé : idée précise liée à l’idée générale, même catégorie');
+  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
+  await p.setInputFiles('#ev-planche-fichier', [{ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }, { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }]);
+  await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-inspi-vignette').length === 2);
+  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
+  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=precis]') && await p.isChecked('#ev-dlg-idee [name=categorie][value="Accessoires"]') && await p.isChecked('#ev-dlg-idee [name=parent]:not([value=""])'), 'Objet ajouté dans la planche : idée précise liée à l’idée générale, même catégorie');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture cuir Céline'); await p.fill('#ev-dlg-idee [name=prix]', '390'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 1);
+  await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   ok(await p.$$eval('#ev-dlg-contenu .ev-mosaique', (l) => l.length) === 1 && (await p.innerText('#ev-dlg-contenu')).includes('1 article trouvé') && (await p.innerText('#ev-dlg-contenu')).includes('Pour : Une ceinture'), 'Idée générale : mosaïque d’inspis et « 1 article trouvé » ; l’article dit « Pour : Une ceinture »');
   await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
   ok(true, 'Filtre par catégorie');
@@ -88,12 +91,14 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture en cuir');
   ok(/À éviter : « ceinture »/.test(await p.innerText('#ev-statut')), 'Une idée dont le titre contient un mot à éviter est signalée');
-  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForSelector('#ev-dlg-planche[open]');   // une idée générale enregistrée ouvre sa planche
+  await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
   // une même inspiration mène à plusieurs articles
-  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.click('#ev-trouver'); await p.waitForFunction(() => /Nouvelle idée/.test(document.querySelector('#ev-titre-idee')?.textContent ?? ''));
+  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
+  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture tressée Zara'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 2); await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   ok((await p.innerText('#ev-dlg-contenu')).includes('2 articles trouvés'), 'Une inspiration mène à plusieurs articles précis (2 articles trouvés)');
   // statut : liste d'un autre = Idée / Souhaité / Acheté ; fiabilité par liste ; proposer aussi à une autre personne
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]'); await p.waitForSelector('#ev-dlg-idee[open]');
@@ -106,11 +111,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /403/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Lien refusé par le site : message « La page répond 403 »');
   reponse = { erreur: 'action inconnue' };
-  await p.fill('#ev-dlg-idee [name=liens]', 'https://autre.exemple/y'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://autre.exemple/y'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Ancien script : message « Le script Drive doit être mis à jour »');
   await p.fill('#ev-dlg-idee [name=titre]', 'Écharpe'); await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));

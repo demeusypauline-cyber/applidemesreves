@@ -2412,3 +2412,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-puce-evite svg { inline-size: 14px; block-size: 14px; }
 .ev-form-evite { display: flex; gap: 8px; align-items: center; }
 .ev-form-evite .gr-champ { flex: 1; margin: 0; }
+.ev-ajout-inspi { display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed var(--rose-doux); border-radius: 14px; cursor: pointer; color: var(--wine); }
+.ev-ajout-inspi svg { inline-size: 28px; block-size: 28px; stroke: var(--wine); fill: none; }
+.ev-planche .ev-vision { margin-block-end: 16px; }
