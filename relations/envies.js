@@ -3,8 +3,8 @@
 // par mon script Drive (le navigateur n'a pas le droit de lire une autre page : voir garde-robe/drive-sync.gs, action « apercu »).
 // Rangé comme le reste (objets « envie-liste » et « envie-idee », photos par idée) : synchro Drive et sauvegarde communes, rien dans le dépôt public.
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
-import { contactsVisibles, nomComplet, avatar } from './contacts.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
+import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
 import { apercuLien } from '../garde-robe/synchro.js';
 
 const euro = (n) => `${(Math.round(n * 100) / 100).toString().replace('.', ',')} €`;
@@ -15,22 +15,51 @@ const MOI = 'moi';
 // idée générale (« une ceinture ») ou précise (« la ceinture de chez Céline ») ; à défaut, précise si elle a un lien ou un prix
 export const genreDe = (i) => i.genre ?? ((i.liens ?? []).length || i.prix ? 'precis' : 'general');
 const GENRES = [['precis', 'Précises'], ['general', 'Générales']];
-// vraie idée (à offrir) ou inspi (une envie, un style, sans l'intention d'acheter) : les inspis ne comptent ni dans le nombre d'idées ni dans le total
-export const sorteDe = (i) => i.sorte ?? 'idee';
-const SORTES = [['idee', 'Idées'], ['inspi', 'Inspis']];
-let genreVu = '', sorteVu = '';   // filtres (aucun = tout)
-const pastillesGenre = () => `<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${SORTES.map(([k, t]) => `<button type="button" class="gr-puce" data-sorte="${k}" aria-pressed="${k === sorteVu}">${t}</button>`).join('')}${GENRES.map(([k, t]) => `<button type="button" class="gr-puce" data-genre="${k}" aria-pressed="${k === genreVu}">${t}</button>`).join('')}</div>`;
+// statut : Idée, Souhaité, Acheté. Pour mes propres listes, « idée » et « souhaité » reviennent au même : il n'y a pas « idée ».
+const STATUTS = [['idee', 'Idée'], ['souhaite', 'Souhaité'], ['achete', 'Acheté']];
+let listesConnues = new Map();   // identifiant de liste → liste
+export const statutDe = (i) => i.statut ?? (i.offert ? 'achete' : listesConnues.get(i.liste)?.personne === MOI ? 'souhaite' : 'idee');
+export const CATEGORIES = ['Vêtements', 'Chaussures', 'Accessoires', 'Bijoux', 'Maquillage', 'Skincare', 'Parfum', 'Vaisselle', 'Déco', 'Maison', 'Livres', 'Sortie'];
+let genreVu = '', categorieVu = '', statutVu = '';   // filtres (aucun = tout)
+// pastilles : statut, genre (précises / générales) puis les catégories présentes dans ce qu'on regarde
+const pastilles = (idees = []) => {
+  const cats = [...new Set(idees.map((i) => i.categorie).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
+  const sts = STATUTS.filter(([k]) => idees.some((i) => statutDe(i) === k));
+  const bouton = (attr, k, t, vu) => `<button type="button" class="gr-puce" data-${attr}="${echapper(k)}" aria-pressed="${k === vu}">${echapper(t)}</button>`;
+  return `<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${GENRES.map(([k, t]) => bouton('genre', k, t, genreVu)).join('')}${cats.map((c) => bouton('categorie', c, c, categorieVu)).join('')}</div>`;
+};
+const passeFiltres = (i) => (!genreVu || genreDe(i) === genreVu) && (!categorieVu || i.categorie === categorieVu) && (!statutVu || statutDe(i) === statutVu);
+const ordre = (a, b) => (statutDe(a) === 'achete' ? 1 : 0) - (statutDe(b) === 'achete' ? 1 : 0) || (b.etoiles ?? 0) - (a.etoiles ?? 0) || (b.cree ?? 0) - (a.cree ?? 0);   // fiabilité d'abord, acheté en dernier
 const miniatures = new Map();
-// grille de vignettes façon « favoris d'une marque » : la photo d'abord, puis le nom et le prix
-const grille = (svg, liste, sous = () => '') => `<ul class="ev-grille">${liste.map((i) => `<li class="ev-carte${i.offert ? ' ev-pris' : ''}${genreDe(i) === 'general' ? ' ev-general' : ''}${sorteDe(i) === 'inspi' ? ' ev-inspi' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
-  <span class="ev-photo${i.photoMaj ? '' : ' ev-sans'}"${i.photoMaj ? ` data-couv="${i.id}"` : ''}>${svg('cadeau')}</span>${sorteDe(i) === 'inspi' ? `<span class="ev-marque" role="img" aria-label="Inspi">${svg('etoile')}</span>` : ''}
-  <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.prix ? `<small>${euro(i.prix)}</small>` : ''}${sous(i) ? `<small class="ev-sous">${echapper(sous(i))}</small>` : ''}</span></button>
-  <label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${i.offert ? 'checked' : ''} aria-label="Pris : ${echapper(i.titre)}"><span>${svg('coche')}</span></label></li>`).join('')}</ul>`;
+// grille de vignettes façon « favoris d'une marque » : la photo d'abord, puis le nom et le prix.
+// Une idée générale montre son vision board (ses inspis en mosaïque) ; une idée précise dit à quelle idée elle répond.
+// ctx : { inspis: idée → [identifiants de photos d'inspi], tous: toutes les idées, sous: ligne en plus }
+const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) => {
+  const general = genreDe(i) === 'general', vision = general ? (ctx.inspis?.get(i.id) ?? []) : [], achete = statutDe(i) === 'achete';
+  const articles = general ? (ctx.tous ?? []).filter((x) => x.parent === i.id).length : 0, parent = !general && i.parent ? (ctx.tous ?? []).find((x) => x.id === i.parent) : null;
+  const pour = listesConnues.get(i.liste)?.personne !== MOI ? (STATUTS.find(([k]) => k === statutDe(i))?.[1] ?? '') : '';
+  const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
+  return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
+  <span class="ev-photo${i.photoMaj || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : ''}>${svg('cadeau')}</span>
+  <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.etoiles ? `<span class="ev-note" role="img" aria-label="Fiabilité : ${i.etoiles} sur 5">${[1, 2, 3, 4, 5].map((k) => `<span${k <= i.etoiles ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</span>` : ''}${i.prix ? `<small>${euro(i.prix)}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
+  <label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label></li>`;
+}).join('')}</ul>`;
+const urlPhoto = async (id) => {
+  let url = miniatures.get(id);
+  if (!url) { const b = await lirePhoto(id).catch(() => null); if (b) { url = URL.createObjectURL(b); miniatures.set(id, url); } }
+  return url;
+};
+// les inspis d'une idée : identifiants de leurs photos, dans l'ordre où je les ai ajoutées
+const inspisParIdee = (tous) => {
+  const m = new Map();
+  for (const x of tous.filter((o) => !o.supprime && o.nature === 'envie-inspi' && o.photoMaj).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))) m.set(x.idee, [...(m.get(x.idee) ?? []), x.id]);
+  return m;
+};
 async function remplirPhotos(racine) {
-  for (const s of racine.querySelectorAll('[data-couv]')) {
-    let url = miniatures.get(s.dataset.couv);
-    if (!url) { const b = await lirePhoto(s.dataset.couv).catch(() => null); if (b) { url = URL.createObjectURL(b); miniatures.set(s.dataset.couv, url); } }
-    if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`;
+  for (const s of racine.querySelectorAll('[data-couv]')) { const url = await urlPhoto(s.dataset.couv); if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`; }
+  for (const s of racine.querySelectorAll('[data-mosaique]')) {
+    const urls = (await Promise.all(s.dataset.mosaique.split(',').map(urlPhoto))).filter(Boolean);
+    if (urls.length && s.isConnected) s.innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
   }
 }
 
@@ -45,7 +74,7 @@ export async function reprendreCadeaux() {
     for (const [k, x] of c.cadeaux.entries()) {
       const url = lienValide(x.lien) ? [x.lien.trim()] : [];
       await enregistrerObjet({ id: `envie-idee-${c.id}-${k}`, nature: 'envie-idee', liste, titre: String(x.texte ?? '').trim() || 'Idée', prix: x.prix > 0 ? x.prix : null, liens: url,
-        notes: !url.length && x.lien ? String(x.lien).trim() : '', etoiles: x.etoiles ?? 0, offert: !!x.offert, ...(x.offertLe ? { offertLe: x.offertLe } : {}), cree: t + k, modifie: t });
+        notes: !url.length && x.lien ? String(x.lien).trim() : '', etoiles: x.etoiles ?? 0, offert: !!x.offert, statut: x.offert ? 'achete' : 'idee', ...(x.offertLe ? { offertLe: x.offertLe } : {}), cree: t + k, modifie: t });
     }
     await enregistrerObjet({ ...c, cadeauxRepris: true, modifie: Date.now() }); fait = true;
   }
@@ -53,12 +82,13 @@ export async function reprendreCadeaux() {
 }
 
 export async function afficherEnvies(conteneur, svg) {
-  let listes = [], idees = [], contacts = [];
+  let listes = [], idees = [], contacts = [], vision = new Map();
   const charger = async () => {
     await reprendreCadeaux();
     const tous = await tousLesObjets();
     listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste');
     idees = tous.filter((o) => !o.supprime && o.nature === 'envie-idee');
+    vision = inspisParIdee(tous); listesConnues = new Map(listes.map((l) => [l.id, l]));
     contacts = await contactsVisibles();
   };
   await charger();
@@ -76,10 +106,10 @@ export async function afficherEnvies(conteneur, svg) {
     const aVoir = idees.filter((i) => parListe.has(i.liste));
     const personnes = [...new Set(aVoir.map((i) => parListe.get(i.liste).personne))].filter((k) => k === MOI || contacts.some((c) => c.id === k)).sort((a, b) => (a === MOI ? -1 : b === MOI ? 1 : nomPersonne(a).localeCompare(nomPersonne(b), 'fr')));
     if (!personnes.includes(filtre)) filtre = '';
-    const liste = aVoir.filter((i) => !filtre || parListe.get(i.liste).personne === filtre).filter((i) => !genreVu || genreDe(i) === genreVu).filter((i) => !sorteVu || sorteDe(i) === sorteVu)
-      .sort((a, b) => (a.offert ? 1 : 0) - (b.offert ? 1 : 0) || (b.etoiles ?? 0) - (a.etoiles ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
-    ecran.querySelector('#ev-liste').innerHTML = `${pastillesGenre()}${personnes.length > 1 ? `<div class="gr-puces ev-filtre" role="group" aria-label="Pour qui">${personnes.map((k) => `<button type="button" class="gr-puce" data-pour="${echapper(k)}" aria-pressed="${k === filtre}">${echapper(nomPersonne(k))}</button>`).join('')}</div>` : ''}
-      ${liste.length ? grille(svg, liste, (i) => `${nomPersonne(parListe.get(i.liste).personne)} · ${parListe.get(i.liste).nom}`) : '<p class="gr-vide">Aucune idée pour l’instant.</p>'}`;
+    if (categorieVu && !aVoir.some((i) => i.categorie === categorieVu)) categorieVu = '';
+    const liste = aVoir.filter((i) => !filtre || parListe.get(i.liste).personne === filtre).filter(passeFiltres).sort(ordre);
+    ecran.querySelector('#ev-liste').innerHTML = `${pastilles(aVoir)}${personnes.length > 1 ? `<div class="gr-puces ev-filtre" role="group" aria-label="Pour qui">${personnes.map((k) => `<button type="button" class="gr-puce" data-pour="${echapper(k)}" aria-pressed="${k === filtre}">${echapper(nomPersonne(k))}</button>`).join('')}</div>` : ''}
+      ${liste.length ? grille(svg, liste, { inspis: vision, tous: idees, sous: (i) => `${nomPersonne(parListe.get(i.liste).personne)} · ${parListe.get(i.liste).nom}` }) : '<p class="gr-vide">Aucune idée pour l’instant.</p>'}`;
     await remplirPhotos(ecran);
   }
   async function dessiner() {
@@ -92,7 +122,7 @@ export async function afficherEnvies(conteneur, svg) {
     ecran.querySelector('#ev-liste').innerHTML = ordre.length ? (await Promise.all(ordre.map(async (k) => {
       const c = contacts.find((x) => x.id === k);
       return `<section class="ev-personne"><h2>${c ? await avatar(c, 'ev-avatar re-avatar') : ''}<span>${echapper(nomPersonne(k))}</span></h2><ul class="lo-cartes">${groupes.get(k).sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0)).map((l) => {
-        const mes = idees.filter((i) => i.liste === l.id && sorteDe(i) === 'idee'), reste = mes.filter((i) => !i.offert), total = reste.reduce((t, i) => t + (i.prix || 0), 0);
+        const mes = idees.filter((i) => i.liste === l.id), reste = mes.filter((i) => statutDe(i) !== 'achete'), total = reste.reduce((t, i) => t + (i.prix || 0), 0);
         return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-liste="${l.id}"><span class="lo-icone">${svg('cadeau')}</span>
           <span class="lo-texte"><b>${echapper(l.nom)}</b><small>${[reste.length ? `${reste.length} idée${reste.length > 1 ? 's' : ''}` : mes.length ? 'Tout est pris' : 'Aucune idée', total ? euro(total) : ''].filter(Boolean).join(' · ')}</small></span></button></li>`;
       }).join('')}</ul></section>`;
@@ -101,12 +131,12 @@ export async function afficherEnvies(conteneur, svg) {
   const recharger = async () => { await charger(); await dessiner(); };
   ecran.addEventListener('change', async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
-    const i = idees.find((x) => x.id === p.dataset.pris); if (!i) return;
-    await enregistrerObjet({ ...i, offert: p.checked, modifie: Date.now() }); await recharger();
+    const i = idees.find((x) => x.id === p.dataset.pris); if (i) { await marquerAchete(i, p.checked); await recharger(); }
   });
   ecran.addEventListener('click', (e) => {
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; try { sessionStorage.setItem('reves-onglet-envies', vue); } catch { /* non gardé */ } return dessiner(); }
-    const so = e.target.closest('[data-sorte]'); if (so) { sorteVu = sorteVu === so.dataset.sorte ? '' : so.dataset.sorte; return dessiner(); }
+    const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
+    const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = genreVu === g.dataset.genre ? '' : g.dataset.genre; return dessiner(); }
     const pour = e.target.closest('[data-pour]'); if (pour) { filtre = filtre === pour.dataset.pour ? '' : pour.dataset.pour; return dessiner(); }
     const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdee(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await recharger(); }); }
@@ -156,6 +186,13 @@ function ouvrirListe(svg, liste, contacts, apres) {
   if (!liste) form.nom.focus();
 }
 
+// Le rond « acheté » : coché = Acheté ; décoché = le statut d'avant (à défaut : souhaité pour moi, idée pour les autres)
+async function marquerAchete(i, achete) {
+  const defaut = listesConnues.get(i.liste)?.personne === MOI ? 'souhaite' : 'idee';
+  const st = achete ? 'achete' : (i.avant && i.avant !== 'achete' ? i.avant : defaut);
+  await enregistrerObjet({ ...i, statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : {}), modifie: Date.now() });
+}
+
 // Le contenu d'une liste : ses idées
 async function ouvrirContenu(svg, listeId, apres) {
   const dlg = preparerFenetre('ev-dlg-contenu');
@@ -164,23 +201,25 @@ async function ouvrirContenu(svg, listeId, apres) {
   async function dessiner() {
     const tous = await tousLesObjets();
     l = tous.find((o) => o.id === listeId && !o.supprime); if (!l) return dlg.open && dlg.close();
-    const mes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id)
-      .filter((i) => !genreVu || genreDe(i) === genreVu).filter((i) => !sorteVu || sorteDe(i) === sorteVu)
-      .sort((a, b) => (a.offert ? 1 : 0) - (b.offert ? 1 : 0) || (b.etoiles ?? 0) - (a.etoiles ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
+    listesConnues = new Map(tous.filter((o) => !o.supprime && o.nature === 'envie-liste').map((x) => [x.id, x]));
+    const toutes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id), vue = inspisParIdee(tous);
+    if (categorieVu && !toutes.some((i) => i.categorie === categorieVu)) categorieVu = '';
+    const mes = toutes.filter(passeFiltres).sort(ordre);
     const c = contacts.find((x) => x.id === l.personne);
     dlg.innerHTML = `<div class="gr-form ev-contenu">
       <div class="gr-entete"><h1 id="ev-titre-contenu">${echapper(l.nom)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-liste aria-label="Modifier la liste">${svg('crayon')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <p class="ev-pour">Pour <b>${echapper(l.personne === MOI ? 'moi' : c ? nomComplet(c) : '—')}</b></p>
-      ${pastillesGenre()}
-      ${mes.length ? grille(svg, mes) : '<p class="gr-vide">Aucune idée : appuie sur +.</p>'}
+      ${pastilles(toutes)}
+      ${mes.length ? grille(svg, mes, { inspis: vue, tous }) : '<p class="gr-vide">Aucune idée : appuie sur +.</p>'}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-ajouter-idee aria-label="Ajouter une idée">${svg('plus')}</button></div></div>`;
     await remplirPhotos(dlg);
     return mes;
   }
   dlg.onclick = async (e) => {
     if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
-    const so = e.target.closest('[data-sorte]'); if (so) { sorteVu = sorteVu === so.dataset.sorte ? '' : so.dataset.sorte; return dessiner(); }
+    const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
+    const ca = e.target.closest('[data-categorie]'); if (ca) { categorieVu = categorieVu === ca.dataset.categorie ? '' : ca.dataset.categorie; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = genreVu === g.dataset.genre ? '' : g.dataset.genre; return dessiner(); }
     if (e.target.closest('[data-modifier-liste]')) return ouvrirListe(svg, l, contacts, async (n) => { if (!n) return apres?.(); await dessiner(); apres?.(); });
     if (e.target.closest('[data-ajouter-idee]')) return ouvrirIdee(svg, null, l, async () => { miniatures.clear(); await dessiner(); apres?.(); });
@@ -190,49 +229,114 @@ async function ouvrirContenu(svg, listeId, apres) {
   dlg.onchange = async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
     const i = (await tousLesObjets()).find((x) => x.id === p.dataset.pris); if (!i) return;
-    await enregistrerObjet({ ...i, offert: p.checked, modifie: Date.now() }); await dessiner(); apres?.();
+    await marquerAchete(i, p.checked); await dessiner(); apres?.();
   };
   await dessiner();
   if (!dlg.open) dlg.showModal();
 }
 
-// Une idée : titre, prix, photo, liens, notes
-function ouvrirIdee(svg, element, liste, apres) {
+// Une idée : titre, prix, photo, liens, notes. Générale (« une ceinture ») : un vision board d'inspis et les articles trouvés pour elle.
+// Précise (« la ceinture de chez Céline ») : elle peut répondre à une idée générale.
+async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const dlg = preparerFenetre('ev-dlg-idee');
   dlg.setAttribute('aria-labelledby', 'ev-titre-idee');
-  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: 'general', cree: Date.now() };
+  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: 'general', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
+  const tous = await tousLesObjets();
+  const generales = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && o.id !== i.id && genreDe(o) === 'general');
+  const categories = [...new Set([...CATEGORIES, ...tous.filter((o) => !o.supprime && o.nature === 'envie-idee').map((o) => o.categorie).filter(Boolean)])];
+  // la même idée peut être très bien classée pour une personne et moyennement pour une autre : une copie par liste, chacune avec sa propre fiabilité
+  const contactsTous = tous.filter((o) => !o.supprime && o.nature === 'contact');
+  const nomDe = (l) => `${l.personne === MOI ? 'Moi' : (() => { const c = contactsTous.find((x) => x.id === l.personne); return c ? nomComplet(c) : '—'; })()} · ${l.nom}`;
+  const autres = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.id !== liste.id).sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'fr'));
+  const racine = i.origine ?? i.id;
+  const dejaCopiee = (listeId) => tous.some((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === listeId && o.id !== i.id && (o.origine === racine || o.id === racine));
+  const statuts = STATUTS.filter(([k]) => !(liste.personne === MOI && k === 'idee'));
+  if (!statuts.some(([k]) => k === statutDe(i))) i.statut = 'souhaite';
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="ev-titre-idee">${element ? echapper(i.titre) : 'Nouvelle idée'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <fieldset class="gr-groupe"><legend>Nature</legend><div class="gr-puces">${[['idee', 'Vraie idée'], ['inspi', 'Inspi']].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="sorte" value="${k}" ${sorteDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+    <fieldset class="gr-groupe"><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
     <fieldset class="gr-groupe"><legend>Type d’idée</legend><div class="gr-puces">${[['general', 'Générale'], ['precis', 'Précise']].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="genre" value="${k}" ${genreDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+    <label class="gr-champ">Idée<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
+    <fieldset class="gr-groupe"><legend>Catégorie</legend><div class="gr-puces" id="ev-categories">${categories.map((c) => `<label class="gr-puce"><input type="radio" name="categorie" value="${echapper(c)}" ${i.categorie === c ? 'checked' : ''}>${echapper(c)}</label>`).join('')}
+      <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" id="ev-autre-categorie" autocomplete="off" placeholder="Autre catégorie" aria-label="Ajouter une catégorie"></label></div></fieldset>
+    <fieldset class="gr-groupe ev-inspis" ${genreDe(i) === 'general' ? '' : 'hidden'}><legend>Inspis</legend><div class="ev-vision" id="ev-vision"></div>
+      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter des inspis">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-inspi-fichier" hidden></label></fieldset>
+    ${generales.length ? `<fieldset class="gr-groupe ev-parent" ${genreDe(i) === 'precis' ? '' : 'hidden'}><legend>Répond à l’idée</legend><div class="gr-puces">${[{ id: '', titre: 'Aucune' }, ...generales].map((g) => `<label class="gr-puce"><input type="radio" name="parent" value="${g.id}" ${(i.parent ?? '') === g.id ? 'checked' : ''}>${echapper(g.titre)}</label>`).join('')}</div></fieldset>` : ''}
     <label class="gr-champ">Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
     <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
-    <label class="gr-champ">Idée<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
     <label class="gr-champ">Prix<input name="prix" inputmode="decimal" autocomplete="off" placeholder="€" value="${i.prix ? String(i.prix).replace('.', ',') : ''}"></label>
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="ev-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
-    <div class="ev-envie"><span>Envie</span><button type="button" class="re-etoiles" id="ev-etoiles" aria-label="Envie : ${i.etoiles ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button></div>
+    <div class="ev-envie"><span>Fiabilité</span><button type="button" class="re-etoiles" id="ev-etoiles" aria-label="Fiabilité : ${i.etoiles ?? 0} sur 5">${[1, 2, 3, 4, 5].map((k) => `<span${k <= (i.etoiles ?? 0) ? ' data-pleine' : ''}>${svg('etoile')}</span>`).join('')}</button></div>
+    ${element && autres.length ? `<fieldset class="gr-groupe ev-aussi"><legend>Proposer aussi à</legend><div class="gr-puces">${autres.map((l) => `<button type="button" class="gr-puce" data-aussi="${l.id}" aria-pressed="${dejaCopiee(l.id)}">${echapper(nomDe(l))}</button>`).join('')}</div></fieldset>` : ''}
+    <section class="ev-articles" id="ev-articles" ${element && genreDe(i) === 'general' ? '' : 'hidden'}></section>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form'), statut = form.querySelector('#ev-statut');
   let etoiles = i.etoiles ?? 0, photo = null;   // photo : nouvelle image (Blob) ou 'retirer'
+  const genreChoisi = () => form.querySelector('[name=genre]:checked')?.value ?? 'general';
+  const montrerSelonGenre = () => {
+    form.querySelector('.ev-inspis').hidden = genreChoisi() !== 'general';
+    const par = form.querySelector('.ev-parent'); if (par) par.hidden = genreChoisi() !== 'precis';
+    form.querySelector('#ev-articles').hidden = !(element && genreChoisi() === 'general');
+  };
   form.querySelector('#ev-etoiles').addEventListener('click', (e) => {
-    etoiles = (etoiles + 1) % 4; const b = e.currentTarget; b.setAttribute('aria-label', `Envie : ${etoiles} sur 3`);
+    etoiles = (etoiles + 1) % 6; const b = e.currentTarget; b.setAttribute('aria-label', `Fiabilité : ${etoiles} sur 5`);
     b.querySelectorAll('span').forEach((s, k) => { if (k < etoiles) s.setAttribute('data-pleine', ''); else s.removeAttribute('data-pleine'); });
   });
+  // catégorie : une seule ; un nouveau nom tapé puis Entrée s'ajoute et se coche
+  form.querySelector('#ev-autre-categorie').addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return; ev.preventDefault();
+    const nom = ev.target.value.trim(); if (!nom) return;
+    const deja = [...form.querySelectorAll('[name=categorie]')].find((r) => r.value.toLowerCase() === nom.toLowerCase());
+    if (deja) deja.checked = true;
+    else { const l = document.createElement('label'); l.className = 'gr-puce'; l.innerHTML = '<input type="radio" name="categorie">'; const r = l.querySelector('input'); r.value = nom; r.checked = true; l.append(nom); ev.target.closest('label').before(l); }
+    ev.target.value = '';
+  });
+  // photo de l'idée
   const apercu = form.querySelector('#ev-apercu'), retirer = form.querySelector('#ev-retirer-photo');
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('cadeau'); retirer.hidden = !url; };
   if (i.photoMaj) lirePhoto(i.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
   form.querySelector('#ev-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 700); montrer(URL.createObjectURL(photo)); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
 
+  // vision board : les inspis de l'idée générale
+  const vision = form.querySelector('#ev-vision');
+  async function dessinerVision() {
+    const mes = [...inspisParIdee(await tousLesObjets()).get(i.id) ?? []];
+    vision.innerHTML = mes.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('');
+    for (const e of vision.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
+  }
+  form.querySelector('#ev-inspi-fichier').addEventListener('change', async (ev) => {
+    let k = 0;
+    for (const f of ev.target.files) {
+      const id = nouvelId(), blob = await reduirePhoto(f, 700), t = Date.now() + k++;
+      await enregistrerObjet({ id, nature: 'envie-inspi', idee: i.id, photoMaj: t, cree: t, modifie: t }); await enregistrerPhoto(id, blob);
+    }
+    ev.target.value = ''; await dessinerVision();
+  });
+  vision.addEventListener('click', async (ev) => {
+    const r = ev.target.closest('[data-retirer-inspi]'); if (!r) return;
+    await supprimerObjet(r.dataset.retirerInspi); await dessinerVision();
+  });
+  dessinerVision();
+
+  // articles trouvés pour une idée générale
+  const articles = form.querySelector('#ev-articles');
+  const dessinerArticles = () => {
+    const mes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.parent === i.id);
+    articles.innerHTML = `<h2>Articles trouvés</h2>${mes.length ? `<ul class="ev-articles-liste">${mes.map((a) => `<li><b>${echapper(a.titre)}</b>${a.prix ? `<small>${euro(a.prix)}</small>` : ''}</li>`).join('')}</ul>` : ''}
+      <button type="button" class="gr-rond" id="ev-trouver" aria-label="Ajouter l’article trouvé pour cette idée">${svg('plus')}</button>`;
+  };
+  dessinerArticles();
+
   // une idée avec un lien devient précise, sauf si j'ai déjà choisi moi-même
   let choisi = !!element;
-  form.querySelectorAll('[name=genre]').forEach((r) => r.addEventListener('change', () => { choisi = true; }));
-  const preciser = () => { if (!choisi && liensDe(form.liens.value).length) form.querySelector('[name=genre][value=precis]').checked = true; };
+  form.addEventListener('change', (ev) => { if (ev.target.name === 'genre') { choisi = true; montrerSelonGenre(); } });
+  const preciser = () => { if (!choisi && liensDe(form.liens.value).length) { form.querySelector('[name=genre][value=precis]').checked = true; montrerSelonGenre(); } };
   form.liens.addEventListener('input', preciser);
   // lien collé : titre, prix et photo de la page, sans jamais écraser ce que j'ai déjà écrit
   let dernier = '';
@@ -256,17 +360,38 @@ function ouvrirIdee(svg, element, liste, apres) {
   form.liens.addEventListener('paste', () => setTimeout(() => recuperer(false), 50));
   form.querySelector('#ev-recuperer').addEventListener('click', () => recuperer(true));
 
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const titre = form.titre.value.trim(); if (!titre) return;
-    const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.'));
-    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), etoiles, genre: form.querySelector('[name=genre]:checked')?.value ?? 'general', sorte: form.querySelector('[name=sorte]:checked')?.value ?? 'idee', modifie: Date.now(),
+  async function enregistrer() {
+    const titre = form.titre.value.trim(); if (!titre) return null;
+    const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.')), genre = genreChoisi(), st = form.querySelector('[name=statut]:checked')?.value ?? 'souhaite';
+    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), etoiles, genre, statut: st, offert: st === 'achete',
+      categorie: form.querySelector('[name=categorie]:checked')?.value ?? null, parent: genre === 'precis' ? (form.querySelector('[name=parent]:checked')?.value || null) : null, modifie: Date.now(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };
     await enregistrerObjet(n);
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
-    dlg.close(); apres?.();
+    return n;
+  }
+  form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (await enregistrer()) { dlg.close(); apres?.(); } });
+  form.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-aussi]');
+    if (b && b.getAttribute('aria-pressed') !== 'true') {
+      let n = await enregistrer(); if (!n) return form.reportValidity();
+      if (!n.origine) { n = { ...n, origine: n.id, modifie: Date.now() }; await enregistrerObjet(n); }
+      i.origine = n.origine;   // les enregistrements suivants gardent le lien entre les copies
+      const id = nouvelId(), t = Date.now(), cible = autres.find((l) => l.id === b.dataset.aussi);
+      await enregistrerObjet({ ...n, id, liste: b.dataset.aussi, etoiles: 0, statut: cible?.personne === MOI ? 'souhaite' : 'idee', offert: false, parent: null, photoMaj: n.photoMaj ? t : null, cree: t, modifie: t });
+      if (n.photoMaj) { const ph = await lirePhoto(n.id).catch(() => null); if (ph) await enregistrerPhoto(id, ph); }
+      b.setAttribute('aria-pressed', 'true'); dire('Ajoutée : à classer dans cette liste'); apres?.();
+      return;
+    }
+    // « article trouvé » : j'enregistre l'idée générale, puis j'ouvre une idée précise qui lui répond (même catégorie)
+    if (ev.target.closest('#ev-trouver')) {
+      if (!form.checkValidity()) return form.reportValidity();
+      const n = await enregistrer(); if (!n) return;
+      dlg.close(); await apres?.();
+      ouvrirIdee(svg, null, liste, apres, { genre: 'precis', parent: n.id, ...(n.categorie ? { categorie: n.categorie } : {}) });
+    }
   });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });
   dlg.showModal();
-  if (!element) form.liens.focus();
+  if (!element) form.titre.focus();
 }

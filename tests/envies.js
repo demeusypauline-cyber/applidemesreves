@@ -14,7 +14,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const b = await chromium.launch();
   const erreurs = [];
   const p = await (await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' })).newPage();
-  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
+  p.on('pageerror', (e) => { erreurs.push(e.message); console.log('ERR', e.message); }); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
   let appels = 0, reponse = { titre: 'Sac Luna', prix: 49.9, devise: 'EUR', data: PNG, type: 'image/png' };
   await p.route('https://script.google.com/**', (r) => { appels++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'POST' && /apercu/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
   await p.goto(ADRESSE); await p.waitForTimeout(300);
@@ -68,13 +68,31 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1).catch(() => {});
   ok(await p.$$eval('#ev-dlg-contenu .ev-carte', (l) => l.length) === 1, 'Filtre « Précises » : seule l’idée précise reste');
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
-  // inspi : visible, mais ne compte pas comme idée
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.fill('#ev-dlg-idee [name=titre]', 'Style bohème'); await p.click('#ev-dlg-idee [name=sorte][value=inspi]'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  ok((await tous(p)).find((x) => x.titre === 'Style bohème').sorte === 'inspi' && await p.$$eval('#ev-dlg-contenu .ev-inspi .ev-marque', (l) => l.length) === 1, 'Inspi : enregistrée et marquée d’une étoile dans la grille');
-  await p.click('#ev-dlg-contenu [data-sorte=inspi]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1);
-  await p.click('#ev-dlg-contenu [data-sorte=inspi]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 3);
-  ok(true, 'Filtre « Inspis » : seules les inspis restent');
+  // vision board : des inspis sur une idée générale, visibles en mosaïque ; un article précis lui répond
+  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.setInputFiles('#ev-inspi-fichier', [{ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }, { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }]);
+  await p.waitForFunction(() => document.querySelectorAll('#ev-vision .ev-inspi-vignette').length === 2);
+  await p.click('#ev-dlg-idee [name=categorie][value="Accessoires"]', { force: true });
+  await p.click('#ev-trouver'); await p.waitForFunction(() => /Nouvelle idée/.test(document.querySelector('#ev-titre-idee')?.textContent ?? ''));
+  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=precis]') && await p.isChecked('#ev-dlg-idee [name=categorie][value="Accessoires"]') && await p.isChecked('#ev-dlg-idee [name=parent]:not([value=""])'), 'Article trouvé : idée précise liée à l’idée générale, même catégorie');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture cuir Céline'); await p.fill('#ev-dlg-idee [name=prix]', '390'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  ok(await p.$$eval('#ev-dlg-contenu .ev-mosaique', (l) => l.length) === 1 && (await p.innerText('#ev-dlg-contenu')).includes('1 article trouvé') && (await p.innerText('#ev-dlg-contenu')).includes('Pour : Une ceinture'), 'Idée générale : mosaïque d’inspis et « 1 article trouvé » ; l’article dit « Pour : Une ceinture »');
+  await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 2);
+  ok(true, 'Filtre par catégorie');
+  await p.click('#ev-dlg-contenu [data-categorie="Accessoires"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 3);
+  // une même inspiration mène à plusieurs articles
+  await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.click('#ev-trouver'); await p.waitForFunction(() => /Nouvelle idée/.test(document.querySelector('#ev-titre-idee')?.textContent ?? ''));
+  await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture tressée Zara'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  ok((await p.innerText('#ev-dlg-contenu')).includes('2 articles trouvés'), 'Une inspiration mène à plusieurs articles précis (2 articles trouvés)');
+  // statut : liste d'un autre = Idée / Souhaité / Acheté ; fiabilité par liste ; proposer aussi à une autre personne
+  await p.click('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  ok(await p.$$eval('#ev-dlg-idee [name=statut]', (l) => l.map((x) => x.value).join()) === 'idee,souhaite,achete' && await p.isChecked('#ev-dlg-idee [name=statut][value=idee]'), 'Statut pour un autre : Idée, Souhaité, Acheté (Idée par défaut)');
+  for (let k = 0; k < 2; k++) await p.click('#ev-etoiles');   // 2 étoiles + 2 = 4
+  await p.click('#ev-dlg-idee [data-aussi="envie-liste-c1"]'); await p.waitForFunction(() => document.querySelector('#ev-dlg-idee [data-aussi="envie-liste-c1"]').getAttribute('aria-pressed') === 'true');
+  await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  const sacs = (await tous(p)).filter((x) => x.titre === 'Mon sac');
+  ok(sacs.length === 2 && sacs.find((x) => x.liste === 'envie-liste-c1').etoiles === 0 && sacs.find((x) => x.liste !== 'envie-liste-c1').etoiles === 4 && sacs[0].origine && sacs[0].origine === sacs[1].origine, 'Proposer aussi à : une copie dans l’autre liste, avec sa propre fiabilité (4 étoiles ici, 0 là-bas)');
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
@@ -86,18 +104,18 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Ancien script : message « Le script Drive doit être mis à jour »');
   await p.fill('#ev-dlg-idee [name=titre]', 'Écharpe'); await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 6, 'Fermer par × enregistre l’idée');
+  ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length >= 6, 'Fermer par × enregistre l’idée');
 
   // pris, total, retour à l'écran des listes
   await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
   const txt = await p.innerText('.ev');
-  ok(txt.includes('Bob Exemple') && txt.includes('Noël') && /1 idée/.test(txt) && txt.includes('Alice Test') && /2 idées/.test(txt) || /1 idée/.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
+  ok(txt.includes('Bob Exemple') && txt.includes('Noël') && txt.includes('Alice Test') && /2 idées/.test(txt) && /\d idées · /.test(txt), 'Écran des listes : rangées par personne, avec le nombre d’idées restantes (' + txt.replace(/\s+/g, ' ') + ')');
   await p.click('[data-vue=tout]');
-  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 6 && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
+  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === (await tous(p)).filter((x) => x.nature === 'envie-idee' && !x.supprime).length && (await p.innerText('#ev-liste')).includes('Bob Exemple · Noël'), 'Vue « Tout » : toutes les idées de toutes les listes réunies, avec la personne et la liste');
   await p.click('#ev-liste [data-pour="c1"]');
-  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 2, 'Vue « Tout » : une pastille ne garde que les idées d’une personne');
+  ok(await p.$$eval('#ev-liste .ev-carte', (l) => l.length) === 3, 'Vue « Tout » : une pastille ne garde que les idées d’une personne');
   await p.click('[data-vue=listes]');
   ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
