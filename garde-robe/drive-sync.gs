@@ -157,7 +157,8 @@ function nombre_(t) {
   return n > 0 ? n : null;
 }
 function image_(x) {
-  const i = [].concat((x && x.image) || [])[0];
+  const variante = [].concat((x && x.hasVariant) || []).filter(function (v) { return v && v.image; })[0];   // certaines boutiques ne mettent la photo que sur les couleurs
+  const i = [].concat((x && x.image) || (variante && variante.image) || [])[0];
   return !i ? '' : typeof i === 'string' ? i : (i.url || i.contentUrl || '');
 }
 function lireApercu_(html, adresse) {

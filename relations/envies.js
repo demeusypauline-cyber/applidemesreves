@@ -91,21 +91,23 @@ export async function rattacherListes() {
 
 // Les idées importées avec un lien mais sans photo : je demande la photo (et le prix) à la page du lien, via le script Drive.
 async function completerPhotos(idees, avancer) {
-  let faites = 0, echecs = 0;
+  let faites = 0, echecs = 0; const rates = [];
   for (const i of idees) {
     avancer?.(faites + echecs, idees.length);
     try {
       const r = await apercuLien(i.liens[0]), maj = {};
-      if (r.data) {
+      if (r.data && !i.photoMaj) {
         const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
         const blob = await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700);
         await enregistrerPhoto(i.id, blob); maj.photoMaj = Date.now();
       }
-      if (r.prix && !i.prix) maj.prix = Number(String(r.prix).replace(',', '.')) || i.prix;
-      if (Object.keys(maj).length) { await enregistrerObjet({ ...i, ...maj, modifie: Date.now() }); faites++; } else echecs++;
-    } catch (err) { echecs++; if (/mis à jour|adresse|clé|synchro/i.test(err.message)) { echecs += idees.length - faites - echecs; throw err; } }
+      const o = await relire(i.id); if (!o) continue;
+      if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
+      if (Object.keys(maj).length) { await enregistrerObjet({ ...o, ...maj, modifie: Date.now() }); faites++; }
+      if (!o.prix && !maj.prix) { echecs++; rates.push(i.titre); }
+    } catch (err) { echecs++; rates.push(i.titre); if (/mis à jour|adresse|clé|synchro/i.test(err.message)) { echecs += idees.length - faites - echecs; throw err; } }
   }
-  return { faites, echecs };
+  return { faites, echecs, rates };
 }
 async function remplirPhotos(racine) {
   for (const s of racine.querySelectorAll('[data-couv]')) { const url = await urlPhoto(s.dataset.couv); if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`; }
@@ -187,8 +189,8 @@ export async function afficherEnvies(conteneur, svg) {
       }).join('')}</ul></section>`;
     }))).join('') : '<p class="gr-vide">Ma première liste : appuie sur +.</p>';
   }
-  const sansPhoto = () => idees.filter((i) => (i.liens ?? []).length && !i.photoMaj && !i.completeEssaye);
-  const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} avec un lien, sans photo` : ''; };
+  const sansPhoto = () => idees.filter((i) => lienValide(i.liens?.[0]) && ((!i.photoMaj && !i.photoUrl) || !i.prix) && !i.completeLe);
+  const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} sans photo ou sans prix` : ''; };
   const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
   ecran.addEventListener('submit', async (e) => {
     const ft = e.target.closest('[data-nouveau-tag]');
@@ -210,9 +212,9 @@ export async function afficherEnvies(conteneur, svg) {
     if (e.target.closest('#ev-completer-bouton')) {
       const etat = ecran.querySelector('#ev-completer-etat'), liste = sansPhoto();
       try {
-        const r = await completerPhotos(liste, (k, n) => { etat.textContent = `Photos : ${k}/${n}…`; });
-        for (const i of liste) await enregistrerObjet({ ...(await tousLesObjets()).find((x) => x.id === i.id), completeEssaye: true, modifie: Date.now() });   // un lien sans photo n'est redemandé qu'à la main
-        miniatures.clear(); await recharger(); etat.textContent = `${r.faites} récupérée${r.faites > 1 ? 's' : ''}${r.echecs ? `, ${r.echecs} sans résultat` : ''}`;
+        const r = await completerPhotos(liste, (k, n) => { etat.textContent = `Photos et prix : ${k}/${n}…`; });
+        for (const i of liste) await enregistrerObjet({ ...(await tousLesObjets()).find((x) => x.id === i.id), completeLe: Date.now(), modifie: Date.now() });   // le bouton ne reste pas affiché pour une page qui ne donne rien
+        miniatures.clear(); await recharger(); etat.textContent = `${r.faites} récupérée${r.faites > 1 ? 's' : ''}${r.rates.length ? `. Rien trouvé pour : ${r.rates.join(', ')}` : ''}`;
       } catch (err) { etat.textContent = err.message; }
       return;
     }
@@ -412,14 +414,15 @@ async function verifierPrix(fini) {
   if (verification || !navigator.onLine) return; verification = true;
   try {
     const tous = await tousLesObjets(), miennes = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === MOI).map((l) => l.id));
-    const aVoir = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && miennes.has(o.liste) && o.prix && statutDe(o) !== 'achete' && lienValide(o.liens?.[0]) && Date.now() - (o.prixVerifie ?? 0) > 864e5)
-      .sort((a, b) => (a.prixVerifie ?? 0) - (b.prixVerifie ?? 0)).slice(0, 10);
+    const aVoir = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && miennes.has(o.liste) && genreDe(o) !== 'general' && statutDe(o) !== 'achete' && lienValide(o.liens?.[0]) && Date.now() - (o.prixVerifie ?? 0) > 864e5)
+      .sort((a, b) => !!a.prix - !!b.prix || (a.prixVerifie ?? 0) - (b.prixVerifie ?? 0)).slice(0, 20);
     let change = false;
     for (const x of aVoir) {
       let r; try { r = await apercuLien(x.liens[0], { sansPhoto: true }); } catch (err) { if (/page répond|lire ce lien/.test(err.message)) r = {}; else break; }
       const o = await relire(x.id); if (!o || o.liens?.[0] !== x.liens[0]) continue;
       const prix = !r.devise || r.devise === 'EUR' ? nombre(r.prix) : null, maj = { prixVerifie: Date.now() };
-      if (prix && prix !== o.prix) { const avant = Math.max(o.prixAvant ?? 0, o.prix); maj.prix = prix; maj.prixAvant = prix < avant ? avant : null; change = true; }
+      if (prix && !o.prix) { maj.prix = prix; change = true; }   // prix jamais reçu : je le complète
+      else if (prix && prix !== o.prix) { const avant = Math.max(o.prixAvant ?? 0, o.prix); maj.prix = prix; maj.prixAvant = prix < avant ? avant : null; change = true; }
       await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
     }
     if (change) fini();

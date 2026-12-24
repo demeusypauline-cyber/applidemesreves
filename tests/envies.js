@@ -197,6 +197,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, prixVerifie: 1 }); }, robe[0].id);
   await p.reload(); await p.waitForFunction(() => /80 €\s*60 €\s*−25 %/.test(document.querySelector('#ev-liste')?.innerText ?? ''));
   robe = (await tous(p)).find((x) => x.id === robe[0].id); ok(robe.prix === 60 && robe.prixAvant === 80, 'Baisse de prix : ancien prix barré et −25 %');
+  // une idée qui a déjà sa photo mais pas de prix (ou déjà essayée avec l'ancien script) reçoit son prix toute seule
+  await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, prix: null, prixAvant: null, prixVerifie: null, completeEssaye: true }); }, robe.id);
+  await p.reload(); await p.waitForFunction(() => /60 €/.test(document.querySelector('#ev-liste')?.innerText ?? ''));
+  robe = (await tous(p)).find((x) => x.id === robe.id); ok(robe.prix === 60 && !robe.prixAvant && robe.photoMaj, 'Prix manquant : complété à l’ouverture, même si l’idée a déjà sa photo');
   ok(JSON.parse(await (await p.request.get(ADRESSE + 'manifest.webmanifest')).text()).share_target.params.url === 'url', 'L’appli est proposée dans le menu Partager (Android)');
   ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
