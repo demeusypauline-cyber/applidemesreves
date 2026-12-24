@@ -2444,3 +2444,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Wishlist : cases d'une taille unique, comme le dressing, quelle que soit la taille de l'écran */
 .ev-grille { display: flex; flex-wrap: wrap; gap: 12px; }
 .ev-grille > .ev-carte { flex: none; inline-size: 9.5rem; }
+/* Wishlist : Inspiration / Idées en onglets, création de tags dessous */
+.ev-onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.ev-onglet { padding: 12px 8px; border: 2px solid var(--rose-doux); border-radius: 999px; background: #fff; color: var(--wine); font: 700 1rem var(--police); cursor: pointer; }
+.ev-onglet[aria-selected="true"] { background: var(--framboise); border-color: var(--framboise); color: #fff; }
+.ev-form-tag { margin: 0 0 8px; }
