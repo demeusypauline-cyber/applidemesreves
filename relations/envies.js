@@ -339,21 +339,29 @@ export async function wishlistDeContact(svg, c, apres) {
       const mes = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === l.id), reste = mes.filter((i) => statutDe(i) !== 'achete'), total = reste.reduce((t, i) => t + (i.prix || 0), 0);
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-wl-liste="${l.id}"><span class="lo-icone">${svg('cadeau')}</span><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${[reste.length ? `${reste.length} idée${reste.length > 1 ? 's' : ''}` : mes.length ? 'Tout est pris' : 'Aucune idée', total ? euro(total) : ''].filter(Boolean).join(' · ')}</small></span></button></li>`;
     }).join('')}</ul>` : '<p class="gr-vide">Aucune liste pour l’instant.</p>'}
-    <button type="button" class="gr-rond" data-wl-ajouter aria-label="Nouvelle liste pour ${echapper(c.prenom || 'cette personne')}">${svg('plus')}</button></section>`;
+    <button type="button" class="gr-rond" data-wl-ajouter aria-label="Ajouter une idée pour ${echapper(c.prenom || 'cette personne')}">${svg('plus')}</button></section>`;
   const versListe = (e, id) => {   // la fiche se ferme, la liste s'ouvre en page dans l'onglet Wishlist
     try { sessionStorage.setItem('reves-envies-ouvrir', id); sessionStorage.setItem('reves-envies-retour', '#/relations/contacts'); } catch { /* non gardé */ }
     e.target.closest('dialog')?.close(); location.hash = '#/relations/wishlist';
   };
   const gerer = (e) => {
     const l = e.target.closest('[data-wl-liste]'); if (l) { versListe(e, l.dataset.wlListe); return true; }
-    if (e.target.closest('[data-wl-ajouter]')) { ouvrirListe(svg, null, [], async (n) => { if (n) versListe(e, n.id); }, c.id); return true; }
+    if (e.target.closest('[data-wl-ajouter]')) {   // pas de nouvelle liste : l'idée va dans la liste de la personne (créée au besoin)
+      (async () => {
+        let l = listes[0];
+        if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: 'Wishlist', personne: c.id, cree: t, modifie: t }; await enregistrerObjet(l); }
+        listesConnues.set(l.id, l);
+        await ouvrirIdee(svg, null, l, () => versListe(e, l.id));
+      })();
+      return true;
+    }
     return false;
   };
   return { html, gerer };
 }
 
 // « Colle un lien » : l'idée se crée toute seule (titre, prix, photo lus sur la page, si le script Drive est à jour).
-const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="gr-champ ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('exporter')}</button></form><p class="ev-colle-etat" role="status"></p>`;
+const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('importer')}</button></form><p class="ev-colle-etat" role="status"></p>`;
 async function ajouterParLien(texte, liste, dire) {
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const t = Date.now(), hote = new URL(lien).hostname.replace(/^www\./, '');
@@ -441,7 +449,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: 'general', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
   const tous = await tousLesObjets();
   const generales = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && o.id !== i.id && genreDe(o) === 'general');
-  const tagsConnus = [...new Set([...tous.filter((o) => !o.supprime && o.nature === 'envie-idee').flatMap((o) => o.tags ?? []), ...(i.tags ?? [])])].sort((x, y) => x.localeCompare(y, 'fr'));
+  const listesDeLaPersonne = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === liste.personne).map((o) => o.id));   // les tags ne passent pas d'une personne à l'autre
+  const tagsConnus = [...new Set([...tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && listesDeLaPersonne.has(o.liste)).flatMap((o) => o.tags ?? []), ...(i.tags ?? [])])].sort((x, y) => x.localeCompare(y, 'fr'));
   const categories = [...new Set([...CATEGORIES, ...tous.filter((o) => !o.supprime && o.nature === 'envie-idee').map((o) => o.categorie).filter(Boolean)])];
   // la même idée peut être très bien classée pour une personne et moyennement pour une autre : une copie par liste, chacune avec sa propre préférence
   const contactsTous = tous.filter((o) => !o.supprime && o.nature === 'contact');

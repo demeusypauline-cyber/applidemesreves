@@ -57,13 +57,9 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(!(await p.innerText('.ev')).includes('Zoé') && !(await p.innerText('.ev')).includes('Claire'), 'Wishlist : seules mes listes sont visibles, pas celles des autres');
   await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('[data-ouvrir="c2"]');
   await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ajouter]');
-  await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-liste[open]');
-  ok(await p.$eval('#ev-dlg-liste .ev-personnes', (f) => f.hidden), 'Fiche contact : nouvelle liste directement pour cette personne');
-  await p.fill('#ev-dlg-liste [name=nom]', 'Noël'); await p.click('#ev-dlg-liste [type=submit]'); await p.waitForSelector('#ev-dlg-contenu[open]');
-  ok((await p.innerText('#ev-dlg-contenu .ev-pour')).includes('Bob Exemple'), 'Liste attribuée à Bob (depuis sa fiche)');
-
+  await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  ok(!(await p.$('#ev-dlg-liste[open]')), 'Fiche contact : « + » ajoute une idée, pas une nouvelle liste');
   // une idée : coller un lien remplit le titre, le prix et la photo
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /titre/.test(document.querySelector('#ev-statut').textContent));
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Sac Luna' && await p.inputValue('#ev-dlg-idee [name=prix]') === '49,9', 'Lien : titre et prix récupérés');
@@ -74,6 +70,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-coeurs'); await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.waitForSelector('#ev-dlg-contenu[open] .ev-grille');
+  ok((await p.innerText('#ev-dlg-contenu .ev-pour')).includes('Bob Exemple'), 'Idée ajoutée dans la liste de Bob (depuis sa fiche), sans créer de liste');
   let o = (await tous(p)).find((x) => x.titre === 'Mon sac');
   ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.coeurs === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
   ok(await p.$$eval('#ev-dlg-contenu .ev-grille .ev-photo img', (l) => l.length) === 1, 'Les idées sont en grille de photos (la photo avant le titre)');
@@ -163,7 +161,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien
   await p.waitForSelector('[data-ouvrir="c2"]'); ok(p.url().endsWith('#/relations/contacts'), 'Retour de la page de liste : on revient à la liste des contacts');
   await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-liste]');
-  ok((await p.innerText('.re-wishlist')).includes('Noël') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
+  ok((await p.innerText('.re-wishlist')).includes('Wishlist') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
   await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
   ok(!(await p.innerText('.ev')).includes('Bob'), 'Wishlist : la liste de Bob n’apparaît pas ici');
   // « colle un lien » : une idée se crée toute seule (titre, prix, photo) ; la carte a un lien vers le site

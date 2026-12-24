@@ -2428,3 +2428,19 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-colle-etat { margin: 0 0 8px; min-block-size: 1.2em; color: var(--wine); font: 500 .85rem var(--police); }
 .ev-aller { position: absolute; inset-inline-start: 8px; inset-block-start: 8px; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--rose-doux); }
 .ev-aller svg { inline-size: 16px; block-size: 16px; stroke: var(--wine); fill: none; }
+/* Fiche d'une personne : s'ouvre en grand (tout l'écran) */
+#re-dlg-fiche.gr-fenetre { inline-size: 100vw !important; block-size: 100dvh !important; max-inline-size: none !important; border-radius: 0 !important; }
+#re-dlg-fiche .gr-form { max-inline-size: 46rem; margin-inline: auto; }
+.ev-colle-champ { text-transform: none; letter-spacing: normal; }
+.ev-colle-champ input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 12px 0 !important; }
+.ev-colle .gr-rond { flex: none; }
+.re-wishlist > .gr-rond { display: flex; margin-inline-start: auto; margin-block-start: 8px; }
+.ev-colle { max-inline-size: 100%; box-sizing: border-box; }
+.ev-colle-champ { min-inline-size: 0; flex: 1 1 0; }
+.ev-colle-champ input { inline-size: 100%; }
+.ev-colle-etat:empty { display: none; }
+.ev-page { background: transparent !important; padding-inline: 0 !important; }
+.ev-page .gr-form { background: transparent !important; padding-inline: 0 !important; box-shadow: none !important; }
+/* Wishlist : cases d'une taille unique, comme le dressing, quelle que soit la taille de l'écran */
+.ev-grille { display: flex; flex-wrap: wrap; gap: 12px; }
+.ev-grille > .ev-carte { flex: none; inline-size: 9.5rem; }

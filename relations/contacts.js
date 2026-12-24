@@ -20,6 +20,9 @@ export const contactsVisibles = async () => (await tousLesObjets()).filter((o) =
 export const nomComplet = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
 const initiales = (c) => ((c.prenom?.[0] ?? '') + (c.nom?.[0] ?? '')).toUpperCase() || '?';
 const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
+// la liste des contacts : par statut (dans l'ordre des statuts, sans statut à la fin), puis par nom
+const rangStatut = (c) => { const k = STATUTS.findIndex(([x]) => x === c.statut); return k < 0 ? STATUTS.length : k; };
+const triStatut = (a, b) => rangStatut(a) - rangStatut(b) || triNom(a, b);
 
 // Anniversaire : { jour, mois (1-12), annee ou null }. Prochaine date, dans combien de jours, âge atteint ce jour-là.
 export function prochainAnniversaire(c, auj = aujourdhui()) {
@@ -106,7 +109,7 @@ export async function afficherContacts(conteneur, svg) {
   }
   async function dessinerListe() {
     const mot = cherche.trim().toLowerCase();
-    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || [nomComplet(c), c.surnom].join(' ').toLowerCase().includes(mot))).sort(triNom);
+    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || [nomComplet(c), c.surnom].join(' ').toLowerCase().includes(mot))).sort(triStatut);
     ecran.querySelector('#re-liste').innerHTML = !contacts.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première personne</span></button></div>`
       : `<ul class="lo-cartes">${(await Promise.all(liste.filter((c) => !c.figurant).map(carte))).join('')}</ul>
