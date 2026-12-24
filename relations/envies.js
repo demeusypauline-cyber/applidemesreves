@@ -25,10 +25,10 @@ const pastilles = (svg, idees = [], tagsCrees = []) => {
   const sts = STATUTS.filter(([k]) => idees.some((i) => statutDe(i) === k));
   const bouton = (attr, k, t, vu) => `<button type="button" class="gr-puce" data-${attr}="${echapper(k)}" aria-pressed="${k === vu}">${echapper(t)}</button>`;
   const tags = [...new Set([...idees.flatMap((i) => i.tags ?? []), ...tagsCrees])].sort((x, y) => x.localeCompare(y, 'fr'));
-  const onglets = `<div class="ev-onglets" role="tablist" aria-label="Inspiration ou idées">${GENRES.map(([k, t]) => `<button type="button" role="tab" class="ev-onglet" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
   const creer = `<form class="re-ajout ev-form-tag" data-nouveau-tag><label class="gr-champ"><span class="sr">Créer un tag</span><input name="tag" autocomplete="off" placeholder="Créer un tag (Noël, Ma coiffeuse…)"></label><button type="submit" class="gr-rond" aria-label="Créer ce tag">${svg('plus')}</button></form>`;
-  return `${onglets}${creer}<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div>`;
+  return `${creer}<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div>`;
 };
+const onglets = () => `<div class="sa-onglets ev-onglets" role="tablist" aria-label="Inspiration ou idées">${GENRES.map(([k, t]) => `<button type="button" role="tab" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
 const tagsCreesDe = (tous, personne) => tous.filter((o) => !o.supprime && o.nature === 'envie-tag' && o.personne === personne).map((o) => o.nom);
 async function creerTag(nom, personne) {   // un tag créé reste à cette personne : il n'est pas proposé aux autres
   nom = String(nom ?? '').trim().replace(/^#/, ''); if (!nom) return false;
@@ -152,6 +152,7 @@ export async function afficherEnvies(conteneur, svg) {
   const rouvrir = () => afficherEnvies(conteneur, svg);
   const vue = 'tout';   // ma wishlist s'affiche tout de suite, sans choisir d'onglet
   conteneur.innerHTML = `<div class="gr lo ev">
+    <div id="ev-onglets">${onglets()}</div>
     ${barreLien(svg)}
     <div class="ev-completer" id="ev-completer" hidden><button type="button" class="gr-rond" id="ev-completer-bouton" aria-label="Récupérer les photos et les prix depuis les liens">${svg('photo')}</button><span id="ev-completer-etat" role="status"></span></div>
     <div id="ev-liste"></div>
@@ -166,6 +167,7 @@ export async function afficherEnvies(conteneur, svg) {
     if (tagVu && !aVoir.some((i) => (i.tags ?? []).includes(tagVu)) && !tagsCreesDe(await tousLesObjets(), MOI).includes(tagVu)) tagVu = '';
     const liste = aVoir.filter(passeFiltres).sort(ordre);
     const tagsCrees = tagsCreesDe(await tousLesObjets(), MOI);
+    ecran.querySelector('#ev-onglets').innerHTML = onglets();
     ecran.querySelector('#ev-liste').innerHTML = `${pastilles(svg, aVoir, tagsCrees)}
       ${liste.length ? grille(svg, liste, { inspis: vision, tous: idees, sous: () => '' }) : '<p class="gr-vide">Ma première idée : appuie sur +.</p>'}`;
     await remplirPhotos(ecran);
@@ -292,6 +294,7 @@ export async function ouvrirContenu(svg, listeId, apres) {
     dlg.innerHTML = `<div class="gr-form ev-contenu">
       <div class="gr-entete"><h1 id="ev-titre-contenu">${echapper(l.nom)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-liste aria-label="Modifier la liste">${svg('crayon')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="${pageEnvies ? 'Retour' : 'Fermer'}">${iconeRetour(svg)}</button></div>
+      ${onglets()}
       <p class="ev-pour">Pour <b>${echapper(l.personne === MOI ? 'moi' : c ? nomComplet(c) : '—')}</b></p>
       ${barreLien(svg)}
       <details class="ev-evite"${eviteOuvert ? ' open' : ''}><summary>${svg('attention')}<span>À éviter</span>${evites.length ? `<small>${evites.length}</small>` : ''}</summary>
