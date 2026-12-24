@@ -100,7 +100,7 @@ async function completerPhotos(idees, avancer) {
 }
 async function remplirPhotos(racine) {
   for (const s of racine.querySelectorAll('[data-couv]')) { const url = await urlPhoto(s.dataset.couv); if (url && s.isConnected) s.innerHTML = `<img src="${url}" alt="">`; }
-  for (const s of racine.querySelectorAll('[data-url]')) { const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onload = () => { if (s.isConnected) s.replaceChildren(img); }; img.src = s.dataset.url; }
+  for (const s of racine.querySelectorAll('[data-url]')) { if (!/^(https:|data:image\/)/.test(s.dataset.url)) continue; const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onload = () => { if (s.isConnected) s.replaceChildren(img); }; img.src = s.dataset.url; }
   for (const s of racine.querySelectorAll('[data-mosaique]')) {
     const urls = (await Promise.all(s.dataset.mosaique.split(',').map(urlPhoto))).filter(Boolean);
     if (urls.length && s.isConnected) s.innerHTML = urls.map((u) => `<img src="${u}" alt="">`).join('');
