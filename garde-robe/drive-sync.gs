@@ -116,34 +116,62 @@ function absolu_(u, base) {
   const o = base.match(/^(https?:\/\/[^\/]+)/i);
   return o ? (u.charAt(0) === '/' ? o[1] + u : o[1] + '/' + u) : '';
 }
-function prixDepuisJsonLd_(html) {
+// La fiche produit que les boutiques écrivent pour Google (JSON-LD « Product ») : la source la plus sûre pour le nom, la photo et le prix.
+function produitJsonLd_(html) {
   const blocs = html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
   for (let i = 0; i < blocs.length; i++) {
     const m = blocs[i].match(/>([\s\S]*)<\/script>/i); if (!m) continue;
     let j; try { j = JSON.parse(m[1]); } catch (e) { continue; }
-    const pile = [j];
-    while (pile.length) {
-      const x = pile.pop();
-      if (Array.isArray(x)) { x.forEach(function (y) { pile.push(y); }); continue; }
+    const file = [j];
+    while (file.length) {
+      const x = file.shift();
+      if (Array.isArray(x)) { x.forEach(function (y) { file.push(y); }); continue; }
       if (!x || typeof x !== 'object') continue;
-      const prix = x.price !== undefined ? x.price : (x.lowPrice !== undefined ? x.lowPrice : undefined);
-      if (prix !== undefined && prix !== '') return { prix: String(prix), devise: x.priceCurrency || '' };
-      Object.keys(x).forEach(function (k) { if (x[k] && typeof x[k] === 'object') pile.push(x[k]); });
+      if (/^Product/.test([].concat(x['@type'] || '').join(' ')) && (x.offers || x.image || x.hasVariant)) return x;
+      if (x['@graph']) file.push(x['@graph']);
+      if (x.mainEntity) file.push(x.mainEntity);
     }
   }
   return null;
 }
+function prixOffre_(x) {
+  const file = [x && x.offers, x && x.hasVariant];
+  while (file.length) {
+    const o = file.shift();
+    if (Array.isArray(o)) { o.forEach(function (y) { file.push(y); }); continue; }
+    if (!o || typeof o !== 'object') continue;
+    const s = [].concat(o.priceSpecification || [])[0] || {};
+    const prix = nombre_(o.price) || nombre_(o.lowPrice) || nombre_(s.price);
+    if (prix) return { prix: prix, devise: o.priceCurrency || s.priceCurrency || '' };
+    if (o.offers) file.push(o.offers);
+  }
+  return null;
+}
+// « 1 299,00 € », « 1,299.00 », « 49.9 » → nombre ; null si ce n'est pas un prix
+function nombre_(t) {
+  let s = String(t === undefined || t === null ? '' : t).replace(/[^0-9.,]/g, '');
+  const v = s.lastIndexOf(','), p = s.lastIndexOf('.');
+  if (v > -1 && p > -1) s = v > p ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (v > -1) s = s.replace(',', '.');
+  const n = Number(s);
+  return n > 0 ? n : null;
+}
+function image_(x) {
+  const i = [].concat((x && x.image) || [])[0];
+  return !i ? '' : typeof i === 'string' ? i : (i.url || i.contentUrl || '');
+}
 function lireApercu_(html, adresse) {
-  const jl = prixDepuisJsonLd_(html);
-  let prix = meta_(html, ['product:price:amount', 'og:price:amount', 'price']) || (jl ? jl.prix : '');
-  const devise = meta_(html, ['product:price:currency', 'og:price:currency', 'priceCurrency']) || (jl ? jl.devise : '');
-  prix = String(prix).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+  const produit = produitJsonLd_(html), offre = produit ? prixOffre_(produit) : null;
+  const prix = (offre && offre.prix) || nombre_(meta_(html, ['product:sale_price:amount', 'product:price:amount', 'og:price:amount', 'price']));
+  const devise = (offre && offre.devise) || meta_(html, ['product:sale_price:currency', 'product:price:currency', 'og:price:currency', 'priceCurrency']);
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  let image = meta_(html, ['og:image', 'og:image:url', 'twitter:image', 'image']);
+  if (/logo/i.test(image)) image = '';   // certaines boutiques ne donnent que leur logo
   return {
-    titre: texte_(meta_(html, ['og:title', 'twitter:title']) || (t ? t[1] : '')),
-    prix: prix && Number(prix) > 0 ? Number(prix) : null,
+    titre: texte_((produit && produit.name) || meta_(html, ['og:title', 'twitter:title']) || (t ? t[1] : '')),
+    prix: prix,
     devise: devise,
-    image: absolu_(meta_(html, ['og:image', 'og:image:url', 'twitter:image', 'image']), adresse)
+    image: absolu_(texte_(image_(produit) || image), adresse)
   };
 }
 function apercu_(q) {
@@ -152,8 +180,8 @@ function apercu_(q) {
   const options = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36', 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.5' } };
   const r = UrlFetchApp.fetch(adresse, options);
   if (r.getResponseCode() >= 400) return json_({ erreur: 'page', code: r.getResponseCode() });
-  const res = lireApercu_(r.getContentText().slice(0, 800000), adresse);
-  if (res.image) {   // la photo voyage avec la réponse (1,5 Mo au plus) ; l'appli la réduit
+  const res = lireApercu_(r.getContentText().slice(0, 2000000), adresse);
+  if (res.image && !q.sansPhoto) {   // la photo voyage avec la réponse (1,5 Mo au plus) ; l'appli la réduit
     try {
       const im = UrlFetchApp.fetch(res.image, options);
       const blob = im.getBlob();

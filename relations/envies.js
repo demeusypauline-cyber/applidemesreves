@@ -25,7 +25,7 @@ const pastilles = (svg, idees = [], tagsCrees = []) => {
   const sts = STATUTS.filter(([k]) => idees.some((i) => statutDe(i) === k));
   const bouton = (attr, k, t, vu) => `<button type="button" class="gr-puce" data-${attr}="${echapper(k)}" aria-pressed="${k === vu}">${echapper(t)}</button>`;
   const tags = [...new Set([...idees.flatMap((i) => i.tags ?? []), ...tagsCrees])].sort((x, y) => x.localeCompare(y, 'fr'));
-  const creer = `<form class="re-ajout ev-form-tag" data-nouveau-tag><label class="gr-champ"><span class="sr">Créer un tag</span><input name="tag" autocomplete="off" placeholder="Créer un tag (Noël, Ma coiffeuse…)"></label><button type="submit" class="gr-rond" aria-label="Créer ce tag">${svg('plus')}</button></form>`;
+  const creer = `<form class="re-ajout ev-form-tag" data-nouveau-tag><label class="gr-champ"><span class="sr">Créer un label</span><input name="tag" autocomplete="off" placeholder="Créer un label"></label><button type="submit" class="gr-rond" aria-label="Créer ce label">${svg('plus')}</button></form>`;
   return `${creer}<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div>`;
 };
 const onglets = () => `<div class="sa-onglets ev-onglets" role="tablist" aria-label="Inspiration ou idées">${GENRES.map(([k, t]) => `<button type="button" role="tab" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
@@ -50,10 +50,11 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   const general = genreDe(i) === 'general', vision = general ? (ctx.inspis?.get(i.id) ?? []) : [], achete = statutDe(i) === 'achete';
   const articles = general ? (ctx.tous ?? []).filter((x) => x.parent === i.id).length : 0, parent = !general && i.parent ? (ctx.tous ?? []).find((x) => x.id === i.parent) : null;
   const pour = listesConnues.get(i.liste)?.personne !== MOI ? (STATUTS.find(([k]) => k === statutDe(i))?.[1] ?? '') : '';
-  const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
+  const boutique = !general && lienValide(i.liens?.[0]) ? domaine(i.liens[0]) : '', baisse = i.prixAvant > i.prix && !achete ? Math.round((1 - i.prix / i.prixAvant) * 100) : 0;
+  const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', boutique, ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
   return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
   <span class="ev-photo${i.photoMaj || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
-  <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small>${euro(i.prix)}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
+  <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small class="ev-prix">${baisse ? `<s>${euro(i.prixAvant)}</s> ` : ''}${euro(i.prix)}${baisse ? ` <span class="ev-baisse">−${baisse} %</span>` : ''}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
   ${!general && lienValide(i.liens?.[0]) ? `<a class="ev-aller" href="${echapper(i.liens[0])}" target="_blank" rel="noopener noreferrer" aria-label="Voir sur le site : ${echapper(i.titre)}">${svg('lien')}</a>` : ''}
   ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label>`}</li>`;
 }).join('')}</ul>`;
@@ -189,17 +190,12 @@ export async function afficherEnvies(conteneur, svg) {
   const sansPhoto = () => idees.filter((i) => (i.liens ?? []).length && !i.photoMaj && !i.completeEssaye);
   const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} avec un lien, sans photo` : ''; };
   const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
-  const listeMoi = async () => {
-    let l = [...listes].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))[0];
-    if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: 'Ma wishlist', personne: MOI, cree: t, modifie: t }; await enregistrerObjet(l); }
-    return l;
-  };
   ecran.addEventListener('submit', async (e) => {
     const ft = e.target.closest('[data-nouveau-tag]');
     if (ft) { e.preventDefault(); if (await creerTag(ft.tag.value, MOI)) await dessiner(); return; }
     const f = e.target.closest('[data-colle]'); if (!f) return;
     e.preventDefault(); const etat = f.nextElementSibling, texte = f.lien.value; if (!texte.trim()) return;
-    if (await ajouterParLien(texte, await listeMoi(), (m) => { etat.textContent = m; })) { f.lien.value = ''; miniatures.clear(); await recharger(); }
+    if (await ajouterParLien(texte, await maListe(), (m) => { etat.textContent = m; })) { f.lien.value = ''; miniatures.clear(); await recharger(); }
   });
   ecran.addEventListener('change', async (e) => {
     const p = e.target.closest('[data-pris]'); if (!p) return;
@@ -222,13 +218,17 @@ export async function afficherEnvies(conteneur, svg) {
     }
     if (e.target.closest('[data-partager]')) { const r = await partager('Ma wishlist', idees.filter((i) => listes.some((l) => l.id === i.liste))); if (r === 'copie') ecran.querySelector('.ev-colle-etat').textContent = 'Liste copiée : colle-la dans un message.'; return; }
     if (e.target.closest('#ev-ajouter')) {
-      const l = await listeMoi();
+      const l = await maListe();
       return ouvrirIdeeOuPlanche(svg, null, l, async () => { miniatures.clear(); await rouvrir(); });
     }
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
+  const surPartage = async () => { if (!ecran.isConnected) return window.removeEventListener('envies-partage', surPartage); miniatures.clear(); await recharger(); ecran.querySelector('.ev-colle-etat').textContent = messagePartage; };
+  window.addEventListener('envies-partage', surPartage);
   await dessiner(); majCompleter();
+  if (messagePartage) { ecran.querySelector('.ev-colle-etat').textContent = messagePartage; messagePartage = ''; }
+  setTimeout(() => { if (ecran.isConnected) verifierPrix(() => ecran.isConnected && recharger()); }, 1500);
 }
 
 // Créer ou modifier une liste : nom et personne
@@ -374,19 +374,56 @@ export async function wishlistDeContact(svg, c, apres) {
 
 // « Colle un lien » : l'idée se crée toute seule (titre, prix, photo lus sur la page, si le script Drive est à jour).
 const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('importer')}</button></form><p class="ev-colle-etat" role="status"></p>`;
-async function ajouterParLien(texte, liste, dire) {
+const nombre = (x) => { const n = Number(String(x ?? '').replace(',', '.')); return n > 0 ? n : null; };
+const relire = async (id) => (await tousLesObjets()).find((o) => o.id === id && !o.supprime);
+async function ajouterParLien(texte, liste, dire, titre = '') {
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
-  const t = Date.now(), hote = new URL(lien).hostname.replace(/^www\./, '');
-  const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: hote, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
+  const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
+  if (deja) { dire(`Déjà dans la wishlist : ${deja.titre}`); return deja.id; }
+  const t = Date.now(), provisoire = titre.trim() || domaine(lien);
+  const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: provisoire, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
   await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
   try {
-    const r = await apercuLien(lien), maj = { ...i };
-    if (r.titre) maj.titre = r.titre;
-    if (r.prix) maj.prix = Number(String(r.prix).replace(',', '.')) || null;
+    const r = await apercuLien(lien), maj = {};
     if (r.data) { const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); await enregistrerPhoto(i.id, await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700)); maj.photoMaj = Date.now(); }
-    maj.modifie = Date.now(); await enregistrerObjet(maj); dire('');
-  } catch (err) { dire(`Ajouté sans photo : ${err.message}`); }
+    const o = await relire(i.id); if (!o) return i.id;   // supprimée entre-temps : je ne la fais pas revenir
+    if (r.titre && o.titre === provisoire) maj.titre = r.titre.slice(0, 160);
+    if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
+    await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
+    const manque = [!r.data && 'photo', !nombre(r.prix) && 'prix'].filter(Boolean); dire(manque.length ? `Ajouté, sans ${manque.join(' ni ')} : la page ne les donne pas` : 'Ajouté');
+  } catch (err) { dire(`Ajouté, sans photo ni prix : ${err.message}`); }
   return i.id;
+}
+// Partager une page web vers l'appli (menu « Partager » du téléphone) : l'idée se crée dans ma wishlist, puis la page est lue en arrière-plan (lien, titre, prix, photo).
+let messagePartage = '';
+const annoncer = (m) => { messagePartage = m; window.dispatchEvent(new CustomEvent('envies-partage')); };
+async function maListe() {
+  let l = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === MOI).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))[0];
+  if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: 'Ma wishlist', personne: MOI, cree: t, modifie: t }; await enregistrerObjet(l); }
+  return l;
+}
+export async function recevoirPartage(texte, titre = '') {
+  if (!liensDe(texte).length) return annoncer('Pas de lien dans ce partage');
+  return ajouterParLien(texte, await maListe(), annoncer, titre);
+}
+// Baisses de prix : une fois par jour et par idée, le script relit le prix de la page. L'ancien prix reste barré tant que le nouveau est plus bas.
+let verification = false;
+async function verifierPrix(fini) {
+  if (verification || !navigator.onLine) return; verification = true;
+  try {
+    const tous = await tousLesObjets(), miennes = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === MOI).map((l) => l.id));
+    const aVoir = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && miennes.has(o.liste) && o.prix && statutDe(o) !== 'achete' && lienValide(o.liens?.[0]) && Date.now() - (o.prixVerifie ?? 0) > 864e5)
+      .sort((a, b) => (a.prixVerifie ?? 0) - (b.prixVerifie ?? 0)).slice(0, 10);
+    let change = false;
+    for (const x of aVoir) {
+      let r; try { r = await apercuLien(x.liens[0], { sansPhoto: true }); } catch (err) { if (/page répond|lire ce lien/.test(err.message)) r = {}; else break; }
+      const o = await relire(x.id); if (!o || o.liens?.[0] !== x.liens[0]) continue;
+      const prix = !r.devise || r.devise === 'EUR' ? nombre(r.prix) : null, maj = { prixVerifie: Date.now() };
+      if (prix && prix !== o.prix) { const avant = Math.max(o.prixAvant ?? 0, o.prix); maj.prix = prix; maj.prixAvant = prix < avant ? avant : null; change = true; }
+      await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
+    }
+    if (change) fini();
+  } finally { verification = false; }
 }
 // Partager une liste : un texte simple (nom, prix, lien) via le partage du téléphone, sinon copié.
 async function partager(titre, idees) {
@@ -458,48 +495,36 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
 async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const dlg = preparerFenetre('ev-dlg-idee');
   dlg.setAttribute('aria-labelledby', 'ev-titre-idee');
-  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: 'general', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
+  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: genreVu || 'precis', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
   const tous = await tousLesObjets();
-  const generales = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && o.id !== i.id && genreDe(o) === 'general');
   const listesDeLaPersonne = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === liste.personne).map((o) => o.id));   // les tags ne passent pas d'une personne à l'autre
   const tagsConnus = [...new Set([...tagsCreesDe(tous, liste.personne), ...tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && listesDeLaPersonne.has(o.liste)).flatMap((o) => o.tags ?? []), ...(i.tags ?? [])])].sort((x, y) => x.localeCompare(y, 'fr'));
-  // la même idée peut être très bien classée pour une personne et moyennement pour une autre : une copie par liste, chacune avec sa propre préférence
-  const contactsTous = tous.filter((o) => !o.supprime && o.nature === 'contact');
-  const nomDe = (l) => `${l.personne === MOI ? 'Moi' : (() => { const c = contactsTous.find((x) => x.id === l.personne); return c ? nomComplet(c) : '—'; })()} · ${l.nom}`;
-  const autres = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.id !== liste.id).sort((a, b) => nomDe(a).localeCompare(nomDe(b), 'fr'));
   const evites = evitesDe(tous, liste.personne);
-  const racine = i.origine ?? i.id;
-  const dejaCopiee = (listeId) => tous.some((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === listeId && o.id !== i.id && (o.origine === racine || o.id === racine));
   const statuts = STATUTS.filter(([k]) => !(liste.personne === MOI && k === 'idee'));
   if (!statuts.some(([k]) => k === statutDe(i))) i.statut = 'souhaite';
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="ev-titre-idee">${element ? echapper(i.titre) : 'Nouvelle idée'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <input type="hidden" name="genre" value="${genreDe(i)}"><input type="hidden" name="prix" value="${i.prix ? String(i.prix).replace('.', ',') : ''}">
+    <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
     <fieldset class="gr-groupe ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
-    <fieldset class="gr-groupe"><legend>Type d’idée</legend><div class="gr-puces">${[['general', 'Générale'], ['precis', 'Précise']].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="genre" value="${k}" ${genreDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
-    <label class="gr-champ">Idée<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
-    <fieldset class="gr-groupe"><legend>Tags</legend><div class="gr-puces" id="ev-tags">${tagsConnus.map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(i.tags ?? []).includes(t) ? 'checked' : ''}>#${echapper(t)}</label>`).join('')}
-      <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" id="ev-autre-tag" autocomplete="off" placeholder="Ma coiffeuse, Noël, Outfit 1…" aria-label="Ajouter un tag"></label></div></fieldset>
-    <div class="ev-envie"><span>Préférence</span><button type="button" class="re-etoiles ev-coeurs" id="ev-coeurs" aria-label="Préférence : ${i.coeurs ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.coeurs ?? 0) ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</button></div>
-    ${generales.length ? `<fieldset class="gr-groupe ev-parent" ${genreDe(i) === 'precis' ? '' : 'hidden'}><legend>Répond à l’idée</legend><div class="gr-puces">${[{ id: '', titre: 'Aucune' }, ...generales].map((g) => `<label class="gr-puce"><input type="radio" name="parent" value="${g.id}" ${(i.parent ?? '') === g.id ? 'checked' : ''}>${echapper(g.titre)}</label>`).join('')}</div></fieldset>` : ''}
-    <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
-      <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
-    <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
-    <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Prix<input name="prix" inputmode="decimal" autocomplete="off" placeholder="€" value="${i.prix ? String(i.prix).replace('.', ',') : ''}"></label>
     <div class="lo-zone-photo ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="ev-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
-    <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
-    ${element && autres.length ? `<fieldset class="gr-groupe ev-aussi ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Proposer aussi à</legend><div class="gr-puces">${autres.map((l) => `<button type="button" class="gr-puce" data-aussi="${l.id}" aria-pressed="${dejaCopiee(l.id)}">${echapper(nomDe(l))}</button>`).join('')}</div></fieldset>` : ''}
+    <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
+      <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
+    <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
+    <fieldset class="gr-groupe"><legend>Labels</legend><div class="gr-puces" id="ev-tags">${tagsConnus.map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(i.tags ?? []).includes(t) ? 'checked' : ''}>#${echapper(t)}</label>`).join('')}
+      <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" id="ev-autre-tag" autocomplete="off" placeholder="Ajouter un label" aria-label="Ajouter un label"></label></div></fieldset>
+    <div class="ev-envie"><span>Préférence</span><button type="button" class="re-etoiles ev-coeurs" id="ev-coeurs" aria-label="Préférence : ${i.coeurs ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.coeurs ?? 0) ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</button></div>
+    <label class="gr-champ">Note<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form'), statut = form.querySelector('#ev-statut');
   let coeurs = i.coeurs ?? 0, photo = null;   // photo : nouvelle image (Blob) ou 'retirer'
-  const genreChoisi = () => form.querySelector('[name=genre]:checked')?.value ?? 'general';
+  const genreChoisi = () => form.genre.value || 'general';
   const montrerSelonGenre = () => {
     form.querySelectorAll('.ev-objet').forEach((x) => { x.hidden = genreChoisi() === 'general'; });
-    const par = form.querySelector('.ev-parent'); if (par) par.hidden = genreChoisi() !== 'precis';
   };
-  // catégorie : une seule ; un nouveau nom tapé puis Entrée s'ajoute et se coche
   form.querySelector('#ev-coeurs').addEventListener('click', (e) => {
     coeurs = (coeurs + 1) % 4; const b = e.currentTarget; b.setAttribute('aria-label', `Préférence : ${coeurs} sur 3`);
     b.querySelectorAll('span').forEach((x, k) => { if (k < coeurs) x.setAttribute('data-pleine', ''); else x.removeAttribute('data-pleine'); });
@@ -515,14 +540,14 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   // photo de l'idée
   const apercu = form.querySelector('#ev-apercu'), retirer = form.querySelector('#ev-retirer-photo');
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('cadeau'); retirer.hidden = !url; };
+  if (!i.photoMaj && /^https:/.test(i.photoUrl ?? '')) montrer(echapper(i.photoUrl));
   if (i.photoMaj) lirePhoto(i.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
   form.querySelector('#ev-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 700); montrer(URL.createObjectURL(photo)); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
 
   // une idée avec un lien devient précise, sauf si j'ai déjà choisi moi-même
   let choisi = !!element;
-  form.addEventListener('change', (ev) => { if (ev.target.name === 'genre') { choisi = true; montrerSelonGenre(); } });
-  const preciser = () => { if (!choisi && liensDe(form.liens.value).length) { form.querySelector('[name=genre][value=precis]').checked = true; montrerSelonGenre(); } };
+  const preciser = () => { if (!choisi && liensDe(form.liens.value).length) { form.genre.value = 'precis'; montrerSelonGenre(); } };
   form.liens.addEventListener('input', preciser);
   // à éviter : un mot de l'anti-wishlist dans le titre, et je le dis tout de suite
   form.titre.addEventListener('input', () => { const e = idee_a_eviter(form.titre.value, evites); if (e) dire(`À éviter : « ${e.texte} »`); else if (/^À éviter/.test(statut.textContent)) dire(''); });
@@ -552,26 +577,13 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     const titre = form.titre.value.trim(); if (!titre) return null;
     const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.')), genre = genreChoisi(), st = form.querySelector('[name=statut]:checked')?.value ?? 'souhaite';
     const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, tags: [...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), genre, statut: st, offert: st === 'achete',
-      parent: genre === 'precis' ? (form.querySelector('[name=parent]:checked')?.value || null) : null, modifie: Date.now(),
-      ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };
+      parent: genre === 'precis' ? (i.parent || null) : null, modifie: Date.now(),
+      ...(photo === 'retirer' ? { photoMaj: null, photoUrl: null } : photo ? { photoMaj: Date.now() } : {}) };
     await enregistrerObjet(n);
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
     return n;
   }
   form.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = await enregistrer(); if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
-  form.addEventListener('click', async (ev) => {
-    const b = ev.target.closest('[data-aussi]');
-    if (b && b.getAttribute('aria-pressed') !== 'true') {
-      let n = await enregistrer(); if (!n) return form.reportValidity();
-      if (!n.origine) { n = { ...n, origine: n.id, modifie: Date.now() }; await enregistrerObjet(n); }
-      i.origine = n.origine;   // les enregistrements suivants gardent le lien entre les copies
-      const id = nouvelId(), t = Date.now(), cible = autres.find((l) => l.id === b.dataset.aussi);
-      await enregistrerObjet({ ...n, id, liste: b.dataset.aussi, statut: cible?.personne === MOI ? 'souhaite' : 'idee', offert: false, parent: null, photoMaj: n.photoMaj ? t : null, cree: t, modifie: t });
-      if (n.photoMaj) { const ph = await lirePhoto(n.id).catch(() => null); if (ph) await enregistrerPhoto(id, ph); }
-      b.setAttribute('aria-pressed', 'true'); dire('Ajoutée : à classer dans cette liste'); apres?.();
-      return;
-    }
-  });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });
   dlg.showModal();
   if (!element) form.titre.focus();

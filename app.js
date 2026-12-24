@@ -704,6 +704,15 @@ programmerFinalisationSommeil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 // synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
 try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
+// Partage vers l'appli : une page web envoyée depuis le navigateur devient une idée de ma wishlist (lien, photo et prix lus sur la page)
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('url') || q.has('texte') || q.has('titre')) {
+    const texte = [q.get('url'), q.get('texte')].filter(Boolean).join(' '), titre = q.get('titre') ?? '';
+    history.replaceState(null, '', location.pathname + '#/relations/wishlist');
+    import('./relations/envies.js').then((m) => m.recevoirPartage(texte, titre)).catch(() => { /* le lien reste dans le navigateur */ });
+  }
+}
 // Reprise : si l'appli a été fermée par le téléphone, on rouvre sur le dernier écran et à la même hauteur de défilement
 const CLE_REPRISE = 'reves-reprise';
 let reprise = null;

@@ -2454,3 +2454,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-filtre { margin-block: 0 !important; }
 #ev-liste { display: flex; flex-direction: column; gap: 18px; }
 #ev-liste > * { margin-block: 0 !important; }
+.ev-prix s { opacity: .7; }
+.ev-baisse { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--jaune-beurre); color: #000; font-weight: 700; }
+/* Wishlist : de l'air entre un champ et son bouton, ronds jamais écrasés, labels à leur taille */
+.ev-colle, [data-nouveau-tag], .ev-lien-ligne { gap: 10px !important; align-items: center; }
+:root:root :is(.ev-colle, .ev-form-tag, .ev-lien-ligne) .gr-rond { margin: 0 !important; flex: none; }
+.ev-completer .gr-rond { flex: none; inline-size: 44px; block-size: 44px; }
+#ev-tags { align-items: center; }
+#ev-tags .lo-cherche-champ { flex: 1 1 100%; margin-block-start: 8px; min-block-size: 44px; padding-block: 0; border: 2px solid var(--blush) !important; }

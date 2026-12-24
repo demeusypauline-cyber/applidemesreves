@@ -47,12 +47,12 @@ async function demander(url, params) {
 const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrète refusée'); return j; };
 
 // Aperçu d'un lien (Wishlist) : titre, prix et photo de la page, lus par mon script Drive. Le lien ne passe par aucun autre service.
-export async function apercuLien(lien) {
+export async function apercuLien(lien, options = {}) {
   const url = adresse();
   if (!url) throw new Error('Il faut d’abord la synchronisation Drive');
   if (!navigator.onLine) throw new Error('Pas de connexion');
   let r;
-  try { r = await envoyer(url, { action: 'apercu', url: lien }); } catch (e) { throw new Error(/Clé/.test(e.message) ? e.message : 'Le script Drive ne répond pas'); }
+  try { r = await envoyer(url, { action: 'apercu', url: lien, ...options }); } catch (e) { throw new Error(/Clé/.test(e.message) ? e.message : 'Le script Drive ne répond pas'); }
   if (r.erreur === 'action inconnue') throw new Error('Le script Drive doit être mis à jour');
   if (r.erreur === 'lien') throw new Error('Ce lien n’est pas valide');
   if (r.erreur === 'page') throw new Error(`La page répond ${r.code}`);

@@ -60,13 +60,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(!(await p.$('#ev-dlg-liste[open]')), 'Fiche contact : « + » ajoute une idée, pas une nouvelle liste');
   // une idée : coller un lien remplit le titre, le prix et la photo
-  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /titre/.test(document.querySelector('#ev-statut').textContent));
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Sac Luna' && await p.inputValue('#ev-dlg-idee [name=prix]') === '49,9', 'Lien : titre et prix récupérés');
   ok(await p.$('#ev-dlg-idee #ev-apercu img') !== null, 'Lien : photo récupérée');
   ok(/titre, prix, photo/.test(await p.innerText('#ev-statut')), 'Lien : le message dit ce qui a été trouvé');
   // ce que j'ai déjà écrit n'est jamais écrasé
-  await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
+  await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-coeurs'); await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
@@ -78,8 +78,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
   ok(await p.$eval('#ev-dlg-contenu [data-idee]', (b) => b.closest('li').classList.contains('ev-general')) === false && o.genre === 'precis', 'Idée avec un lien : précise automatiquement');
   // idée générale : juste « une ceinture », sans lien
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=general]'), 'Nouvelle idée : générale par défaut');
+  await p.click('#ev-dlg-contenu [data-genre=general]'); await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  ok(await p.$eval('#ev-dlg-idee [name=genre]', (e) => e.value) === 'general' && await p.$('#ev-dlg-idee [name=prix][type=text]') === null, 'Nouvelle idée sous l’onglet Inspiration : générale ; pas de champ prix');
   await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForSelector('#ev-dlg-planche[open]');
   ok((await p.innerText('#ev-titre-planche')) === 'Une ceinture' && await p.$('#ev-dlg-planche .ev-ajout-inspi') !== null, 'Idée générale : après l’avoir créée, sa planche s’ouvre (vision board + objets)');
   await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
@@ -96,9 +96,9 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
   await p.setInputFiles('#ev-planche-fichier', [{ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }, { name: 'b.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') }]);
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-inspi-vignette').length === 2);
-  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
-  ok(await p.isChecked('#ev-dlg-idee [name=genre][value=precis]') && await p.isChecked('#ev-dlg-idee [name=parent]:not([value=""])'), 'Objet ajouté dans la planche : idée précise liée à l’idée générale');
-  await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture cuir Céline'); await p.fill('#ev-dlg-idee [name=prix]', '390'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  ok(await p.$eval('#ev-dlg-idee [name=genre]', (e) => e.value) === 'precis' && await p.$('#ev-dlg-idee [name=parent]') === null, 'Objet ajouté dans la planche : idée précise, sans champ « Répond à l’idée »');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture cuir Céline'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 1);
   await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   await p.waitForSelector('#ev-dlg-contenu [data-genre=general]'); await p.click('#ev-dlg-contenu [data-genre=general]');
@@ -115,17 +115,16 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture en cuir');
   ok(/À éviter : « ceinture »/.test(await p.innerText('#ev-statut')), 'Une idée dont le titre contient un mot à éviter est signalée');
-  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForSelector('#ev-dlg-planche[open]');   // une idée générale enregistrée ouvre sa planche
-  await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
+  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
   // tags libres + préférence en cœurs (1 à 3) : tri et filtre
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.fill('#ev-dlg-idee [name=titre]', 'Pull de la tenue'); await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true });
-  await p.fill('#ev-autre-tag', 'Outfit 1'); await p.press('#ev-autre-tag', 'Enter');
+  await p.fill('#ev-dlg-idee [name=titre]', 'Pull de la tenue');
+  await p.fill('#ev-autre-tag', 'Outfit 1'); await p.press('#ev-autre-tag', 'Enter'); await p.fill('#ev-autre-tag', 'Noël'); await p.press('#ev-autre-tag', 'Enter');
   for (let k = 0; k < 3; k++) await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   const tn = (await tous(p)).find((x) => x.titre === 'Pull de la tenue');
-  ok(tn.coeurs === 3 && tn.tags.join() === 'Outfit 1', 'Tag libre et préférence 3 cœurs enregistrés');
+  ok(tn.coeurs === 3 && tn.tags.join() === 'Outfit 1,Noël', 'Une idée dans plusieurs labels, et préférence 3 cœurs');
   await p.waitForFunction(() => /Pull de la tenue/.test(document.querySelector('#ev-dlg-contenu .ev-carte')?.innerText ?? ''));
   ok(true, 'Tri : la préférence (cœurs) passe avant le reste');
   await p.click('#ev-dlg-contenu [data-tag="Outfit 1"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1);
@@ -134,7 +133,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // une même inspiration mène à plusieurs articles
   await p.click('#ev-dlg-contenu [data-genre=general]'); await p.waitForSelector('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]');
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
-  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee [name=parent]:checked:not([value=""])');
+  await p.click('#ev-dlg-planche [data-ajouter-objet]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture tressée Zara'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-planche .ev-carte').length === 2); await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
   await p.waitForFunction(() => /2 articles trouvés/.test(document.querySelector('#ev-dlg-contenu')?.innerText ?? ''));
@@ -143,19 +142,15 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForSelector('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]');
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Mon sac"]'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(await p.$$eval('#ev-dlg-idee [name=statut]', (l) => l.map((x) => x.value).join()) === 'idee,souhaite,achete' && await p.isChecked('#ev-dlg-idee [name=statut][value=idee]'), 'Statut pour un autre : Idée, Souhaité, Acheté (Idée par défaut)');
-  await p.click('#ev-coeurs');   // 2 cœurs + 1 = 3
-  await p.click('#ev-dlg-idee [data-aussi="envie-liste-c1"]'); await p.waitForFunction(() => document.querySelector('#ev-dlg-idee [data-aussi="envie-liste-c1"]').getAttribute('aria-pressed') === 'true');
-  await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
-  const sacs = (await tous(p)).filter((x) => x.titre === 'Mon sac');
-  ok(sacs.length === 2 && sacs.every((x) => x.coeurs === 3) && sacs[0].origine && sacs[0].origine === sacs[1].origine, 'Proposer aussi à : une copie dans l’autre liste, avec sa propre fiabilité (la préférence est copiée)');
+  await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /403/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Lien refusé par le site : message « La page répond 403 »');
   reponse = { erreur: 'action inconnue' };
-  await p.check('#ev-dlg-idee [name=genre][value=precis]', { force: true }); await p.fill('#ev-dlg-idee [name=liens]', 'https://autre.exemple/y'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
+  await p.fill('#ev-dlg-idee [name=liens]', 'https://autre.exemple/y'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Ancien script : message « Le script Drive doit être mis à jour »');
   await p.fill('#ev-dlg-idee [name=titre]', 'Écharpe'); await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
@@ -189,6 +184,20 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.waitForFunction(() => document.querySelector('#ev-liste [data-idee][aria-label="Photo distante"] .ev-photo img'));
   ok(true, 'Photo par adresse (photoUrl) : affichée sur la carte');
   ok(!(await p.innerText('#ev-liste')).includes('Bob'), 'Vue « Tout » : seulement mes idées');
+  // partager une page vers l'appli : l'idée se crée seule, sans doublon, et l'adresse est nettoyée
+  reponse = { titre: 'Robe partagée', prix: 80, devise: 'EUR', data: PNG, type: 'image/png' };
+  const partage = ADRESSE + '?titre=Boutique&texte=' + encodeURIComponent('Regarde https://boutique.exemple/p/robe');
+  await p.goto(partage); await p.waitForFunction(() => /Robe partagée/.test(document.querySelector('#ev-liste')?.innerText ?? '') && document.querySelector('.ev-colle-etat').textContent === 'Ajouté');
+  let robe = (await tous(p)).filter((x) => x.liens?.[0] === 'https://boutique.exemple/p/robe');
+  ok(robe.length === 1 && robe[0].prix === 80 && robe[0].photoMaj && p.url() === ADRESSE + '#/relations/wishlist', 'Page partagée vers l’appli : idée créée avec titre, prix, photo et lien');
+  await p.goto(partage); await p.waitForFunction(() => /Déjà dans la wishlist/.test(document.querySelector('.ev-colle-etat')?.textContent ?? ''));
+  ok((await tous(p)).filter((x) => x.liens?.[0] === 'https://boutique.exemple/p/robe').length === 1, 'Même page partagée deux fois : pas de doublon');
+  // baisse de prix : relue une fois par jour, ancien prix barré
+  reponse = { titre: 'Robe partagée', prix: 60, devise: 'EUR' };
+  await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, prixVerifie: 1 }); }, robe[0].id);
+  await p.reload(); await p.waitForFunction(() => /80 €\s*60 €\s*−25 %/.test(document.querySelector('#ev-liste')?.innerText ?? ''));
+  robe = (await tous(p)).find((x) => x.id === robe[0].id); ok(robe.prix === 60 && robe.prixAvant === 80, 'Baisse de prix : ancien prix barré et −25 %');
+  ok(JSON.parse(await (await p.request.get(ADRESSE + 'manifest.webmanifest')).text()).share_target.params.url === 'url', 'L’appli est proposée dans le menu Partager (Android)');
   ok(appels > 0, 'Le lien n’est envoyé qu’au script Drive configuré');
 
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
