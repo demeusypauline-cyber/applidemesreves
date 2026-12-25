@@ -72,6 +72,7 @@ let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
 let partage = { etiquettes: [], genres: [...GENRES_FILMS] };
 let personnes = [];   // contacts de Relations : « Offert par » est relié à leur fiche
 const nomPers = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
+const nomDonneur = (o) => { const c = personnes.find((x) => x.id === o?.offertParId); return c ? nomPers(c) : o?.offertPar || ''; };   // relié : le nom suit la fiche du contact
 const personneNommee = (nom) => personnes.find((c) => nomPers(c).toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'));
 async function chargerPartage() {
   const complet = await tousLesObjets();
@@ -95,7 +96,8 @@ export function livresSepares(e, genre) {
   if (!(e.volumes > 1)) return [e];
   return Array.from({ length: e.volumes }, (_, i) => {
     const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
-    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1 };
+    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1,
+      ...(p.origine ? { origine: p.origine, rendreLe: p.rendreLe ?? null } : {}), ...('offertPar' in p ? { offertPar: p.offertPar, offertParId: p.offertParId ?? null } : {}) };   // possédé et offert : réglés tome par tome, à défaut comme la saga
   });
 }
 const progression = (e) => {
@@ -149,9 +151,10 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     <button type="button" class="gr-plus" id="lo-ajouter" aria-label="${genre.nouveau}">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.lo');
 
+  const texteEmprunt = (l) => { const n = l.map((x) => joursARendre(x, aujourdhui())).filter((x) => x !== null); return n.length ? texteRendu(Math.min(...n)) : l.every((x) => !possede(x)) ? 'non possédé' : ''; };
   function carte(e) {
     const sousTitre = genre.types ? [aEpisodes(e.type) && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : '', progression(e)].filter(Boolean).join(' · ')
-      : [e.auteur, genre.sansParties && e.episode ? `Ép. ${e.episode}` : '', genre.sansParties && e.dernierLu && e.statut === 'En cours' ? `lu le ${dateCourte(e.dernierLu)}` : '', e.statut === 'En cours' && e.pagesTotales && !(e.volumes > 1) ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', !possede(e) ? (joursARendre(e, aujourdhui()) !== null ? texteRendu(joursARendre(e, aujourdhui())) : genre.nature === 'livre' ? 'non possédé' : '') : '', progression(e)].filter(Boolean).join(' · ');
+      : [e.auteur, genre.sansParties && e.episode ? `Ép. ${e.episode}` : '', genre.sansParties && e.dernierLu && e.statut === 'En cours' ? `lu le ${dateCourte(e.dernierLu)}` : '', e.statut === 'En cours' && e.pagesTotales && !(e.volumes > 1) ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', genre.nature === 'livre' ? texteEmprunt(livresSepares(e, genre)) : '', progression(e)].filter(Boolean).join(' · ');
     const geste = genre.types && aEpisodes(e.type) && e.statut === genre.fini ? `<button type="button" class="lo-geste" data-saison-plus="${e.id}" aria-label="Ajouter une saison : ${echapper(e.titre)}">${svg('plus')}<span>Saison</span></button>`
       : e.statut !== 'En cours' ? ''
       : genre.sansParties ? `<button type="button" class="lo-geste" data-webtoon-ep="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
@@ -380,7 +383,16 @@ export function ouvrirElement(svg, genre, element, apres) {
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.nature === 'livre' ? { couleur: nbLivres % 5, hauteur: 120 + Math.floor(Math.random() * 25) } : {}), ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
   const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}"${replie ? ` data-seul="${nom}"` : ''}>${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${echapper(v)}" ${v === choisie ? 'checked' : ''}>${echapper(v)}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter"></label>` : ''}</div>`;
-  const donneur = personnes.find((c) => c.id === e.offertParId), offertPar = donneur ? nomPers(donneur) : e.offertPar || '';   // relié : le nom suit la fiche du contact
+  // Possédé, date de rendu, offert par : en haut de la fiche pour un livre seul, dans chaque tome pour une saga
+  const noms = { origine: 'origine', rendre: 'rendreLe', offert: 'offertPar' }, nomsTome = { origine: 'porigine', rendre: 'prendre', offert: 'poffert' };
+  const blocOrigine = (o, k) => { const aMoi = possede(o), par = nomDonneur(o); return `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces(k.origine, ['Bibliothèque', 'Non possédé'], aMoi ? 'Bibliothèque' : 'Non possédé')}
+      <label class="gr-champ lo-rendre" ${aMoi ? 'hidden' : ''}>À rendre le<input name="${k.rendre}" type="date" value="${o.rendreLe ?? ''}"></label></fieldset>
+    <fieldset class="gr-groupe lo-offert" ${aMoi ? '' : 'hidden'}><legend>Offert par</legend>${puces(k.offert, [...new Set([...(par ? [par] : []), ...personnes.map(nomPers)])], par, true)}</fieldset>`; };
+  const lireOrigine = (bloc, k, avant) => {
+    const v = (n) => bloc.querySelector(`[name=${n}]:checked`)?.value, aMoi = v(k.origine) !== 'Non possédé', nom = aMoi ? v(k.offert) || null : null;
+    bloc.querySelector('.lo-rendre').hidden = aMoi; bloc.querySelector('.lo-offert').hidden = !aMoi;
+    return { origine: v(k.origine) || 'Bibliothèque', rendreLe: (!aMoi && bloc.querySelector(`[name=${k.rendre}]`).value) || null, offertPar: nom, offertParId: !nom ? null : nom === nomDonneur(avant) && avant.offertParId ? avant.offertParId : personneNommee(nom)?.id ?? null };
+  };
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
@@ -391,9 +403,7 @@ export function ouvrirElement(svg, genre, element, apres) {
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', [...new Set([...partage.genres, ...(e.genre ? [e.genre] : [])])], e.genre, true)}</fieldset>
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Non possédé'], possede(e) ? 'Bibliothèque' : 'Non possédé')}
-      <label class="gr-champ lo-rendre" ${possede(e) ? 'hidden' : ''}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>
-    <fieldset class="gr-groupe lo-offert"><legend>Offert par</legend>${puces('offertPar', [...new Set([...(offertPar ? [offertPar] : []), ...personnes.map(nomPers)])], offertPar, true)}</fieldset>` : ''}
+    ${genre.nature === 'livre' ? `<div class="lo-possession">${blocOrigine(e, noms)}</div>` : ''}
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
@@ -408,20 +418,12 @@ export function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="button" class="gr-pilule gr-pilule-claire" id="lo-annuler">Annuler</button></div></form>`;
   const form = dlg.querySelector('form');
-  // selon « Possédé » : date de rendu, ou qui me l'a offert (rien : je l'ai acheté)
-  const ajusterOrigine = () => {
-    if (!form.origine) return; const aMoi = form.origine.value !== 'Non possédé';
-    form.querySelector('.lo-rendre').hidden = aMoi; form.querySelector('.lo-offert').hidden = !aMoi;
-  };
-  form.querySelectorAll('input[name=origine]').forEach((r) => r.addEventListener('change', ajusterOrigine)); ajusterOrigine();
-  const lireOffert = () => {
-    const nom = form.origine.value === 'Non possédé' ? '' : form.querySelector('[name=offertPar]:checked')?.value ?? '';
-    return { offertPar: nom || null, offertParId: !nom ? null : nom === offertPar && donneur ? donneur.id : personneNommee(nom)?.id ?? null };
-  };
+  const possession = form.querySelector('.lo-possession');
+  possession?.addEventListener('change', () => lireOrigine(possession, noms, e));   // selon « Possédé » : date de rendu, ou qui me l'a offert (rien : je l'ai acheté)
   // toucher la personne choisie la retire
   let dejaChoisie = null;
-  form.querySelector('.lo-offert')?.addEventListener('pointerdown', (ev) => { dejaChoisie = ev.target.closest('.gr-puce')?.querySelector('input:checked') ?? null; });
-  form.querySelector('.lo-offert')?.addEventListener('click', (ev) => { if (!dejaChoisie || ev.target !== dejaChoisie) return; dejaChoisie = null; ev.target.checked = false; ev.target.dispatchEvent(new Event('change', { bubbles: true })); });
+  form.addEventListener('pointerdown', (ev) => { dejaChoisie = ev.target.closest('.lo-offert .gr-puce')?.querySelector('input:checked') ?? null; });
+  form.addEventListener('click', (ev) => { if (!dejaChoisie || ev.target !== dejaChoisie) return; dejaChoisie = null; ev.target.checked = false; ev.target.dispatchEvent(new Event('change', { bubbles: true })); });
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
@@ -432,10 +434,10 @@ export function ouvrirElement(svg, genre, element, apres) {
     const m = q.trim().toLowerCase(), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === m);
     c.querySelector('[data-creer]')?.remove();
     if (m && !existe) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lo-creer'; b.dataset.creer = ''; b.innerHTML = `${svg('plus')}<span></span>`; b.lastElementChild.textContent = q.trim(); c.append(b); }   // un genre ou une étiquette qui n'existe pas encore : un toucher l'ajoute
-    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.dataset.seul === 'offertPar' || !!m) && !(m && l.textContent.toLowerCase().includes(m)) && !l.querySelector('input:checked'); }); return; }
+    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.closest('.lo-offert') || !!m) && !(m && l.textContent.toLowerCase().includes(m)) && !l.querySelector('input:checked'); }); return; }
     c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
-  form.querySelectorAll('.lo-choix').forEach((c) => {
+  const brancherChoix = (c) => {
     const champ = c.querySelector('[data-cherche]') ?? c.closest('fieldset')?.querySelector('[data-cherche]');
     champ?.addEventListener('input', () => { filtrer(c, champ.value); c.classList.toggle('ouvert', !!champ.value.trim() || document.activeElement === champ); rafraichirChoix(c); });
     champ?.addEventListener('focus', () => { c.classList.add('ouvert'); rafraichirChoix(c); });
@@ -449,7 +451,7 @@ export function ouvrirElement(svg, genre, element, apres) {
         c.append(l);
       }
       const i = l.querySelector('input'); i.checked = true;
-      champ.value = ''; filtrer(c, ''); rafraichirChoix(c); i.dispatchEvent(new Event('change', { bubbles: true }));
+      champ.value = ''; filtrer(c, ''); rafraichirChoix(c); i.dispatchEvent(new Event('change', { bubbles: true })); planifier();
     };
     champ?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ajouter(); } });
     c.addEventListener('pointerdown', (ev) => { if (ev.target.closest('[data-creer]')) ev.preventDefault(); });   // le champ garde la main : la liste ne se referme pas avant le toucher
@@ -458,7 +460,8 @@ export function ouvrirElement(svg, genre, element, apres) {
     c.addEventListener('mousedown', (ev) => { if (ev.target.closest('.gr-puce')) ev.preventDefault(); });   // le champ garde la main jusqu'à la fin du toucher
     c.addEventListener('change', (ev) => { if (ev.target === champ) return; if (c.dataset.seul) { c.classList.remove('ouvert'); champ.value = ''; filtrer(c, ''); champ.blur(); } else if (champ && ev.target !== champ) { champ.value = ''; filtrer(c, ''); champ.focus(); } rafraichirChoix(c); });
     filtrer(c, '');
-  });
+  };
+  form.querySelectorAll('.lo-choix').forEach(brancherChoix);
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
   let volumes = e.volumes ?? 0, saisons = structuredClone(e.saisons ?? []), parties = structuredClone(e.parties ?? {}), ouverte = 0;
   // corbeille : un volume ou une saison retiré reste récupérable 7 jours
@@ -497,6 +500,12 @@ export function ouvrirElement(svg, genre, element, apres) {
     const saga = volumes > 1;
     if (saga && !etaitSaga) (parties[1] ??= { statut: genre.attente }).pages ??= Number(form.pagesTotales.value) || null;
     if (!saga && etaitSaga) form.pagesTotales.value = parties[1]?.pages ?? '';
+    if (saga && !etaitSaga && possession) {   // devient une saga : ce qui était noté va au premier tome
+      const o = lireOrigine(possession, noms, e), p = parties[1] ??= { statut: genre.attente }; if (!p.origine) Object.assign(p, o);
+      possession.querySelectorAll('[name=offertPar]:checked').forEach((x) => { x.checked = false; });
+    }
+    if (!saga && etaitSaga && possession) { possession.innerHTML = blocOrigine({ ...e, ...(parties[1]?.origine ? parties[1] : {}) }, noms); possession.querySelectorAll('.lo-choix').forEach(brancherChoix); }
+    if (possession) possession.hidden = saga;
     etaitSaga = saga; bloc.hidden = saga;
   }
   function zoneGrilles() {
@@ -521,6 +530,7 @@ export function ouvrirElement(svg, genre, element, apres) {
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? nomPartie(n))}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
+        ${genre.nature === 'livre' && volumes > 1 ? `<div class="lo-possession">${blocOrigine({ ...e, ...p, origine: p.origine ?? e.origine }, nomsTome)}</div>` : ''}
         <label class="gr-champ">Mon avis<textarea name="pavis" rows="2">${echapper(p.avis ?? '')}</textarea></label>
         <div class="lo-note-ep">${etoiles(p.note, 'pnote-' + n, p.note)}
         ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label>` : genre.nature === 'livre' && volumes > 1 ? `<label class="lo-boite"><span>Pages</span><input name="ppages" type="number" min="1" inputmode="numeric" value="${p.pages ?? ''}"></label>` : ''}</div>
@@ -530,6 +540,7 @@ export function ouvrirElement(svg, genre, element, apres) {
       <div class="gr-actions lo-saisons-actions"><button type="button" class="gr-pilule gr-pilule-claire" data-partie-plus>${svg('plus')}<span>${motPartie()}</span></button></div>
       ${corbeille.length ? `<div class="lo-corbeille">${svg('corbeille')}${corbeille.map((c, i) => `<button type="button" class="gr-pilule gr-pilule-claire" data-remettre="${i}"><span>Remettre ${echapper(c.partie.titre || `${c.saison ? 'Saison' : motPartie()} ${c.numero}`)}</span></button>`).join('')}</div>` : ''}`;
     if (serie) for (let n = 1; n <= total; n++) eps(n);
+    zone.querySelectorAll('.lo-choix').forEach(brancherChoix);
   }
   // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)
   function deduireFiche() {
@@ -612,6 +623,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     ev.stopPropagation();
     const n = carteDe(ev); if (!n) return;
     const p = partieN(n); if (!p) return;
+    const poss = ev.target.closest('.lo-possession'); if (poss) { Object.assign(p, lireOrigine(poss, nomsTome, { ...e, ...p })); return planifier(); }
     if (ev.target.name?.startsWith('pstatut')) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
@@ -689,7 +701,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : (aEpisodes(typeActuel()) || volumes > 1) ? noteGlobale({ saisons: aEpisodes(typeActuel()) ? saisons : null, volumes, parties }) : Number(form.note.value) || null, avis: seul ? (parties[1]?.avis ?? '') : form.avis.value.trim(), modifie: Date.now(),
-      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null, ...lireOffert() } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.nature === 'livre' ? lireOrigine(possession, noms, e) : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,

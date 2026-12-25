@@ -59,6 +59,23 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   await p.tap('.lo-offert .gr-puce:visible'); await p.waitForTimeout(600); o = await lu('m1'); ok(!o.offertPar && !(await p.isVisible('.lo-offert .gr-puce')), 'Toucher la personne choisie la retire');
   await p.fill('.lo-offert .lo-cherche', 'ali'); await p.tap('.lo-offert .gr-puce:visible'); await p.waitForTimeout(600); ok((await lu('m1')).offertParId === 'cx', 'Et on peut en choisir une autre');
   await cocher('origine', 'Non possédé'); await p.waitForTimeout(600); o = await lu('m1'); ok(!o.offertPar && await p.isVisible('.lo-rendre') && !(await p.isVisible('.lo-offert')), 'Non possédé : plus de cadeau'); await p.click('#lo-dlg [data-fermer]');
+  // saga : possédé et offert par, tome par tome
+  await p.click('[data-ouvrir="m2"]'); await p.waitForSelector('#lo-dlg[open]');
+  const ouvrir = async (n) => { if (!(await p.$(`[data-carte="${n}"] .lo-possession`))) await p.evaluate((n) => document.querySelector(`[data-carte="${n}"] [data-ouvrir-partie]`).click(), n); await p.waitForSelector(`[data-carte="${n}"] .lo-possession`); };
+  await ouvrir(1); ok(await p.locator('#lo-dlg .lo-possession:visible').count() === 1, 'Saga : la question est dans chaque tome, plus en haut de la fiche');
+  await p.fill('[data-carte="1"] .lo-offert .lo-cherche', 'ali'); await p.tap('[data-carte="1"] .lo-offert .gr-puce:visible'); await p.waitForTimeout(600);
+  if (process.env.CAPTURES) { await p.locator('[data-carte="1"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.CAPTURES + 'to.png' }); }
+  await ouvrir(2); ok(!(await p.isVisible('[data-carte="2"] .lo-offert .gr-puce')), 'Le tome 2 ne reprend pas la personne du tome 1');
+  await p.evaluate(() => document.querySelector('[name=porigine][value="Non possédé"]').click()); const demain = new Date(Date.now() + 864e5).toISOString().slice(0, 10); await p.fill('[name=prendre]', demain); await p.waitForTimeout(600);
+  o = await lu('m2'); ok(o.parties[1].offertParId === 'cx' && o.parties[2].origine === 'Non possédé' && o.parties[2].rendreLe === demain && !o.parties[2].offertPar && o.parties[2].page === 1048, 'Chaque tome garde sa réponse');
+  await ouvrir(1); ok(await p.isVisible('[data-carte="1"] .lo-offert .gr-puce:has-text("Alice Autre")'), 'Rouvrir le tome 1 : la personne est là'); await p.click('#lo-dlg [data-fermer]');
+  await p.goto(A + '#/relations/contacts'); await p.reload(); await p.click('text=Alice'); await p.waitForSelector('.re-offerts'); ok(/Saga marquée 1/.test(await p.innerText('.re-offerts')) && !/Saga marquée 2/.test(await p.innerText('.re-offerts')), 'Fiche du contact : seulement le tome offert');
+  await p.goto(A + '#/'); await p.reload(); await p.waitForFunction(() => /Rendre « Saga marquée 2 »/.test(document.body.innerText)); ok(true, 'Accueil : alerte pour le tome à rendre');
+  // un livre seul offert devient une saga : la personne reste au premier tome
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); await d.enregistrerObjet({ id: 'm3', nature: 'livre', titre: 'Livre seul', statut: 'En cours', offertPar: 'Alice', offertParId: 'cx', cree: 950, modifie: 1 }); });
+  await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.click('[data-ouvrir="m3"]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-dlg [data-partie-plus]'); await p.waitForTimeout(600); o = await lu('m3');
+  ok(o.volumes === 2 && o.parties[1].offertParId === 'cx' && !o.offertPar && !o.parties[2].offertPar, 'Livre seul devenu saga : la personne reste au premier tome');
+  await p.click('#lo-dlg [data-retirer-partie]'); await p.waitForTimeout(600); o = await lu('m3'); ok(o.volumes === 1 && o.offertParId === 'cx' && await p.isVisible('#lo-dlg .lo-offert .gr-puce:has-text("Alice Autre")'), 'Redevenu un livre seul : la personne est toujours là'); await p.click('#lo-dlg [data-fermer]');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

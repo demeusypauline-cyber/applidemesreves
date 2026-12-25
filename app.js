@@ -176,8 +176,8 @@ async function dessinerRaccourcis() {
     if (dues) actions.push({ id: 'menage', titre: 'Ménage', detail: `${dues} à faire`, icone: 'afaire' });
     const soif = tous.filter((o) => o.nature === 'plante' && ma.joursRestants({ ...o, debut: aujourd }, aujourd) <= 0).length;
     if (soif) actions.push({ id: 'plantes', titre: 'Plantes', detail: `${soif} à arroser`, icone: 'larme' });
-    const { joursARendre, texteRendu } = await import('./loisir/collection.js');   // livres empruntés à rendre : alerte à 3 jours ou moins
-    const aRendre = tous.map((o) => ({ o, n: joursARendre(o, aujourd) })).filter((x) => x.n !== null && x.n <= 3).sort((a, b) => a.n - b.n);
+    const { joursARendre, texteRendu, livresSepares, GENRES } = await import('./loisir/collection.js');   // livres empruntés à rendre : alerte à 3 jours ou moins
+    const aRendre = tous.filter((o) => o.nature === 'livre').flatMap((o) => livresSepares(o, GENRES.livres)).map((o) => ({ o, n: joursARendre(o, aujourd) })).filter((x) => x.n !== null && x.n <= 3).sort((a, b) => a.n - b.n);
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (!section.isConnected) return;
