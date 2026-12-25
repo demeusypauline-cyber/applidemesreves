@@ -226,7 +226,7 @@ export async function afficherEnvies(conteneur, svg) {
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
-  const surPartage = async () => { if (!ecran.isConnected) return window.removeEventListener('envies-partage', surPartage); miniatures.clear(); await recharger(); ecran.querySelector('.ev-colle-etat').textContent = messagePartage; };
+  const surPartage = async () => { if (!ecran.isConnected) return window.removeEventListener('envies-partage', surPartage); const etat = ecran.querySelector('.ev-colle-etat'); if (etat) etat.textContent = messagePartage; miniatures.clear(); await recharger(); };
   window.addEventListener('envies-partage', surPartage);
   await dessiner(); majCompleter();
   if (messagePartage) { ecran.querySelector('.ev-colle-etat').textContent = messagePartage; messagePartage = ''; }

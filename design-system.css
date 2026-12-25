@@ -2231,7 +2231,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* Livres non possédés : à plat, en pile */
 .lo-planche-piles { gap: 28px; min-block-size: 0; }
-.lo-pile { display: flex; flex-direction: column-reverse; align-items: center; inline-size: auto; margin-inline: 10px; flex: none; }
+.lo-pile { display: flex; flex-direction: column-reverse; align-items: center; inline-size: auto; margin-inline: 6px; flex: none; }
 .lo-plat { inline-size: var(--l); block-size: var(--e); padding: 0 10px; border: 0; border-radius: 3px; background: var(--f); color: var(--t); cursor: pointer; display: flex; align-items: center; overflow: hidden; }
 .lo-plat + .lo-plat { margin-block-end: 0; }
 .lo-plat span { font: 700 .7rem/1 var(--police); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2534,3 +2534,21 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 :root:root #re-dlg-fiche #re-contacte { inline-size: auto; min-block-size: 40px; block-size: 40px; padding: 0 16px; font-size: .9rem; }
 :root:root .lo-ajout-photo { inline-size: 36px; block-size: 36px; min-inline-size: 36px; min-block-size: 0; } :root:root .lo-ajout-photo svg { inline-size: 18px; block-size: 18px; }
 .re-a-noter { margin-block-start: 12px; }
+
+/* Partage vers l'appli : choisir où ranger la page ; couverture d'un livre en photo */
+.pa-lieux { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pa-lieu { display: grid; place-items: center; align-content: center; gap: 8px; min-block-size: 96px; border: 0; border-radius: 18px; background: var(--blush); color: #000; font: inherit; font-weight: 600; cursor: pointer; }
+.pa-lieu svg { inline-size: 28px; block-size: 28px; }
+.pa-lieu[aria-pressed="true"] { background: var(--framboise); color: #fff; }
+.pa-etat { margin: 0; text-align: center; color: #000; }
+.pa-etat:empty { display: none; }
+.lo-couverture > img { position: absolute; inset: 0; z-index: 1; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.lo-couverture .lo-emprunt { z-index: 2; }
+
+#pa-dlg.gr-fenetre { block-size: fit-content !important; }
+#pa-dlg .gr-form { padding-block-end: 20px; }
+/* Tranche des livres : texte plus fin et plus petit, sur deux lignes, jamais plus large que le livre */
+.lo-dos { padding-inline: 1px; }
+.lo-dos span, .lo-dos .lo-deux { font-weight: 500; font-size: .64rem; line-height: 1.12; letter-spacing: 0; white-space: normal; text-wrap: balance; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-inline-size: 100%; max-block-size: 100%; }
+.lo-plat span { font-weight: 500; font-size: .64rem; line-height: 1.12; }
+.lo-plat-deux span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }

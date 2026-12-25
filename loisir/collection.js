@@ -40,9 +40,9 @@ export function saisonsDepuis(eps, statut, saison, episode, debut = null) {
 }
 
 export const GENRES = {
-  livres: { nature: 'livre', statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
+  livres: { nature: 'livre', photo: true, statuts: ['En cours', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'livre', un: 'livre', nouveau: 'Nouveau livre', premier: 'Mon premier livre', finis: 'Lus', objectif: 'livresParAn', objectifDepart: 20 },
   webtoons: { nature: 'webtoon', statuts: ['En cours', 'En pause', 'À lire', 'Lu', 'Abandonné'], fini: 'Lu', attente: 'À lire', icone: 'webtoon', photo: true, un: 'webtoon', nouveau: 'Nouveau webtoon', premier: 'Mon premier webtoon', finis: 'Lus', objectif: 'webtoonsParAn', objectifDepart: null, sansParties: true },
-  films: { nature: 'film', statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
+  films: { nature: 'film', photo: true, statuts: ['En cours', 'À voir', 'Vu', 'Abandonné'], fini: 'Vu', attente: 'À voir', icone: 'film', un: 'titre', nouveau: 'Nouveau film, série ou animé', premier: 'Mon premier film, série ou animé', finis: 'Vus', types: ['Film', 'Série', 'Animé'], objectif: 'filmsParAn', objectifDepart: null },
 };
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
@@ -174,17 +174,17 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const couleurDe = (e) => e.couleur ?? (rangs.get(e.id) ?? 0) % COULEURS_DOS.length;
   function etagere(visibles) {
     rangs = new Map([...elements].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0)).map((x, i) => [x.id, i]));
-    const largeur = Math.max(260, (ecran.clientWidth || 340) - 40), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 112));
+    const largeur = Math.max(260, ecran.clientWidth || 340), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 108));   // une couverture : 96 px et 12 px d'écart
     const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
     const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = e.hauteur ?? 120 + (g >>> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}${nomDos(e)}</button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
-      return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
+      return `<button type="button" class="lo-couverture"${e.photoMaj ? ` data-couv="${e.id}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
     const epPlat = (e) => Math.round(Math.min(30, Math.max(14, 10 + pagesDe(e) / 25))), lgPlat = (e) => 120 + (graine(e.titre) >>> 5) % 21;
-    const HAUT_MAX = 144, ECART = 10;   // une pile ne dépasse pas le plus grand livre ; 10 px d'air de chaque côté
+    const HAUT_MAX = 144, ECART = 6;   // une pile ne dépasse pas le plus grand livre ; 6 px d'air de chaque côté
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
     const plat = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)], ep = epPlat(e), lg = lgPlat(e);
-      return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px">${nomDos(e)}</button>`; };
+      return `<button type="button" class="lo-plat${ep >= 23 ? ' lo-plat-deux' : ''}" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px">${nomDos(e)}</button>`; };
     const pile = (liste) => `<div class="lo-pile">${liste.map(plat).join('')}</div>`;
     // debout et à plat se partagent les mêmes étagères, dans l'ordre de lecture : un livre emprunté ou non possédé s'empile
     // sur la pile qui vient d'être commencée (tant qu'elle ne dépasse pas la hauteur d'un livre), sinon une nouvelle pile naît à la suite
@@ -195,7 +195,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
         if (possede(e)) { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
         // tant que l'étagère en cours n'est pas finie, un livre emprunté complète sa pile
         if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); continue; }
-        pileOuverte = { liste: [e], haut: epPlat(e), w: 140 + 2 * ECART }; pileOuverte.planche = poser(pileOuverte);
+        pileOuverte = { liste: [e], haut: epPlat(e), w: 140 + 2 * ECART + 4 }; pileOuverte.planche = poser(pileOuverte);
       }
       return planches.map((c) => `<div class="lo-planche">${c.items.map((x) => x.liste ? pile(x.liste) : x.html).join('')}</div>`).join('');
     };
@@ -246,7 +246,9 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   async function chargerPochettes() {
     for (const s of ecran.querySelectorAll('[data-couv]')) {
       const blob = await lirePhoto(s.dataset.couv).catch(() => null);
-      if (blob && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
+      if (!blob || !s.isConnected) continue;
+      const img = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
+      if (s.matches('.lo-couverture')) s.insertAdjacentHTML('afterbegin', img); else s.innerHTML = img;   // couverture d'un livre : l'image se pose dessus, la marque d'emprunt reste
     }
   }
 
@@ -313,7 +315,7 @@ async function demanderNote(svg, genre, e, apres, sa = null) {   // sa : numéro
 }
 
 let nbLivres = 0;   // pour donner à chaque nouveau livre la couleur suivante de la palette
-function ouvrirElement(svg, genre, element, apres) {
+export function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.nature === 'livre' ? { couleur: nbLivres % 5, hauteur: 120 + Math.floor(Math.random() * 25) } : {}), ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
@@ -480,7 +482,7 @@ function ouvrirElement(svg, genre, element, apres) {
   function finEps(n) {
     const sa = saisons[n - 1], v = (sa.vus ?? []).length;
     if (sa.statut !== 'Abandonné') {
-      if (!v) { if (sa.statut === 'En cours' || sa.statut === genre.fini) { sa.statut = genre.attente; sa.fin = null; } }
+      if (!v) { if (sa.statut === 'En cours' || sa.statut === genre.fini) { sa.statut = genre.attente; sa.debut = null; sa.fin = null; } }
       else if (sa.eps && v >= sa.eps) { sa.statut = genre.fini; sa.debut ||= aujourdhui(); sa.fin ||= aujourdhui(); }
       else { sa.statut = 'En cours'; sa.debut ||= aujourdhui(); sa.fin = null; }
     }
@@ -538,8 +540,9 @@ function ouvrirElement(svg, genre, element, apres) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
       if ((p.statut === genre.fini || p.statut === 'Abandonné') && !p.fin) p.fin = aujourdhui();
-      if (p.fin && !p.debut) p.debut = p.fin;   // vu sans date de début : même jour que la fin
       if (p.statut === 'En cours' || p.statut === genre.attente) p.fin = null;   // pas de date de fin tant que ce n'est pas fini
+      if (p.statut === genre.attente) p.debut = null;   // pas commencé : aucune date
+      if (p.fin && !p.debut) p.debut = p.fin;   // vu sans date de début : même jour que la fin
       zoneGrilles(); return deduireFiche();
     }
     if (ev.target.name?.startsWith('pnote')) { p.note = Number(ev.target.value) || null; ev.target.closest('.lo-etoiles').dataset.n = p.note ?? 0; return; }
@@ -571,6 +574,8 @@ function ouvrirElement(svg, genre, element, apres) {
     if (ev?.target?.name === 'statut') {
       if (statut === 'En cours' && !form.debut.value) form.debut.value = aujourdhui();
       if (avecFin && !form.fin.value) form.fin.value = aujourdhui();
+      if (!avecFin) form.fin.value = '';   // pas fini : pas de date de fin
+      if (statut === genre.attente) form.debut.value = '';   // pas commencé : aucune date
     }
     const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours' || saisons.length > 0;
     if (ev?.target?.name === 'type') { assurerVolume(); zoneGrilles(); }

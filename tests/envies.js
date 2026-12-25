@@ -190,10 +190,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // partager une page vers l'appli : l'idée se crée seule, sans doublon, et l'adresse est nettoyée
   reponse = { titre: 'Robe partagée', prix: 80, devise: 'EUR', data: PNG, type: 'image/png' };
   const partage = ADRESSE + '?titre=Boutique&texte=' + encodeURIComponent('Regarde https://boutique.exemple/p/robe');
-  await p.goto(partage); await p.waitForFunction(() => /Robe partagée/.test(document.querySelector('#ev-liste')?.innerText ?? '') && document.querySelector('.ev-colle-etat').textContent === 'Ajouté');
+  await p.goto(partage); await p.click('.pa-lieu:has-text("Wishlist")'); await p.waitForFunction(() => /Robe partagée/.test(document.querySelector('#ev-liste')?.innerText ?? '') && document.querySelector('.ev-colle-etat').textContent === 'Ajouté');
   let robe = (await tous(p)).filter((x) => x.liens?.[0] === 'https://boutique.exemple/p/robe');
   ok(robe.length === 1 && robe[0].prix === 80 && robe[0].photoMaj && p.url() === ADRESSE + '#/relations/wishlist', 'Page partagée vers l’appli : idée créée avec titre, prix, photo et lien');
-  await p.goto(partage); await p.waitForFunction(() => /Déjà dans la wishlist/.test(document.querySelector('.ev-colle-etat')?.textContent ?? ''));
+  await p.goto(partage); await p.click('.pa-lieu:has-text("Wishlist")'); await p.waitForFunction(() => /Déjà dans la wishlist/.test(document.querySelector('.ev-colle-etat')?.textContent ?? ''));
   ok((await tous(p)).filter((x) => x.liens?.[0] === 'https://boutique.exemple/p/robe').length === 1, 'Même page partagée deux fois : pas de doublon');
   // baisse de prix : relue une fois par jour, ancien prix barré
   reponse = { titre: 'Robe partagée', prix: 60, devise: 'EUR' };
