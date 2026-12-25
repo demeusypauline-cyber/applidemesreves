@@ -2486,9 +2486,12 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .re-manger .gr-champ > b { display: flex; align-items: center; gap: 6px; margin-block-end: 6px; font-size: .95rem; color: var(--texte); }
 .re-manger .gr-champ svg { inline-size: 18px; block-size: 18px; flex: none; }
 .re-manger textarea { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; resize: none; field-sizing: content; min-block-size: 6.5rem; }
-/* Boutons ronds : jamais collés ni décalés ; à côté d'un champ, même hauteur que lui (48 px) et 10 px d'air */
-:root:root button.gr-rond { margin-inline-start: 0; }
-:root:root :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond { inline-size: 48px; block-size: 48px; min-inline-size: 48px; align-self: end; margin: 0 !important; }
+/* Boutons ronds : 36 px partout (zone tactile de 48 px), jamais collés ni décalés ; à côté d'un champ, centrés sur lui avec 10 px d'air */
+:root:root button.gr-rond { margin-inline-start: 0; inline-size: 36px; block-size: 36px; min-inline-size: 36px; min-block-size: 0; }
+:root:root button.gr-rond svg { inline-size: 18px; block-size: 18px; }
+:where(button.gr-rond) { position: relative; }
+button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+:root:root :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond { align-self: end; margin: 0 0 6px !important; }
 :root:root :is(form, div, li):has(> :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond) { column-gap: 10px !important; }
 .re-barre { gap: 10px; } .re-barre .re-recherche { margin-block: 0; }
 :root:root .ev-colle-champ { min-block-size: 48px; box-sizing: border-box; border: 2px solid var(--blush); border-radius: 12px; }
@@ -2497,9 +2500,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 #re-dlg-fiche .gr-entete { display: flex; align-items: center; }
 #re-dlg-fiche .gr-entete h1 { flex: 1; min-inline-size: 0; }
 #re-dlg-fiche #re-contacte { inline-size: 100%; justify-content: center; }
-.re-liens { position: relative; }
-.re-liens #re-nouveau-lien { position: absolute; inline-size: 48px; block-size: 48px; inset-block-start: 10px; inset-inline-end: 0; }
-.re-liens h2 { min-block-size: 48px; margin: 0; }
+:is(.re-liens, .re-dates) { position: relative; }
+:is(#re-nouveau-lien, #re-nouvelle-date) { position: absolute; inset-block-start: 10px; inset-inline-end: 0; }
+:is(.re-liens, .re-dates) > h2 { min-block-size: 36px; margin: 0; }
 .ca-dates { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ca-dates li { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
 .ca-dates time { flex: none; display: grid; place-content: center; justify-items: center; inline-size: 52px; block-size: 52px; border-radius: 14px; background: var(--blush); color: #000; font: 600 .74rem/1.1 var(--police); }
@@ -2526,3 +2529,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-envie .ev-coeurs { gap: 10px; } .ev-envie .ev-coeurs svg { inline-size: 44px; block-size: 44px; }
 .re-frequence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-block: 6px 10px; }
 .re-frequence .gr-puce { justify-content: center; padding-inline: 4px !important; white-space: nowrap; }
+/* Bouton + flottant et bouton « Contacté aujourd'hui » : plus discrets */
+:root:root .gr-plus { inline-size: 48px; block-size: 48px; min-inline-size: 48px; min-block-size: 48px; } :root:root .gr-plus svg { inline-size: 22px; block-size: 22px; }
+:root:root #re-dlg-fiche #re-contacte { inline-size: auto; min-block-size: 40px; block-size: 40px; padding: 0 16px; font-size: .9rem; }
+:root:root .lo-ajout-photo { inline-size: 36px; block-size: 36px; min-inline-size: 36px; min-block-size: 0; } :root:root .lo-ajout-photo svg { inline-size: 18px; block-size: 18px; }
+.re-a-noter { margin-block-start: 12px; }

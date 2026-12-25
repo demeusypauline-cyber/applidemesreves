@@ -71,11 +71,26 @@ export async function reduirePhoto(fichier, cote = 900) {
 
 // Sauvegarde : un fichier .json avec les objets et leurs photos.
 const enTexte = (blob) => new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(l.result); l.readAsDataURL(blob); });
+// Méthode des J : ses données vivent à part (localStorage). La sauvegarde commune les lit ; elle n'en remplace jamais.
+const J = 'mes-exercices-v1';
+export function methodeDesJ() {
+  try { const donnees = JSON.parse(localStorage.getItem(J)); return donnees ? { maj: Number(localStorage.getItem(J + '-modif')) || 0, donnees } : null; } catch { return null; }
+}
+// Retour d'une sauvegarde : remise en place si l'appareil n'a aucun exercice ; sinon rangée dans « Restaurer une ancienne sauvegarde » de la Méthode des J.
+function rendreMethodeDesJ(s) {
+  if (!Array.isArray(s?.donnees?.ex) || !s.donnees.ex.length) return '';
+  const ici = methodeDesJ();
+  if (JSON.stringify(ici?.donnees) === JSON.stringify(s.donnees)) return 'Méthode des J : déjà à jour.';
+  if (!ici?.donnees?.ex?.length) { localStorage.setItem(J, JSON.stringify(s.donnees)); localStorage.setItem(J + '-modif', String(s.maj || Date.now())); return 'Méthode des J remise en place.'; }
+  let v = []; try { v = JSON.parse(localStorage.getItem(J.replace('v1', 'versions'))) ?? []; } catch { /* aucune version */ }
+  localStorage.setItem(J.replace('v1', 'versions'), JSON.stringify([{ ts: s.maj || Date.now(), label: 'Sauvegarde de toute l’appli', data: s.donnees }, ...v].slice(0, 10)));
+  return 'Méthode des J : rien de remplacé, la version importée est dans « Restaurer une ancienne sauvegarde ».';
+}
 export async function exporter(motDePasse = '') {
   const objets = await vivants();
   const photos = {};
   for (const o of objets) { const p = await lirePhoto(o.id); if (p) photos[o.id] = await enTexte(p); }
-  const clair = JSON.stringify({ format: 'garde-robe-1', objets, photos });
+  const clair = JSON.stringify({ format: 'garde-robe-1', objets, photos, methodeDesJ: methodeDesJ() });
   if (!motDePasse) return new Blob([clair], { type: 'application/json' });
   const { chiffrer } = await import('./chiffrement.js');
   return new Blob([await chiffrer(clair, motDePasse)], { type: 'application/json' });
@@ -97,14 +112,22 @@ export function valider(o, profondeur = 0) {
   }
   return true;
 }
-export async function importer(fichier, motDePasse = '') {
+export async function importer(fichier, motDePasse = '', infos = {}) {
   let brut = JSON.parse(await fichier.text());
   if (brut?.format === 'garde-robe-2') {
     if (!motDePasse) throw new Error('Cette sauvegarde est chiffrée : saisis son mot de passe.');
     brut = JSON.parse(await (await import('./chiffrement.js')).dechiffrer(brut, motDePasse));
   }
-  if (brut?.format !== 'garde-robe-1' || !Array.isArray(brut.objets)) throw new Error('Ce fichier n’est pas une sauvegarde de la garde-robe.');
+  if (Array.isArray(brut)) brut = { format: 'garde-robe-1', objets: brut };   // anciennes sauvegardes du Drive : la liste seule
+  if (brut?.format !== 'garde-robe-1' || !Array.isArray(brut.objets)) throw new Error('Ce fichier n’est pas une sauvegarde de l’appli.');
   // contrôle avant d'écrire quoi que ce soit : chaque objet doit avoir un id texte ; seules les photos intégrées (data:image/) sont acceptées
+  // sauvegarde du Drive : santé, finances et journal y sont chiffrés avec ma phrase de chiffrement
+  const messages = []; let fermes = 0;
+  if (brut.objets.some((o) => o?.nature === 'chiffre')) {
+    const { ouvrir } = await import('./synchro.js');
+    brut.objets = (await Promise.all(brut.objets.map(async (o) => { const x = o ? await ouvrir(o) : null; if (o?.nature === 'chiffre' && !x) fermes++; return x; }))).filter(Boolean);
+    if (fermes) messages.push(`${fermes} fiches chiffrées non lues : saisis d’abord ta phrase de chiffrement au-dessus.`);
+  }
   const objets = brut.objets.filter((o) => valider(o));
   if (brut.objets.length && !objets.length) throw new Error('Aucune fiche valide dans ce fichier.');
   const photos = {};
@@ -121,6 +144,8 @@ export async function importer(fichier, motDePasse = '') {
     await ecrireObjet(p && !o.photoMaj ? { ...o, photoMaj: o.modifie ?? Date.now() } : o);
     if (p) await ecrirePhoto(o.id, await (await fetch(p)).blob());
   }
+  try { const m = rendreMethodeDesJ(brut.methodeDesJ); if (m) messages.push(m); } catch { messages.push('Méthode des J : pas assez de place sur l’appareil.'); }
+  infos.messages = messages; infos.recharger = messages.some((m) => /remise en place/.test(m));   // la Méthode des J relit ses données
   prevenir();
   return donnees.objets.length;
 }

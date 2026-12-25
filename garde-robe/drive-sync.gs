@@ -7,12 +7,14 @@
  * Range les données dans le dossier « L'appli de mes rêves - Garde-robe » du Drive :
  *   - objets.json : tous les objets (le plus récent l'emporte, objet par objet) ;
  *   - <id>.jpg    : une photo par objet ;
- *   - Sauvegardes/ : une copie datée d'objets.json par jour et une de la Méthode des J (les 30 dernières de chaque).
+ *   - methode-des-j.json : la dernière version de la Méthode des J ;
+ *   - Sauvegardes/ : un seul fichier par jour pour toute l'appli, Méthode des J comprise (les 30 derniers).
+ *     L'appli sait le relire : Paramètres › Synchronisation et sauvegarde › Importer une sauvegarde.
  * Le dossier utilisé est retenu une fois pour toutes (propriété DOSSIER_ID du script) :
  * plus de création de dossier en double.
  */
 const DOSSIER = "L'appli de mes rêves - Garde-robe";
-const SAUVEGARDES = 'Sauvegardes';   // sous-dossier : une copie datée d'objets.json par jour
+const SAUVEGARDES = 'Sauvegardes';   // sous-dossier : une sauvegarde de toute l'appli par jour
 const GARDER = 30;                    // nombre de sauvegardes gardées
 
 // Un seul dossier, toujours le même : l'identifiant est retenu au premier appel.
@@ -38,20 +40,19 @@ function sousDossier_(d, nom) {
   return it.hasNext() ? it.next() : d.createFolder(nom);
 }
 // une copie datée par jour avant d'écrire ; on garde les GARDER dernières
-function sauvegarder_(d) {
-  try { copieDuJour_(d); } catch (e) { console.error('Sauvegarde du jour : ' + e); }   // une sauvegarde ratée ne bloque pas la synchro
+function sauvegarder_(d, refaire) {
+  try { copieDuJour_(d, refaire); } catch (e) { console.error('Sauvegarde du jour : ' + e); }   // une sauvegarde ratée ne bloque pas la synchro
 }
-function copieDuJour_(d) {
-  const f = fichier_(d, 'objets.json'); if (!f) return;
-  copieDatee_(d, "Sauvegarde - L'appli de mes rêves - ", f.getBlob().getDataAsString());
-}
-// une copie par jour et par sorte (toute l'appli ; Méthode des J), toutes dans le même dossier
-function copieDatee_(d, sorte, texte) {
+function copieDuJour_(d, refaire) {
+  const f = fichier_(d, 'objets.json'), j = fichier_(d, 'methode-des-j.json'); if (!f) return;
+  const texte = '{"format":"garde-robe-1","objets":' + f.getBlob().getDataAsString() + ',"photos":{},"methodeDesJ":' + (j ? j.getBlob().getDataAsString() : 'null') + '}';
+  const sorte = "Sauvegarde - L'appli de mes rêves - ";
   const dossier = sousDossier_(d, SAUVEGARDES), maintenant = new Date();
   const jour = Utilities.formatDate(maintenant, 'Europe/Paris', 'yyyy-MM-dd');
   const copies = [], tous = dossier.getFiles();
   while (tous.hasNext()) { const x = tous.next(); if (x.getName().indexOf(sorte) === 0) copies.push(x); }
-  if (copies.some(function (x) { return x.getName().indexOf(sorte + jour) === 0; })) return;   // déjà une sauvegarde aujourd'hui
+  const faite = copies.filter(function (x) { return x.getName().indexOf(sorte + jour) === 0; })[0];
+  if (faite) { if (refaire) faite.setContent(texte); return; }   // déjà une sauvegarde aujourd'hui : seulement complétée
   dossier.createFile(sorte + jour + ' ' + Utilities.formatDate(maintenant, 'Europe/Paris', "HH'h'mm") + '.json', texte, 'application/json');
   copies.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
   copies.slice(GARDER - 1).forEach(jeter_);
@@ -239,8 +240,12 @@ function doPost(e) {
       if (q.data) d.createFile(Utilities.newBlob(Utilities.base64Decode(q.data), 'image/jpeg', nom));
       return json_({ ok: true });
     }
-    if (q.action === 'sauvegarde-j') {   // copie du jour de la Méthode des J
-      copieDatee_(d, 'Sauvegarde - Méthode des J - ', String(q.texte || ''));
+    if (q.action === 'methode-j') {   // la Méthode des J rejoint la sauvegarde du jour ; un appareil en retard ne remplace pas une version plus récente
+      const f = fichier_(d, 'methode-des-j.json'), maj = Number(q.maj) || 0;
+      if (f && (JSON.parse(f.getBlob().getDataAsString()).maj || 0) > maj) return json_({ ok: true });
+      const texte = JSON.stringify({ maj: maj, donnees: q.donnees });
+      if (f) f.setContent(texte); else d.createFile('methode-des-j.json', texte, 'application/json');
+      sauvegarder_(d, true);
       return json_({ ok: true });
     }
     return json_({ erreur: 'action inconnue' });

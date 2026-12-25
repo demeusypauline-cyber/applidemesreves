@@ -236,25 +236,26 @@ export async function afficherAgenda(conteneur, svg) {
     const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, async () => { contacts = await contactsVisibles(); dessiner(); });
   });
   // ma propre date importante (« notre rencontre »…) : une personne, un nom, une date ; elle revient chaque année
-  conteneur.querySelector('#re-ajout-date').addEventListener('click', () => {
-    if (!contacts.length) return;
-    const dlg = preparerFenetre('re-dlg-date');
-    dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Date importante</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-      <label class="gr-champ">Personne<select name="personne" required><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}</option>`).join('')}</select></label>
-      <label class="gr-champ">Nom<input name="nom" autocomplete="off" required placeholder="Notre rencontre"></label>
-      <label class="gr-champ">Date<input name="date" type="date" required></label>
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
-    dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
-    dlg.querySelector('form').addEventListener('submit', async (ev) => {
-      ev.preventDefault(); const f = ev.target, p = contacts.find((x) => x.id === f.personne.value); if (!p) return;
-      await enregistrerObjet({ ...p, dates: [...(p.dates ?? []), { id: nouvelId(), nom: f.nom.value.trim(), date: f.date.value }], modifie: Date.now() });
-      dlg.close(); contacts = await contactsVisibles(); dessiner();
-    });
-    dlg.showModal();
-  });
+  conteneur.querySelector('#re-ajout-date').addEventListener('click', () => { if (contacts.length) ouvrirDate(svg, contacts, null, async () => { contacts = await contactsVisibles(); dessiner(); }); });
   const surSynchro = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); contacts = await contactsVisibles(); dessiner(); };
   window.addEventListener('gr-synchronise', surSynchro);
   await dessiner();
+}
+
+// Ajouter une date importante : depuis l'agenda (je choisis la personne) ou depuis une fiche (personne déjà choisie)
+function ouvrirDate(svg, contacts, qui, apres) {
+  const dlg = preparerFenetre('re-dlg-date');
+  dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Date importante</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    ${qui ? '' : `<label class="gr-champ">Personne<select name="personne" required><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}</option>`).join('')}</select></label>`}
+    <label class="gr-champ">Nom<input name="nom" autocomplete="off" required></label>
+    <label class="gr-champ">Date<input name="date" type="date" required></label>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+  dlg.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim(), p = qui ?? contacts.find((x) => x.id === f.personne.value); if (!p || !nom || !f.date.value) return;
+    const n = { ...p, dates: [...(p.dates ?? []), { id: nouvelId(), nom, date: f.date.value }], modifie: Date.now() };
+    await enregistrerObjet(n); dlg.close(); await apres(n);
+  });
+  dlg.showModal(); if (qui) dlg.querySelector('[name=nom]').focus();
 }
 
 // ---------- Fiche d'identité ----------
@@ -332,13 +333,15 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <section class="re-bloc re-perso"><label class="gr-champ">Couleur préférée<input id="re-couleur" autocomplete="off" value="${echapper(c.couleur ?? '')}"></label>
         ${c.caractere ? `<div><small>Caractère</small><div class="re-tags">${c.caractere.split(/\s+-\s+|,|\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="lo-etiq">${echapper(x)}</span>`).join('')}</div></div>` : ''}</section>
       ${c.aime ? `<section class="re-bloc re-gouts"><div class="re-riche"><h2>${svg('envie')}Aime</h2>${riche(c.aime, contacts)}</div></section>` : ''}
-      <section class="re-bloc re-manger"><h2>Goûts alimentaires</h2><div class="re-manger-colonnes">${[['mangeAime', 'J’aime', 'envie'], ['mangeAimePas', 'J’aime pas', 'rupture']].map(([k, nom, ic]) => `<label class="gr-champ"><b>${svg(ic)}${nom}</b><textarea data-manger="${k}" rows="4">${echapper([].concat(c[k] ?? []).join('\n'))}</textarea></label>`).join('')}</div></section>
+      <section class="re-bloc re-manger"><h2>Goûts alimentaires</h2><div class="re-manger-colonnes">${[['mangeAime', 'J’aime', 'envie'], ['mangeAimePas', 'J’aime pas', 'rupture']].map(([k, nom, ic]) => `<label class="gr-champ"><b>${svg(ic)}${nom}</b><textarea data-manger="${k}" rows="4">${echapper([].concat(c[k] ?? []).join('\n'))}</textarea></label>`).join('')}</div>
+        <label class="gr-champ re-a-noter"><b>À noter</b><textarea data-manger="aNoter" rows="3">${echapper(c.aNoter ?? '')}</textarea></label></section>
       ${c.situation ? `<section class="re-bloc"><h2>Situation actuelle</h2><p>${lier(c.situation, contacts)}</p></section>` : ''}
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
       ${recus.length ? `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}M’a offert (garde-robe)</h2><ul class="re-arbre-liste">${recus.map((o) => `<li>${echapper(o.intitule)}${o.dateAchat ? ` <small>${echapper(o.dateAchat)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
-      ${dates.length ? `<section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2><ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul></section>` : ''}
+      <section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2>${dates.length ? `<ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul>` : ''}
+        <button type="button" class="gr-rond" id="re-nouvelle-date" aria-label="Ajouter une date importante">${svg('plus')}</button></section>
       ${sectionsFiche(svg, c, contacts, liens)}
       <section class="re-bloc re-rythme"><h2>${svg('message')}Fréquence de contact</h2>
         <div class="re-frequence" role="group" aria-label="Fréquence de contact">${RYTHMES.map(([n, nom]) => `<button type="button" class="gr-puce" data-rythme="${n}" aria-pressed="${(c.rythme ?? 0) === n}" aria-label="${nom}">${COURT[n]}</button>`).join('')}</div>
@@ -355,6 +358,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     if (wl.gerer(e)) return;
     if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
     if (e.target.closest('#re-contacte')) return garder(noterContact(c));
+    if (e.target.closest('#re-nouvelle-date')) return ouvrirDate(svg, contacts, c, async (n) => { c = n; contacts = await contactsVisibles(); await dessiner(); apres?.(); });
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);
     const li = e.target.closest('[data-lien]'); if (li) return ouvrirLien(svg, { lien: liens.find((l) => l.id === li.dataset.lien), depuis: c.id, contacts }, apresLien);
     const rd = e.target.closest('[data-retirer-date]'); if (rd) return garder({ dates: (c.dates ?? []).filter((d) => d.id !== rd.dataset.retirerDate) });

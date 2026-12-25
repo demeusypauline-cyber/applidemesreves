@@ -1,4 +1,4 @@
-// Boutons droits : à côté d'un champ, un bouton rond a la même hauteur, le même milieu et un espace d'au moins 6 px.
+// Boutons droits : à côté d'un champ, un bouton rond fait 36 px, a le même milieu et un espace d'au moins 6 px.
 // Toutes les pages, téléphone et tablette, plus la fiche d'un contact. Noms fictifs.
 // Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/boutons-alignes.js
 const { chromium } = require('playwright'); const A = 'http://localhost:8765/'; let echecs = 0;
@@ -11,7 +11,7 @@ const mesurer = (p) => p.evaluate(() => {
     const a = ch.getBoundingClientRect(), c = b.getBoundingClientRect();
     if (a.bottom <= c.top || c.bottom <= a.top) { r.push([b, 'pas sur la ligne']); continue; }
     const milieu = Math.abs(a.top + a.bottom - c.top - c.bottom) / 2, espace = c.left - a.right;
-    r.push([b, milieu > 1 ? `décalé de ${milieu.toFixed(1)} px` : Math.abs(a.height - c.height) > 1 ? `hauteurs ${a.height.toFixed(0)} et ${c.height.toFixed(0)}` : espace < 6 ? `collé (${espace.toFixed(0)} px)` : c.right > innerWidth ? 'sort de l’écran' : '']);
+    r.push([b, milieu > 1 ? `décalé de ${milieu.toFixed(1)} px` : c.height !== 36 || c.width !== 36 ? `taille ${c.width.toFixed(0)}x${c.height.toFixed(0)}` : espace < 6 ? `collé (${espace.toFixed(0)} px)` : c.right > innerWidth ? 'sort de l’écran' : '']);
   }
   return r.map(([b, m]) => ({ nom: b.getAttribute('aria-label') || b.id, m }));
 });

@@ -1,6 +1,6 @@
 // Garde-robe — synchronisation avec Google Drive, par le programme Apps Script de Pauline (garde-robe/drive-sync.gs).
 // Objet par objet, la version modifiée le plus récemment l'emporte ; les photos ne voyagent que si elles ont changé.
-import { tousLesObjets, ecrireObjet, lirePhoto, clesPhotos, ecrirePhoto, valider } from './donnees.js';
+import { tousLesObjets, ecrireObjet, lirePhoto, clesPhotos, ecrirePhoto, valider, methodeDesJ } from './donnees.js';
 import { chiffrerSynchro, dechiffrerSynchro, empreinteId } from './chiffrement.js';
 
 const CLE_ADRESSE = 'reves-gr-sync';
@@ -31,7 +31,7 @@ const fermer = async (o) => {
   if (!SENSIBLES.has(o.nature)) return o;
   return { id: await empreinteId(o.id, phrase()), nature: 'chiffre', modifie: o.modifie, supprime: o.supprime ?? false, photoMaj: o.photoMaj, c: await chiffrerSynchro(JSON.stringify(o), phrase()) };
 };
-const ouvrir = async (o) => {
+export const ouvrir = async (o) => {
   if (o.nature !== 'chiffre') return o;
   try { return JSON.parse(await dechiffrerSynchro(o.c, phrase())); } catch { return null; }   // mauvaise clé : on ignore
 };
@@ -72,6 +72,11 @@ async function faire() {
   const url = adresse();
   if (!url || !navigator.onLine) return { etat: url ? 'hors-ligne' : 'sans-adresse' };
   const serveur = new Map(((await demander(url, { action: 'etat' })).objets ?? []).map((o) => [o.id, o]));
+  // une fois par jour : la Méthode des J rejoint la sauvegarde commune de toute l'appli (lecture seule de ses données)
+  const jour = new Date().toISOString().slice(0, 10), j = methodeDesJ();
+  if (j && lire(CLE_COPIE_J) !== jour) {
+    try { if ((await envoyer(url, { action: 'methode-j', ...j }))?.ok) garder(CLE_COPIE_J, jour); } catch { /* réessayé à la synchro suivante */ }
+  }
   // une phrase différente de celle des autres appareils : on n'envoie rien de sensible (pas de doublons chiffrés) et on le signale dans Paramètres
   let fausse = false;
   if (phrase()) { const t = [...serveur.values()].find((o) => o.nature === 'chiffre'); if (t) { try { await dechiffrerSynchro(t.c, phrase()); } catch { fausse = true; } } }
@@ -155,11 +160,6 @@ async function faire() {
       if (r.data) { await ecrirePhoto(o.id, depuisBase64(r.data)); recus++; }
     }
     garder(CLE_PHOTOS_NOTION, '1');
-  }
-  // 4. une fois par jour : une copie de la Méthode des J dans le même dossier Sauvegardes que le reste (lecture seule de ses données)
-  const jour = new Date().toISOString().slice(0, 10), exos = lire('mes-exercices-v1');
-  if (exos && lire(CLE_COPIE_J) !== jour) {
-    try { if ((await envoyer(url, { action: 'sauvegarde-j', texte: exos }))?.ok) garder(CLE_COPIE_J, jour); } catch { /* réessayé à la synchro suivante */ }
   }
   if (erreur) { if (recus) window.dispatchEvent(new Event('gr-synchronise')); throw erreur; }
   garder(CLE_DERNIERE, String(Date.now()));

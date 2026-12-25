@@ -45,8 +45,13 @@ const tous = (p) => p.evaluate(async () => {
   // Idée cadeau, note avec lien, contacté
   ok((await p.$$('#re-dlg-fiche [data-wl-ouvrir]')).length === 1 && !(await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Idées cadeaux'), 'Fiche : un bloc Wishlist, plus l’ancien bloc Idées cadeaux');
   await p.fill('[data-manger=mangeAime]', 'Sushis\nTarte'); await p.fill('[data-manger=mangeAimePas]', 'Olives'); await p.press('[data-manger=mangeAimePas]', 'Tab'); await p.waitForTimeout(250);
-  const cols = await p.$$eval('.re-manger textarea', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right].map(Math.round); })), fa = (await tous(p)).find((x) => x.prenom === 'Alice');
+  const cols = await p.$$eval('.re-manger-colonnes textarea', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right].map(Math.round); })), fa = (await tous(p)).find((x) => x.prenom === 'Alice');
   ok(cols.length === 2 && cols[0][1] === cols[1][1] && cols[0][2] <= cols[1][0] && fa.mangeAime === 'Sushis\nTarte' && fa.mangeAimePas === 'Olives', 'Goûts alimentaires : deux blocs de texte côte à côte, enregistrés');
+  await p.fill('[data-manger=aNoter]', 'Porte du 38\nAdore les fleurs'); await p.click('#re-dlg-fiche [data-fermer]'); await p.waitForTimeout(250); await p.click(`[data-ouvrir="${fa.id}"]`); await p.waitForSelector('#re-dlg-fiche[open]');
+  ok(await p.inputValue('[data-manger=aNoter]') === 'Porte du 38\nAdore les fleurs' && await p.evaluate(() => document.querySelector('.re-a-noter').getBoundingClientRect().top >= document.querySelector('.re-manger-colonnes').getBoundingClientRect().bottom), 'À noter : texte libre sous les deux colonnes, gardé en fermant avec le ×');
+  await p.click('#re-nouvelle-date'); await p.fill('#re-dlg-date [name=nom]', 'Notre rencontre'); await p.fill('#re-dlg-date [name=date]', '2019-09-03'); await p.click('#re-dlg-date [data-fermer]');
+  await p.waitForFunction(() => /Notre rencontre/.test(document.querySelector('.re-dates')?.innerText ?? '')); const da = (await tous(p)).find((x) => x.prenom === 'Alice').dates;
+  ok(da.some((d) => d.nom === 'Notre rencontre' && d.date === '2019-09-03') && await p.$('#re-dlg-date [name=personne]') === null, 'Date importante ajoutée depuis la fiche, sans choisir la personne');
   await p.click('[data-rythme="7"]'); await p.waitForSelector('[data-rythme="7"][aria-pressed=true]');
   ok((await tous(p)).find((x) => x.prenom === 'Alice').rythme === 7 && !(await p.innerText('#re-dlg-fiche')).includes('N’aime pas'), 'Fréquence de contact réglée sur la fiche ; plus de « N’aime pas » en double');
   await p.fill('#re-couleur', 'vert'); await p.press('#re-couleur', 'Tab'); await p.waitForTimeout(250);

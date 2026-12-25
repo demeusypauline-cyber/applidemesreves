@@ -30,7 +30,8 @@ let panne = 0, envois = 0, objetsKO = false;
   const surDrive = () => racine.f.filter((x) => !x.t && /^e\d+\.jpg$/.test(x.n)).length;
   const tab = await appareil(), tel = await appareil();
   // 12 idées sans photo, déjà connues des deux appareils
-  await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (let i = 0; i < 12; i++) await d.ecrireObjet({ id: 'e' + i, nature: 'envie-idee', titre: 'Idée ' + i, liste: 'l', cree: 1, modifie: 5 }); localStorage.setItem('mes-exercices-v1', '{"ex":[]}'); });
+  await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (let i = 0; i < 12; i++) await d.ecrireObjet({ id: 'e' + i, nature: 'envie-idee', titre: 'Idée ' + i, liste: 'l', cree: 1, modifie: 5 }); localStorage.setItem('mes-exercices-v1', '{"ex":[{"id":"x1"}]}'); localStorage.setItem('mes-exercices-v1-modif', '50'); });
+  await tel.evaluate(() => { localStorage.setItem('mes-exercices-v1', '{"ex":[{"id":"vieux"}]}'); localStorage.setItem('mes-exercices-v1-modif', '20'); });
   await brancher(tab); await brancher(tel); await sync(tab); await sync(tel);
   // la tablette importe un fichier avec les photos
   await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const c = document.createElement('canvas'); c.width = c.height = 4; const u = c.toDataURL('image/jpeg'); const objets = [], photos = {}; for (let i = 0; i < 12; i++) { objets.push({ id: 'e' + i, nature: 'envie-idee', titre: 'Idée ' + i, liste: 'l', cree: 1, modifie: i < 6 ? 4 : 5 }); photos['e' + i] = u; } await d.importer(new File([JSON.stringify({ format: 'garde-robe-1', objets, photos })], 'x.json')); });
@@ -55,7 +56,14 @@ let panne = 0, envois = 0, objetsKO = false;
   racine.f.filter((x) => x.n === 'e5.jpg').forEach((x) => { x.autre = true; });
   await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === 'e5'); await d.ecrireObjet({ ...o, photoMaj: Date.now(), modifie: Date.now() }); });
   ok(await sync(tab) === 'ok' && racine.f.filter((x) => !x.t && x.n === 'e5.jpg').length === 1, 'Photo d’un autre compte Google : remplacée sans bloquer');
-  const sv = racine.s[0].f.map((x) => x.n); ok(sv.length === 2 && sv.some((x) => x.includes('Méthode des J')) && sv.some((x) => x.includes('appli de mes rêves')), 'Un seul dossier Sauvegardes : toute l’appli + Méthode des J, une fois par jour');
+  // une seule sauvegarde par jour, relisible par l'appli
+  for (const p of [tab, tel]) { await p.evaluate(() => localStorage.removeItem('reves-gr-copie-j')); await sync(p); }
+  const sv = racine.s[0].f, lue = JSON.parse(sv[0].c);
+  ok(sv.length === 1 && lue.objets.length >= 11 && lue.methodeDesJ.donnees.ex[0].id === 'x1', 'Une seule sauvegarde par jour : toutes les fiches et la Méthode des J la plus récente (le téléphone en retard ne l’écrase pas)');
+  const neuf = await appareil(), rendre = (p, t) => p.evaluate(async (c) => { const d = await import('./garde-robe/donnees.js'), i = {}; const n = await d.importer(new File([c], 's.json'), '', i); return { n, m: i.messages.join(' '), j: JSON.parse(localStorage.getItem('mes-exercices-v1')).ex[0].id, v: JSON.parse(localStorage.getItem('mes-exercices-versions') ?? '[]').map((x) => x.data.ex[0].id).join() }; }, t);
+  const r1 = await rendre(neuf, sv[0].c); ok(r1.n >= 11 && r1.j === 'x1' && /remise en place/.test(r1.m), 'Appareil vide : le fichier du Drive remet tout, Méthode des J comprise');
+  const r2 = await rendre(tel, sv[0].c); ok(r2.j === 'vieux' && r2.v.split(',')[0] === 'x1', 'Appareil déjà rempli : la Méthode des J n’est pas remplacée, la version importée est proposée dans ses anciennes versions');
+  const ex = await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); return JSON.parse(await (await d.exporter()).text()); }); ok(ex.methodeDesJ.donnees.ex[0].id === 'x1' && ex.objets.length > 5 && Object.keys(ex.photos).length > 5, 'Exporter : toute l’appli, photos et Méthode des J dans un seul fichier');
   objetsKO = true; await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); await d.ecrireObjet({ id: 'z', nature: 'envie-idee', titre: 'Z', modifie: 9 }); });
   ok(/Accès refusé/.test(await sync(tab)), 'La vraie raison d’un échec est donnée');
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);

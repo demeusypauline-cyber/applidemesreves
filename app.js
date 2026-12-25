@@ -455,17 +455,17 @@ function dessinerParametresSynchro(c) {
       </form>
     </div>
     <div class="panneau">
-      <h2>Sauvegarde de toutes les sphères</h2>
+      <h2>Sauvegarde de toute l’appli</h2>
       <div class="gr-pile">
         <label class="gr-champ">Mot de passe de la sauvegarde (facultatif : chiffre le fichier)<input type="password" id="gr-mdp" autocomplete="new-password" spellcheck="false"></label>
-        <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter ma garde-robe</span></button>
+        <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter toute l’appli</span></button>
         <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
         <p class="gr-message" id="gr-message" role="status"></p>
       </div>
     </div>
     <div class="panneau">
       <h2>Méthode des J</h2>
-      <a class="param-ligne" href="#/parametres/methode-des-j"><span>Sa propre synchronisation et ses sauvegardes</span></a>
+      <a class="param-ligne" href="#/parametres/methode-des-j"><span>Sa propre synchronisation</span></a>
     </div>`;
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
@@ -490,7 +490,7 @@ function dessinerParametresSynchro(c) {
     const { exporter } = await import('./garde-robe/donnees.js');
     const lien = document.createElement('a');
     lien.href = URL.createObjectURL(await exporter($('#gr-mdp').value));
-    lien.download = `garde-robe-${new Date().toISOString().slice(0, 10)}.json`;
+    lien.download = `appli-de-mes-reves-${new Date().toISOString().slice(0, 10)}.json`;
     lien.click();
     $('#gr-message').textContent = 'Sauvegarde téléchargée.';
   });
@@ -499,8 +499,9 @@ function dessinerParametresSynchro(c) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const { importer } = await import('./garde-robe/donnees.js');
     try {
-      const n = await importer(f, $('#gr-mdp').value);
-      $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.`;
+      const infos = {}, n = await importer(f, $('#gr-mdp').value, infos);
+      $('#gr-message').textContent = `${n} objet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}. ${infos.messages.join(' ')}`.trim();
+      if (infos.recharger) setTimeout(() => location.reload(), 2500);
     } catch (err) { $('#gr-message').textContent = err.message; }
   });
 }
