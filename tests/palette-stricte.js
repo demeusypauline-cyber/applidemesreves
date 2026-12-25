@@ -37,6 +37,7 @@ const AUTORISEES = new Set([
   '#C9B8E8',
   '#CFE8C4',
   '#D3D3E6',
+  '#D4A62A',   // or, demandé : seulement pour le marque-page des livres en cours
   '#D5306D',
   '#D9C9D0',
   '#D9D4D4',

@@ -90,7 +90,7 @@ export function livresSepares(e, genre) {
   if (!(e.volumes > 1)) return [e];
   return Array.from({ length: e.volumes }, (_, i) => {
     const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
-    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null };
+    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1 };
   });
 }
 const progression = (e) => {
@@ -178,8 +178,10 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const hautDe = (e) => e.hauteur ?? 120 + (graine(e.titre) >>> 3) % 25;
     const dos = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = hautDe(e), large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}${nomDos(e)}</button>`; };
+    // marque-page doré d'un livre en cours : il dépasse du livre, porte le numéro de la page et avance de gauche à droite avec la lecture ; un toucher change la page
+    const marquePage = (e) => `<button type="button" class="lo-mp" data-page="${e.id}" data-volume="${e.volume ?? ''}" style="--p:${e.pagesLues && e.pagesTotales ? Math.min(1, e.pagesLues / e.pagesTotales).toFixed(3) : 0}" aria-label="${e.pagesLues ? `Page ${e.pagesLues}${e.pagesTotales ? ` sur ${e.pagesTotales}` : ''}` : 'Ajouter un marque-page'} : ${echapper(e.etiquette ?? e.titre)}"><span>${e.pagesLues || svg('plus')}</span></button>`;
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
-      return `<button type="button" class="lo-couverture"${e.photoMaj ? ` data-couv="${e.id}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
+      return `<div class="lo-livre">${marquePage(e)}<button type="button" class="lo-couverture"${e.photoMaj ? ` data-couv="${e.id}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button></div>`; };
     const epPlat = (e) => Math.round(Math.min(30, Math.max(14, 10 + pagesDe(e) / 25))), lgPlat = (e) => 120 + (graine(e.titre) >>> 5) % 21;
     const HAUT_MAX = 144;   // une pile ne dépasse pas le plus grand livre
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
@@ -294,6 +296,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   ecran.addEventListener('click', async (ev) => {
     if (ev.target.closest('#lo-hasard')) { const l = elements.filter((e) => e.statut === genre.attente && (!typeFiltre || e.type === typeFiltre)), t = auHasard(l); if (t) ecran.querySelector(`[data-ouvrir="${t.id}"]`)?.click(); return; }
     if (ev.target.closest('[data-apercu]')) return ouvrirApercu();
+    const mp = ev.target.closest('[data-page]'); if (mp) return ouvrirMarquePage(svg, elements.find((x) => x.id === mp.dataset.page), Number(mp.dataset.volume) || null, garder);
     const bv = ev.target.closest('[data-vue-livres]'); if (bv) { vueLivres = bv.dataset.vueLivres; try { localStorage.setItem('livres-vue', vueLivres); } catch { /* choix non gardé */ } return dessiner(); }
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
@@ -327,6 +330,24 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
 }
 
 // Fiche d'un livre, d'un film ou d'une série
+// Marque-page : la page où j'en suis (d'un livre, ou d'un volume d'une saga) ; la croix enregistre
+function ouvrirMarquePage(svg, e, n, garder) {
+  const p = n ? e.parties?.[n] ?? {} : { page: e.pagesLues, pages: e.pagesTotales };
+  const d = preparerFenetre('lo-dlg-page'); d.setAttribute('aria-labelledby', 'lo-titre-page');
+  d.innerHTML = `<form class="gr-form"><div class="gr-entete"><h1 id="lo-titre-page">Mon marque-page</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-deux"><label class="gr-champ">Page<input name="page" type="number" min="0" inputmode="numeric" value="${p.page ?? ''}"></label><label class="gr-champ">Sur<input name="pages" type="number" min="1" inputmode="numeric" value="${p.pages ?? ''}"></label></div></form>`;
+  const f = d.querySelector('form'), nombre = (x) => Math.floor(Number(x.value)) || null;
+  const fermer = async () => {
+    const pages = nombre(f.pages), page = nombre(f.page) && Math.max(0, pages ? Math.min(pages, nombre(f.page)) : nombre(f.page));
+    d.close();
+    if (page === (p.page || null) && pages === (p.pages || null)) return;
+    await garder(e, n ? { parties: { ...e.parties, [n]: { ...p, page, pages } } } : { pagesLues: page, pagesTotales: pages });
+  };
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); fermer(); });
+  f.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); fermer(); } });
+  f.querySelector('[data-fermer]').addEventListener('click', fermer);
+  d.showModal(); f.page.select();
+}
 // Fenêtre « Ma note », ouverte quand un titre passe en Vu / Lu sans note ; la croix enregistre (un second toucher sur l'étoile choisie l'efface)
 async function demanderNote(svg, genre, e, apres, sa = null) {   // sa : numéro de la saison ou du volume fini (1…), sinon la note du titre
   const cible = sa ? (e.saisons?.[sa - 1] ?? e.parties?.[sa] ?? {}) : e;

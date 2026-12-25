@@ -2566,3 +2566,12 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .lo-planche[data-etagere]:not(.lo-planche-face), .lo-mini .lo-planche { box-sizing: border-box; min-block-size: calc(var(--haut) + 6px); }
 .lo-mini .lo-planche { margin: 0; border-block-end-color: var(--wine); }
 .lo-mini :is(.lo-dos, .lo-plat) > * { display: none; }
+
+/* Marque-page doré des livres en cours (or : couleur demandée, seulement ici). La largeur du livre reste celle de la couverture. */
+.lo-livre { flex: 0 0 96px; position: relative; padding-block-start: 26px; }
+.lo-livre .lo-couverture { inline-size: 100%; z-index: 1; }
+.lo-mp { position: absolute; inset-block-start: 0; inset-inline-start: calc(-4px + var(--p) * 52px); inline-size: 48px; block-size: 40px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; justify-items: center; align-items: start; }
+.lo-mp span { inline-size: 36px; block-size: 40px; padding-block-start: 9px; box-sizing: border-box; display: grid; justify-items: center; align-items: start; background: #D4A62A; color: #000; font: 800 .74rem/1 var(--police); clip-path: polygon(0 0, 50% 7px, 100% 0, 100% 100%, 0 100%); }
+.lo-mp svg { inline-size: 13px; block-size: 13px; }
+#lo-dlg-page.gr-fenetre { block-size: fit-content !important; }
+#lo-dlg-page .gr-form { padding-block-end: 20px; }

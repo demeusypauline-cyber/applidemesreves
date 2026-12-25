@@ -29,6 +29,19 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   await p.evaluate(() => { document.querySelector('[data-etagere="Lu"]').scrollLeft = 300; }); await p.waitForTimeout(200);
   await p.evaluate(() => window.dispatchEvent(new CustomEvent('gr-synchronise'))); await p.waitForTimeout(400);
   ok(await p.evaluate(() => Math.abs(document.querySelector('[data-etagere="Lu"]').scrollLeft - 300) < 3), 'Après une mise à jour, l’étagère reste où je l’ai laissée');
+  // marque-page des livres en cours : ajout, déplacement, saga
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of (await d.tousLesObjets()).filter((x) => x.statut === 'En cours')) await d.supprimerObjet(o.id);
+    await d.enregistrerObjet({ id: 'm1', nature: 'livre', titre: 'Livre marqué', statut: 'En cours', pagesTotales: 400, cree: 900, modifie: 1 }); await d.enregistrerObjet({ id: 'm2', nature: 'livre', titre: 'Saga marquée', statut: 'En cours', volumes: 2, parties: { 1: { statut: 'Lu' }, 2: { statut: 'En cours', pages: 1200, debut: '2026-12-02' } }, cree: 901, modifie: 1 }); });
+  await p.setViewportSize({ width: 390, height: 850 }); await p.reload(); await p.waitForSelector('[data-page="m1"]');
+  const gauche = () => p.$eval('[data-page="m1"] span', (x) => x.getBoundingClientRect().left), g0 = await gauche();
+  const marquer = async (id, page) => { await p.click(`[data-page="${id}"]`, { position: { x: 24, y: 12 } }); await p.fill('#lo-dlg-page [name=page]', String(page)); if (process.env.CAPTURES && id === 'm1') await p.screenshot({ path: process.env.CAPTURES + 'm0.png' }); await p.click('#lo-dlg-page [data-fermer]'); await p.waitForTimeout(400); };
+  await marquer('m1', 200); const g1 = await gauche(); await marquer('m1', 999); const g2 = await gauche(); await marquer('m2', 1048);
+  const lu = (id) => p.evaluate(async (id) => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === id), id), m1 = await lu('m1'), m2 = await lu('m2');
+  ok(g0 < g1 && g1 < g2 && m1.pagesLues === 400 && m1.statut === 'En cours', 'Marque-page : avance avec la lecture, sans dépasser la fin du livre');
+  ok(m2.parties[2].page === 1048 && m2.parties[2].pages === 1200 && m2.parties[2].debut && m2.parties[1].statut === 'Lu' && (await p.innerText('[data-page="m2"]')) === '1048', 'Marque-page d’une saga : gardé avec son volume');
+  await marquer('m1', 128); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + 'm1.png' });
+  ok(!(await p.evaluate(() => { const l = document.querySelector('.lo-planche-face'), z = l.getBoundingClientRect(); return [...l.querySelectorAll('.lo-mp span')].some((x) => { const r = x.getBoundingClientRect(); return r.top < z.top || r.left < z.left || r.right > z.right; }); })), 'Marque-page jamais coupé');
+  await p.click('[data-ouvrir="m1"]'); await p.waitForSelector('#lo-dlg[open]'); ok(await p.inputValue('#lo-dlg [name=pagesLues]') === '128', 'Même page dans la fiche'); await p.click('#lo-dlg [data-fermer]');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();
