@@ -59,13 +59,13 @@ export function sectionsFiche(svg, c, contacts, liens) {
   return `
     <section class="re-bloc re-liens"><h2>${svg('relations')}Liens</h2>
       ${miens.length ? `<ul class="re-liste-liens">${enCours.map(ligneLien).join('')}</ul>${passes.length ? `<h3>Avant</h3><ul class="re-liste-liens">${passes.map(ligneLien).join('')}</ul>` : ''}` : ''}
-      <button type="button" class="gr-pilule gr-pilule-claire" id="re-nouveau-lien">${svg('plus')}<span>Lien</span></button></section>
+      <button type="button" class="gr-rond" id="re-nouveau-lien" aria-label="Ajouter un lien">${svg('plus')}</button></section>
     <section class="re-bloc re-histoire"><h2>${svg('planning')}Histoire</h2>
       ${dates.length || sansDate.length ? `<ol class="re-timeline">${[...annees].map(([a, l]) => `<li><b>${a}</b><ul>${l.map(item).join('')}</ul></li>`).join('')}
         ${sansDate.length ? `<li><b>Sans date</b><ul>${sansDate.map(item).join('')}</ul></li>` : ''}</ol>` : ''}
       <form class="re-ajout re-ajout-moment" id="re-form-moment">
-        <label class="gr-champ re-date-moment"><span class="sr">Date</span><input name="date" autocomplete="off" inputmode="numeric" placeholder="2019 ou 2019-09"></label>
-        <label class="gr-champ"><span class="sr">Moment</span><input name="texte" autocomplete="off" placeholder="Un moment (ex. entrée au lycée)"></label>
+        <label class="gr-champ re-date-moment"><span class="sr">Date</span><input name="date" autocomplete="off" inputmode="numeric" placeholder="2019-09"></label>
+        <label class="gr-champ"><span class="sr">Moment</span><input name="texte" autocomplete="off" placeholder="Un moment"></label>
         <button type="submit" class="gr-rond" aria-label="Ajouter le moment">${svg('plus')}</button></form></section>`;
 }
 // moment saisi : date libre (année, mois ou jour), sinon sans date

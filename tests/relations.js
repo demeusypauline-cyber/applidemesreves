@@ -39,11 +39,18 @@ const tous = (p) => p.evaluate(async () => {
   ok(fiche.includes('Alice Test') && fiche.includes('« Lili »'), 'Fiche d’identité : nom et surnom');
   ok(/dans 3 j/.test(fiche) && /\d+ ans/.test(fiche), 'Fiche : anniversaire, âge et compte à rebours');
   ok(await p.$('#re-dlg-fiche a[href^="tel:0600"]') && await p.$('#re-dlg-fiche a[href="mailto:alice@example.com"]') && await p.$('#re-dlg-fiche a[href="https://instagram.com/alice"]'), 'Fiche : téléphone, mail et Instagram cliquables');
-  ok(fiche.includes('bleu clair') && fiche.includes('MUSIQUE') && fiche.includes('joyeuse') && fiche.includes('beignets') && fiche.includes('la menthe'), 'Fiche : couleur, caractère, aime / n’aime pas');
+  ok(await p.inputValue('#re-couleur') === 'bleu clair' && fiche.includes('MUSIQUE') && fiche.includes('joyeuse') && fiche.includes('beignets') && fiche.includes('la menthe'), 'Fiche : couleur, caractère, aime / n’aime pas');
   ok(fiche.includes('pas encore de contact noté'), 'Fiche : rythme sans contact noté');
 
   // Idée cadeau, note avec lien, contacté
-  ok(await p.$('.re-wishlist [data-wl-ajouter]') !== null && !(await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Idées cadeaux'), 'Fiche : un bloc Wishlist, plus l’ancien bloc Idées cadeaux');
+  ok((await p.$$('#re-dlg-fiche [data-wl-ouvrir]')).length === 1 && !(await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Idées cadeaux'), 'Fiche : un bloc Wishlist, plus l’ancien bloc Idées cadeaux');
+  await p.fill('[data-manger=mangeAime] input', 'Sushis'); await p.press('[data-manger=mangeAime] input', 'Enter'); await p.waitForSelector('[data-retirer-manger=mangeAime]');
+  await p.fill('[data-manger=mangeAimePas] input', 'Olives'); await p.press('[data-manger=mangeAimePas] input', 'Enter'); await p.waitForSelector('[data-retirer-manger=mangeAimePas]');
+  const cols = await p.$$eval('.re-manger-colonnes > div', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), x.innerText]; }));
+  ok(cols.length === 2 && cols[0][1] === cols[1][1] && cols[0][2] <= cols[1][0] && /Sushis/.test(cols[0][3]) && /Olives/.test(cols[1][3]), 'Goûts alimentaires : J’aime et J’aime pas en deux colonnes');
+  await p.fill('#re-couleur', 'vert'); await p.press('#re-couleur', 'Tab'); await p.waitForTimeout(250);
+  ok((await tous(p)).find((x) => x.prenom === 'Alice').couleur === 'vert', 'Couleur préférée : enregistrée depuis la fiche');
+  if (process.argv[2]) { await p.$eval('.re-perso', (e) => e.scrollIntoView()); await p.screenshot({ path: process.argv[2] }); }
   await p.fill('#re-form-note [name=texte]', 'A vu [[Alice]] au café'); await p.press('#re-form-note [name=texte]', 'Enter'); await p.waitForSelector('.re-notes .re-lien');
   ok(true, 'Note datée : [[Prénom]] devient un lien vers la fiche');
   await p.click('#re-contacte'); await p.waitForTimeout(200);
@@ -118,19 +125,16 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#re-agenda .re-agenda-ligne'); await p.waitForSelector('#re-dlg-fiche[open]');
   ok(true, 'Agenda : toucher une ligne ouvre la fiche'); await p.click('#re-dlg-fiche [data-fermer]');
 
-  // Cadeaux : une wishlist par personne, dates importantes nommées
-  await p.goto(ADRESSE + '#/relations/cadeaux'); await p.waitForSelector('#ca-liste .lo-carte');
-  ok((await p.$eval('#ca-liste', (e) => e.innerText)).includes('Alice') && /Anniversaire dans 3 j/.test(await p.$eval('#ca-liste', (e) => e.innerText)), 'Cadeaux : une carte par personne, anniversaire proche');
-  await p.click('#ca-liste .lo-carte:has-text("Alice") [data-wish]'); await p.waitForSelector('#ca-dlg-wishlist[open]');
-  await p.fill('#ca-form-idee [name=texte]', 'Un carnet'); await p.fill('#ca-form-idee [name=prix]', '12,5'); await p.fill('#ca-form-idee [name=lien]', 'https://exemple.test/carnet'); await p.press('#ca-form-idee [name=lien]', 'Enter');
-  await p.waitForSelector('#ca-dlg-wishlist .re-cadeaux:has-text("Un carnet")');
-  ok((await p.$eval('#ca-dlg-wishlist', (e) => e.innerText)).includes('12,5 €') && await p.$('#ca-dlg-wishlist a[href="https://exemple.test/carnet"]'), 'Wishlist : idée avec prix et lien');
-  await p.fill('#ca-form-date [name=nom]', 'Notre rencontre'); await p.fill('#ca-form-date [name=date]', '2019-09-03'); await p.press('#ca-form-date [name=nom]', 'Enter');
-  await p.waitForSelector('.ca-dates:has-text("Notre rencontre")');
-  ok((await p.$eval('.ca-dates', (e) => e.innerText)).includes('Anniversaire') && /\d+ ans/.test(await p.$eval('.ca-dates', (e) => e.innerText)), 'Dates importantes : nommée par moi, revient chaque année, avec l’anniversaire');
-  const al = (await tous(p)).find((x) => x.prenom === 'Alice');
-  ok(al.cadeaux.some((x) => x.texte === 'Un carnet' && x.prix === 12.5) && al.dates.length === 1, 'Wishlist et date rangées dans la fiche');
-  await p.click('#ca-dlg-wishlist [data-fermer]');
+  // Plus d'onglet Cadeaux : son ancienne adresse ouvre la Wishlist ; les dates importantes s'ajoutent dans l'Agenda et se retirent dans la fiche
+  await p.goto(ADRESSE + '#/relations/cadeaux'); await p.waitForTimeout(600);
+  ok(!(await p.$eval('body', (e) => e.innerText)).includes('Cadeaux') && await p.$('#ca-liste') === null, 'Plus d’onglet Cadeaux');
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const a = (await d.tousLesObjets()).find((x) => x.prenom === 'Alice'); await d.enregistrerObjet({ ...a, dates: [{ id: 'd1', nom: 'Notre rencontre', date: '2019-09-03' }], modifie: Date.now() }); });
+  await p.goto(ADRESSE + '#/relations/agenda'); await p.reload(); await p.click('[data-vue="liste"]'); await p.waitForSelector('#re-agenda .re-agenda-ligne:has-text("Alice")');
+  await p.click('#re-agenda .re-agenda-ligne:has-text("Alice")'); await p.waitForSelector('#re-dlg-fiche .ca-dates:has-text("Notre rencontre")');
+  ok(/\d+ ans/.test(await p.$eval('#re-dlg-fiche .ca-dates', (e) => e.innerText)), 'Fiche : la date importante, avec ses années');
+  await p.click('#re-dlg-fiche [data-retirer-date="d1"]'); await p.waitForFunction(() => !document.querySelector('#re-dlg-fiche .ca-dates')?.innerText.includes('Notre rencontre'));
+  ok(!(await tous(p)).find((x) => x.prenom === 'Alice').dates.length, 'Fiche : une date importante se retire');
+  await p.click('#re-dlg-fiche [data-fermer]');
 
   // Mon arbre : liens Parent entre noms fictifs, figurant, amis par période
   await p.evaluate(async () => {

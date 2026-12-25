@@ -7,7 +7,7 @@
  * Range les données dans le dossier « L'appli de mes rêves - Garde-robe » du Drive :
  *   - objets.json : tous les objets (le plus récent l'emporte, objet par objet) ;
  *   - <id>.jpg    : une photo par objet ;
- *   - Sauvegardes/ : une copie datée d'objets.json par jour (les 30 dernières).
+ *   - Sauvegardes/ : une copie datée d'objets.json par jour et une de la Méthode des J (les 30 dernières de chaque).
  * Le dossier utilisé est retenu une fois pour toutes (propriété DOSSIER_ID du script) :
  * plus de création de dossier en double.
  */
@@ -39,16 +39,26 @@ function sousDossier_(d, nom) {
 }
 // une copie datée par jour avant d'écrire ; on garde les GARDER dernières
 function sauvegarder_(d) {
+  try { copieDuJour_(d); } catch (e) { console.error('Sauvegarde du jour : ' + e); }   // une sauvegarde ratée ne bloque pas la synchro
+}
+function copieDuJour_(d) {
   const f = fichier_(d, 'objets.json'); if (!f) return;
-  const dossier = sousDossier_(d, SAUVEGARDES);
-  const jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
-  const prefixe = "Sauvegarde - L'appli de mes rêves - " + jour;
-  const deja = dossier.getFiles(); while (deja.hasNext()) if (deja.next().getName().indexOf(prefixe) === 0) return;   // déjà une sauvegarde aujourd'hui
-  f.makeCopy(prefixe + ' ' + Utilities.formatDate(new Date(), 'Europe/Paris', "HH'h'mm") + '.json', dossier);
-  const fichiers = [], all = dossier.getFiles();
-  while (all.hasNext()) fichiers.push(all.next());
-  fichiers.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
-  fichiers.slice(GARDER).forEach(function (x) { x.setTrashed(true); });
+  copieDatee_(d, "Sauvegarde - L'appli de mes rêves - ", f.getBlob().getDataAsString());
+}
+// une copie par jour et par sorte (toute l'appli ; Méthode des J), toutes dans le même dossier
+function copieDatee_(d, sorte, texte) {
+  const dossier = sousDossier_(d, SAUVEGARDES), maintenant = new Date();
+  const jour = Utilities.formatDate(maintenant, 'Europe/Paris', 'yyyy-MM-dd');
+  const copies = [], tous = dossier.getFiles();
+  while (tous.hasNext()) { const x = tous.next(); if (x.getName().indexOf(sorte) === 0) copies.push(x); }
+  if (copies.some(function (x) { return x.getName().indexOf(sorte + jour) === 0; })) return;   // déjà une sauvegarde aujourd'hui
+  dossier.createFile(sorte + jour + ' ' + Utilities.formatDate(maintenant, 'Europe/Paris', "HH'h'mm") + '.json', texte, 'application/json');
+  copies.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  copies.slice(GARDER - 1).forEach(jeter_);
+}
+// un fichier créé par un autre compte ne peut pas être mis à la corbeille : on le renomme pour qu'il ne gêne plus
+function jeter_(f) {
+  try { f.setTrashed(true); } catch (e) { try { f.setName('ancien - ' + f.getName()); } catch (e2) { /* laissé tel quel */ } }
 }
 function fichier_(d, nom) {
   const it = d.getFilesByName(nom);
@@ -88,6 +98,9 @@ function refus_() { return json_({ erreur: 'cle' }); }
 
 function doGet(e) {
   if (!cleValide_(e.parameter.cle)) return refus_();
+  try { return lire_(e); } catch (err) { return json_({ erreur: 'script', detail: String(err && err.message || err) }); }
+}
+function lire_(e) {
   const d = dossier_();
   if (e.parameter.action === 'photo') {
     const f = fichier_(d, e.parameter.id + '.jpg');
@@ -197,8 +210,8 @@ function doPost(e) {
   // l'aperçu d'un lien ne touche pas aux données : pas besoin du verrou
   try { const q0 = JSON.parse(e.postData.contents); if (q0.action === 'apercu') return cleValide_(q0.cle) ? apercu_(q0) : refus_(); } catch (err) { return json_({ erreur: 'apercu' }); }
   const verrou = LockService.getScriptLock();
-  verrou.waitLock(20000);
   try {
+    verrou.waitLock(20000);
     const d = dossier_();
     const q = JSON.parse(e.postData.contents);
     if (!cleValide_(q.cle)) return refus_();
@@ -222,11 +235,17 @@ function doPost(e) {
     if (q.action === 'photo') {
       const nom = q.id + '.jpg';
       const ancien = fichier_(d, nom);
-      if (ancien) ancien.setTrashed(true);
+      if (ancien) jeter_(ancien);
       if (q.data) d.createFile(Utilities.newBlob(Utilities.base64Decode(q.data), 'image/jpeg', nom));
       return json_({ ok: true });
     }
+    if (q.action === 'sauvegarde-j') {   // copie du jour de la Méthode des J
+      copieDatee_(d, 'Sauvegarde - Méthode des J - ', String(q.texte || ''));
+      return json_({ ok: true });
+    }
     return json_({ erreur: 'action inconnue' });
+  } catch (err) {
+    return json_({ erreur: 'script', detail: String(err && err.message || err) });   // l'appli affiche la vraie raison
   } finally {
     verrou.releaseLock();
   }

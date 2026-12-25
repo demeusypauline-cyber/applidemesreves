@@ -9,7 +9,7 @@ const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw
   let demandes = 0;
   await p.route('https://script.google.com/macros/s/TEST/**', (r) => {
     const u = new URL(r.request().url());
-    if (r.request().method() === 'POST') return r.fulfill({ json: { objets: JSON.parse(r.request().postData()).objets } });
+    if (r.request().method() === 'POST') { const q = JSON.parse(r.request().postData()); return r.fulfill({ json: q.action === 'objets' ? { objets: q.objets } : { ok: true } }); }   // comme le vrai script
     if (u.searchParams.get('action') === 'photo') { demandes++; return r.fulfill({ json: { data: u.searchParams.get('id').includes('retinal') ? JPEG : null } }); }
     return r.fulfill({ json: { objets: [] } });
   });

@@ -1,11 +1,13 @@
 // Garde-robe — synchronisation avec Google Drive, par le programme Apps Script de Pauline (garde-robe/drive-sync.gs).
 // Objet par objet, la version modifiée le plus récemment l'emporte ; les photos ne voyagent que si elles ont changé.
-import { tousLesObjets, ecrireObjet, lirePhoto, ecrirePhoto, valider } from './donnees.js';
+import { tousLesObjets, ecrireObjet, lirePhoto, clesPhotos, ecrirePhoto, valider } from './donnees.js';
 import { chiffrerSynchro, dechiffrerSynchro, empreinteId } from './chiffrement.js';
 
 const CLE_ADRESSE = 'reves-gr-sync';
 const CLE_DERNIERE = 'reves-gr-sync-date';
 const CLE_SECRETE = 'reves-gr-sync-cle';   // clé secrète : sur l'appareil seulement, jamais dans le dépôt
+const CLE_ABSENTES = 'reves-gr-photos-absentes';
+const CLE_COPIE_J = 'reves-gr-copie-j';
 const CLE_PHOTOS_NOTION = 'reves-photos-notion';
 const lire = (cle) => { try { return localStorage.getItem(cle) || ''; } catch { return ''; } };
 const garder = (cle, v) => { try { if (v) localStorage.setItem(cle, v); else localStorage.removeItem(cle); } catch { /* ignoré */ } };
@@ -44,7 +46,7 @@ async function demander(url, params) {
   if (!r.ok) throw new Error('Drive a répondu ' + r.status);
   return verifier(await r.json());
 }
-const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrète refusée'); return j; };
+const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrète refusée'); if (j?.erreur === 'script') throw new Error('Script Drive : ' + j.detail); return j; };
 
 // Aperçu d'un lien (Wishlist) : titre, prix et photo de la page, lus par mon script Drive. Le lien ne passe par aucun autre service.
 export async function apercuLien(lien, options = {}) {
@@ -76,16 +78,32 @@ async function faire() {
   garder('reves-gr-phrase-erreur', fausse ? '1' : '');
   const aPhrase = !!phrase() && !fausse;
   const locaux = new Map((await tousLesObjets()).map((o) => [o.id, o]));
+  // une photo est sur l'appareil mais sa fiche ne le dit pas (importée, ou effacée par une version sans photo) : on la remet sur la fiche
+  let recus = 0;
+  for (const id of await clesPhotos()) {
+    const o = locaux.get(id);
+    if (!o || o.supprime || o.photoMaj !== undefined || !(await lirePhoto(id))) continue;
+    const n = { ...o, photoMaj: Date.now(), modifie: (o.modifie ?? 0) + 1 };
+    await ecrireObjet(n); locaux.set(id, n); recus++;
+  }
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
   const idDistant = new Map();
   for (const o of locaux.values()) idDistant.set(o.id, SENSIBLES.has(o.nature) && aPhrase ? await empreinteId(o.id, phrase()) : o.id);
   const aEnvoyer = [...locaux.values()].filter((o) => aPhrase || !SENSIBLES.has(o.nature)).filter((o) => { const d = serveur.get(idDistant.get(o.id)); return !d || (o.modifie ?? 0) > (d.modifie ?? 0); });
-  const commun = aEnvoyer.length ? (await envoyer(url, { action: 'objets', objets: await Promise.all(aEnvoyer.map(fermer)) })).objets : [...serveur.values()];
-  let recus = 0;
+  // la fiche n'annonce sa photo qu'une fois la photo arrivée sur Drive : un envoi coupé est repris à la synchro suivante
+  const photoDistante = (o) => serveur.get(idDistant.get(o.id))?.photoMaj ?? 0;
+  const sansAnnonce = (o) => { if (o.supprime || (o.photoMaj ?? 0) <= photoDistante(o)) return o; const c = { ...o }; if (photoDistante(o)) c.photoMaj = photoDistante(o); else delete c.photoMaj; return c; };
+  const commun = aEnvoyer.length ? (await envoyer(url, { action: 'objets', objets: await Promise.all(aEnvoyer.map(sansAnnonce).map(fermer)) })).objets : [...serveur.values()];
   const ouverts = (await Promise.all(commun.map(ouvrir))).filter((o) => o && valider(o));   // une fiche mal formée venue de Drive est ignorée
+  const aRecevoir = new Set();
   for (const o of ouverts) {
-    const l = locaux.get(o.id);
-    if (!l || (o.modifie ?? 0) > (l.modifie ?? 0)) { await ecrireObjet(o); recus++; }
+    const l = locaux.get(o.id); if (!l) idDistant.set(o.id, SENSIBLES.has(o.nature) ? await empreinteId(o.id, phrase()) : o.id);
+    if (!l || (o.modifie ?? 0) > (l.modifie ?? 0)) {
+      // version plus récente qui ignore ma photo (photoMaj absente ; null = photo retirée exprès) : je garde la photo
+      const n = l?.photoMaj && !o.supprime && o.photoMaj === undefined && await lirePhoto(o.id) ? { ...o, photoMaj: l.photoMaj } : o;
+      await ecrireObjet(n); locaux.set(o.id, n); recus++;
+      if (n === o && (o.photoMaj ?? 0) > (l?.photoMaj ?? 0)) aRecevoir.add(o.id);
+    }
   }
   // purge des anciennes copies en clair, APRÈS l'écriture locale, et seulement quand la copie chiffrée équivalente existe déjà (le script le revérifie)
   if (aPhrase) {
@@ -93,19 +111,42 @@ async function faire() {
     for (const o of serveur.values()) if (SENSIBLES.has(o.nature)) paires.push({ id: o.id, hache: await empreinteId(o.id, phrase()) });
     if (paires.length) await envoyer(url, { action: 'purger', paires });
   }
-  // 2. photos : la plus récente des deux l'emporte
-  for (const o of ouverts) {
-    const ici = locaux.get(o.id)?.photoMaj ?? 0;
-    const labas = serveur.get(o.id)?.photoMaj ?? 0;
-    if (ici > labas) {
-      const blob = o.supprime ? null : await lirePhoto(o.id);
-      await envoyer(url, { action: 'photo', id: o.id, data: blob ? await enBase64(blob) : null });
-    } else if (labas > ici) {
-      const r = await demander(url, { action: 'photo', id: o.id });
-      await ecrirePhoto(o.id, r.data ? depuisBase64(r.data) : null);
-      recus++;
+  // 2. photos : la plus récente des deux l'emporte. Une photo qui échoue n'arrête pas les autres ; elle est retentée à la synchro suivante.
+  let erreur = null, rates = 0, arrivees = [];
+  const annoncer = async () => {   // les fiches dont la photo vient d'arriver sur Drive
+    if (!arrivees.length) return;
+    const actuels = new Map((await tousLesObjets()).map((o) => [o.id, o])), lot = [];
+    for (const { id, photoMaj } of arrivees) {
+      const o = actuels.get(id); if (!o || o.supprime || o.photoMaj !== photoMaj) continue;   // changée entre-temps : la prochaine synchro s'en charge
+      const n = { ...o, modifie: (o.modifie ?? 0) + 1 }; await ecrireObjet(n); lot.push(n);
     }
+    arrivees = [];
+    if (lot.length) await envoyer(url, { action: 'objets', objets: await Promise.all(lot.map(fermer)) });
+  };
+  const absentes = JSON.parse(lire(CLE_ABSENTES) || '{}');   // photos introuvables sur Drive : redemandées au plus une fois par jour
+  for (const o of locaux.values()) {
+    if (rates >= 3) break;
+    if (SENSIBLES.has(o.nature) && !aPhrase) continue;
+    const ici = o.photoMaj ?? 0, labas = photoDistante(o);
+    try {
+      if (o.supprime) { if (ici > labas) await envoyer(url, { action: 'photo', id: o.id, data: null }); continue; }
+      if (!ici) continue;
+      const blob = aRecevoir.has(o.id) ? null : await lirePhoto(o.id);
+      if (blob) {
+        if (ici <= labas) continue;
+        const r = await envoyer(url, { action: 'photo', id: o.id, data: await enBase64(blob) });
+        if (!r?.ok) throw new Error('Photo refusée');
+        arrivees.push({ id: o.id, photoMaj: ici }); if (arrivees.length >= 5) await annoncer();
+      } else if (labas && !(Date.now() - (absentes[o.id] ?? 0) < 864e5)) {
+        const r = await demander(url, { action: 'photo', id: o.id });
+        if (r.data) { await ecrirePhoto(o.id, depuisBase64(r.data)); delete absentes[o.id]; recus++; }
+        else absentes[o.id] = Date.now();   // rien là-bas : on n'efface jamais une photo d'ici
+      }
+      rates = 0;
+    } catch (e) { erreur = e; rates++; }
   }
+  try { await annoncer(); } catch (e) { erreur = e; }
+  garder(CLE_ABSENTES, Object.keys(absentes).length ? JSON.stringify(absentes) : '');
   // 3. une seule fois : les photos des photos de produits, déposées dans le dossier Drive sans passer par l'appli
   if (!lire(CLE_PHOTOS_NOTION)) {
     for (const o of await tousLesObjets()) {
@@ -115,6 +156,12 @@ async function faire() {
     }
     garder(CLE_PHOTOS_NOTION, '1');
   }
+  // 4. une fois par jour : une copie de la Méthode des J dans le même dossier Sauvegardes que le reste (lecture seule de ses données)
+  const jour = new Date().toISOString().slice(0, 10), exos = lire('mes-exercices-v1');
+  if (exos && lire(CLE_COPIE_J) !== jour) {
+    try { if ((await envoyer(url, { action: 'sauvegarde-j', texte: exos }))?.ok) garder(CLE_COPIE_J, jour); } catch { /* réessayé à la synchro suivante */ }
+  }
+  if (erreur) { if (recus) window.dispatchEvent(new Event('gr-synchronise')); throw erreur; }
   garder(CLE_DERNIERE, String(Date.now()));
   if (recus) window.dispatchEvent(new Event('gr-synchronise'));
   window.dispatchEvent(new Event('gr-synchro-faite'));

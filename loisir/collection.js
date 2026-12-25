@@ -4,7 +4,7 @@
 // (« Fini » pour ce qui est en cours, « +1 épisode » pour une série en cours).
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
@@ -236,9 +236,10 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${genre.premier}</span></button></div>`
       : etagereActive ? `<div class="lo-bascule"><button type="button" class="gr-icone gr-icone-discrete" data-vue-livres="liste" aria-label="Voir en liste" title="Voir en liste">${svg('afaire')}</button></div>${etagere(visibles)}`
       : `${genre.nature === 'livre' ? `<div class="lo-bascule"><button type="button" class="gr-icone gr-icone-discrete" data-vue-livres="etagere" aria-label="Voir la bibliothèque" title="Voir la bibliothèque">${svg('livre')}</button></div>` : ''}${genre.types && !typeImpose ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
-         <div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div>
+         <div class="lo-defile"><div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div></div>
          ${filtre === genre.fini ? courbeFinis(visibles) : ''}${filtre === genre.attente && liste.length > 1 ? `<div class="lo-hasard-ligne"><button type="button" class="gr-icone gr-icone-discrete" id="lo-hasard" aria-label="Tirer au sort un titre à ${genre.attente.toLowerCase()}">${svg('etoile')}</button></div>` : ''}
          <ul class="lo-cartes">${[...liste].sort(tri).map(carte).join('')}</ul>`;
+    montrerChoisie(ecran);
     chargerPochettes();
   }
   // la pochette (image) d'un webtoon remplace l'icône ; elle reste sur l'appareil et mon Drive

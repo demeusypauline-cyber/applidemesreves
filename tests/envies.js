@@ -56,8 +56,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // l'onglet Wishlist ne montre que mes listes ; celles des autres sont dans la fiche du contact
   ok(!(await p.innerText('.ev')).includes('Zoé') && !(await p.innerText('.ev')).includes('Claire'), 'Wishlist : seules mes listes sont visibles, pas celles des autres');
   await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('[data-ouvrir="c2"]');
-  await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ajouter]');
-  await p.click('[data-wl-ajouter]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ouvrir]');
+  await p.click('[data-wl-ouvrir]'); await p.waitForSelector('#ev-dlg-contenu #ev-ajouter');
+  ok(p.url().includes('#/relations/wishlist/c2') && await p.$eval('#ev-dlg-contenu', (e) => !e.closest('dialog') && !!e.querySelector('#ev-onglets') && !!e.querySelector('[data-colle]')), 'Fiche contact : un seul bouton Wishlist, qui ouvre la même page que la mienne');
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
+  await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(!(await p.$('#ev-dlg-liste[open]')), 'Fiche contact : « + » ajoute une idée, pas une nouvelle liste');
   // une idée : coller un lien remplit le titre, le prix et la photo
   await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
@@ -71,7 +74,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-coeurs'); await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.waitForSelector('#ev-dlg-contenu[open] .ev-grille');
-  ok((await p.innerText('#ev-dlg-contenu .ev-pour')).includes('Bob Exemple'), 'Idée ajoutée dans la liste de Bob (depuis sa fiche), sans créer de liste');
+  ok((await p.innerText('#ev-dlg-contenu h1')).includes('Bob'), 'Idée ajoutée dans la liste de Bob (depuis sa fiche), sans créer de liste');
   let o = (await tous(p)).find((x) => x.titre === 'Mon sac');
   ok(o && o.titre === 'Mon sac' && o.prix === 49.9 && o.notes.includes('camel') && o.coeurs === 2 && o.liens.length === 1 && o.photoMaj, 'Idée enregistrée : titre, prix, notes, envie, lien, photo');
   ok(await p.$$eval('#ev-dlg-contenu .ev-grille .ev-photo img', (l) => l.length) === 1, 'Les idées sont en grille de photos (la photo avant le titre)');
@@ -157,12 +160,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length >= 6, 'Fermer par × enregistre l’idée');
 
   // pris, total, retour à l'écran des listes
+  await p.waitForSelector('#ev-dlg-contenu [data-pris]', { state: 'attached' });
   await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
   // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien
-  await p.waitForSelector('[data-ouvrir="c2"]'); ok(p.url().endsWith('#/relations/contacts'), 'Retour de la page de liste : on revient à la liste des contacts');
-  await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-liste]');
+  await p.waitForSelector('#re-dlg-fiche[open] [data-wl-ouvrir]'); ok(p.url().endsWith('#/relations/contacts'), 'Fermer la wishlist : on revient à la fiche de la personne');
   ok((await p.innerText('.re-wishlist')).includes('Wishlist') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
   await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
   ok(!(await p.innerText('.ev')).includes('Bob'), 'Wishlist : la liste de Bob n’apparaît pas ici');

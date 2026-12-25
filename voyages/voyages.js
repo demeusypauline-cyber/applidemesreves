@@ -2,7 +2,7 @@
 // (sa valise, son planning, son carnet). Une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
 import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, ecart, nbJours, SUR_PLACE } from './commun.js';
 import { ACTIVITES } from './suggestions.js';
-import { preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 
 // Une seule fois : le Japon, déjà dans mes projets (sans date), est proposé comme premier voyage
 async function proposerJapon() {
@@ -43,10 +43,11 @@ export async function afficherVoyages(conteneur, svg) {
     const liste1 = de(onglet);
     conteneur.innerHTML = `<div class="panneau vg">
       ${de('cours').map(grand).join('')}
-      <div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}<small>${n}</small></button>`).join('')}</div>
+      <div class="lo-defile"><div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}<small>${n}</small></button>`).join('')}</div></div>
       ${liste1.length ? `<ul class="vg-liste">${liste1.map((v) => carte(v, onglet)).join('')}</ul>` : ''}
       ${liste1.length || (onglet === 'avenir' && de('cours').length) ? '' : `<p class="vide">${vide}</p>`}
       <button type="button" class="gr-plus" id="vg-ajouter" aria-label="Nouveau voyage">${svg('plus')}</button></div>`;
+    montrerChoisie(conteneur);
   }
 
   // La page d'un voyage : en-tête, puis sa valise, son planning ou son carnet

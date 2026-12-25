@@ -20,7 +20,6 @@ export const spheres = [
   { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
-    { id: 'cadeaux', nom: 'Cadeaux', icone: 'cadeau', vue: 'cadeaux-relations' },
     { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'envies-relations' },
     { id: 'arbre', nom: 'Mon arbre', icone: 'arbre', vue: 'arbre-relations' },
     { id: 'agenda', nom: 'Agenda', icone: 'planning', vue: 'agenda-relations' },
@@ -106,7 +105,7 @@ function lireAdresse() {
   const sphereId = ancienId === 'loisir' ? 'cinematheque' : ancienId === 'beaute' && ongletId === 'cycle' ? 'sante' : ancienId;   // anciennes adresses : Cinémathèque, Cycle
   const sphere = spheres.find((s) => s.id === sphereId);
   if (!sphere) return { sphere: null, onglet: null };
-  const ancienOnglet = sphere.id === 'sante' ? 'cycle' : ongletId;   // Santé n'a qu'un écran : l'agenda (corps, sommeil, humeur et statistiques y sont)
+  const ancienOnglet = sphere.id === 'sante' ? 'cycle' : sphere.id === 'relations' && ongletId === 'cadeaux' ? 'wishlist' : ongletId;   // Santé n'a qu'un écran : l'agenda (corps, sommeil, humeur et statistiques y sont)
   const onglet = sphere.onglets.find((o) => o.id === ancienOnglet) ?? sphere.onglets[0];
   return { sphere, onglet };
 }
@@ -385,7 +384,6 @@ const VUES = {
   'agenda-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherAgenda(c, svg)),
   'arbre-relations': (c) => import('./relations/arbre.js').then((m) => m.afficherArbre(c, svg)),
   'envies-relations': (c) => import('./relations/envies.js').then((m) => m.afficherEnvies(c, svg)),
-  'cadeaux-relations': (c) => import('./relations/cadeaux.js').then((m) => m.afficherCadeaux(c, svg)),
   'tags-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherTags(c, svg)),
   // Objectifs : mes objectifs SMART
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
@@ -485,7 +483,7 @@ function dessinerParametresSynchro(c) {
       if (!url) { etat.textContent = ''; return; }
       etat.textContent = 'Synchronisation…';
       try { const r = await s.synchroniser(); if (r.etat === 'hors-ligne') etat.textContent = 'Pas de connexion Internet.'; else dire(); }
-      catch (err) { etat.textContent = /Clé/.test(err.message) ? 'La clé secrète est refusée (ou absente du script Drive).' : 'La synchronisation a échoué. Vérifie l’adresse.'; }
+      catch (err) { etat.textContent = /Clé/.test(err.message) ? 'La clé secrète est refusée (ou absente du script Drive).' : /^Script/.test(err.message) ? err.message : 'La synchronisation a échoué. Vérifie l’adresse.'; }
     });
   });
   $('#gr-exporter').addEventListener('click', async () => {

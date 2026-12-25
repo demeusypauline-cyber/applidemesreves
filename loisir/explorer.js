@@ -3,7 +3,7 @@
 // les livres dans Livres (« À lire »).
 // Une carte par sujet : titre, catégorie, note ; la coche le range dans « Explorés ».
 // Rangés avec les objets de la garde-robe (nature « sujet ») : synchronisation Drive et sauvegarde communes.
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 export const CATEGORIES = ['Musique', 'Personne', 'Histoire', 'Lieu', 'Art', 'Science', 'Autre'];
@@ -26,7 +26,8 @@ export async function afficherExplorer(conteneur, svg) {
     const cats = CATEGORIES.filter((c) => sujets.some((s) => s.categorie === c));
     if (categorie && !cats.includes(categorie)) categorie = null;
     const aFaire = sujets.filter((s) => !s.explore);
-    ecran.querySelector('#ex-outils').innerHTML = cats.length > 1 ? `<div class="gr-puces lo-filtres" role="group" aria-label="Catégories">${[null, ...cats].map((c) => `<button type="button" class="gr-puce" data-categorie="${c ?? ''}" aria-pressed="${c === categorie}">${c ?? 'Tout'}<small>${(c ? aFaire.filter((s) => s.categorie === c) : aFaire).length}</small></button>`).join('')}</div>` : '';
+    ecran.querySelector('#ex-outils').innerHTML = cats.length > 1 ? `<div class="lo-defile"><div class="gr-puces lo-filtres" role="group" aria-label="Catégories">${[null, ...cats].map((c) => `<button type="button" class="gr-puce" data-categorie="${c ?? ''}" aria-pressed="${c === categorie}">${c ?? 'Tout'}<small>${(c ? aFaire.filter((s) => s.categorie === c) : aFaire).length}</small></button>`).join('')}</div></div>` : '';
+    montrerChoisie(ecran);
     const liste = sujets.filter((s) => !categorie || s.categorie === categorie).sort(triTitre);
     const ouverts = liste.filter((s) => !s.explore), faits = liste.filter((s) => s.explore);
     ecran.querySelector('#ex-liste').innerHTML = !sujets.length

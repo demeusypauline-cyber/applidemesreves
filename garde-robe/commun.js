@@ -67,3 +67,9 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
     window.dispatchEvent(new Event('gr-synchronise'));
   });
 }
+
+// Barre de filtres qui défile : la pastille choisie reste visible après un nouveau dessin
+export function montrerChoisie(racine) {
+  const d = racine.querySelector('.lo-defile'), b = d?.querySelector('[aria-pressed="true"]'); if (!b) return;
+  const z = d.getBoundingClientRect(), r = b.getBoundingClientRect(); d.scrollLeft += r.left - z.left - (z.width - r.width) / 2;
+}

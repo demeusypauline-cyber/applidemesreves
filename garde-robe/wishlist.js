@@ -1,6 +1,6 @@
 // Garde-robe › Wishlist : toutes mes envies, vêtements ou non (statut Shopping ou Rupture), comparées à mes règles de shopping (« M - Règles de shopping »).
 // Puces par type (Vêtement, Tech, Maison…) dès qu'il y en a plusieurs.
-import { echapper, preparerFenetre } from './commun.js';
+import { echapper, montrerChoisie, preparerFenetre } from './commun.js';
 import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
@@ -40,7 +40,8 @@ export async function afficherWishlist(conteneur, svg) {
     const deLaVue = objets.filter((o) => o.statut === vue);
     const types = TYPES.filter((t) => deLaVue.some((o) => (o.type ?? 'Vêtement') === t));
     if (type && !types.includes(type)) type = null;
-    ecran.querySelector('#gr-types').innerHTML = types.length > 1 ? `<div class="gr-puces lo-filtres" role="group" aria-label="Types">${[null, ...types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === type}">${t ?? 'Tout'}<small>${t ? deLaVue.filter((o) => (o.type ?? 'Vêtement') === t).length : deLaVue.length}</small></button>`).join('')}</div>` : '';
+    ecran.querySelector('#gr-types').innerHTML = types.length > 1 ? `<div class="lo-defile"><div class="gr-puces lo-filtres" role="group" aria-label="Types">${[null, ...types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === type}">${t ?? 'Tout'}<small>${t ? deLaVue.filter((o) => (o.type ?? 'Vêtement') === t).length : deLaVue.length}</small></button>`).join('')}</div></div>` : '';
+    montrerChoisie(ecran);
     const liste = deLaVue.filter((o) => !type || (o.type ?? 'Vêtement') === type).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
     const total = liste.reduce((t, o) => t + (o.prix ?? 0), 0);
     ecran.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));

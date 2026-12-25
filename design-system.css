@@ -1073,9 +1073,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Relations › Cadeaux : wishlist d'une personne */
 .ca-texte { display: grid; gap: 1px; min-inline-size: 0; }
 .ca-texte small { color: var(--texte-2); }
-.ca-form-idee { display: grid; grid-template-columns: 1fr 72px; gap: 8px; }
-.ca-form-idee .gr-champ:nth-of-type(3) { grid-column: 1; }
-.ca-form-idee button { grid-column: 2; justify-self: end; }
 .ca-dates li { justify-content: space-between; }
 
 /* Épisodes : on coche en glissant le doigt (le défilement vertical reste possible) */
@@ -1142,11 +1139,11 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .vg-sugg .gr-puce small { font-weight: 700; color: var(--wine); }
 
 /* Humeur : un visage coloré par niveau (palette : bordeaux → jaune beurre), trait blanc sur les fonds foncés */
-.so-v1 { --vf: var(--wine); --vt: #fff; }
-.so-v2 { --vf: var(--framboise); --vt: #fff; }
-.so-v3 { --vf: var(--rose-doux); --vt: #000; }
-.so-v4 { --vf: var(--blush); --vt: #000; }
-.so-v5 { --vf: var(--jaune-beurre); --vt: #000; }
+.so-v1, .so-p1 { --vf: var(--wine); --vt: #fff; }
+.so-v2, .so-p2 { --vf: var(--framboise); --vt: #fff; }
+.so-v3, .so-p3 { --vf: var(--rose-doux); --vt: #000; }
+.so-v4, .so-p4 { --vf: var(--blush); --vt: #000; }
+.so-v5, .so-p5 { --vf: var(--jaune-beurre); --vt: #000; }
 .so-visage[class*="so-v"] { color: var(--vt) !important; }
 .so-visage[class*="so-v"] circle:first-child { fill: var(--vf); stroke: var(--wine); stroke-width: 1.4; }
 .so-humeur .so-visage { inline-size: 34px; block-size: 34px; }
@@ -2359,7 +2356,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Relations › Wishlist */
 .ev-personne h2 { display: flex; align-items: center; gap: 10px; font: 700 1.05rem var(--police); color: var(--wine); margin: 18px 0 8px; }
 .ev-avatar { inline-size: 32px; block-size: 32px; }
-.ev-pour { margin: 0 0 8px; color: var(--wine); } .ev-pour b { font-weight: 700; }
 .ev-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ev-carte { position: relative; }
 .ev-vignette { all: unset; display: block; inline-size: 100%; cursor: pointer; }
@@ -2436,7 +2432,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-colle-champ { text-transform: none; letter-spacing: normal; }
 .ev-colle-champ input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 12px 0 !important; }
 .ev-colle .gr-rond { flex: none; }
-.re-wishlist > .gr-rond { display: flex; margin-inline-start: auto; margin-block-start: 8px; }
+.re-wishlist { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 56px; margin-block: 12px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--blush); cursor: pointer; text-align: start; font: inherit; color: #000; }
+.re-wishlist svg { inline-size: 24px; block-size: 24px; flex: none; }
+.re-wishlist small { margin-inline-start: auto; }
 .ev-colle { max-inline-size: 100%; box-sizing: border-box; }
 .ev-colle-champ { min-inline-size: 0; flex: 1 1 0; }
 .ev-colle-champ input { inline-size: 100%; }
@@ -2477,3 +2475,36 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .lo-creer svg { inline-size: 16px; block-size: 16px; fill: none; stroke: #fff; }
 .lo-choix:not(.ouvert) .lo-creer { display: none; }
 .lo-dos .lo-deux { white-space: normal; font-size: .66rem; line-height: 1.1; text-wrap: balance; }
+/* Filtres (tags, statuts, types) : toutes les pastilles ont la largeur de la plus longue, texte et nombre à l'intérieur ; la barre défile */
+.lo-defile { overflow-x: auto; scrollbar-width: none; max-inline-size: 100%; }
+.lo-defile::-webkit-scrollbar { display: none; }
+.lo-defile .lo-filtres { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px !important; inline-size: max-content; min-inline-size: 100%; margin-block: 0; }
+.lo-defile .lo-filtres .gr-puce { min-inline-size: max-content; padding-inline: 16px !important; font-size: .86rem !important; gap: 6px; }
+/* Fiche contact : goûts alimentaires, J'aime et J'aime pas côte à côte */
+.re-manger-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.re-manger-colonnes > div { min-inline-size: 0; }
+.re-manger h3 { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: .95rem; color: var(--texte); }
+.re-manger h3 svg { inline-size: 18px; block-size: 18px; flex: none; }
+.re-manger ul { list-style: none; margin: 0; padding: 0; }
+.re-manger li { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-block-size: 40px; }
+.re-manger li span { min-inline-size: 0; overflow-wrap: anywhere; }
+.re-manger .gr-champ, .re-manger input { min-inline-size: 0; inline-size: 100%; }
+/* Boutons ronds : jamais collés ni décalés ; à côté d'un champ, même hauteur que lui (48 px) et 10 px d'air */
+:root:root button.gr-rond { margin-inline-start: 0; }
+:root:root :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond { inline-size: 48px; block-size: 48px; min-inline-size: 48px; align-self: end; margin: 0 !important; }
+:root:root :is(form, div, li):has(> :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond) { column-gap: 10px !important; }
+.re-barre { gap: 10px; } .re-barre .re-recherche { margin-block: 0; }
+:root:root .ev-colle-champ { min-block-size: 48px; box-sizing: border-box; border: 2px solid var(--blush); border-radius: 12px; }
+:root:root .ev-colle-champ input { padding: 0 !important; min-block-size: 0; block-size: 44px; }
+/* Fiche contact : crayon et × au bord droit, titres et boutons sur la même ligne */
+#re-dlg-fiche .gr-entete { display: flex; align-items: center; }
+#re-dlg-fiche .gr-entete h1 { flex: 1; min-inline-size: 0; }
+#re-dlg-fiche #re-contacte { inline-size: 100%; justify-content: center; }
+.re-liens { position: relative; }
+.re-liens #re-nouveau-lien { position: absolute; inline-size: 48px; block-size: 48px; inset-block-start: 10px; inset-inline-end: 0; }
+.re-liens h2 { min-block-size: 48px; margin: 0; }
+.ca-dates { list-style: none; margin: 0; padding: 0; }
+.ca-dates li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; min-block-size: 44px; position: relative; padding-inline-end: 48px; }
+.ca-dates li b { flex: 1 1 100%; }
+.ca-dates li button { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; margin: 0; }
+.re-notes li { align-items: center; } .re-notes li p { flex: 1; min-inline-size: 0; margin: 0; }
