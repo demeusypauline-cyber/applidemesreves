@@ -393,7 +393,6 @@ export function ouvrirElement(svg, genre, element, apres) {
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Non possédé'], possede(e) ? 'Bibliothèque' : 'Non possédé')}
       <label class="gr-champ lo-rendre" ${possede(e) ? 'hidden' : ''}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>
-    <fieldset class="gr-groupe lo-acquis"><legend>Comment je l’ai eu</legend>${puces('acquis', ['Acheté', 'Offert'], e.acquis)}</fieldset>
     <fieldset class="gr-groupe lo-offert"><legend>Offert par</legend>${puces('offertPar', [...new Set([...(offertPar ? [offertPar] : []), ...personnes.map(nomPers)])], offertPar, true)}</fieldset>` : ''}
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
@@ -409,16 +408,20 @@ export function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="button" class="gr-pilule gr-pilule-claire" id="lo-annuler">Annuler</button></div></form>`;
   const form = dlg.querySelector('form');
-  // selon « Possédé » : date de rendu, ou comment je l'ai eu et qui me l'a offert
+  // selon « Possédé » : date de rendu, ou qui me l'a offert (rien : je l'ai acheté)
   const ajusterOrigine = () => {
     if (!form.origine) return; const aMoi = form.origine.value !== 'Non possédé';
-    form.querySelector('.lo-rendre').hidden = aMoi; form.querySelector('.lo-acquis').hidden = !aMoi; form.querySelector('.lo-offert').hidden = !aMoi || form.acquis.value !== 'Offert';
+    form.querySelector('.lo-rendre').hidden = aMoi; form.querySelector('.lo-offert').hidden = !aMoi;
   };
-  form.querySelectorAll('input[name=origine], input[name=acquis]').forEach((r) => r.addEventListener('change', ajusterOrigine)); ajusterOrigine();
-  const lireAcquis = () => {
-    const acquis = form.origine.value === 'Non possédé' ? null : form.acquis.value || null, nom = acquis === 'Offert' ? form.querySelector('[name=offertPar]:checked')?.value ?? '' : '';
-    return { acquis, offertPar: nom || null, offertParId: !nom ? null : nom === offertPar && donneur ? donneur.id : personneNommee(nom)?.id ?? null };
+  form.querySelectorAll('input[name=origine]').forEach((r) => r.addEventListener('change', ajusterOrigine)); ajusterOrigine();
+  const lireOffert = () => {
+    const nom = form.origine.value === 'Non possédé' ? '' : form.querySelector('[name=offertPar]:checked')?.value ?? '';
+    return { offertPar: nom || null, offertParId: !nom ? null : nom === offertPar && donneur ? donneur.id : personneNommee(nom)?.id ?? null };
   };
+  // toucher la personne choisie la retire
+  let dejaChoisie = null;
+  form.querySelector('.lo-offert')?.addEventListener('pointerdown', (ev) => { dejaChoisie = ev.target.closest('.gr-puce')?.querySelector('input:checked') ?? null; });
+  form.querySelector('.lo-offert')?.addEventListener('click', (ev) => { if (!dejaChoisie || ev.target !== dejaChoisie) return; dejaChoisie = null; ev.target.checked = false; ev.target.dispatchEvent(new Event('change', { bubbles: true })); });
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
@@ -686,7 +689,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : (aEpisodes(typeActuel()) || volumes > 1) ? noteGlobale({ saisons: aEpisodes(typeActuel()) ? saisons : null, volumes, parties }) : Number(form.note.value) || null, avis: seul ? (parties[1]?.avis ?? '') : form.avis.value.trim(), modifie: Date.now(),
-      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null, ...lireAcquis() } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null, ...lireOffert() } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,
