@@ -961,6 +961,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-sem-piece svg { inline-size: 52%; block-size: 52%; stroke-width: 1; }
 
 /* Webtoons : ni pages, ni volumes, ni épisodes (titre, auteur, statut, dates, note, avis) */
+.lo-pages .lo-pages-lues[hidden] { display: none; }
+.lo-pages .lo-pages-lues[hidden] + .gr-champ { grid-column: 1 / -1; }
 .lo-sans-parties .lo-pages, .lo-sans-parties .lo-grilles { display: none; }
 
 /* Nouvelle tenue plus compacte : cartes des lignes Haut, Bas, Chaussures plus petites */
@@ -2462,3 +2464,16 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-completer .gr-rond { flex: none; inline-size: 44px; block-size: 44px; }
 #ev-tags { align-items: center; }
 #ev-tags .lo-cherche-champ { flex: 1 1 100%; margin-block-start: 8px; min-block-size: 44px; padding-block: 0; border: 2px solid var(--blush) !important; }
+.lo-pages[hidden] { display: none; }
+/* dos de livres : tout le texte est couché dans le même sens, ponctuation comprise ; le numéro d'une saga reste droit, en haut */
+.lo-dos span { text-orientation: sideways; }
+.lo-dos em, .lo-plat em { font: 800 .8rem/1 var(--police); position: relative; }
+.lo-dos:has(em) { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.lo-dos em { flex: none; }
+.lo-dos em + span { flex: 1 1 0; min-block-size: 0; }
+.lo-plat em { margin-inline-end: 6px; }
+.lo-encadre-ouvert .lo-boite input[name=ppages] { inline-size: 4.8em; }
+.lo-creer { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--framboise); color: #fff; font: 600 .85rem var(--police); cursor: pointer; }
+.lo-creer svg { inline-size: 16px; block-size: 16px; fill: none; stroke: #fff; }
+.lo-choix:not(.ouvert) .lo-creer { display: none; }
+.lo-dos .lo-deux { white-space: normal; font-size: .66rem; line-height: 1.1; text-wrap: balance; }

@@ -14,9 +14,11 @@ const GENRES_COULEURS = { Romance: 0, Drame: 1, 'Comédie': 2, Aventure: 3, Fant
 const teinteTag = (v) => GENRES_COULEURS[v] ?? [...String(v)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9, 3);
 export const GENRES_FILMS = ['Romance', 'Drame', 'Comédie', 'Aventure', 'Fantastique', 'Science-fiction', 'Action', 'Thriller', 'Horreur'];
 
-// Livre emprunté : jours avant la date de rendu (négatif = en retard) ; null si rien à rendre
+// Livre emprunté = livre que je n'ai pas (« Non possédé ») ; les anciennes fiches « Emprunté » sont lues pareil
+export const possede = (e) => (e.origine ?? 'Bibliothèque') === 'Bibliothèque';
+// Livre à rendre : jours avant la date de rendu (négatif = en retard) ; null si rien à rendre
 export function joursARendre(e, aujourdhuiIso) {
-  if (e?.nature !== 'livre' || e.origine !== 'Emprunté' || !e.rendreLe) return null;
+  if (e?.nature !== 'livre' || possede(e) || !e.rendreLe) return null;
   return Math.round((new Date(e.rendreLe + 'T12:00:00') - new Date(aujourdhuiIso + 'T12:00:00')) / 864e5);
 }
 export const texteRendu = (n) => n < 0 ? `en retard de ${-n} j` : n === 0 ? 'à rendre aujourd\u2019hui' : n === 1 ? 'à rendre demain' : `à rendre dans ${n} j`;
@@ -83,6 +85,14 @@ export function prochainEpisode(e) {
   }
   return null;
 }
+// Bibliothèque : une saga se montre livre par livre (chacun avec son titre, son statut, ses dates et ses pages) ; l'identifiant reste celui de la saga, pour ouvrir la fiche générale.
+export function livresSepares(e, genre) {
+  if (!(e.volumes > 1)) return [e];
+  return Array.from({ length: e.volumes }, (_, i) => {
+    const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
+    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null };
+  });
+}
 const progression = (e) => {
   if (e.saisons?.length) { const t = e.saisons.reduce((a, x) => a + x.eps, 0); return t ? `${e.saisons.reduce((a, x) => a + (x.vus?.length ?? 0), 0)} / ${t} ép.` : ''; }
   return e.volumes > 1 ? `${Object.values(e.parties ?? {}).filter((p) => p.statut === genreFini(e)).length} / ${e.volumes} ${e.nature === 'film' ? 'films' : 'livres'}` : '';
@@ -136,7 +146,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
 
   function carte(e) {
     const sousTitre = genre.types ? [aEpisodes(e.type) && e.statut === 'En cours' && e.saison ? `S${e.saison} · É${e.episode ?? 1}` : '', progression(e)].filter(Boolean).join(' · ')
-      : [e.auteur, genre.sansParties && e.episode ? `Ép. ${e.episode}` : '', genre.sansParties && e.dernierLu && e.statut === 'En cours' ? `lu le ${dateCourte(e.dernierLu)}` : '', e.statut === 'En cours' && e.pagesTotales ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', e.origine === 'Emprunté' ? (joursARendre(e, aujourdhui()) !== null ? texteRendu(joursARendre(e, aujourdhui())) : 'emprunté') : '', progression(e)].filter(Boolean).join(' · ');
+      : [e.auteur, genre.sansParties && e.episode ? `Ép. ${e.episode}` : '', genre.sansParties && e.dernierLu && e.statut === 'En cours' ? `lu le ${dateCourte(e.dernierLu)}` : '', e.statut === 'En cours' && e.pagesTotales && !(e.volumes > 1) ? `p. ${e.pagesLues ?? 0} / ${e.pagesTotales}` : '', !possede(e) ? (joursARendre(e, aujourdhui()) !== null ? texteRendu(joursARendre(e, aujourdhui())) : genre.nature === 'livre' ? 'non possédé' : '') : '', progression(e)].filter(Boolean).join(' · ');
     const geste = genre.types && aEpisodes(e.type) && e.statut === genre.fini ? `<button type="button" class="lo-geste" data-saison-plus="${e.id}" aria-label="Ajouter une saison : ${echapper(e.titre)}">${svg('plus')}<span>Saison</span></button>`
       : e.statut !== 'En cours' ? ''
       : genre.sansParties ? `<button type="button" class="lo-geste" data-webtoon-ep="${e.id}" aria-label="Épisode suivant : ${echapper(e.titre)}">${svg('plus')}<span>1 ép.</span></button>`
@@ -155,8 +165,10 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const ref = (x) => st === genre.fini || st === 'Abandonné' ? (x.fin ?? x.debut ?? '') : st === 'En cours' ? (x.debut ?? '') : '';
     return ref(a).localeCompare(ref(b)) || (a.cree ?? 0) - (b.cree ?? 0);
   };
-  const marque = (e) => { if (e.origine !== 'Emprunté') return ''; const n = joursARendre(e, aujourdhui()); return `<i class="lo-emprunt${n !== null && n <= 3 ? ' lo-alerte' : ''}" title="Emprunté${n !== null ? ' : ' + texteRendu(n) : ''}">${svg(n !== null && n <= 3 ? 'attention' : 'livre')}</i>`; };
-  const largeurDos = (e) => e.pagesTotales ? Math.round(Math.min(56, Math.max(26, 24 + e.pagesTotales / 14))) : 34;
+  const marque = (e) => { const n = joursARendre(e, aujourdhui()); if (n === null) return ''; return `<i class="lo-emprunt${n <= 3 ? ' lo-alerte' : ''}" title="${texteRendu(n)}">${svg(n <= 3 ? 'attention' : 'livre')}</i>`; };
+  const nomDos = (e) => (e.numero ? `<em>${e.numero}</em><span${e.saga.includes(' ') && e.saga.length <= 24 ? ' class="lo-deux"' : ''}>${echapper(e.saga)}</span>` : `<span>${echapper(e.titre)}</span>`);   // le numéro reste visible même si le nom de la saga est coupé
+  const pagesDe = (e) => e.pagesTotales || 100;   // sans nombre de pages : 100
+  const largeurDos = (e) => Math.round(Math.min(56, Math.max(26, 24 + pagesDe(e) / 14)));
   // couleur : la suivante de la palette à la création (les anciens livres : selon leur rang de création)
   let rangs = new Map();
   const couleurDe = (e) => e.couleur ?? (rangs.get(e.id) ?? 0) % COULEURS_DOS.length;
@@ -164,15 +176,15 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     rangs = new Map([...elements].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0)).map((x, i) => [x.id, i]));
     const largeur = Math.max(260, (ecran.clientWidth || 340) - 40), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 112));
     const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
-    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = e.hauteur ?? 120 + (g >> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
-      return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}<span>${echapper(e.titre)}</span></button>`; };
+    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = e.hauteur ?? 120 + (g >>> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
+      return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}${nomDos(e)}</button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
-      return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
-    const epPlat = (e) => e.pagesTotales ? Math.round(Math.min(30, Math.max(14, 10 + e.pagesTotales / 25))) : 20, lgPlat = (e) => 120 + (graine(e.titre) >> 5) % 21;
+      return `<button type="button" class="lo-couverture" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
+    const epPlat = (e) => Math.round(Math.min(30, Math.max(14, 10 + pagesDe(e) / 25))), lgPlat = (e) => 120 + (graine(e.titre) >>> 5) % 21;
     const HAUT_MAX = 144, ECART = 10;   // une pile ne dépasse pas le plus grand livre ; 10 px d'air de chaque côté
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
     const plat = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)], ep = epPlat(e), lg = lgPlat(e);
-      return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px"><span>${echapper(e.titre)}</span></button>`; };
+      return `<button type="button" class="lo-plat" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px">${nomDos(e)}</button>`; };
     const pile = (liste) => `<div class="lo-pile">${liste.map(plat).join('')}</div>`;
     // debout et à plat se partagent les mêmes étagères, dans l'ordre de lecture : un livre emprunté ou non possédé s'empile
     // sur la pile qui vient d'être commencée (tant qu'elle ne dépasse pas la hauteur d'un livre), sinon une nouvelle pile naît à la suite
@@ -180,15 +192,16 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       const planches = [{ items: [], reste: largeur - 12 }]; let pileOuverte = null;
       const poser = (x) => { let c = planches[planches.length - 1]; if (c.items.length && x.w > c.reste) { c = { items: [], reste: largeur - 12 }; planches.push(c); } c.items.push(x); c.reste -= x.w; return planches.length - 1; };
       for (const e of l) {
-        if (e.origine !== 'Non possédé' && e.origine !== 'Emprunté') { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
+        if (possede(e)) { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
         // tant que l'étagère en cours n'est pas finie, un livre emprunté complète sa pile
         if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); continue; }
         pileOuverte = { liste: [e], haut: epPlat(e), w: 140 + 2 * ECART }; pileOuverte.planche = poser(pileOuverte);
       }
       return planches.map((c) => `<div class="lo-planche">${c.items.map((x) => x.liste ? pile(x.liste) : x.html).join('')}</div>`).join('');
     };
+    const separes = visibles.flatMap((e) => livresSepares(e, genre));
     const sections = genre.statuts.map((st) => {
-      const l = visibles.filter((e) => e.statut === st).sort(ordreEtagere(st));
+      const l = separes.filter((e) => e.statut === st).sort(ordreEtagere(st));
       if (!l.length) return '';
       const face = st === 'En cours';
       return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${face ? rangees(l, PAR_RANGEE_COUV).map((r) => `<div class="lo-planche lo-planche-face">${r.map(couv).join('')}</div>`).join('') : rayon(l)}</section>`;
@@ -207,7 +220,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     connues = partage.etiquettes;
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
-    const enCours = visibles.filter((e) => e.statut === genre.fini).length;   // total vus / lus (toutes années)
+    const enCours = (genre.nature === 'livre' ? visibles.flatMap((e) => livresSepares(e, genre)) : visibles).filter((e) => e.statut === genre.fini).length;   // total vus / lus (toutes années) ; une saga compte ses livres un par un
     if (!filtre || !genre.statuts.includes(filtre)) filtre = genre.statuts.find((s) => parStatut.get(s).length) ?? genre.statuts[0];
     const finis = nbFinisCetteAnnee(visibles, genre);
     const but = reglages[genre.objectif] ?? genre.objectifDepart;
@@ -303,7 +316,7 @@ function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.nature === 'livre' ? { couleur: nbLivres % 5, hauteur: 120 + Math.floor(Math.random() * 25) } : {}), ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
-  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher" aria-label="Chercher"></label>` : ''}</div>`;
+  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter"></label>` : ''}</div>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
@@ -314,14 +327,14 @@ function ouvrirElement(svg, genre, element, apres) {
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
     <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', [...new Set([...partage.genres, ...(e.genre ? [e.genre] : [])])], e.genre, true)}</fieldset>
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
-    ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Emprunté', 'Non possédé'], e.origine ?? 'Bibliothèque')}
-      <label class="gr-champ lo-rendre" ${e.origine === 'Emprunté' ? '' : 'hidden'}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>` : ''}
+    ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Non possédé'], possede(e) ? 'Bibliothèque' : 'Non possédé')}
+      <label class="gr-champ lo-rendre" ${possede(e) ? 'hidden' : ''}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>` : ''}
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
       <label class="gr-champ">Épisode<input name="episode" type="number" min="1" inputmode="numeric" value="${e.episode ?? 1}"></label></div>`
-      : `${genre.sansParties ? `<label class="gr-champ lo-dernier-ep">Dernier épisode lu<input name="dernierEp" type="number" min="0" inputmode="numeric" value="${e.episode ?? ''}"></label>` : ''}<div class="gr-deux lo-pages"><label class="gr-champ">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
-      <label class="gr-champ">Pages totales<input name="pagesTotales" type="number" min="1" inputmode="numeric" value="${e.pagesTotales ?? ''}"></label></div>`}
+      : `${genre.sansParties ? `<label class="gr-champ lo-dernier-ep">Dernier épisode lu<input name="dernierEp" type="number" min="0" inputmode="numeric" value="${e.episode ?? ''}"></label>` : ''}<div class="gr-deux lo-pages"><label class="gr-champ lo-pages-lues">Pages lues<input name="pagesLues" type="number" min="0" inputmode="numeric" value="${e.pagesLues ?? ''}"></label>
+      <label class="gr-champ">Nombre de pages<input name="pagesTotales" type="number" min="1" inputmode="numeric" value="${e.pagesTotales ?? ''}"></label></div>`}
     <div class="lo-grilles"></div>
     <div class="gr-deux lo-dates"><label class="gr-champ lo-debut">Commencé le<input name="debut" type="date" value="${e.debut ?? ''}"></label>
       <label class="gr-champ lo-fin"><span>${genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="fin" type="date" value="${e.fin ?? ''}"></label></div>
@@ -330,7 +343,7 @@ function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="button" class="gr-pilule gr-pilule-claire" id="lo-annuler">Annuler</button></div></form>`;
   const form = dlg.querySelector('form');
-  form.querySelectorAll('input[name=origine]').forEach((r) => r.addEventListener('change', () => { const z = form.querySelector('.lo-rendre'); if (z) z.hidden = form.origine.value !== 'Emprunté'; }));
+  form.querySelectorAll('input[name=origine]').forEach((r) => r.addEventListener('change', () => { const z = form.querySelector('.lo-rendre'); if (z) z.hidden = form.origine.value !== 'Non possédé'; }));
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
@@ -338,7 +351,9 @@ function ouvrirElement(svg, genre, element, apres) {
   };
   // la loupe ouvre la liste : on tape pour filtrer, Entrée ajoute une étiquette qui n'existe pas encore
   const filtrer = (c, q) => {
-    const m = q.trim().toLowerCase();
+    const m = q.trim().toLowerCase(), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === m);
+    c.querySelector('[data-creer]')?.remove();
+    if (m && !existe) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lo-creer'; b.dataset.creer = ''; b.innerHTML = `${svg('plus')}<span></span>`; b.lastElementChild.textContent = q.trim(); c.append(b); }   // un genre ou une étiquette qui n'existe pas encore : un toucher l'ajoute
     if (c.querySelector('input[type=radio]')) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); }); return; }
     c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
@@ -347,19 +362,20 @@ function ouvrirElement(svg, genre, element, apres) {
     champ?.addEventListener('input', () => { filtrer(c, champ.value); c.classList.toggle('ouvert', !!champ.value.trim() || document.activeElement === champ); rafraichirChoix(c); });
     champ?.addEventListener('focus', () => { c.classList.add('ouvert'); rafraichirChoix(c); });
     champ?.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ && !c.contains(document.activeElement)) { champ.value = ''; filtrer(c, ''); c.classList.remove('ouvert'); rafraichirChoix(c); } }, 150));
-    champ?.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Enter') return;
-      ev.preventDefault();
-      const nom = champ.value.trim(); if (!nom || c.querySelector('input[type=radio]')) return;
-      const deja = [...c.querySelectorAll('.gr-puce')].find((l) => l.textContent.trim().toLowerCase() === nom.toLowerCase());
-      if (deja) deja.querySelector('input').checked = true;
-      else {
-        const l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(nom);
-        l.innerHTML = '<input type="checkbox" name="etiquette" checked>'; l.querySelector('input').value = nom; l.append(nom);
+    const ajouter = () => {
+      const nom = champ.value.trim(), seul = !!c.querySelector('input[type=radio]'); if (!nom) return;
+      let l = [...c.querySelectorAll('.gr-puce')].find((x) => x.textContent.trim().toLowerCase() === nom.toLowerCase());
+      if (!l) {
+        l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(nom);
+        l.innerHTML = `<input type="${seul ? 'radio' : 'checkbox'}" name="${seul ? 'genre' : 'etiquette'}">`; l.querySelector('input').value = nom; l.append(nom);
         c.append(l);
       }
-      champ.value = ''; filtrer(c, ''); rafraichirChoix(c);
-    });
+      const i = l.querySelector('input'); i.checked = true;
+      champ.value = ''; filtrer(c, ''); rafraichirChoix(c); i.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    champ?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ajouter(); } });
+    c.addEventListener('pointerdown', (ev) => { if (ev.target.closest('[data-creer]')) ev.preventDefault(); });   // le champ garde la main : la liste ne se referme pas avant le toucher
+    c.addEventListener('click', (ev) => { if (ev.target.closest('[data-creer]')) ajouter(); });
     rafraichirChoix(c);
     c.addEventListener('change', (ev) => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); else if (champ && ev.target !== champ) { champ.value = ''; filtrer(c, ''); champ.focus(); } rafraichirChoix(c); });
     filtrer(c, '');
@@ -395,7 +411,17 @@ function ouvrirElement(svg, genre, element, apres) {
     volumes = 1;
     parties[1] = { statut: form.statut.value, ...(form.debut.value ? { debut: form.debut.value } : {}), ...(form.fin.value ? { fin: form.fin.value } : {}), ...(Number(form.note.value) ? { note: Number(form.note.value) } : {}) };
   }
+  // nombre de pages : en haut de la fiche pour un livre seul, dans chaque livre pour une saga
+  let etaitSaga = volumes > 1;
+  function placerPages() {
+    const bloc = form.querySelector('.lo-pages'); if (!bloc) return;
+    const saga = volumes > 1;
+    if (saga && !etaitSaga) (parties[1] ??= { statut: genre.attente }).pages ??= Number(form.pagesTotales.value) || null;
+    if (!saga && etaitSaga) form.pagesTotales.value = parties[1]?.pages ?? '';
+    etaitSaga = saga; bloc.hidden = saga;
+  }
   function zoneGrilles() {
+    placerPages();
     const serie = aEpisodes(typeActuel());
     const total = nbParties();
     form.classList.toggle('lo-decoupe', total > 0);
@@ -418,7 +444,7 @@ function ouvrirElement(svg, genre, element, apres) {
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
         <label class="gr-champ">Mon avis<textarea name="pavis" rows="2">${echapper(p.avis ?? '')}</textarea></label>
         <div class="lo-note-ep">${etoiles(p.note, 'pnote-' + n, p.note)}
-        ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label>` : ''}</div>
+        ${serie ? `<label class="lo-boite"><span>Épisodes</span><input name="nbEp" type="number" min="0" max="500" inputmode="numeric" value="${p.eps || ''}"></label>` : genre.nature === 'livre' && volumes > 1 ? `<label class="lo-boite"><span>Pages</span><input name="ppages" type="number" min="1" inputmode="numeric" value="${p.pages ?? ''}"></label>` : ''}</div>
         ${serie ? `<div class="lo-grille-num lo-grille-ep" data-n="${n}"></div>` : ''}</div>`;
     };
     zone.innerHTML = `${Array.from({ length: total }, (_, i) => carte(i + 1)).join('')}
@@ -526,6 +552,7 @@ function ouvrirElement(svg, genre, element, apres) {
   });
   zone.addEventListener('input', (ev) => {
     const n = carteDe(ev); if (!n) return;
+    if (ev.target.name === 'ppages') { partieN(n).pages = Number(ev.target.value) || null; return; }
     if (ev.target.name === 'pavis') { partieN(n).avis = ev.target.value.trim() || null; return; }
     if (ev.target.name === 'ptitre') { const v = ev.target.value.trim(); partieN(n).titre = !v || v === nomPartie(n) ? null : v; return; }
     if (ev.target.name === 'nbEp') { const v = Math.max(0, Math.min(500, Math.floor(Number(ev.target.value) || 0))); saisons[n - 1].eps = v; saisons[n - 1].vus = (saisons[n - 1].vus ?? []).filter((x) => x <= v); finEps(n); return eps(n); }
@@ -546,7 +573,7 @@ function ouvrirElement(svg, genre, element, apres) {
     }
     const ep = dlg.querySelector('.lo-episodes'); if (ep) ep.hidden = !aEpisodes(type) || statut !== 'En cours' || saisons.length > 0;
     if (ev?.target?.name === 'type') { assurerVolume(); zoneGrilles(); }
-    const pg = dlg.querySelector('.lo-pages'); if (pg) pg.hidden = statut !== 'En cours';
+    const pg = dlg.querySelector('.lo-pages-lues'); if (pg) pg.hidden = statut !== 'En cours';   // le nombre de pages se note toujours ; « pages lues » seulement pendant la lecture
     // vu sans date de début : même jour que la fin (et il suit la fin tant qu'on n'a pas choisi un autre début)
     const f = form.fin.value;
     if (f && (!form.debut.value || form.debut.value === form.fin.dataset.avant)) form.debut.value = f;
@@ -580,7 +607,7 @@ function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : (aEpisodes(typeActuel()) || volumes > 1) ? noteGlobale({ saisons: aEpisodes(typeActuel()) ? saisons : null, volumes, parties }) : Number(form.note.value) || null, avis: seul ? (parties[1]?.avis ?? '') : form.avis.value.trim(), modifie: Date.now(),
-      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Emprunté' && form.rendreLe.value ? form.rendreLe.value : null } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,

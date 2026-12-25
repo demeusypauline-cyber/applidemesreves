@@ -16,7 +16,7 @@ const tous = (p) => p.evaluate(async () => {
   p.on('dialog', (d) => d.accept());
   await p.goto(ADRESSE); await p.waitForTimeout(300);
   await p.evaluate(async () => {
-    localStorage.removeItem('reves-gr-sync');
+    localStorage.removeItem('reves-gr-sync'); localStorage.setItem('livres-vue', 'liste');
     const db = await new Promise((r) => { const q = indexedDB.open('reves-garde-robe', 1); q.onupgradeneeded = () => { q.result.createObjectStore('objets', { keyPath: 'id' }); q.result.createObjectStore('photos'); }; q.onsuccess = () => r(q.result); });
     const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
     await new Promise((r) => { t.oncomplete = r; }); db.close();
@@ -191,6 +191,45 @@ const tous = (p) => p.evaluate(async () => {
   const rz2 = (await tous(p)).find((x) => x.titre === 'Anime Test');
   ok(rz2.saisons.length === 3 && rz2.saisons[0].statut === 'Vu' && rz2.saisons[2].statut === 'En cours' && rz2.saisons[2].vus.length === 6, 'Anime Test : saisons et épisodes mis à jour');
   const aujourdhuiIso = (() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })();
+  // nombre de pages : dans la fiche quel que soit le statut ; « pages lues » seulement en cours
+  await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('#lo-ajouter');
+  await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]'); await p.fill('#lo-dlg [name=titre]', 'Livre à pages');
+  ok(await p.isVisible('#lo-dlg [name=pagesTotales]') && !(await p.isVisible('#lo-dlg [name=pagesLues]')), 'Livre à lire : nombre de pages visible, pas « pages lues »');
+  await p.fill('#lo-dlg [name=pagesTotales]', '320'); await p.waitForTimeout(700);
+  ok((await tous(p)).find((x) => x.titre === 'Livre à pages')?.pagesTotales === 320, 'Livre : nombre de pages enregistré');
+  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  // saga : dans la bibliothèque, chaque livre est séparé, rangé selon son propre statut ; un toucher ouvre la fiche générale
+  await p.evaluate(async () => { const { enregistrerObjet } = await import('./garde-robe/donnees.js');
+    await enregistrerObjet({ id: 'livre-saga-test', nature: 'livre', titre: 'Saga Test', statut: 'En cours', cree: 1, modifie: Date.now(), volumes: 3, parties: { 1: { statut: 'Lu', titre: 'Premier tome', fin: '2026-02-01', pages: 400 }, 2: { statut: 'En cours', debut: '2026-03-01' }, 3: { statut: 'À lire' } } }); });
+  await p.click('[data-vue-livres="etagere"]'); await p.waitForSelector('.lo-bibliotheque'); await p.reload(); await p.waitForSelector('.lo-bibliotheque');
+  const rayons = await p.$$eval('.lo-rayon', (l) => l.map((r) => r.querySelector('h2 span').textContent + ':' + [...r.querySelectorAll('[data-ouvrir="livre-saga-test"]')].map((x) => x.getAttribute('aria-label')).join('/')));
+  ok(['En cours:Saga Test 2', 'À lire:Saga Test 3', 'Lu:Premier tome, Saga Test 1'].every((x) => rayons.includes(x)), 'Bibliothèque : une saga montrée livre par livre, chacun dans son rayon (' + rayons.join(' | ') + ')');
+  await p.evaluate(async () => { const { enregistrerObjet } = await import('./garde-robe/donnees.js'); await enregistrerObjet({ id: 'livre-emprunt-test', nature: 'livre', titre: 'Ancien emprunt', statut: 'Lu', origine: 'Emprunté', cree: 2, modifie: Date.now() }); });
+  await p.reload(); await p.waitForSelector('.lo-plat');
+  ok(await p.$eval('.lo-plat', (e) => e.innerText.trim() === 'Ancien emprunt' && e.style.getPropertyValue('--e') === '14px'), 'Ancien « Emprunté » : rangé comme non possédé ; sans pages, épaisseur de 100 pages');
+  await p.click('.lo-plat'); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.$$eval('#lo-dlg [name=origine]', (l) => l.map((x) => x.value + (x.checked ? '*' : '')).join()) === 'Bibliothèque,Non possédé*' && await p.isVisible('#lo-dlg [name=rendreLe]'), 'Possédé : deux choix, et la date de rendu pour un livre non possédé');
+  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  await p.click('.lo-dos:has-text("Premier tome")'); await p.waitForSelector('#lo-dlg[open]');
+  ok(await p.inputValue('#lo-dlg [name=titre]') === 'Saga Test' && (await p.$$('#lo-dlg [data-carte]')).length === 3, 'Bibliothèque : toucher un livre de la saga ouvre la fiche générale');
+  ok(!(await p.isVisible('#lo-dlg [name=pagesTotales]')), 'Saga : pas de nombre de pages global');
+  await p.click('#lo-dlg [data-ouvrir-partie="3"]'); await p.fill('#lo-dlg [data-carte="3"] [name=ppages]', '250'); await p.waitForTimeout(700);
+  ok((await tous(p)).find((x) => x.id === 'livre-saga-test').parties[3].pages === 250, 'Saga : nombre de pages par livre');
+  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  await p.evaluate(() => localStorage.setItem('livres-vue', 'liste'));
+  // nouveau genre de film : par le bouton « + » et par la touche Entrée ; il est ensuite proposé partout
+  await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('#lo-ajouter');
+  for (const [titre, nom, touche] of [['Film genre un', 'Western', false], ['Film genre deux', 'Comédie musicale', true]]) {
+    await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]'); await p.fill('#lo-dlg [name=titre]', titre);
+    const zg = '#lo-dlg fieldset:has(> legend:text-is("Genre"))'; await p.fill(`${zg} .lo-cherche`, nom);
+    if (touche) await p.press(`${zg} .lo-cherche`, 'Enter'); else await p.tap(`${zg} [data-creer]`);
+    await p.waitForTimeout(700);
+    ok((await tous(p)).find((x) => x.titre === titre)?.genre === nom, `Nouveau genre ajouté ${touche ? 'avec Entrée' : 'avec le bouton +'} : ${nom}`);
+    await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]')); await p.waitForTimeout(200);
+  }
+  await p.click('#lo-ajouter'); await p.waitForSelector('#lo-dlg[open]');
+  ok((await p.$$eval('#lo-dlg [name=genre]', (l) => l.map((x) => x.value))).includes('Western'), 'Nouveau genre : proposé pour les titres suivants');
+  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
   // Webtoons : titre, auteur, statut, dates, note, avis — ni pages, ni volumes, ni épisodes
   await p.goto(ADRESSE + '#/cinematheque/webtoons'); await p.reload(); await p.waitForSelector('#lo-ajouter');
   await p.click('#lo-ajouter, [data-ajouter]'); await p.waitForSelector('#lo-dlg[open]');
