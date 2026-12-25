@@ -56,31 +56,6 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     o = await mettre(fini); ok(o.debut && o.debut === o.fin, onglet + ' : fini sans début met les deux dates'); await fermer();
   }
 
-  // trois livres en cours : une seule étagère, sans déborder ; tranches : le texte reste dans le livre
-  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of (await d.tousLesObjets()).filter((x) => x.nature === 'livre')) await d.supprimerObjet(o.id);
-    for (let i = 0; i < 3; i++) await d.enregistrerObjet({ id: 'ec' + i, nature: 'livre', titre: 'Livre ' + i, statut: 'En cours', debut: '2026-12-0' + (i + 1), cree: i + 1, modifie: 1 });
-    for (let i = 0; i < 24; i++) await d.enregistrerObjet({ id: 'al' + i, nature: 'livre', titre: 'Un titre inventé vraiment très long pour voir où il se coupe ' + i, origine: i % 2 ? 'Non possédé' : 'Bibliothèque', statut: 'À lire', pagesTotales: 60 + i * 30, cree: 10 + i, modifie: 1 }); });
-  for (const w of [360, 390, 412, 800]) {
-    await p.setViewportSize({ width: w, height: 850 }); await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-dos');
-    const r = await p.evaluate(() => { const hors = (x, c) => { const a = x.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1; };
-      return { rangs: document.querySelectorAll('.lo-planche-face').length, planches: [...document.querySelectorAll('.lo-planche')].filter((c) => [...c.children].some((x) => { const a = x.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right > b.right + 1; })).length, textes: [...document.querySelectorAll('.lo-dos, .lo-plat')].filter((c) => hors(c.querySelector('span'), c)).length }; });
-    ok(r.rangs === 1 && !r.planches && !r.textes, `Largeur ${w} : trois livres en cours sur une étagère, rien ne déborde ${JSON.stringify(r)}`);
-  }
-  if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 850 }); await p.reload(); await p.waitForTimeout(700); await p.screenshot({ path: process.env.CAPTURES + 'et.png' }); }
-
-  // deux piles de livres empruntés tiennent côte à côte sur une étagère
-  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of (await d.tousLesObjets()).filter((x) => x.nature === 'livre')) await d.supprimerObjet(o.id);
-    for (let i = 0; i < 10; i++) await d.enregistrerObjet({ id: 'pi' + i, nature: 'livre', titre: 'Emprunt ' + i, origine: 'Non possédé', statut: 'À lire', pagesTotales: 450, cree: i + 1, modifie: 1 }); });
-  // aucune place perdue : le premier livre d'une étagère n'aurait pas tenu au bout de la précédente
-  const melange = async () => p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (let i = 0; i < 40; i++) await d.enregistrerObjet({ id: 'me' + i, nature: 'livre', titre: 'Mélange ' + i * 7, origine: i % 5 < 2 ? 'Non possédé' : 'Bibliothèque', statut: 'Abandonné', pagesTotales: 80 + (i * 97) % 600, cree: 100 + i, modifie: 1 }); });
-  const perdue = () => p.evaluate(() => { const c = [...[...document.querySelectorAll('.lo-rayon')].at(-1).querySelectorAll('.lo-planche')]; return c.slice(0, -1).filter((x, i) => { const libre = x.getBoundingClientRect().right - 6 - x.lastElementChild.getBoundingClientRect().right - 4, n = c[i + 1].firstElementChild; return n.matches('.lo-dos') ? n.getBoundingClientRect().width + 12 <= libre : false; }).length + (c.some((x) => x.lastElementChild.getBoundingClientRect().right > x.getBoundingClientRect().right) ? 100 : 0); });
-  for (const w of [360, 390]) {
-    if (w === 390) { await melange(); for (const v of [360, 390, 800]) { await p.setViewportSize({ width: v, height: 850 }); await p.reload(); await p.waitForSelector('.lo-dos'); const n = await perdue(); ok(n === 0, `Largeur ${v} : pas de place perdue au bout des étagères, rien ne déborde (${n})`); } }
-    await p.setViewportSize({ width: w, height: 850 }); await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-pile');
-    const r = await p.evaluate(() => { const c = document.querySelector('.lo-planche'), f = [...c.querySelectorAll('.lo-pile')]; return [document.querySelector('.lo-rayon').querySelectorAll('.lo-planche').length, f.length, f.at(-1).getBoundingClientRect().right <= c.getBoundingClientRect().right]; });
-    ok(r[0] === 1 && r[1] === 2 && r[2], `Largeur ${w} : deux piles sur la même étagère ${r}`);
-  }
-
   const u = await p.evaluate(async () => { const m = await import('./loisir/partage.js'); return [m.titreSeul('Un Titre : Nom, Prénom: Amazon.fr: Livres'), m.titreSeul('Saga : tome 1 - Autrice | fnac'), m.isbnDe('https://www.amazon.fr/x/dp/2070612759/ref=1'), m.isbnDe('https://x.exemple/p/9781234567890')]; });
   ok(u[0] === 'Un Titre' && u[1] === 'Saga : tome 1' && u[2] === '2070612759' && u[3] === null, 'Titres nettoyés et ISBN vérifiés ' + u.join(' / '));
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));

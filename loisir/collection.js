@@ -174,40 +174,71 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const couleurDe = (e) => e.couleur ?? (rangs.get(e.id) ?? 0) % COULEURS_DOS.length;
   function etagere(visibles) {
     rangs = new Map([...elements].sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0)).map((x, i) => [x.id, i]));
-    const largeur = Math.max(260, ecran.clientWidth || 340), PAR_RANGEE_DOS = Math.max(4, Math.floor(largeur / 48)), PAR_RANGEE_COUV = Math.max(2, Math.floor(largeur / 108));   // une couverture : 96 px et 12 px d'écart
-    const rangees = (liste, n) => Array.from({ length: Math.ceil(liste.length / n) }, (_, i) => liste.slice(i * n, i * n + n));
-    const dos = (e) => { const g = graine(e.titre), [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = e.hauteur ?? 120 + (g >>> 3) % 25, large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
+    const largeur = Math.max(260, ecran.clientWidth || 340);
+    const hautDe = (e) => e.hauteur ?? 120 + (graine(e.titre) >>> 3) % 25;
+    const dos = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)], haut = hautDe(e), large = largeurDos(e);   // hauteur : 20 % d'écart au plus ; épaisseur : selon le nombre de pages
       return `<button type="button" class="lo-dos" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}${e.auteur ? ', ' + echapper(e.auteur) : ''}" style="--f:${fond};--t:${texte};--h:${haut}px;--w:${large}px">${marque(e)}${nomDos(e)}</button>`; };
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
       return `<button type="button" class="lo-couverture"${e.photoMaj ? ` data-couv="${e.id}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button>`; };
     const epPlat = (e) => Math.round(Math.min(30, Math.max(14, 10 + pagesDe(e) / 25))), lgPlat = (e) => 120 + (graine(e.titre) >>> 5) % 21;
-    const HAUT_MAX = 144, ECART = 6;   // une pile ne dépasse pas le plus grand livre ; 6 px d'air de chaque côté
+    const HAUT_MAX = 144;   // une pile ne dépasse pas le plus grand livre
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
     const plat = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)], ep = epPlat(e), lg = lgPlat(e);
       return `<button type="button" class="lo-plat${ep >= 23 ? ' lo-plat-deux' : ''}" data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}, non possédé" style="--f:${fond};--t:${texte};--e:${ep}px;--l:${lg}px">${nomDos(e)}</button>`; };
     const pile = (liste) => `<div class="lo-pile">${liste.map(plat).join('')}</div>`;
-    // debout et à plat se partagent les mêmes étagères, dans l'ordre de lecture : un livre emprunté ou non possédé s'empile
-    // sur la pile qui vient d'être commencée (tant qu'elle ne dépasse pas la hauteur d'un livre), sinon une nouvelle pile naît à la suite
-    const rayon = (l) => {
-      const planches = [{ items: [], reste: largeur - 12 }]; let pileOuverte = null;
-      const poser = (x) => { let c = planches[planches.length - 1]; if (c.items.length && x.w > c.reste) { c = { items: [], reste: largeur - 12 }; planches.push(c); } c.items.push(x); c.reste -= x.w; return planches.length - 1; };
+    // une seule étagère par section, qui défile. Debout et à plat s'y suivent dans l'ordre de lecture : un livre emprunté ou non possédé
+    // complète la dernière pile (tant qu'elle ne dépasse pas la hauteur d'un livre et qu'elle est encore à l'écran), sinon une nouvelle pile naît à la suite
+    const ranger = (l) => {   // [{ html, w : place prise sur l'étagère }]
+      const items = []; let p = null, depuis = 0;
       for (const e of l) {
-        if (possede(e)) { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
-        // tant que l'étagère en cours n'est pas finie, un livre emprunté complète sa pile
-        const large = lgPlat(e) + 2 * ECART + 4, plus = pileOuverte ? Math.max(0, large - pileOuverte.w) : 0;   // vraie largeur de la pile : celle de son livre le plus long
-        if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX && plus <= planches.at(-1).reste) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); pileOuverte.w += plus; planches.at(-1).reste -= plus; continue; }
-        pileOuverte = { liste: [e], haut: epPlat(e), w: large }; pileOuverte.planche = poser(pileOuverte);
+        if (possede(e)) { items.push({ html: dos(e), w: largeurDos(e) + 4, h: hautDe(e) }); depuis += largeurDos(e) + 4; continue; }
+        if (p && depuis < largeur - 160 && p.haut + epPlat(e) <= HAUT_MAX) { p.liste.push(e); p.haut += epPlat(e); continue; }
+        p = { liste: [e], haut: epPlat(e) }; depuis = 0; items.push(p);
       }
-      return planches.map((c) => `<div class="lo-planche">${c.items.map((x) => x.liste ? pile(x.liste) : x.html).join('')}</div>`).join('');
+      return items.map((x) => x.liste ? { html: pile(x.liste), w: Math.max(...x.liste.map(lgPlat)) + 16, h: x.haut } : x);
     };
     const separes = visibles.flatMap((e) => livresSepares(e, genre));
+    const ranges = new Map(genre.statuts.filter((st) => st !== 'En cours').map((st) => [st, ranger(separes.filter((e) => e.statut === st).sort(ordreEtagere(st)))]));
+    const plusHaut = Math.max(0, ...[...ranges.values()].flat().map((x) => x.h));   // toutes les étagères ont la hauteur du plus grand livre, même là où il n'est pas
     const sections = genre.statuts.map((st) => {
       const l = separes.filter((e) => e.statut === st).sort(ordreEtagere(st));
       if (!l.length) return '';
       const face = st === 'En cours';
-      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2>${face ? rangees(l, PAR_RANGEE_COUV).map((r) => `<div class="lo-planche lo-planche-face">${r.map(couv).join('')}</div>`).join('') : rayon(l)}</section>`;
+      return `<section class="lo-rayon"><h2 class="lo-rayon-titre"><span>${st}</span><small>${l.length}</small></h2><div class="lo-planche${face ? ' lo-planche-face' : ''}" data-etagere="${st}">${face ? l.map(couv).join('') : ranges.get(st).map((x) => x.html).join('')}</div></section>`;
     }).join('');
-    return `<div class="lo-bibliotheque">${sections}</div>`;
+    return { sections: `<div class="lo-bibliotheque" style="--haut:${plusHaut}px">${sections}</div>`, ranger, finis: separes.filter((e) => e.statut === genre.fini).sort(ordreEtagere(genre.fini)) };
+  }
+  // chaque étagère s'ouvre sur ses livres les plus récents (au bout, à droite) ; après une modification, elle reste où je l'avais laissée
+  const defilements = new Map();
+  function placerEtageres() {
+    ecran.querySelectorAll('[data-etagere]').forEach((x) => {
+      x.scrollLeft = defilements.get(x.dataset.etagere) ?? x.scrollWidth;
+      x.addEventListener('scroll', () => { if (x.isConnected) defilements.set(x.dataset.etagere, x.scrollLeft + x.clientWidth >= x.scrollWidth - 4 ? 1e6 : x.scrollLeft); }, { passive: true });
+    });
+  }
+  // Aperçu : tous les livres lus sur une seule vue, sans les titres, du plus récent au plus ancien. Chaque année commence sur une nouvelle étagère, avec l'année écrite entre les étagères.
+  // Mêmes couleurs et mêmes proportions que sur les étagères. Des étagères longues d'une quarantaine de livres moyens, remplies selon leur vraie épaisseur ; plus longues s'il le faut pour que tout tienne à l'écran.
+  function ouvrirApercu() {
+    const { ranger, finis } = etagere(elements), annees = new Map();
+    for (const e of finis.reverse()) { const a = (e.fin ?? '').slice(0, 4) || 'Sans date'; annees.set(a, [...(annees.get(a) ?? []), e]); }
+    const d = preparerFenetre('lo-dlg-apercu'); d.setAttribute('aria-labelledby', 'lo-titre-apercu');
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="lo-titre-apercu">Mes livres lus</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <div class="lo-mini"></div></div>`;
+    d.showModal();
+    const zone = d.querySelector('.lo-mini'), large = zone.clientWidth, haut = d.getBoundingClientRect().bottom - zone.getBoundingClientRect().top - 24, ANNEE = 38, ENTRE = 8;   // en pixels à l'écran : titre d'une année, écart entre deux étagères
+    const groupes = [...annees].map(([a, l]) => [a, l.length, ranger(l)]);
+    const plusHaut = Math.max(...groupes.flatMap(([, , items]) => items.map((x) => x.h)));   // même hauteur partout : celle du plus grand livre
+    let rangees, echelle;
+    for (let place = 40 * 46; ; place *= 1.08) {   // un livre moyen prend 46 px à taille réelle
+      echelle = large / place;
+      rangees = groupes.map(([, , items]) => {
+        const planches = [[]]; let reste = place - 12;
+        for (const x of items) { if (planches.at(-1).length && x.w > reste) { planches.push([]); reste = place - 12; } planches.at(-1).push(x.html); reste -= x.w; }
+        return planches;
+      });
+      if (rangees.flat().length * ((plusHaut + 6) * echelle + ENTRE) + rangees.length * ANNEE <= haut || echelle < 0.05) break;
+    }
+    zone.innerHTML = groupes.map(([a, nb], i) => `<section class="lo-annee"><h2>${a}<small>${nb}</small></h2>${rangees[i].map((x) => `<div class="lo-planche" inert style="zoom:${echelle};--haut:${plusHaut}px">${x.join('')}</div>`).join('')}</section>`).join('');
   }
 
   function courbeFinis(visibles) {
@@ -235,12 +266,13 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const tri = filtre === genre.fini ? (a, b) => (b.fin ?? '').localeCompare(a.fin ?? '') : (a, b) => (b.modifie ?? 0) - (a.modifie ?? 0);
     ecran.querySelector('#lo-liste').innerHTML = !elements.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${genre.premier}</span></button></div>`
-      : etagereActive ? `<div class="lo-bascule"><button type="button" class="gr-icone gr-icone-discrete" data-vue-livres="liste" aria-label="Voir en liste" title="Voir en liste">${svg('afaire')}</button></div>${etagere(visibles)}`
+      : etagereActive ? `<div class="lo-bascule"><button type="button" class="gr-icone gr-icone-discrete" data-vue-livres="liste" aria-label="Voir en liste" title="Voir en liste">${svg('afaire')}</button>${enCours ? `<button type="button" class="gr-icone gr-icone-discrete" data-apercu aria-label="Aperçu de tous mes livres lus" title="Aperçu">${svg('etagere')}</button>` : ''}</div>${etagere(visibles).sections}`
       : `${genre.nature === 'livre' ? `<div class="lo-bascule"><button type="button" class="gr-icone gr-icone-discrete" data-vue-livres="etagere" aria-label="Voir la bibliothèque" title="Voir la bibliothèque">${svg('livre')}</button></div>` : ''}${genre.types && !typeImpose ? `<div class="gr-puces lo-types" role="group" aria-label="Type">${[null, ...genre.types].map((t) => `<button type="button" class="gr-puce" data-type="${t ?? ''}" aria-pressed="${t === typeFiltre}">${t ? PLURIEL[t] : 'Tout'}<small>${t ? elements.filter((e) => e.type === t).length : elements.length}</small></button>`).join('')}</div>` : ''}
          <div class="lo-defile"><div class="gr-puces lo-filtres" role="group" aria-label="Statut">${genre.statuts.map((s) => `<button type="button" class="gr-puce" data-filtre="${s}" aria-pressed="${s === filtre}">${s}<small>${parStatut.get(s).length}</small></button>`).join('')}</div></div>
          ${filtre === genre.fini ? courbeFinis(visibles) : ''}${filtre === genre.attente && liste.length > 1 ? `<div class="lo-hasard-ligne"><button type="button" class="gr-icone gr-icone-discrete" id="lo-hasard" aria-label="Tirer au sort un titre à ${genre.attente.toLowerCase()}">${svg('etoile')}</button></div>` : ''}
          <ul class="lo-cartes">${[...liste].sort(tri).map(carte).join('')}</ul>`;
     montrerChoisie(ecran);
+    placerEtageres();
     chargerPochettes();
   }
   // la pochette (image) d'un webtoon remplace l'icône ; elle reste sur l'appareil et mon Drive
@@ -261,6 +293,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   };
   ecran.addEventListener('click', async (ev) => {
     if (ev.target.closest('#lo-hasard')) { const l = elements.filter((e) => e.statut === genre.attente && (!typeFiltre || e.type === typeFiltre)), t = auHasard(l); if (t) ecran.querySelector(`[data-ouvrir="${t.id}"]`)?.click(); return; }
+    if (ev.target.closest('[data-apercu]')) return ouvrirApercu();
     const bv = ev.target.closest('[data-vue-livres]'); if (bv) { vueLivres = bv.dataset.vueLivres; try { localStorage.setItem('livres-vue', vueLivres); } catch { /* choix non gardé */ } return dessiner(); }
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }

@@ -29,6 +29,7 @@ export const icones = {
   jour: '<path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296" />', // calendar-heart
   vente: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M14.401 8c-.669 -.628 -1.5 -1 -2.401 -1c-2.21 0 -4 2.239 -4 5s1.79 5 4 5c.9 0 1.731 -.372 2.4 -1" /> <path d="M7 10.5h4" /> <path d="M7 13.5h4" />', // coin-euro
   epingle: '<path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4" /> <path d="M9 15l-4.5 4.5" /> <path d="M14.5 4l5.5 5.5" />', // pin
+  etagere: '<path d="M3 20.5h18M5 17.5v-11h3.5v11zM8.5 17.5v-14H12v14zM13.6 7.6l3.3-1 3.2 10-3.3 1z"/>',
   coeurcadeau: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /><path d="M4.4 11.5h4" /><path d="M15.6 11.5h4" /><path fill="currentColor" d="M12 11.5l-3.4 -2.1v4.2z" /><path fill="currentColor" d="M12 11.5l3.4 -2.1v4.2z" />', // cœur entouré d'un ruban avec un nœud : la wishlist
   envie: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" />', // heart
   exercice: '<path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" />', // pencil
