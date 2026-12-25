@@ -70,8 +70,13 @@ export const auHasard = (liste, tirage = Math.random()) => (liste.length ? liste
 let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
 // Étiquettes et genres sont les mêmes dans toute la Cinémathèque (livres, webtoons, films, séries, animés).
 let partage = { etiquettes: [], genres: [...GENRES_FILMS] };
+let personnes = [];   // contacts de Relations : « Offert par » est relié à leur fiche
+const nomPers = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
+const personneNommee = (nom) => personnes.find((c) => nomPers(c).toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'));
 async function chargerPartage() {
-  const tous = (await tousLesObjets()).filter((o) => !o.supprime && ['livre', 'webtoon', 'film'].includes(o.nature));
+  const complet = await tousLesObjets();
+  personnes = complet.filter((o) => !o.supprime && o.nature === 'contact' && !o.figurant && nomPers(o)).sort((a, b) => nomPers(a).localeCompare(nomPers(b), 'fr'));
+  const tous = complet.filter((o) => !o.supprime && ['livre', 'webtoon', 'film'].includes(o.nature));
   const tri = (l) => [...new Set(l)].sort((x, y) => x.localeCompare(y, 'fr'));
   partage = { etiquettes: tri(tous.flatMap((o) => o.etiquettes ?? [])), genres: [...GENRES_FILMS, ...tri(tous.map((o) => o.genre).filter((g) => g && !GENRES_FILMS.includes(g)))] };
 }
@@ -374,7 +379,8 @@ export function ouvrirElement(svg, genre, element, apres) {
   const dlg = preparerFenetre('lo-dlg');
   const e = element ? structuredClone(element) : { id: nouvelId(), nature: genre.nature, titre: '', statut: genre.attente, ...(genre.nature === 'livre' ? { couleur: nbLivres % 5, hauteur: 120 + Math.floor(Math.random() * 25) } : {}), ...(genre.types ? { type: genre.defaultType ?? 'Film' } : {}), cree: Date.now() };
   dlg.setAttribute('aria-labelledby', 'lo-titre-dlg');
-  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}">${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${v}" ${v === choisie ? 'checked' : ''}>${v}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter"></label>` : ''}</div>`;
+  const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}"${replie ? ` data-seul="${nom}"` : ''}>${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${echapper(v)}" ${v === choisie ? 'checked' : ''}>${echapper(v)}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter"></label>` : ''}</div>`;
+  const donneur = personnes.find((c) => c.id === e.offertParId), offertPar = donneur ? nomPers(donneur) : e.offertPar || '';   // relié : le nom suit la fiche du contact
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
@@ -386,7 +392,9 @@ export function ouvrirElement(svg, genre, element, apres) {
     <fieldset class="gr-groupe"><legend>Genre</legend>${puces('genre', [...new Set([...partage.genres, ...(e.genre ? [e.genre] : [])])], e.genre, true)}</fieldset>
     <fieldset class="gr-groupe lo-statut-global"><legend>Statut</legend>${puces('statut', genre.statuts, e.statut)}</fieldset>
     ${genre.nature === 'livre' ? `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces('origine', ['Bibliothèque', 'Non possédé'], possede(e) ? 'Bibliothèque' : 'Non possédé')}
-      <label class="gr-champ lo-rendre" ${possede(e) ? 'hidden' : ''}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>` : ''}
+      <label class="gr-champ lo-rendre" ${possede(e) ? 'hidden' : ''}>À rendre le<input name="rendreLe" type="date" value="${e.rendreLe ?? ''}"></label></fieldset>
+    <fieldset class="gr-groupe lo-acquis"><legend>Comment je l’ai eu</legend>${puces('acquis', ['Acheté', 'Offert'], e.acquis)}</fieldset>
+    <fieldset class="gr-groupe lo-offert"><legend>Offert par</legend>${puces('offertPar', [...new Set([...(offertPar ? [offertPar] : []), ...personnes.map(nomPers)])], offertPar, true)}</fieldset>` : ''}
     <fieldset class="gr-groupe lo-etiquettes"><legend>Étiquettes</legend><div class="gr-puces lo-choix">${[...new Set([...connues, ...(e.etiquettes ?? [])])].map((t) => `<label class="gr-puce" data-c="${teinteTag(t)}"><input type="checkbox" name="etiquette" value="${echapper(t)}" ${(e.etiquettes ?? []).includes(t) ? 'checked' : ''}>${echapper(t)}</label>`).join('')}</div>
       <label class="gr-recherche lo-nouvelle"><span class="sr">Chercher ou ajouter une étiquette</span>${svg('recherche')}<input type="search" name="nouvelleEtiquette" data-cherche autocomplete="off" placeholder="Chercher ou ajouter"></label></fieldset>
     ${genre.types ? `<div class="gr-deux lo-episodes"><label class="gr-champ">Saison<input name="saison" type="number" min="1" inputmode="numeric" value="${e.saison ?? 1}"></label>
@@ -401,7 +409,16 @@ export function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="lo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="button" class="gr-pilule gr-pilule-claire" id="lo-annuler">Annuler</button></div></form>`;
   const form = dlg.querySelector('form');
-  form.querySelectorAll('input[name=origine]').forEach((r) => r.addEventListener('change', () => { const z = form.querySelector('.lo-rendre'); if (z) z.hidden = form.origine.value !== 'Non possédé'; }));
+  // selon « Possédé » : date de rendu, ou comment je l'ai eu et qui me l'a offert
+  const ajusterOrigine = () => {
+    if (!form.origine) return; const aMoi = form.origine.value !== 'Non possédé';
+    form.querySelector('.lo-rendre').hidden = aMoi; form.querySelector('.lo-acquis').hidden = !aMoi; form.querySelector('.lo-offert').hidden = !aMoi || form.acquis.value !== 'Offert';
+  };
+  form.querySelectorAll('input[name=origine], input[name=acquis]').forEach((r) => r.addEventListener('change', ajusterOrigine)); ajusterOrigine();
+  const lireAcquis = () => {
+    const acquis = form.origine.value === 'Non possédé' ? null : form.acquis.value || null, nom = acquis === 'Offert' ? form.querySelector('[name=offertPar]:checked')?.value ?? '' : '';
+    return { acquis, offertPar: nom || null, offertParId: !nom ? null : nom === offertPar && donneur ? donneur.id : personneNommee(nom)?.id ?? null };
+  };
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
@@ -412,7 +429,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const m = q.trim().toLowerCase(), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === m);
     c.querySelector('[data-creer]')?.remove();
     if (m && !existe) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lo-creer'; b.dataset.creer = ''; b.innerHTML = `${svg('plus')}<span></span>`; b.lastElementChild.textContent = q.trim(); c.append(b); }   // un genre ou une étiquette qui n'existe pas encore : un toucher l'ajoute
-    if (c.querySelector('input[type=radio]')) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !l.textContent.toLowerCase().includes(m) && !l.querySelector('input:checked'); }); return; }
+    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.dataset.seul === 'offertPar' || !!m) && !(m && l.textContent.toLowerCase().includes(m)) && !l.querySelector('input:checked'); }); return; }
     c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
   form.querySelectorAll('.lo-choix').forEach((c) => {
@@ -421,11 +438,11 @@ export function ouvrirElement(svg, genre, element, apres) {
     champ?.addEventListener('focus', () => { c.classList.add('ouvert'); rafraichirChoix(c); });
     champ?.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ && !c.contains(document.activeElement)) { champ.value = ''; filtrer(c, ''); c.classList.remove('ouvert'); rafraichirChoix(c); } }, 150));
     const ajouter = () => {
-      const nom = champ.value.trim(), seul = !!c.querySelector('input[type=radio]'); if (!nom) return;
+      const nom = champ.value.trim(), seul = c.dataset.seul; if (!nom) return;
       let l = [...c.querySelectorAll('.gr-puce')].find((x) => x.textContent.trim().toLowerCase() === nom.toLowerCase());
       if (!l) {
         l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(nom);
-        l.innerHTML = `<input type="${seul ? 'radio' : 'checkbox'}" name="${seul ? 'genre' : 'etiquette'}">`; l.querySelector('input').value = nom; l.append(nom);
+        l.innerHTML = `<input type="${seul ? 'radio' : 'checkbox'}" name="${seul || 'etiquette'}">`; l.querySelector('input').value = nom; l.append(nom);
         c.append(l);
       }
       const i = l.querySelector('input'); i.checked = true;
@@ -435,7 +452,8 @@ export function ouvrirElement(svg, genre, element, apres) {
     c.addEventListener('pointerdown', (ev) => { if (ev.target.closest('[data-creer]')) ev.preventDefault(); });   // le champ garde la main : la liste ne se referme pas avant le toucher
     c.addEventListener('click', (ev) => { if (ev.target.closest('[data-creer]')) ajouter(); });
     rafraichirChoix(c);
-    c.addEventListener('change', (ev) => { if (c.querySelector('input[type=radio]')) c.classList.remove('ouvert'); else if (champ && ev.target !== champ) { champ.value = ''; filtrer(c, ''); champ.focus(); } rafraichirChoix(c); });
+    c.addEventListener('mousedown', (ev) => { if (ev.target.closest('.gr-puce')) ev.preventDefault(); });   // le champ garde la main jusqu'à la fin du toucher
+    c.addEventListener('change', (ev) => { if (ev.target === champ) return; if (c.dataset.seul) { c.classList.remove('ouvert'); champ.value = ''; filtrer(c, ''); champ.blur(); } else if (champ && ev.target !== champ) { champ.value = ''; filtrer(c, ''); champ.focus(); } rafraichirChoix(c); });
     filtrer(c, '');
   });
   // volumes (films, livres) ou saisons (séries) : une grille de numéros ; chacun a son statut et ses dates
@@ -668,7 +686,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : (aEpisodes(typeActuel()) || volumes > 1) ? noteGlobale({ saisons: aEpisodes(typeActuel()) ? saisons : null, volumes, parties }) : Number(form.note.value) || null, avis: seul ? (parties[1]?.avis ?? '') : form.avis.value.trim(), modifie: Date.now(),
-      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.nature === 'livre' ? { origine: form.origine.value || 'Bibliothèque', rendreLe: form.origine.value === 'Non possédé' && form.rendreLe.value ? form.rendreLe.value : null, ...lireAcquis() } : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null,

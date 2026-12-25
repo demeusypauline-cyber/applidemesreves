@@ -310,7 +310,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       <button type="button" class="gr-icone gr-icone-discrete" data-retirer-cadeau="${x.i}" aria-label="Retirer ${echapper(x.texte)}">${svg('fermer')}</button></li>`;
     const notes = [...(c.notes ?? [])].sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
     liens = await liensVisibles();
-    const recus = (await tousLesObjets()).filter((o) => !o.supprime && o.nature !== 'contact' && o.intitule && (o.offertParId === c.id || (!o.offertParId && o.offertPar && o.offertPar.trim().toLocaleLowerCase('fr') === nomComplet(c).toLocaleLowerCase('fr'))));
+    const recus = (await tousLesObjets()).filter((o) => !o.supprime && o.nature !== 'contact' && (o.intitule || o.nature === 'livre') && (o.offertParId === c.id || (!o.offertParId && o.offertPar && o.offertPar.trim().toLocaleLowerCase('fr') === nomComplet(c).toLocaleLowerCase('fr'))));
     // famille (arbre autour de la personne), amis, dates importantes
     const { htmlArbre, parentsDe, lienParents, centrer } = await import('./arbre.js');
     const { evenements } = await import('./dates.js');
@@ -339,7 +339,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
-      ${recus.length ? `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}M’a offert (garde-robe)</h2><ul class="re-arbre-liste">${recus.map((o) => `<li>${echapper(o.intitule)}${o.dateAchat ? ` <small>${echapper(o.dateAchat)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
+      ${recus.length ? `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}M’a offert</h2><ul class="re-arbre-liste">${recus.map((o) => `<li>${echapper(o.intitule || o.titre)}${o.dateAchat ? ` <small>${echapper(o.dateAchat)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       <section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2>${dates.length ? `<ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-rond" id="re-nouvelle-date" aria-label="Ajouter une date importante">${svg('plus')}</button></section>
       ${sectionsFiche(svg, c, contacts, liens)}

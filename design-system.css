@@ -2575,3 +2575,5 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .lo-mp svg { inline-size: 13px; block-size: 13px; }
 #lo-dlg-page.gr-fenetre { block-size: fit-content !important; }
 #lo-dlg-page .gr-form { padding-block-end: 20px; }
+
+:is(.lo-acquis, .lo-offert)[hidden] { display: none; }

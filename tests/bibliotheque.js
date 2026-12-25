@@ -42,6 +42,21 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   await marquer('m1', 128); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + 'm1.png' });
   ok(!(await p.evaluate(() => { const l = document.querySelector('.lo-planche-face'), z = l.getBoundingClientRect(); return [...l.querySelectorAll('.lo-mp span')].some((x) => { const r = x.getBoundingClientRect(); return r.top < z.top || r.left < z.left || r.right > z.right; }); })), 'Marque-page jamais coupé');
   await p.click('[data-ouvrir="m1"]'); await p.waitForSelector('#lo-dlg[open]'); ok(await p.inputValue('#lo-dlg [name=pagesLues]') === '128', 'Même page dans la fiche'); await p.click('#lo-dlg [data-fermer]');
+  // possédé : acheté ou offert, relié au contact
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); await d.enregistrerObjet({ id: 'cx', nature: 'contact', prenom: 'Alice', nom: 'D"Essai', cree: 1, modifie: 1 }); }); await p.reload();
+  await p.click('[data-ouvrir="m1"]'); await p.waitForSelector('#lo-dlg[open]');
+  const cocher = (n, v) => p.evaluate(([n, v]) => document.querySelector(`#lo-dlg [name=${n}][value="${v}"]`).click(), [n, v]);
+  ok(await p.isVisible('.lo-acquis') && !(await p.isVisible('.lo-offert')), 'Livre possédé : acheté ou offert');
+  await cocher('acquis', 'Offert'); await p.fill('.lo-offert .lo-cherche', 'ali'); ok(await p.isVisible('.lo-offert .gr-puce:has-text("Alice")'), 'Offert : le contact est proposé dès qu’on tape son nom');
+  await p.click('.lo-offert .gr-puce:has-text("Alice")'); if (process.env.CAPTURES) { await p.locator('.lo-origine').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: process.env.CAPTURES + 'of.png' }); }
+  await p.fill('.lo-choix[data-seul=genre] .lo-cherche', 'roma'); await p.tap('.lo-choix[data-seul=genre] .gr-puce:visible >> nth=0');
+  ok(await p.isVisible('.lo-offert .gr-puce:has-text("Alice")') && await p.$('.lo-choix[data-seul=genre] input:checked') !== null, 'Genre et personne : choisis au toucher après avoir tapé');
+  await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(400); let o = await lu('m1'); ok(o.acquis === 'Offert' && o.offertParId === 'cx' && o.offertPar === 'Alice D"Essai', 'Livre relié à la fiche du contact');
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const c = (await d.tousLesObjets()).find((x) => x.id === 'cx'); await d.enregistrerObjet({ ...c, nom: 'Autre', modifie: Date.now() }); });
+  await p.goto(A + '#/relations/contacts'); await p.reload(); await p.click('text=Alice'); await p.waitForSelector('.re-offerts'); ok(/Livre marqué/.test(await p.innerText('.re-offerts')), 'Fiche du contact : le livre est dans « M’a offert »');
+  await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.click('[data-ouvrir="m1"]'); await p.waitForSelector('#lo-dlg[open]'); ok(await p.isVisible('.lo-offert .gr-puce:has-text("Alice Autre")'), 'Contact renommé : le livre suit');
+  await p.fill('.lo-offert .lo-cherche', 'Tante Fictive'); await p.press('.lo-offert .lo-cherche', 'Enter'); await p.waitForTimeout(600); o = await lu('m1'); ok(o.offertPar === 'Tante Fictive' && !o.offertParId, 'Quelqu’un qui n’est pas dans les contacts : le nom est gardé');
+  await cocher('origine', 'Non possédé'); await p.waitForTimeout(600); o = await lu('m1'); ok(!o.acquis && !o.offertPar && await p.isVisible('.lo-rendre') && !(await p.isVisible('.lo-offert')), 'Non possédé : plus d’achat ni de cadeau'); await p.click('#lo-dlg [data-fermer]');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();
