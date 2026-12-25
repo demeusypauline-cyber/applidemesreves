@@ -71,9 +71,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // deux piles de livres empruntés tiennent côte à côte sur une étagère
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of (await d.tousLesObjets()).filter((x) => x.nature === 'livre')) await d.supprimerObjet(o.id);
     for (let i = 0; i < 10; i++) await d.enregistrerObjet({ id: 'pi' + i, nature: 'livre', titre: 'Emprunt ' + i, origine: 'Non possédé', statut: 'À lire', pagesTotales: 450, cree: i + 1, modifie: 1 }); });
+  // aucune place perdue : le premier livre d'une étagère n'aurait pas tenu au bout de la précédente
+  const melange = async () => p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (let i = 0; i < 40; i++) await d.enregistrerObjet({ id: 'me' + i, nature: 'livre', titre: 'Mélange ' + i * 7, origine: i % 5 < 2 ? 'Non possédé' : 'Bibliothèque', statut: 'Abandonné', pagesTotales: 80 + (i * 97) % 600, cree: 100 + i, modifie: 1 }); });
+  const perdue = () => p.evaluate(() => { const c = [...[...document.querySelectorAll('.lo-rayon')].at(-1).querySelectorAll('.lo-planche')]; return c.slice(0, -1).filter((x, i) => { const libre = x.getBoundingClientRect().right - 6 - x.lastElementChild.getBoundingClientRect().right - 4, n = c[i + 1].firstElementChild; return n.matches('.lo-dos') ? n.getBoundingClientRect().width + 12 <= libre : false; }).length + (c.some((x) => x.lastElementChild.getBoundingClientRect().right > x.getBoundingClientRect().right) ? 100 : 0); });
   for (const w of [360, 390]) {
+    if (w === 390) { await melange(); for (const v of [360, 390, 800]) { await p.setViewportSize({ width: v, height: 850 }); await p.reload(); await p.waitForSelector('.lo-dos'); const n = await perdue(); ok(n === 0, `Largeur ${v} : pas de place perdue au bout des étagères, rien ne déborde (${n})`); } }
     await p.setViewportSize({ width: w, height: 850 }); await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('.lo-pile');
-    const r = await p.evaluate(() => { const c = document.querySelector('.lo-planche'), f = [...c.querySelectorAll('.lo-pile')]; return [document.querySelectorAll('.lo-planche').length, f.length, f.at(-1).getBoundingClientRect().right <= c.getBoundingClientRect().right]; });
+    const r = await p.evaluate(() => { const c = document.querySelector('.lo-planche'), f = [...c.querySelectorAll('.lo-pile')]; return [document.querySelector('.lo-rayon').querySelectorAll('.lo-planche').length, f.length, f.at(-1).getBoundingClientRect().right <= c.getBoundingClientRect().right]; });
     ok(r[0] === 1 && r[1] === 2 && r[2], `Largeur ${w} : deux piles sur la même étagère ${r}`);
   }
 

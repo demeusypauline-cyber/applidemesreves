@@ -194,8 +194,9 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       for (const e of l) {
         if (possede(e)) { poser({ w: largeurDos(e) + 4, html: dos(e) }); continue; }
         // tant que l'étagère en cours n'est pas finie, un livre emprunté complète sa pile
-        if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); continue; }
-        pileOuverte = { liste: [e], haut: epPlat(e), w: 140 + 2 * ECART + 4 }; pileOuverte.planche = poser(pileOuverte);
+        const large = lgPlat(e) + 2 * ECART + 4, plus = pileOuverte ? Math.max(0, large - pileOuverte.w) : 0;   // vraie largeur de la pile : celle de son livre le plus long
+        if (pileOuverte && pileOuverte.planche === planches.length - 1 && pileOuverte.haut + epPlat(e) <= HAUT_MAX && plus <= planches.at(-1).reste) { pileOuverte.liste.push(e); pileOuverte.haut += epPlat(e); pileOuverte.w += plus; planches.at(-1).reste -= plus; continue; }
+        pileOuverte = { liste: [e], haut: epPlat(e), w: large }; pileOuverte.planche = poser(pileOuverte);
       }
       return planches.map((c) => `<div class="lo-planche">${c.items.map((x) => x.liste ? pile(x.liste) : x.html).join('')}</div>`).join('');
     };
