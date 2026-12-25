@@ -91,7 +91,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.$$eval('#ev-dlg-contenu .ev-carte', (l) => l.length) === 1 && await p.$eval('#ev-dlg-contenu [data-genre=general]', (b) => b.getAttribute('aria-selected') === 'true'), 'Onglet Inspiration : seulement les idées générales');
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte:not(.ev-general)').length === 1 && !document.querySelector('#ev-dlg-contenu .ev-general'));
   // créer un tag, sans article : il apparaît et il reste à cette personne
-  await p.fill('#ev-dlg-contenu [name=tag]', 'Pour plus tard'); await p.press('#ev-dlg-contenu [name=tag]', 'Enter');
+  await p.click('#ev-dlg-contenu [data-creer-tag]'); await p.fill('#ev-dlg-contenu [name=tag]', 'Pour plus tard'); await p.press('#ev-dlg-contenu [name=tag]', 'Enter');
   await p.waitForSelector('#ev-dlg-contenu [data-tag="Pour plus tard"]');
   ok(true, 'Tag créé sous les onglets, sans avoir d’idée');
   await p.click('#ev-dlg-contenu [data-genre=general]'); await p.waitForFunction(() => document.querySelector('#ev-dlg-contenu .ev-general'));

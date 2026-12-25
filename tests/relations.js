@@ -32,29 +32,30 @@ const tous = (p) => p.evaluate(async () => {
   await p.fill('[name=jour]', String(dans3.getDate())); await p.selectOption('[name=mois]', String(dans3.getMonth() + 1)); await p.fill('[name=annee]', '2000');
   await p.fill('[name=telephone]', '06 00 00 00 00'); await p.fill('[name=mail]', 'alice@example.com'); await p.fill('[name=instagram]', '@alice');
   await p.fill('[name=couleur]', 'bleu clair'); await p.fill('[name=caractere]', 'gentille - joyeuse');
-  await p.fill('[name=aime]', 'MUSIQUE :\n• beignets\n• bijoux'); await p.fill('[name=aimePas]', 'la menthe');
+  await p.fill('[name=aime]', 'MUSIQUE :\n• beignets\n• bijoux');
   await p.fill('[name=nouveauTag]', 'Amies'); await p.check('[name=rythme][value="7"]');
   await p.click('#re-dlg-edition [type=submit]'); await p.waitForSelector('#re-dlg-fiche[open]');
   const fiche = await p.$eval('#re-dlg-fiche', (e) => e.innerText);
   ok(fiche.includes('Alice Test') && fiche.includes('« Lili »'), 'Fiche d’identité : nom et surnom');
   ok(/dans 3 j/.test(fiche) && /\d+ ans/.test(fiche), 'Fiche : anniversaire, âge et compte à rebours');
   ok(await p.$('#re-dlg-fiche a[href^="tel:0600"]') && await p.$('#re-dlg-fiche a[href="mailto:alice@example.com"]') && await p.$('#re-dlg-fiche a[href="https://instagram.com/alice"]'), 'Fiche : téléphone, mail et Instagram cliquables');
-  ok(await p.inputValue('#re-couleur') === 'bleu clair' && fiche.includes('MUSIQUE') && fiche.includes('joyeuse') && fiche.includes('beignets') && fiche.includes('la menthe'), 'Fiche : couleur, caractère, aime / n’aime pas');
-  ok(fiche.includes('pas encore de contact noté'), 'Fiche : rythme sans contact noté');
+  ok(await p.inputValue('#re-couleur') === 'bleu clair' && fiche.includes('MUSIQUE') && fiche.includes('joyeuse') && fiche.includes('beignets') , 'Fiche : couleur, caractère, aime');
+  ok(fiche.includes('Pas encore de contact noté'), 'Fiche : rythme sans contact noté');
 
   // Idée cadeau, note avec lien, contacté
   ok((await p.$$('#re-dlg-fiche [data-wl-ouvrir]')).length === 1 && !(await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Idées cadeaux'), 'Fiche : un bloc Wishlist, plus l’ancien bloc Idées cadeaux');
-  await p.fill('[data-manger=mangeAime] input', 'Sushis'); await p.press('[data-manger=mangeAime] input', 'Enter'); await p.waitForSelector('[data-retirer-manger=mangeAime]');
-  await p.fill('[data-manger=mangeAimePas] input', 'Olives'); await p.press('[data-manger=mangeAimePas] input', 'Enter'); await p.waitForSelector('[data-retirer-manger=mangeAimePas]');
-  const cols = await p.$$eval('.re-manger-colonnes > div', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), x.innerText]; }));
-  ok(cols.length === 2 && cols[0][1] === cols[1][1] && cols[0][2] <= cols[1][0] && /Sushis/.test(cols[0][3]) && /Olives/.test(cols[1][3]), 'Goûts alimentaires : J’aime et J’aime pas en deux colonnes');
+  await p.fill('[data-manger=mangeAime]', 'Sushis\nTarte'); await p.fill('[data-manger=mangeAimePas]', 'Olives'); await p.press('[data-manger=mangeAimePas]', 'Tab'); await p.waitForTimeout(250);
+  const cols = await p.$$eval('.re-manger textarea', (l) => l.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right].map(Math.round); })), fa = (await tous(p)).find((x) => x.prenom === 'Alice');
+  ok(cols.length === 2 && cols[0][1] === cols[1][1] && cols[0][2] <= cols[1][0] && fa.mangeAime === 'Sushis\nTarte' && fa.mangeAimePas === 'Olives', 'Goûts alimentaires : deux blocs de texte côte à côte, enregistrés');
+  await p.click('[data-rythme="7"]'); await p.waitForSelector('[data-rythme="7"][aria-pressed=true]');
+  ok((await tous(p)).find((x) => x.prenom === 'Alice').rythme === 7 && !(await p.innerText('#re-dlg-fiche')).includes('N’aime pas'), 'Fréquence de contact réglée sur la fiche ; plus de « N’aime pas » en double');
   await p.fill('#re-couleur', 'vert'); await p.press('#re-couleur', 'Tab'); await p.waitForTimeout(250);
   ok((await tous(p)).find((x) => x.prenom === 'Alice').couleur === 'vert', 'Couleur préférée : enregistrée depuis la fiche');
   if (process.argv[2]) { await p.$eval('.re-perso', (e) => e.scrollIntoView()); await p.screenshot({ path: process.argv[2] }); }
   await p.fill('#re-form-note [name=texte]', 'A vu [[Alice]] au café'); await p.press('#re-form-note [name=texte]', 'Enter'); await p.waitForSelector('.re-notes .re-lien');
   ok(true, 'Note datée : [[Prénom]] devient un lien vers la fiche');
   await p.click('#re-contacte'); await p.waitForTimeout(200);
-  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('dernier contact aujourd’hui'), 'Contacté aujourd’hui : date notée');
+  ok((await p.$eval('#re-dlg-fiche', (e) => e.innerText)).includes('Dernier contact aujourd’hui'), 'Contacté aujourd’hui : date notée');
   await p.click('#re-dlg-fiche [data-fermer]');
 
   // Liste

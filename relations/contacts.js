@@ -14,6 +14,7 @@ const RYTHMES = [[0, 'Aucun'], [2, 'Tous les 2 jours'], [7, 'Chaque semaine'], [
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
 export const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 export const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const contactsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'contact');
@@ -34,6 +35,7 @@ export function prochainAnniversaire(c, auj = aujourdhui()) {
   return { date, dans: jours(auj, date), age: a.annee ? Number(date.slice(0, 4)) - a.annee : null };
 }
 const ageActuel = (c, auj = aujourdhui()) => { const p = prochainAnniversaire(c, auj); return p?.age == null ? null : p.dans === 0 ? p.age : p.age - 1; };
+const COURT = { 0: 'Aucune', 2: '2 jours', 7: '1 semaine', 14: '2 semaines', 30: '1 mois', 90: '3 mois' };   // « tous les… », sur la fiche
 // Rythme : en retard si le dernier contact (ou jamais) dépasse le rythme choisi
 export function retard(c, auj = aujourdhui()) {
   if (!c.rythme) return null;
@@ -279,6 +281,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   let c = contact;
   dlg.setAttribute('aria-labelledby', 're-titre-fiche');
   const garder = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); await dessiner(); apres?.(); };
+  const noter = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); apres?.(); };   // sans redessiner : ce que j'écris ne bouge pas
   let liens = [];
   const apresLien = async () => { contacts = await contactsVisibles(); await dessiner(); apres?.(); };
 
@@ -322,26 +325,24 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <section class="re-identite">${await avatar(c, 're-portrait')}
         <div>${coeurStatut(c, svg) ? `<p class="re-anniv">${coeurStatut(c, svg)}<span>${STATUTS.find(([k]) => k === c.statut)[1]}</span></p>` : ''}${c.surnom ? `<p class="re-surnom">« ${echapper(c.surnom)} »</p>` : ''}
-          ${a?.jour ? `<p class="re-anniv">${svg('gateau')}<span>${a.jour} ${MOIS[a.mois - 1]}${a.annee ? ` ${a.annee}` : ''}${age != null ? ` · ${age} ans` : ''}${p ? ` · ${p.dans === 0 ? 'c’est aujourd’hui !' : dansTexte(p.dans)}` : ''}</span></p>` : ''}
+          ${a?.jour ? `<p class="re-anniv">${svg('gateau')}<span>${a.jour} ${MOIS[a.mois - 1]}${a.annee ? ` ${a.annee}` : ''}${age != null ? ` · ${age} ans` : ''}${p?.dans === 0 ? ' · c’est aujourd’hui !' : ''}</span></p>` : ''}
           ${c.deces?.annee ? `<p class="re-anniv"><span>Décès : ${[c.deces.jour, c.deces.mois && MOIS[c.deces.mois - 1], c.deces.annee].filter(Boolean).join(' ')}${a?.annee ? ` · ${c.deces.annee - a.annee} ans` : ''}</span></p>` : ''}
           ${c.tags?.length ? `<div class="re-tags">${c.tags.map((t) => `<span class="lo-etiq">${echapper(t)}</span>`).join('')}</div>` : ''}</div></section>
       ${coord ? `<ul class="re-coord">${coord}</ul>` : ''}
       <section class="re-bloc re-perso"><label class="gr-champ">Couleur préférée<input id="re-couleur" autocomplete="off" value="${echapper(c.couleur ?? '')}"></label>
         ${c.caractere ? `<div><small>Caractère</small><div class="re-tags">${c.caractere.split(/\s+-\s+|,|\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<span class="lo-etiq">${echapper(x)}</span>`).join('')}</div></div>` : ''}</section>
-      ${c.aime || c.aimePas ? `<section class="re-bloc re-gouts">${c.aime ? `<div class="re-riche"><h2>${svg('envie')}Aime</h2>${riche(c.aime, contacts)}</div>` : ''}
-        ${c.aimePas ? `<div><h2>${svg('rupture')}N’aime pas</h2><ul>${lignes(c.aimePas).map((x) => `<li>${lier(x, contacts)}</li>`).join('')}</ul></div>` : ''}</section>` : ''}
-      <section class="re-bloc re-manger"><h2>Goûts alimentaires</h2><div class="re-manger-colonnes">${[['mangeAime', 'J’aime', 'envie'], ['mangeAimePas', 'J’aime pas', 'rupture']].map(([k, nom, ic]) => `<div><h3>${svg(ic)}${nom}</h3>
-        <ul>${(c[k] ?? []).map((x, i) => `<li><span>${echapper(x)}</span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-manger="${k}" data-n="${i}" aria-label="Retirer ${echapper(x)}">${svg('fermer')}</button></li>`).join('')}</ul>
-        <form class="re-ajout" data-manger="${k}"><label class="gr-champ"><span class="sr">${nom}</span><input name="texte" autocomplete="off"></label><button type="submit" class="gr-rond" aria-label="Ajouter : ${nom}">${svg('plus')}</button></form></div>`).join('')}</div></section>
+      ${c.aime ? `<section class="re-bloc re-gouts"><div class="re-riche"><h2>${svg('envie')}Aime</h2>${riche(c.aime, contacts)}</div></section>` : ''}
+      <section class="re-bloc re-manger"><h2>Goûts alimentaires</h2><div class="re-manger-colonnes">${[['mangeAime', 'J’aime', 'envie'], ['mangeAimePas', 'J’aime pas', 'rupture']].map(([k, nom, ic]) => `<label class="gr-champ"><b>${svg(ic)}${nom}</b><textarea data-manger="${k}" rows="4">${echapper([].concat(c[k] ?? []).join('\n'))}</textarea></label>`).join('')}</div></section>
       ${c.situation ? `<section class="re-bloc"><h2>Situation actuelle</h2><p>${lier(c.situation, contacts)}</p></section>` : ''}
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
       ${recus.length ? `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}M’a offert (garde-robe)</h2><ul class="re-arbre-liste">${recus.map((o) => `<li>${echapper(o.intitule)}${o.dateAchat ? ` <small>${echapper(o.dateAchat)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
-      ${dates.length ? `<section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2><ul class="ca-dates">${dates.map((d) => `<li><b>${echapper(d.nom)}</b><small>${dateCourte(d.date)} · ${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul></section>` : ''}
+      ${dates.length ? `<section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2><ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul></section>` : ''}
       ${sectionsFiche(svg, c, contacts, liens)}
-      <section class="re-bloc re-rythme"><h2>${svg('message')}Garder le lien</h2>
-        <p>${c.rythme ? `${RYTHMES.find(([n]) => n === c.rythme)?.[1] ?? `Tous les ${c.rythme} jours`} · ` : ''}${c.dernierContact ? `dernier contact ${ilYa(c.dernierContact)}` : 'pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
+      <section class="re-bloc re-rythme"><h2>${svg('message')}Fréquence de contact</h2>
+        <div class="re-frequence" role="group" aria-label="Fréquence de contact">${RYTHMES.map(([n, nom]) => `<button type="button" class="gr-puce" data-rythme="${n}" aria-pressed="${(c.rythme ?? 0) === n}" aria-label="${nom}">${COURT[n]}</button>`).join('')}</div>
+        <p>${c.dernierContact ? `Dernier contact ${ilYa(c.dernierContact)}` : 'Pas encore de contact noté'}${r ? ' · <b>à écrire</b>' : ''}</p>
         ${(c.historique ?? []).length > 1 ? `<ul class="re-frise" aria-label="Derniers échanges">${[...c.historique].slice(-6).reverse().map((d) => `<li>${dateCourte(d)}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
       ${wl.html}
@@ -357,19 +358,18 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);
     const li = e.target.closest('[data-lien]'); if (li) return ouvrirLien(svg, { lien: liens.find((l) => l.id === li.dataset.lien), depuis: c.id, contacts }, apresLien);
     const rd = e.target.closest('[data-retirer-date]'); if (rd) return garder({ dates: (c.dates ?? []).filter((d) => d.id !== rd.dataset.retirerDate) });
-    const ma = e.target.closest('[data-retirer-manger]'); if (ma) { const k = ma.dataset.retirerManger; return garder({ [k]: c[k].filter((_, i) => i !== Number(ma.dataset.n)) }); }
+    const ry = e.target.closest('[data-rythme]'); if (ry) return garder({ rythme: Number(ry.dataset.rythme) || null });
     const rm = e.target.closest('[data-retirer-moment]'); if (rm) return garder({ moments: (c.moments ?? []).filter((m) => m.id !== rm.dataset.retirerMoment) });
     const et = e.target.closest('[data-etoiles]'); if (et) return garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(et.dataset.etoiles) ? { ...x, etoiles: ((x.etoiles ?? 0) + 1) % 4 } : x)) });
     const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return garder({ cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
     const rn = e.target.closest('[data-retirer-note]'); if (rn) { return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
     const l = e.target.closest('.re-lien[data-ouvrir], .re-arbre-pers[data-ouvrir], .re-arbre-ami[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
   };
-  dlg.onchange = (e) => { if (e.target.id === 're-couleur') return garder({ couleur: e.target.value.trim() }); const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
+  dlg.onchange = (e) => { if (e.target.id === 're-couleur') return noter({ couleur: e.target.value.trim() }); if (e.target.dataset.manger) return noter({ [e.target.dataset.manger]: e.target.value.trim() }); const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
   dlg.onsubmit = (e) => {
     e.preventDefault();
     if (e.target.id === 're-form-moment') { const m = momentDe(e.target); if (m) garder({ moments: [...(c.moments ?? []), m] }); return; }
     const texte = e.target.texte?.value.trim(); if (!texte) return;
-    const k = e.target.dataset.manger; if (k) return garder({ [k]: [...(c[k] ?? []), texte] });
     if (e.target.id === 're-form-cadeau') garder({ cadeaux: [...(c.cadeaux ?? []), { texte, offert: false }] });
     if (e.target.id === 're-form-note') garder({ notes: [...(c.notes ?? []), { id: nouvelId(), date: aujourdhui(), texte }] });
   };
@@ -407,7 +407,6 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     ${champ('couleur', 'Couleur préférée')}
     ${champ('caractere', 'Caractère', 'text', 'placeholder="gentille - joyeuse"')}
     <label class="gr-champ">Aime (une chose par ligne)<textarea name="aime" rows="3">${echapper(c.aime ?? '')}</textarea></label>
-    <label class="gr-champ">N’aime pas (une chose par ligne)<textarea name="aimePas" rows="2">${echapper(c.aimePas ?? '')}</textarea></label>
     <label class="gr-champ">Situation actuelle<textarea name="situation" rows="2">${echapper(c.situation ?? '')}</textarea></label>
     <label class="gr-champ">Description<textarea name="description" rows="3">${echapper(c.description ?? '')}</textarea></label>
     <div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="figurant" ${c.figurant ? 'checked' : ''}>Figurant·e : juste un nom</label></div>
@@ -431,7 +430,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     const jour = Number(form.jour.value) || null, mois = Number(form.mois.value) || null, annee = Number(form.annee.value) || null;
     const v = (n) => form[n].value.trim();
     const n = { ...c, prenom, nom: v('nom'), surnom: v('surnom'), telephone: v('telephone'), mail: v('mail'), instagram: v('instagram'), snapchat: v('snapchat'),
-      reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), aimePas: v('aimePas'), situation: v('situation'), description: v('description'),
+      reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), situation: v('situation'), description: v('description'),
       anniversaire: jour && mois ? { jour, mois, annee } : null,
       deces: Number(form.dannee.value) ? { jour: Number(form.djour.value) || null, mois: Number(form.dmois.value) || null, annee: Number(form.dannee.value) } : null,
       tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],

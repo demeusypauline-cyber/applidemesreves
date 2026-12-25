@@ -2483,12 +2483,9 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Fiche contact : goûts alimentaires, J'aime et J'aime pas côte à côte */
 .re-manger-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .re-manger-colonnes > div { min-inline-size: 0; }
-.re-manger h3 { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: .95rem; color: var(--texte); }
-.re-manger h3 svg { inline-size: 18px; block-size: 18px; flex: none; }
-.re-manger ul { list-style: none; margin: 0; padding: 0; }
-.re-manger li { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-block-size: 40px; }
-.re-manger li span { min-inline-size: 0; overflow-wrap: anywhere; }
-.re-manger .gr-champ, .re-manger input { min-inline-size: 0; inline-size: 100%; }
+.re-manger .gr-champ > b { display: flex; align-items: center; gap: 6px; margin-block-end: 6px; font-size: .95rem; color: var(--texte); }
+.re-manger .gr-champ svg { inline-size: 18px; block-size: 18px; flex: none; }
+.re-manger textarea { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; resize: none; field-sizing: content; min-block-size: 6.5rem; }
 /* Boutons ronds : jamais collés ni décalés ; à côté d'un champ, même hauteur que lui (48 px) et 10 px d'air */
 :root:root button.gr-rond { margin-inline-start: 0; }
 :root:root :is(.gr-champ, .gr-recherche, .ev-colle-champ, input, select) + button.gr-rond { inline-size: 48px; block-size: 48px; min-inline-size: 48px; align-self: end; margin: 0 !important; }
@@ -2503,8 +2500,29 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .re-liens { position: relative; }
 .re-liens #re-nouveau-lien { position: absolute; inline-size: 48px; block-size: 48px; inset-block-start: 10px; inset-inline-end: 0; }
 .re-liens h2 { min-block-size: 48px; margin: 0; }
-.ca-dates { list-style: none; margin: 0; padding: 0; }
-.ca-dates li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; min-block-size: 44px; position: relative; padding-inline-end: 48px; }
-.ca-dates li b { flex: 1 1 100%; }
-.ca-dates li button { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; margin: 0; }
+.ca-dates { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ca-dates li { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
+.ca-dates time { flex: none; display: grid; place-content: center; justify-items: center; inline-size: 52px; block-size: 52px; border-radius: 14px; background: var(--blush); color: #000; font: 600 .74rem/1.1 var(--police); }
+.ca-dates time b { font-size: 1.2rem; }
+.ca-dates li > span { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.ca-dates li button { flex: none; margin: 0; }
 .re-notes li { align-items: center; } .re-notes li p { flex: 1; min-inline-size: 0; margin: 0; }
+/* Le nom s'écrit à la place du titre de la fenêtre */
+.gr-titre-saisi { flex: 1 !important; min-inline-size: 0; display: flex; gap: 12px; }
+.gr-entete:has(.gr-titre-saisi) { gap: 8px; }
+.gr-entete .gr-titre-saisi ~ span:empty { display: none; }
+:root:root .gr-titre-saisi input { flex: 1 1 0; inline-size: 100%; min-inline-size: 0; min-block-size: 48px; padding: 0 !important; border: 0 !important; border-block-end: 2px solid var(--rose-doux) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: 0; color: var(--texte) !important; font: 700 1.6rem/1.2 var(--police) !important; letter-spacing: -.03em; text-overflow: ellipsis; }
+:root:root .gr-titre-saisi[data-long=true] input { font-size: 1.15rem !important; letter-spacing: -.01em; }
+:root:root .gr-titre-saisi input:focus { border-block-end-color: var(--wine) !important; }
+:root:root .gr-titre-saisi input::placeholder { color: var(--wine); opacity: 1; }
+/* Labels de la wishlist : une rangée qui défile, + au bout */
+.ev-defile { display: flex; align-items: center; gap: 8px; }
+.ev-defile .lo-filtres { min-inline-size: 0 !important; flex: none; }
+.ev-defile .lo-filtres:empty { display: none !important; }
+.ev-plus-tag { flex: none; justify-content: center; } .ev-plus-tag svg { inline-size: 20px; block-size: 20px; }
+.ev-saisie-tag { flex: none; } :root:root .ev-saisie-tag input { inline-size: 9rem; min-block-size: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0; font: inherit; font-size: 1rem; color: #000; }
+/* Préférence : trois grands cœurs au milieu */
+.ev-envie { justify-content: center; }
+.ev-envie .ev-coeurs { gap: 10px; } .ev-envie .ev-coeurs svg { inline-size: 44px; block-size: 44px; }
+.re-frequence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-block: 6px 10px; }
+.re-frequence .gr-puce { justify-content: center; padding-inline: 4px !important; white-space: nowrap; }

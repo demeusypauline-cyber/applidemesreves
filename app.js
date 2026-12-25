@@ -20,7 +20,7 @@ export const spheres = [
   { id: 'relations', nom: 'Relations', couleur: 'var(--blush)', onglets: [
     { id: 'contacts', nom: 'Contacts', icone: 'contacts', vue: 'contacts' },
     { id: 'tags', nom: 'Tags', icone: 'tag', vue: 'tags-relations' },
-    { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'envies-relations' },
+    { id: 'wishlist', nom: 'Wishlist', icone: 'coeurcadeau', vue: 'envies-relations' },
     { id: 'arbre', nom: 'Mon arbre', icone: 'arbre', vue: 'arbre-relations' },
     { id: 'agenda', nom: 'Agenda', icone: 'planning', vue: 'agenda-relations' },
   ] },
@@ -28,7 +28,7 @@ export const spheres = [
     { id: 'dressing', nom: 'Dressing', icone: 'dressing', vue: 'dressing' },
     { id: 'tenues', nom: 'Tenues', icone: 'tenue', vue: 'tenues' },
     { id: 'stats', nom: 'Stats', icone: 'stats', vue: 'stats' },
-    { id: 'wishlist', nom: 'Wishlist', icone: 'envie', vue: 'wishlist' },
+    { id: 'wishlist', nom: 'Wishlist', icone: 'coeurcadeau', vue: 'wishlist' },
     { id: 'vente', nom: 'Vente', icone: 'vente', vue: 'vente' },
   ] },
   { id: 'beaute', nom: 'Beauté', couleur: 'var(--rose-doux)', onglets: [

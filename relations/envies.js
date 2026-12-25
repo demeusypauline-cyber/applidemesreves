@@ -25,8 +25,8 @@ const pastilles = (svg, idees = [], tagsCrees = []) => {
   const sts = STATUTS.filter(([k]) => idees.some((i) => statutDe(i) === k));
   const bouton = (attr, k, t, vu) => `<button type="button" class="gr-puce" data-${attr}="${echapper(k)}" aria-pressed="${k === vu}">${echapper(t)}</button>`;
   const tags = [...new Set([...idees.flatMap((i) => i.tags ?? []), ...tagsCrees])].sort((x, y) => x.localeCompare(y, 'fr'));
-  const creer = `<form class="re-ajout ev-form-tag" data-nouveau-tag><label class="gr-champ"><span class="sr">Créer un label</span><input name="tag" autocomplete="off" placeholder="Créer un label"></label><button type="submit" class="gr-rond" aria-label="Créer ce label">${svg('plus')}</button></form>`;
-  return `${creer}<div class="gr-puces ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div>`;
+  // comme les semestres de la Méthode des J : une rangée de pastilles, et un + au bout pour en créer une
+  return `<div class="lo-defile ev-defile"><div class="gr-puces lo-filtres ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div><button type="button" class="gr-puce ev-plus-tag" data-creer-tag aria-label="Créer un label">${svg('plus')}</button></div>`;
 };
 const onglets = () => `<div class="sa-onglets ev-onglets" role="tablist" aria-label="Inspiration ou idées">${GENRES.map(([k, t]) => `<button type="button" role="tab" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
 const tagsCreesDe = (tous, personne) => tous.filter((o) => !o.supprime && o.nature === 'envie-tag' && o.personne === personne).map((o) => o.nom);
@@ -182,7 +182,7 @@ export async function afficherEnvies(conteneur, svg) {
   const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
   ecran.addEventListener('submit', async (e) => {
     const ft = e.target.closest('[data-nouveau-tag]');
-    if (ft) { e.preventDefault(); if (await creerTag(ft.tag.value, QUI)) await dessiner(); return; }
+    if (ft) { e.preventDefault(); if (ft.dataset.envoye) return; ft.dataset.envoye = '1'; if (await creerTag(ft.tag.value, QUI)) await dessiner(); return; }
     if (e.target.id === 'ev-form-evite') {
       e.preventDefault(); const texte = e.target.texte.value.trim(); if (!texte) return;
       const t = Date.now(); eviteOuvert = true;
@@ -201,6 +201,11 @@ export async function afficherEnvies(conteneur, svg) {
     if (e.target.closest('[data-fermer]')) { try { sessionStorage.setItem('reves-contact-ouvrir', QUI); } catch { /* non gardé */ } location.hash = '#/relations/contacts'; return; }
     const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; await supprimerObjet(re.dataset.retirerEvite); return recharger(); }
     const sf = e.target.closest('[data-statut-filtre]'); if (sf) { statutVu = statutVu === sf.dataset.statutFiltre ? '' : sf.dataset.statutFiltre; return dessiner(); }
+    const ct = e.target.closest('[data-creer-tag]'); if (ct) {
+      const f = document.createElement('form'); f.className = 'gr-puce ev-saisie-tag'; f.dataset.nouveauTag = ''; f.innerHTML = '<input name="tag" autocomplete="off" enterkeyhint="done" placeholder="Nouveau label" aria-label="Nouveau label">';
+      ct.replaceWith(f); f.tag.focus(); f.scrollIntoView({ block: 'nearest', inline: 'end' });
+      f.tag.addEventListener('blur', () => { if (!f.isConnected) return; if (f.tag.value.trim()) f.requestSubmit(); else f.replaceWith(ct); }); return;
+    }
     const tg = e.target.closest('[data-tag]'); if (tg) { tagVu = tagVu === tg.dataset.tag ? '' : tg.dataset.tag; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = g.dataset.genre; return dessiner(); }
     const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await rouvrir(); }); }
@@ -239,7 +244,7 @@ async function marquerAchete(i, achete) {
 export async function wishlistDeContact(svg, c) {
   const tous = await tousLesObjets(), siennes = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === c.id).map((l) => l.id));
   const reste = tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && siennes.has(o.liste) && statutDe(o) !== 'achete');
-  const html = `<button type="button" class="re-bloc re-wishlist" data-wl-ouvrir>${svg('envie')}<b>Wishlist</b>${reste.length ? `<small>${reste.length} idée${reste.length > 1 ? 's' : ''}</small>` : ''}</button>`;
+  const html = `<button type="button" class="re-bloc re-wishlist" data-wl-ouvrir>${svg('coeurcadeau')}<b>Wishlist</b>${reste.length ? `<small>${reste.length} idée${reste.length > 1 ? 's' : ''}</small>` : ''}</button>`;
   const gerer = (e) => {
     const b = e.target.closest('[data-wl-ouvrir]'); if (!b) return false;
     b.closest('dialog')?.close(); location.hash = `#/relations/wishlist/${encodeURIComponent(c.id)}`; return true;
@@ -390,9 +395,9 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
     <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
-    <fieldset class="gr-groupe"><legend>Labels</legend><div class="gr-puces" id="ev-tags">${tagsConnus.map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(i.tags ?? []).includes(t) ? 'checked' : ''}>#${echapper(t)}</label>`).join('')}
-      <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" id="ev-autre-tag" autocomplete="off" placeholder="Ajouter un label" aria-label="Ajouter un label"></label></div></fieldset>
-    <div class="ev-envie"><span>Préférence</span><button type="button" class="re-etoiles ev-coeurs" id="ev-coeurs" aria-label="Préférence : ${i.coeurs ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.coeurs ?? 0) ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</button></div>
+    <fieldset class="gr-groupe"><legend>Labels</legend><div class="gr-puces" id="ev-tags">
+      <label class="gr-recherche lo-cherche-champ">${svg('plus')}<input type="search" class="lo-cherche" id="ev-autre-tag" autocomplete="off" placeholder="Ajouter un label" aria-label="Ajouter un label"></label>${tagsConnus.map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(i.tags ?? []).includes(t) ? 'checked' : ''}>#${echapper(t)}</label>`).join('')}</div></fieldset>
+    <div class="ev-envie"><button type="button" class="re-etoiles ev-coeurs" id="ev-coeurs" aria-label="Préférence : ${i.coeurs ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.coeurs ?? 0) ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</button></div>
     <label class="gr-champ">Note<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
@@ -406,12 +411,13 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     coeurs = (coeurs + 1) % 4; const b = e.currentTarget; b.setAttribute('aria-label', `Préférence : ${coeurs} sur 3`);
     b.querySelectorAll('span').forEach((x, k) => { if (k < coeurs) x.setAttribute('data-pleine', ''); else x.removeAttribute('data-pleine'); });
   });
+  let dernierTag = null;
   form.querySelector('#ev-autre-tag').addEventListener('keydown', (ev) => {
     if (ev.key !== 'Enter') return; ev.preventDefault();
     const nom = ev.target.value.trim().replace(/^#/, ''); if (!nom) return;
     const deja = [...form.querySelectorAll('[name=tag]')].find((r) => r.value.toLowerCase() === nom.toLowerCase());
     if (deja) deja.checked = true;
-    else { const l = document.createElement('label'); l.className = 'gr-puce'; l.innerHTML = '<input type="checkbox" name="tag">'; const r = l.querySelector('input'); r.value = nom; r.checked = true; l.append('#' + nom); ev.target.closest('label').before(l); }
+    else { const l = document.createElement('label'); l.className = 'gr-puce'; l.innerHTML = '<input type="checkbox" name="tag">'; const r = l.querySelector('input'); r.value = nom; r.checked = true; l.append('#' + nom); (dernierTag ?? ev.target.closest('label')).after(l); dernierTag = l; }
     ev.target.value = '';
   });
   // photo de l'idée

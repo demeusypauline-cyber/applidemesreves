@@ -11,10 +11,31 @@ export function puces(nom, options, choisis = [], { type = 'checkbox', pastilles
 }
 
 // Fenêtre native (dialog), créée une seule fois ; fermée par le bouton retour ou un toucher à côté.
+// Le nom de la chose s'écrit directement à la place du titre de la fenêtre (« Nouvelle idée »), sans champ « Titre » en dessous.
+// Une personne a deux cases : prénom et nom.
+function titreEnHaut(d) {
+  const f = d.querySelector(':scope > form'), h = f?.querySelector('.gr-entete > h1'); if (!h || f.querySelector('.gr-titre-saisi')) return;
+  const champ = (n) => f.querySelector(`.gr-champ > input[name=${n}]:not([type])`) ?? f.querySelector(`.gr-champ > input[name=${n}][type=text]`);
+  const premier = ['titre', 'nom', 'intitule', 'destination'].map(champ).find(Boolean); if (!premier) return;
+  const cases = champ('prenom') && premier.name === 'nom' ? [champ('prenom'), premier] : [premier], actif = document.activeElement;
+  const zone = document.createElement('span'); zone.className = 'gr-titre-saisi';
+  for (const c of cases) {
+    const e = c.closest('.gr-champ'), nom = [...e.childNodes].filter((x) => x !== c).map((x) => x.textContent).join(' ').trim();
+    c.setAttribute('aria-label', nom || h.textContent.trim());
+    c.placeholder = cases.length > 1 || c.value ? nom : h.textContent.trim();
+    const taille = () => { zone.dataset.long = String(Math.max(...cases.map((x) => x.value.length)) > (cases.length > 1 ? 9 : 16)); };
+    c.addEventListener('input', taille); const parent = e.parentElement; zone.append(c); taille(); e.remove();
+    if (parent.matches('.gr-deux') && !parent.children.length) parent.remove();
+  }
+  h.after(zone); h.classList.add('sr');
+  if (cases.includes(actif)) actif.focus();
+}
 export function preparerFenetre(id) {
   let d = document.getElementById(id);
   if (!d) {
     d = document.createElement('dialog'); d.id = id; d.className = 'gr-fenetre'; d.setAttribute('closedby', 'none'); document.body.appendChild(d);
+    const montrer = d.showModal; d.showModal = () => { titreEnHaut(d); montrer.call(d); };
+    new MutationObserver(() => titreEnHaut(d)).observe(d, { childList: true });   // contenu redessiné pendant que la fenêtre est ouverte
     // La fenêtre ne se ferme que par le ×, qui enregistre d'abord (si le formulaire est valide).
     d.addEventListener('cancel', (e) => e.preventDefault());
     d.addEventListener('click', (e) => {
