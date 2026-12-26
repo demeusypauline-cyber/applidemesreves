@@ -21,6 +21,9 @@ const GENRES = [['general', 'Inspiration'], ['precis', 'Idées']];   // les deux
 // statut : Idée, Souhaité, Acheté. Pour mes propres listes, « idée » et « souhaité » reviennent au même : il n'y a pas « idée ».
 const STATUTS = [['idee', 'Idée'], ['souhaite', 'Souhaité'], ['achete', 'Acheté']];
 let listesConnues = new Map();   // identifiant de liste → liste
+let photosLiees = new Set();     // fiches d'autres sphères qui ont une photo
+// photo à montrer : celle de l'idée, sinon celle de sa fiche liée (rien n'est copié)
+const photoDIdee = (i) => (i.photoMaj ? i.id : !i.photoUrl && photosLiees.has(i.lie) ? i.lie : null);
 export const statutDe = (i) => i.statut ?? (i.offert ? 'achete' : listesConnues.get(i.liste)?.personne === MOI ? 'souhaite' : 'idee');
 let genreVu = '', statutVu = '', tagVu = '';   // filtres (aucun = tout)
 // pastilles : statut, genre (précises / générales) puis les catégories présentes dans ce qu'on regarde
@@ -56,7 +59,7 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   const boutique = !general && lienValide(i.liens?.[0]) ? domaine(i.liens[0]) : '', baisse = i.prixAvant > i.prix && !achete ? Math.round((1 - i.prix / i.prixAvant) * 100) : 0;
   const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', SPHERES[i.sphere] ? `Lié : ${SPHERES[i.sphere].nom}` : '', boutique, ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
   return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
-  <span class="ev-photo${i.photoMaj || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : i.photoMaj ? ` data-couv="${i.id}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
+  <span class="ev-photo${photoDIdee(i) || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : photoDIdee(i) ? ` data-couv="${photoDIdee(i)}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
   <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small class="ev-prix">${baisse ? `<s>${euro(i.prixAvant)}</s> ` : ''}${euro(i.prix)}${baisse ? ` <span class="ev-baisse">−${baisse} %</span>` : ''}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
   ${!general && lienValide(i.liens?.[0]) ? `<a class="ev-aller" href="${echapper(i.liens[0])}" target="_blank" rel="noopener noreferrer" aria-label="Voir sur le site : ${echapper(i.titre)}">${svg('lien')}</a>` : ''}
   ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label>`}</li>`;
@@ -151,6 +154,7 @@ export async function afficherEnvies(conteneur, svg) {
     const tous = await tousLesObjets();
     listes = tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === QUI);   // celle d'une autre personne s'ouvre depuis sa fiche
     idees = tous.filter((o) => !o.supprime && o.nature === 'envie-idee');
+    photosLiees = new Set(tous.filter((o) => !o.supprime && o.photoMaj && o.nature !== 'envie-idee').map((o) => o.id));
     vision = inspisParIdee(tous); listesConnues = new Map(listes.map((l) => [l.id, l]));
     if (personne) { const siennes = new Set(listes.map((l) => l.id)); idees = idees.filter((i) => siennes.has(i.liste)); evites = evitesDe(tous, QUI); }
   };
@@ -180,7 +184,7 @@ export async function afficherEnvies(conteneur, svg) {
         <form class="re-ajout ev-form-evite" id="ev-form-evite"><label class="gr-champ"><span class="sr">À éviter</span><input name="texte" autocomplete="off" placeholder="À éviter"></label><button type="submit" class="gr-rond" aria-label="Ajouter à éviter">${svg('plus')}</button></form></details>`;
     await remplirPhotos(ecran);
   }
-  const sansPhoto = () => idees.filter((i) => lienValide(i.liens?.[0]) && ((!i.photoMaj && !i.photoUrl) || !i.prix) && !i.completeLe);
+  const sansPhoto = () => idees.filter((i) => lienValide(i.liens?.[0]) && ((!photoDIdee(i) && !i.photoUrl) || !i.prix) && !i.completeLe);
   const majCompleter = () => { const n = sansPhoto().length; ecran.querySelector('#ev-completer').hidden = !n; ecran.querySelector('#ev-completer-etat').textContent = n ? `${n} idée${n > 1 ? 's' : ''} sans photo ou sans prix` : ''; };
   const recharger = async () => { await charger(); await dessiner(); majCompleter(); };
   ecran.addEventListener('submit', async (e) => {
@@ -448,8 +452,11 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('cadeau'); retirer.hidden = !url; };
   if (!i.photoMaj && /^https:/.test(i.photoUrl ?? '')) montrer(echapper(i.photoUrl));
   if (i.photoMaj) lirePhoto(i.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
+  // sans photo à elle : celle de la fiche liée, que le lien peut toujours remplacer
+  const montrerLiee = () => { if (lie?.photoMaj) lirePhoto(lie.id).then((b) => { if (b && !apercu.querySelector('img')) { montrer(URL.createObjectURL(b)); apercu.firstChild.dataset.liee = ''; retirer.hidden = true; } }).catch(() => {}); };
+  if (!i.photoMaj && !i.photoUrl) montrerLiee();
   form.querySelector('#ev-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 700); montrer(URL.createObjectURL(photo)); });
-  retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
+  retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); montrerLiee(); });
 
   // une idée avec un lien devient précise, sauf si j'ai déjà choisi moi-même
   let choisi = !!element;
@@ -467,7 +474,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
       const r = await apercuLien(url), trouve = [];
       if (r.titre && !form.titre.value.trim()) { form.titre.value = r.titre.slice(0, 160); trouve.push('titre'); }
       if (r.prix && !form.prix.value.trim()) { form.prix.value = String(r.prix).replace('.', ','); trouve.push('prix'); }
-      if (r.data && (!photo || (force && photo === 'retirer')) && !apercu.querySelector('img')) {
+      if (r.data && (!photo || (force && photo === 'retirer')) && !apercu.querySelector('img:not([data-liee])')) {
         const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
         photo = await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700); montrer(URL.createObjectURL(photo)); trouve.push('photo');
       }
