@@ -6,18 +6,20 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
 let horloge = 1;
 const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
 const dossier = (nom) => { const d = { nom, f: [], s: [], getId: () => nom, isTrashed: () => false, getFiles: () => iter(d.f.filter((x) => !x.t)), getFilesByName: (n) => iter(d.f.filter((x) => !x.t && x.n === n)), getFoldersByName: (n) => iter(d.s.filter((x) => x.nom === n)), createFolder: (n) => { const x = dossier(n); d.s.push(x); return x; },
-  createFile: (a, c) => { const x = { n: typeof a === 'string' ? a : a.nom, c: typeof a === 'string' ? c : a.c, d: horloge++, autre: false, getName: () => x.n, setName: (v) => { x.n = v; }, getDateCreated: () => x.d, getLastUpdated: () => new Date(x.d), setContent: (v) => { x.c = v; }, setTrashed: () => { if (x.autre) throw new Error('Accès refusé'); x.t = true; }, getBlob: () => ({ getDataAsString: () => x.c, getBytes: () => x.c }) }; d.f.push(x); return x; } }; return d; };
+  createFile: (a, c) => { const x = { n: typeof a === 'string' ? a : a.nom, c: typeof a === 'string' ? c : a.c, d: horloge++, maj: 0, autre: false, getName: () => x.n, getId: () => 'id' + x.d, setName: (v) => { x.n = v; }, getDateCreated: () => x.d, getLastUpdated: () => new Date(x.d + x.maj), setContent: (v) => { x.c = v; x.maj = horloge++; }, setTrashed: () => { if (x.autre) throw new Error('Accès refusé'); x.t = true; }, getBlob: () => ({ getDataAsString: () => x.c, getBytes: () => x.c }) }; d.f.push(x); return x; } }; return d; };
 const racine = dossier("L'appli de mes rêves - Garde-robe"), props = { CLE: 'cle-test' };
 const ctx = vm.createContext({ console, PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) }, DriveApp: { getFolderById: () => racine, getFoldersByName: () => iter([racine]) }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   ContentService: { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => t }) }, Utilities: { formatDate: (d, z, f) => f.startsWith('yyyy') ? d.toISOString().slice(0, 10) : '10h00', base64Encode: (x) => x, base64Decode: (x) => x, newBlob: (c, t, nom) => ({ c, nom }) } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../garde-robe/drive-sync.gs'), 'utf8'), ctx);
-let panne = 0, envois = 0, objetsKO = false;
+let panne = 0, envois = 0, lent = 0, sansMdj = false, anciens = [], objetsKO = false;
 (async () => {
   const b = await chromium.launch();
   const appareil = async () => {
     const p = await (await b.newContext()).newPage(); p.on('pageerror', (e) => ok(false, e.message));
-    await p.route('https://script.google.com/**', (r) => {
-      const q = r.request(); let t;
+    await p.route('https://script.google.com/**', async (r) => {
+      const q = r.request(); let t; if (lent) await new Promise((k) => setTimeout(k, lent));
+      if (/ANCIEN/.test(q.url())) { anciens.push(q.method()); return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }); }
+      if (sansMdj && /action=methode-j/.test(q.url())) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"objets":[]}' });
       if (q.method() === 'POST') { const c = q.postData(), j = JSON.parse(c); if (j.action === 'photo') { envois++; if (panne && envois >= panne) return r.abort(); } t = objetsKO ? JSON.stringify({ erreur: 'script', detail: 'Accès refusé' }) : ctx.doPost({ postData: { contents: c } }); }
       else t = ctx.doGet({ parameter: Object.fromEntries(new URL(q.url()).searchParams) });
       return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: t });
@@ -57,12 +59,36 @@ let panne = 0, envois = 0, objetsKO = false;
   await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === 'e5'); await d.ecrireObjet({ ...o, photoMaj: Date.now(), modifie: Date.now() }); });
   ok(await sync(tab) === 'ok' && racine.f.filter((x) => !x.t && x.n === 'e5.jpg').length === 1, 'Photo d’un autre compte Google : remplacée sans bloquer');
   // une seule sauvegarde par jour, relisible par l'appli
-  for (const p of [tab, tel]) { await p.evaluate(() => localStorage.removeItem('reves-gr-copie-j')); await sync(p); }
+  const neufMdj = async () => { const p = await appareil(); await brancher(p); await p.evaluate(() => { localStorage.setItem('mes-exercices-v1', '{"ex":[{"id":"q"}]}'); localStorage.setItem('mes-exercices-v1-modif', '7'); localStorage.setItem('mes-exercices-synchro-adresse', 'https://script.google.com/macros/s/ANCIEN/exec'); }); const a = await mdj(p); await p.evaluate(() => localStorage.removeItem('mes-exercices-synchro-adresse')); return [a, await mdj(p)]; };
+  const mdj = (p) => p.evaluate(async () => { if (!document.querySelector('iframe[title*="budget"]')) { location.hash = '#/'; } const f = await new Promise((ok) => { const v = setInterval(() => { const x = [...document.querySelectorAll('iframe')].find((y) => y.contentWindow?.MDJ_SYNCHRO); if (x) { clearInterval(v); ok(x); } }, 50); }); return f.contentWindow.MDJ_SYNCHRO(); });
+  const j = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('mes-exercices-v1')).ex.map((x) => x.id).sort().join());
+  const exo = (p, id) => p.evaluate((id) => { const d = JSON.parse(localStorage.getItem('mes-exercices-v1')); d.ex.push({ ...d.ex[0], id }); localStorage.setItem('mes-exercices-v1', JSON.stringify(d)); localStorage.setItem('mes-exercices-v1-modif', String(Date.now())); }, id);
+  const avant = [await mdj(tab), await mdj(tel), await mdj(tab)];
+  ok(!avant.join('') && await j(tab) === 'vieux,x1' && await j(tel) === 'vieux,x1', `Méthode des J : première synchro commune, les deux appareils sont réunis (${await j(tab)} / ${await j(tel)}) ${avant.join('')}`);
+  // la copie gardée par l'accueil suit ce que la sphère enregistre : elle ne renvoie pas une ancienne version
+  await tab.evaluate(() => { const c = document.createElement('iframe'); c.id = 'essai'; c.src = 'methode-des-j/index.html'; document.body.append(c); }); await tab.waitForFunction(() => document.querySelector('#essai').contentWindow?.MDJ_SYNCHRO);
+  await exo(tab.frames().find((f) => f.parentFrame() && f.url().includes('methode-des-j') && f.name() === '') && { evaluate: (fn, a) => tab.evaluate(([s, a]) => { const w = document.querySelector('#essai').contentWindow; return w.eval('(' + s + ')')(a); }, [fn.toString(), a]) }, 'neuf-tab');
+  await exo(tel, 'neuf-tel'); await tel.reload(); await tab.waitForTimeout(200);
+  await mdj(tab); await mdj(tel); await mdj(tab);
+  ok(await j(tab) === 'neuf-tab,neuf-tel,vieux,x1' && await j(tel) === await j(tab), `Un ajout sur chaque appareil : les deux gardent les deux (${await j(tab)} / ${await j(tel)})`);
+  const lus = []; tab.on('response', async (x) => { if (/action=methode-j&/.test(x.url())) lus.push((await x.text()).length); }); await mdj(tab); await tab.waitForTimeout(100); ok(lus[0] < 60, `Rien de neuf : le Drive répond en ${lus[0]} caractères`);
+  ok(await tel.evaluate(async () => { localStorage.setItem('reves-gr-sync-cle', 'faux'); const f = [...document.querySelectorAll('iframe')].find((y) => y.contentWindow?.MDJ_SYNCHRO); const m = await f.contentWindow.MDJ_SYNCHRO(); localStorage.setItem('reves-gr-sync-cle', 'cle-test'); return /clé secrète est refusée/.test(m); }), 'Méthode des J : mauvaise clé signalée');
+  // script Drive pas encore remplacé : l'ancienne adresse sert toujours ; sans elle, la raison est donnée
+  sansMdj = true; const anc = await neufMdj(); ok(anc[0] === '' && anciens.length > 0 && /pas encore à jour/.test(anc[1]), 'Script pas encore remplacé : l’ancienne synchronisation continue, sinon la raison est donnée'); sansMdj = false;
+  const vl = JSON.parse(ctx.doGet({ parameter: { cle: 'cle-test', action: 'methode-j-liste' } })); ok(vl.length === 1 && JSON.parse(ctx.doGet({ parameter: { cle: 'cle-test', action: 'methode-j-version', id: vl[0].id } })).data.ex.length === 4, 'Anciennes versions sur le Drive : lues dans les sauvegardes du jour');
+  // Paramètres : la clé enregistrée se voit, la synchro survit au changement de page
+  await tab.goto(A + '#/parametres/synchro'); await tab.reload(); if (!(await tab.$('#gr-cle'))) await tab.evaluate(() => { location.hash = [...document.querySelectorAll('a[href*="parametres"]')].map((a) => a.getAttribute('href')).find((h) => /synchro|general/.test(h)) ?? '#/parametres'; });
+  await tab.waitForSelector('#gr-cle'); await tab.waitForFunction(() => document.querySelector('#gr-cle').placeholder); ok(true, 'Paramètres : des points montrent que la clé est enregistrée');
+  ok(!/propre synchronisation/.test(await tab.innerText('body')), 'Paramètres : plus de synchronisation à part');
+  const page = tab.url(); lent = 1500; await tab.click('#gr-form-synchro [type=submit]'); await tab.evaluate(() => { location.hash = '#/'; }); await tab.waitForTimeout(300); await tab.goto(page); await tab.waitForSelector('#gr-etat-synchro');
+  await tab.waitForFunction(() => /Synchronisation…/.test(document.querySelector('#gr-etat-synchro')?.textContent)); lent = 0; await tab.waitForFunction(() => /Dernière/.test(document.querySelector('#gr-etat-synchro')?.textContent)); ok(!/Méthode/.test(await tab.innerText('#gr-etat-synchro')), 'Quitter puis revenir : la synchro continue et son état s’affiche');
+  await tab.fill('#gr-cle', 'cle-test'); await tab.evaluate(() => document.querySelector('#gr-cle').dispatchEvent(new Event('change', { bubbles: true }))); ok(await tab.evaluate(() => localStorage.getItem('reves-gr-sync-cle')) === 'cle-test', 'Clé gardée dès la saisie');
   const sv = racine.s[0].f, lue = JSON.parse(sv[0].c);
-  ok(sv.length === 1 && lue.objets.length >= 11 && lue.methodeDesJ.donnees.ex[0].id === 'x1', 'Une seule sauvegarde par jour : toutes les fiches et la Méthode des J la plus récente (le téléphone en retard ne l’écrase pas)');
+  ok(sv.length === 1 && lue.objets.length >= 11 && lue.methodeDesJ.donnees.ex.length === 4, 'Une seule sauvegarde par jour : toutes les fiches et la Méthode des J réunie');
   const neuf = await appareil(), rendre = (p, t) => p.evaluate(async (c) => { const d = await import('./garde-robe/donnees.js'), i = {}; const n = await d.importer(new File([c], 's.json'), '', i); return { n, m: i.messages.join(' '), j: JSON.parse(localStorage.getItem('mes-exercices-v1')).ex[0].id, v: JSON.parse(localStorage.getItem('mes-exercices-versions') ?? '[]').map((x) => x.data.ex[0].id).join() }; }, t);
   const r1 = await rendre(neuf, sv[0].c); ok(r1.n >= 11 && r1.j === 'x1' && /remise en place/.test(r1.m), 'Appareil vide : le fichier du Drive remet tout, Méthode des J comprise');
-  const r2 = await rendre(tel, sv[0].c); ok(r2.j === 'vieux' && r2.v.split(',')[0] === 'x1', 'Appareil déjà rempli : la Méthode des J n’est pas remplacée, la version importée est proposée dans ses anciennes versions');
+  await tel.evaluate(() => localStorage.setItem('mes-exercices-v1', '{"ex":[{"id":"autre"}]}'));
+  const r2 = await rendre(tel, sv[0].c); ok(r2.j === 'autre' && r2.v.split(',')[0] === lue.methodeDesJ.donnees.ex[0].id, 'Appareil déjà rempli : la Méthode des J n’est pas remplacée, la version importée est proposée dans ses anciennes versions');
   const ex = await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); return JSON.parse(await (await d.exporter()).text()); }); ok(ex.methodeDesJ.donnees.ex[0].id === 'x1' && ex.objets.length > 5 && Object.keys(ex.photos).length > 5, 'Exporter : toute l’appli, photos et Méthode des J dans un seul fichier');
   objetsKO = true; await tab.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); await d.ecrireObjet({ id: 'z', nature: 'envie-idee', titre: 'Z', modifie: 9 }); });
   ok(/Accès refusé/.test(await sync(tab)), 'La vraie raison d’un échec est donnée');

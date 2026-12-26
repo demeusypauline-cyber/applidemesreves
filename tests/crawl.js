@@ -5,6 +5,7 @@ const vps=[[390,844],[820,1180],[1180,820]];
 (async()=>{
  const b=await chromium.launch(); const out=[];
  for(const th of ['clair','sombre']) for(const [w,h] of vps){
+  if(process.argv[2]&&process.argv[2]!==th+w) continue;   // une seule partie : node tests/crawl.js clair390
   const ctx=await b.newContext({viewport:{width:w,height:h},colorScheme:th==='sombre'?'dark':'light'});
   await ctx.addInitScript(t=>{try{localStorage.setItem('reves-theme',t)}catch{}},th);
   const p=await ctx.newPage(); const errs=[];

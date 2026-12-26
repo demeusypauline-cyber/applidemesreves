@@ -76,6 +76,8 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   await p.goto(A + '#/cinematheque/livres'); await p.reload(); await p.click('[data-ouvrir="m3"]'); await p.waitForSelector('#lo-dlg[open]'); await p.click('#lo-dlg [data-partie-plus]'); await p.waitForTimeout(600); o = await lu('m3');
   ok(o.volumes === 2 && o.parties[1].offertParId === 'cx' && !o.offertPar && !o.parties[2].offertPar, 'Livre seul devenu saga : la personne reste au premier tome');
   await p.click('#lo-dlg [data-retirer-partie]'); await p.waitForTimeout(600); o = await lu('m3'); ok(o.volumes === 1 && o.offertParId === 'cx' && await p.isVisible('#lo-dlg .lo-offert .gr-puce:has-text("Alice Autre")'), 'Redevenu un livre seul : la personne est toujours là'); await p.click('#lo-dlg [data-fermer]');
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); await d.enregistrerObjet({ id: 'm4', nature: 'livre', titre: 'Trilogie inventée', statut: 'En cours', volumes: 1, parties: { 1: { statut: 'En cours', titre: 'Trilogie inventée - Tome 1' } }, cree: 960, modifie: 1 }); });
+  await p.reload(); await p.waitForSelector('.lo-couverture[data-ouvrir="m4"]'); ok(await p.innerText('.lo-couverture[data-ouvrir="m4"] b') === 'Trilogie inventée - Tome 1', 'Un seul tome avec son titre : la couverture montre ce titre');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

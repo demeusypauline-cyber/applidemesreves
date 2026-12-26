@@ -60,10 +60,11 @@
       Object.keys(by).forEach(function (id) { var run = 0; by[id].forEach(function (h) { if (h.avant && (h.avant.succes || 0) >= 5) h.avant.succes = run <= 1 ? 5 : 4 + run; run = h.niveau >= 5 ? run + 1 : 0; }); }); })();
     return { ex: Array.isArray(d.ex) ? d.ex : [], mats: Array.isArray(d.mats) ? d.mats : [], hist: Array.isArray(d.hist) ? d.hist : [], jours: d.jours && typeof d.jours === 'object' ? d.jours : {}, ues: Array.isArray(d.ues) ? d.ues : [], corbeille: Array.isArray(d.corbeille) ? d.corbeille : [], chronos: d.chronos && typeof d.chronos === 'object' ? d.chronos : {}, planning: normPlan(d.planning), renoms: Array.isArray(d.renoms) ? d.renoms : [], matsSuppr: Array.isArray(d.matsSuppr) ? d.matsSuppr : [], reglages: r };
   }
-  function load() { try { var raw = localStorage.getItem(KEY); if (raw) data = fix(JSON.parse(raw)); } catch (e) { /* départ à vide */ } }
+  var vuModif = 0;   /* date d'enregistrement de ce que cette page a en mémoire */
+  function load() { try { vuModif = Number(localStorage.getItem(KEY + '-modif') || 0); var raw = localStorage.getItem(KEY); if (raw) data = fix(JSON.parse(raw)); } catch (e) { /* départ à vide */ } }
   function save() {
     resetCaches(); try { if (data.chronos && Object.keys(data.chronos).length) chMirror(); } catch (e) { /* ignoré */ }
-    try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(Date.now())); syncSoon(); return true; }
+    try { localStorage.setItem(KEY, JSON.stringify(data)); vuModif = Date.now(); localStorage.setItem(KEY + '-modif', String(vuModif)); syncSoon(); return true; }
     catch (e) { toast('Impossible d’enregistrer (stockage plein ou bloqué).'); return false; }
   }
 
@@ -1317,7 +1318,7 @@
     } else if (setTab === 'donnees') {
       var cd = el('div', 'scard'), ts = 0; try { ts = Number(localStorage.getItem(KEY + '-syncts') || 0); } catch (e) { /* ignoré */ }
       var IC2 = { sync: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>', imp: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', exp: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>', his: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5M12 8v4l3 2"/>', url: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' };
-      [['Synchronisation Drive', ts ? 'Dernière sauvegarde : ' + new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Pas encore de sauvegarde', 'syncBtn', 'sync'], ['Adresse de synchronisation', 'Changer le lien Apps Script', 'syncUrlBtn', 'url'], ['Importer un fichier', 'Excel, CSV ou sauvegarde .json', 'importSheet', 'imp'], ['Exporter mes données', 'Fichier .json', 'exportBtn', 'exp'], ['Restaurer une sauvegarde', 'Revenir à une ancienne version', 'versBtn', 'his']].forEach(function (o) {
+      [['Synchronisation Drive', ts ? 'Dernière sauvegarde : ' + new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Pas encore de sauvegarde', 'syncBtn', 'sync'], ['Adresse de synchronisation', 'Changer le lien Apps Script', 'syncUrlBtn', 'url'], ['Importer un fichier', 'Excel, CSV ou sauvegarde .json', 'importSheet', 'imp'], ['Exporter mes données', 'Fichier .json', 'exportBtn', 'exp'], ['Restaurer une sauvegarde', 'Revenir à une ancienne version', 'versBtn', 'his']].filter(function (o) { return o[3] !== 'url' || !(window.MDJ_INTEGRE || commun()); }).forEach(function (o) {
         var b = el('button', 'drow'); b.type = 'button'; var ic = el('span', 'dic'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC2[o[3]] + '</svg>'; b.appendChild(ic);
         var tx = el('span', 'dtx'); tx.appendChild(el('b', '', o[0])); tx.appendChild(el('small', '', o[1])); b.appendChild(tx); b.appendChild(el('span', 'dch', '›'));
         b.addEventListener('click', function () { $(o[2]).click(); setTimeout(renderSet, 1500); }); cd.appendChild(b);
@@ -1626,7 +1627,7 @@
   function fmtTs(t) { var d = new Date(t); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function openVersions() {
     var box = $('versList'); box.textContent = ''; var v = versions();
-    if (syncUrl()) { var h0 = el('h3', '', 'Sur cet appareil'); h0.style.cssText = 'margin:4px 0 6px;color:var(--bord);font-size:.95rem'; box.appendChild(h0); }
+    if (syncUrl() || commun()) { var h0 = el('h3', '', 'Sur cet appareil'); h0.style.cssText = 'margin:4px 0 6px;color:var(--bord);font-size:.95rem'; box.appendChild(h0); }
     if (!v.length) box.appendChild(el('p', 'muted', 'Pas encore d’ancienne version. Elles se créent avant chaque import, chaque restauration, chaque mise à jour depuis le Drive, et une fois par jour.'));
     v.forEach(function (o) {
       var c = el('div', 'card'), t = el('div'); t.appendChild(el('b', '', fmtTs(o.ts))); t.appendChild(el('div', 'muted', o.label + ' · ' + o.data.ex.length + ' exercices'));
@@ -1634,11 +1635,12 @@
       r.addEventListener('click', function () { addVersion('Avant retour en arrière'); data = fix(JSON.parse(JSON.stringify(o.data))); save(); $('versDlg').close(); render(); toast('Version du ' + fmtTs(o.ts) + ' rétablie.'); });
       c.appendChild(t); c.appendChild(r); box.appendChild(c);
     });
-    var u = syncUrl();
-    if (u) {
+    var u = syncUrl(), deCommun = !!commun();
+    if (u || deCommun) {
       var h = el('h3', '', 'Sur ton Drive'); h.style.cssText = 'margin:14px 0 6px;color:var(--bord);font-size:.95rem'; box.appendChild(h);
       var st = el('p', 'muted', 'Chargement…'); box.appendChild(st);
-      fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'liste=1&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (l) {
+      var ancienne = function (q) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(function (r) { return r.json(); }); };
+      (deCommun ? lireCommun('action=methode-j-liste').then(function (l) { if (Array.isArray(l) || !u) return l; deCommun = false; return ancienne('liste=1'); }) : ancienne('liste=1')).then(function (l) {
         if (!Array.isArray(l)) throw new Error('x');
         if (!l.length) { st.textContent = 'Aucune sauvegarde sur le Drive pour l’instant (la première se crée à la prochaine synchronisation).'; return; }
         st.remove();
@@ -1647,7 +1649,7 @@
           var r = el('button', 'plain', 'Revenir à cette version'); r.type = 'button'; r.style.marginTop = '8px';
           r.addEventListener('click', function () {
             r.textContent = 'Chargement…';
-            fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'version=' + encodeURIComponent(o.id) + '&t=' + Date.now()).then(function (x) { return x.json(); }).then(function (j) {
+            (deCommun ? lireCommun('action=methode-j-version&id=' + encodeURIComponent(o.id)) : ancienne('version=' + encodeURIComponent(o.id))).then(function (j) {
               if (!j || !j.data) throw new Error('x');
               addVersion('Avant retour à une version du Drive'); data = fix(j.data); save(); $('versDlg').close(); render(); toast('Version du Drive du ' + fmtTs(o.ts) + ' rétablie.');
             }).catch(function () { r.textContent = 'Revenir à cette version'; toast('Impossible de charger cette version.'); });
@@ -1695,6 +1697,13 @@
   }
   var SYNC_KEY = 'mes-exercices-synchro-adresse';
   function syncUrl() { try { return localStorage.getItem(SYNC_KEY) || ''; } catch (e) { return ''; } }
+  /* synchronisation commune de L'appli de mes rêves : même adresse et même clé que les autres sphères (Paramètres › Synchronisation) */
+  function commun() { try { var u = localStorage.getItem('reves-gr-sync'), c = localStorage.getItem('reves-gr-sync-cle'); return u && c ? { u: u, c: c } : null; } catch (e) { return null; } }
+  function lireCommun(q) { var k = commun(); return fetch(k.u + (k.u.indexOf('?') < 0 ? '?' : '&') + q + '&cle=' + encodeURIComponent(k.c) + '&t=' + Date.now()).then(repondre); }
+  function repondre(r) {
+    if (!r.ok) throw new Error('http' + r.status);
+    return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('pasjson'); } if (j && j.erreur) throw new Error(j.erreur === 'cle' ? 'cle' : 'script' + (j.detail || '')); return j; });
+  }
   function askSyncUrl(cb) {
     ask({ t: 'Adresse de synchronisation', p: 'Colle l’adresse de ton application web Apps Script (elle finit par /exec).', v: syncUrl(), ok: 'Enregistrer' }, function (u) {
       u = u.trim(); try { localStorage.setItem(SYNC_KEY, u); } catch (e) { /* ignoré */ } if (u) cb(u);
@@ -1737,32 +1746,62 @@
     b.textContent = 'Synchroniser avec mon Drive';
     var sm = el('small', '', t ? 'Dernière sauvegarde : ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Pas encore de sauvegarde'); sm.style.display = 'block'; sm.style.fontWeight = '400'; sm.style.fontSize = '.66rem'; sm.style.opacity = '.75'; sm.style.marginTop = '2px'; b.appendChild(sm);
   }
+  var syncAttente = null;
+  function syncErreur(e) {
+    var m = e && e.message || '';
+    if (m === 'cle') return 'La clé secrète est refusée : vérifie-la dans Paramètres › Synchronisation.';
+    if (m === 'ancien') return 'Le script Drive n’est pas encore à jour.';
+    if (m.indexOf('script') === 0) return 'Script Drive : ' + m.slice(6);
+    if (m === 'pasjson') return 'L’adresse répond mais pas comme prévu : dans Apps Script, « Qui a accès » doit être « Tout le monde », et l’adresse finir par /exec.';
+    return /^http/.test(m) ? 'Adresse refusée (' + m.slice(4) + ') : vérifie qu’elle finit par /exec.' : 'Pas de réponse : vérifie la connexion et l’adresse /exec.';
+  }
+  /* répond '' si tout va bien, sinon la raison de l'échec */
   function syncCore(url, silent) {
-    if (syncBusy) return; syncBusy = true;
+    if (syncBusy) return syncAttente; syncBusy = true;
     if (!silent) toast('Synchronisation en cours…');
-    var localUpd = Number(localStorage.getItem(KEY + '-modif') || 0);
-    fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('http' + r.status); return r.text(); }).then(function (txt) { var remote; try { remote = JSON.parse(txt); } catch (e) { throw new Error('pasjson'); } return remote; }).then(function (remote) {
-      var rUpd = Number(remote && remote.updated || 0), lastSync = Number(localStorage.getItem(KEY + '-sync') || 0);
-      function post(upd) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ updated: upd, data: data }) }).then(function (r) { return r.json(); }).then(function () { try { localStorage.setItem(KEY + '-sync', String(upd)); } catch (e) { /* ignoré */ } }); }
-      if (remote && remote.data && rUpd > lastSync && localUpd > lastSync && rUpd !== localUpd) {
-        addVersion('Avant fusion avec le Drive'); var now = Date.now(); data = fix(mergeData(data, remote.data, localUpd >= rUpd));
-        try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(now)); } catch (e) { /* ignoré */ }
-        render(); return post(now).then(function () { toast('Fusionné avec ton Drive : rien n’a été perdu.'); });
-      } else if (remote && remote.data && rUpd > localUpd) {
-        addVersion('Avant mise à jour depuis le Drive'); data = fix(remote.data); try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(rUpd)); localStorage.setItem(KEY + '-sync', String(rUpd)); } catch (e) { /* ignoré */ }
-        render(); toast('Exercices mis à jour depuis ton Drive.');
+    var enCommun = !!commun(), repere = KEY + '-sync-commun';   /* repère à part : la première fois, les deux versions sont fusionnées */
+    function nombre(k) { return Number(localStorage.getItem(k) || 0); }
+    function lire() {
+      if (!enCommun) { repere = KEY + '-sync'; return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now()).then(repondre); }
+      var der = nombre(repere), depuis = der && nombre(KEY + '-modif') >= der && data.ex.length ? der : 0;   /* rien de neuf là-bas : le Drive répond sans renvoyer toutes les données */
+      return lireCommun('action=methode-j&depuis=' + depuis).then(function (j) {
+        if (!j || !('methodeJ' in j)) { if (!url) throw new Error('ancien'); enCommun = false; return lire(); }   /* script pas encore à jour : ancienne adresse */
+        return j.methodeJ ? { updated: j.methodeJ.maj, data: j.methodeJ.donnees } : null;
+      });
+    }
+    syncAttente = lire().then(function (remote) {
+      var rUpd = Number(remote && remote.updated || 0), lastSync = nombre(repere), localUpd = nombre(KEY + '-modif');
+      if (localUpd !== vuModif) { load(); resetCaches(); }   /* enregistré entre-temps par l'autre page : ne jamais envoyer une ancienne version */
+      function post(upd) {
+        var k = commun();
+        return fetch(enCommun ? k.u : url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(enCommun ? { action: 'methode-j', maj: upd, donnees: data, cle: k.c } : { updated: upd, data: data }) }).then(repondre).then(function () { try { localStorage.setItem(repere, String(upd)); } catch (e) { /* ignoré */ } });
+      }
+      var vide = !data.ex.length && !data.mats.length;
+      if (remote && remote.data && rUpd > lastSync && localUpd > lastSync && rUpd !== localUpd && !vide) {
+        addVersion('Avant fusion avec le Drive'); var now = Math.max(Date.now(), rUpd + 1); data = fix(mergeData(data, remote.data, localUpd >= rUpd));
+        try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(now)); vuModif = now; } catch (e) { /* ignoré */ }
+        resetCaches(); render(); return post(now).then(function () { toast('Fusionné avec ton Drive : rien n’a été perdu.'); });
+      } else if (remote && remote.data && (rUpd > localUpd || (vide && rUpd > lastSync))) {
+        addVersion('Avant mise à jour depuis le Drive'); data = fix(remote.data); try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(rUpd)); vuModif = rUpd; localStorage.setItem(repere, String(rUpd)); } catch (e) { /* ignoré */ }
+        resetCaches(); render(); toast('Exercices mis à jour depuis ton Drive.');
       } else if (localUpd > rUpd) {
         return post(localUpd).then(function () { if (!silent) toast('Exercices envoyés vers ton Drive.'); });
-      } else { try { localStorage.setItem(KEY + '-sync', String(localUpd)); } catch (e) { /* ignoré */ } if (!silent) toast('Déjà à jour.'); }
-    }).then(function () { try { localStorage.setItem(KEY + '-syncts', String(Date.now())); } catch (e) { /* ignoré */ } syncLabel(); }).catch(function (e) { if (!silent) toast(e && e.message === 'pasjson' ? 'L’adresse répond mais pas comme prévu : dans Apps Script, « Qui a accès » doit être « Tout le monde », et l’adresse finir par /exec.' : e && /^http/.test(e.message || '') ? 'Adresse refusée (' + e.message.slice(4) + ') : vérifie qu’elle finit par /exec.' : 'Pas de réponse : vérifie la connexion et l’adresse /exec.'); })
-      .then(function () { syncBusy = false; });
+      } else { try { localStorage.setItem(repere, String(localUpd)); } catch (e) { /* ignoré */ } if (!silent) toast('Déjà à jour.'); }
+    }).then(function () { try { localStorage.setItem(KEY + '-syncts', String(Date.now())); } catch (e) { /* ignoré */ } syncLabel(); return ''; }).catch(function (e) { var m = syncErreur(e); if (!silent) toast(m); return m; })
+      .then(function (m) { syncBusy = false; return m; });
+    return syncAttente;
   }
   function syncNow(forceAsk) {
+    if (commun() && !forceAsk) { syncCore(syncUrl(), false); return; }
+    if (window.MDJ_INTEGRE) { toast('À régler dans Paramètres › Synchronisation.'); return; }
     var url = syncUrl(); if (forceAsk || !url) { askSyncUrl(function (u) { syncCore(u, false); }); return; }
     syncCore(url, false);
   }
-  function syncAuto() { var u = syncUrl(); if (u && navigator.onLine !== false) syncCore(u, true); }
+  function syncAuto() { var u = syncUrl(); if ((u || commun()) && navigator.onLine !== false) syncCore(u, true); }
   function syncSoon() { clearTimeout(syncTimer); syncTimer = setTimeout(syncAuto, 4000); }
+  window.MDJ_SYNCHRO = function () { return syncUrl() || commun() ? syncCore(syncUrl(), true) : Promise.resolve(''); };   /* bouton « Synchroniser maintenant » de l'appli */
+  /* la page est ouverte deux fois dans l'appli (accueil et sphère) : chacune reprend ce que l'autre vient d'enregistrer */
+  window.addEventListener('storage', function (e) { if (e.key === KEY && e.newValue) { load(); resetCaches(); render(); } });
 
   /* ---------- affichage ---------- */
 

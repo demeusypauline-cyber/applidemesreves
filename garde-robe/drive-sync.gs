@@ -107,6 +107,19 @@ function lire_(e) {
     const f = fichier_(d, e.parameter.id + '.jpg');
     return json_({ data: f ? Utilities.base64Encode(f.getBlob().getBytes()) : null });
   }
+  if (e.parameter.action === 'methode-j') {   // la Méthode des J ; si l'appareil a déjà la dernière version, seulement sa date
+    const f = fichier_(d, 'methode-des-j.json'), j = f ? JSON.parse(f.getBlob().getDataAsString()) : null;
+    return json_({ methodeJ: j && j.maj === Number(e.parameter.depuis) ? { maj: j.maj } : j });
+  }
+  if (e.parameter.action === 'methode-j-liste' || e.parameter.action === 'methode-j-version') {   // anciennes versions : dans les sauvegardes du jour
+    const f = fichier_(d, 'methode-des-j.json'), liste = [], it = sousDossier_(d, SAUVEGARDES).getFiles();
+    while (f && it.hasNext()) {
+      const x = it.next();
+      if (e.parameter.id && x.getId() === e.parameter.id) return json_({ data: (JSON.parse(x.getBlob().getDataAsString()).methodeDesJ || {}).donnees || null });
+      if (x.getLastUpdated() >= f.getDateCreated()) liste.push({ id: x.getId(), ts: x.getLastUpdated().getTime() });
+    }
+    return json_(liste.sort(function (a, b) { return b.ts - a.ts; }));
+  }
   return json_({ objets: lireObjets_(d) });
 }
 

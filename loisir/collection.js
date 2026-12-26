@@ -93,7 +93,7 @@ export function prochainEpisode(e) {
 }
 // Bibliothèque : une saga se montre livre par livre (chacun avec son titre, son statut, ses dates et ses pages) ; l'identifiant reste celui de la saga, pour ouvrir la fiche générale.
 export function livresSepares(e, genre) {
-  if (!(e.volumes > 1)) return [e];
+  if (!(e.volumes > 1)) { const seul = e.volumes === 1 && e.parties?.[1]?.titre; return [seul ? { ...e, titre: seul } : e]; }   // un seul tome, avec son propre titre : c'est lui qu'on lit sur le livre
   return Array.from({ length: e.volumes }, (_, i) => {
     const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
     return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1,

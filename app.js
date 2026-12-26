@@ -222,6 +222,17 @@ function demanderBudget() {
   cadreBudget.src = 'methode-des-j/index.html';
   document.body.append(cadreBudget);
 }
+// « Synchroniser maintenant » : la Méthode des J part avec le reste (elle fait elle-même sa fusion)
+let synchroDemandee = null;   // synchro lancée depuis les Paramètres, encore en cours
+async function synchroniserMdj() {
+  if (!$('#mdj').contentWindow?.MDJ_SYNCHRO) demanderBudget();
+  for (let i = 0; i < 40; i++) {
+    const f = $('#mdj').contentWindow?.MDJ_SYNCHRO ?? cadreBudget?.contentWindow?.MDJ_SYNCHRO;
+    if (f) return f();
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
+  return 'pas de réponse';
+}
 const hm = (m) => { m = Math.round(m); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
 let dernierBudget = null;
 let etatSommeil = { auLit: false, source: '', date: '', heure: '' };
@@ -462,29 +473,33 @@ function dessinerParametresSynchro(c) {
         <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
         <p class="gr-message" id="gr-message" role="status"></p>
       </div>
-    </div>
-    <div class="panneau">
-      <h2>Méthode des J</h2>
-      <a class="param-ligne" href="#/parametres/methode-des-j"><span>Sa propre synchronisation</span></a>
     </div>`;
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
     const etat = $('#gr-etat-synchro');
     const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; if (s.phraseFausse()) etat.textContent += ' · La phrase de chiffrement n’est pas celle des autres appareils : santé, finances et journal ne sont pas envoyés.'; };
-    $('#gr-adresse').value = s.adresse(); dire();
+    // clé et phrase déjà enregistrées : des points le montrent (leur texte n'est jamais réaffiché)
+    const points = () => { $('#gr-cle').placeholder = s.cleSecrete() ? '••••••••••••' : ''; $('#gr-phrase').placeholder = s.phrase() ? '••••••••••••' : ''; };
+    $('#gr-adresse').value = s.adresse(); dire(); points();
     window.addEventListener('gr-synchro-faite', dire);
-    $('#gr-form-synchro').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    const garder = () => {
       const url = $('#gr-adresse').value.trim();
       if ($('#gr-cle').value.trim()) s.changerCle($('#gr-cle').value);
       if ($('#gr-phrase').value.trim()) s.changerPhrase($('#gr-phrase').value);
-      if (url !== s.adresse()) { s.changerAdresse(url); s.demarrerSynchroAuto(); }
-      if (!url) { etat.textContent = ''; return; }
+      if (url !== s.adresse()) { s.changerAdresse(url); if (url) s.demarrerSynchroAuto(); }
+      points();
+    };
+    // la synchro continue si on quitte les Paramètres ; en revenant, on retrouve son état
+    const suivre = async () => {
       etat.textContent = 'Synchronisation…';
-      try { const r = await s.synchroniser(); if (r.etat === 'hors-ligne') etat.textContent = 'Pas de connexion Internet.'; else dire(); }
+      synchroDemandee ??= (async () => { const r = await s.synchroniser(); return r.etat === 'hors-ligne' ? { hors: true } : { j: await synchroniserMdj() }; })().finally(() => { synchroDemandee = null; });
+      try { const r = await synchroDemandee; dire(); if (r.hors) etat.textContent = 'Pas de connexion Internet.'; else if (r.j) etat.textContent += ` · Méthode des J : ${r.j}`; }
       catch (err) { etat.textContent = /Clé/.test(err.message) ? 'La clé secrète est refusée (ou absente du script Drive).' : /^Script/.test(err.message) ? err.message : 'La synchronisation a échoué. Vérifie l’adresse.'; }
-    });
+    };
+    if (synchroDemandee) suivre();
+    $('#gr-form-synchro').addEventListener('change', garder);   // gardé dès la saisie, même sans toucher le bouton
+    $('#gr-form-synchro').addEventListener('submit', (e) => { e.preventDefault(); garder(); if (s.adresse()) suivre(); else etat.textContent = ''; });
   });
   $('#gr-exporter').addEventListener('click', async () => {
     const { exporter } = await import('./garde-robe/donnees.js');
