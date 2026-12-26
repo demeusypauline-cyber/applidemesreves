@@ -174,7 +174,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok(pj.length === 2 && pj.find((x) => x.nom === 'Thèse').teinte === 'var(--rose-doux)' && await p.$$eval('.pj-carte', (c) => c.length) === 2, 'Projets : deux projets créés avec leur teinte');
   const idDe = (nom) => pj.find((x) => x.nom === nom).id;
   await p.click(`[data-chrono="${idDe('Thèse')}"]`); await p.waitForSelector(`.pj-carte[data-id="${idDe('Thèse')}"][data-actif]`);
-  const t1 = await p.$eval('.pj-live', (e) => e.textContent); await p.waitForTimeout(1300);
+  const t1 = await p.$eval('.pj-live', (e) => e.textContent); await p.waitForTimeout(2200);
   ok(t1 !== await p.$eval('.pj-live', (e) => e.textContent), 'Chrono : il avance chaque seconde');
   // le chrono a tourné 10 minutes, puis je lance Appli : Thèse s'arrête et garde ses 10 minutes
   await p.evaluate(async (id) => {

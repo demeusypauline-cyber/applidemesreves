@@ -22,7 +22,7 @@ const audit = () => {
   const nom = (e) => e.tagName.toLowerCase() + '.' + String(e.className?.baseVal ?? e.className).trim().split(/\s+/).slice(0, 2).join('.');
   for (const d of docs) {
     const W = d.defaultView;
-    const fond = (el) => { for (let e = el; e; e = e.parentElement) { const s = W.getComputedStyle(e); const c = rgb(s.backgroundColor); if (c && (c.length < 4 || c[3] > .5)) return c.slice(0, 3); } return [255, 255, 255]; };
+    const fond = (el) => { for (let e = el; e; e = e.parentElement) { const s = W.getComputedStyle(e); const c = rgb(s.backgroundColor); if (c && (c.length < 4 || c[3] > .5)) return c.slice(0, 3); } return W !== W.parent && !/theme-clair/.test(W.document.documentElement.className) && (/theme-sombre/.test(W.document.documentElement.className) || W.matchMedia('(prefers-color-scheme: dark)').matches) ? [0, 0, 0] : [255, 255, 255]; };   // Méthode des J laisse voir la page de l'appli
     for (const el of d.querySelectorAll('body *')) {
       if (!el.getClientRects().length) continue; const s = W.getComputedStyle(el);
       if (s.visibility === 'hidden' || +s.opacity === 0) continue;

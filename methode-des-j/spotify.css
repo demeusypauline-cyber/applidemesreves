@@ -1,0 +1,57 @@
+/* Mise en page « Spotify » de Méthode des J et du Planning (26 décembre 2026) : mêmes règles que spotify.css de l'appli. Visuel seulement, aucun calcul touché.
+   Pour revenir en arrière : retirer cette feuille de integration.js. */
+@font-face { font-family: Figtree; src: url(../fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+:is(#s #s #s, html).integre {
+  --sp-page: #fff; --sp-encre: #000; --sp-doux: #72263D; --sp-voile: #F8D8E6; --sp-choix: #D5306D; --sp-sur: #fff; --sp-trait: #EF92C1; --sp-tuile: #F5E8AA;
+  --police: Figtree, Roboto, system-ui, sans-serif; --ombre-carte: none;
+  --bord: var(--sp-encre); --bord2: var(--sp-encre); --rose: var(--sp-choix); --rose2: var(--sp-voile); --rose3: var(--sp-page); --bg: var(--sp-page); --ink: var(--sp-encre); --muted: var(--sp-doux); --line: var(--sp-voile); --card: var(--sp-page);
+  --b-trait: var(--sp-trait); --b-texte: var(--sp-encre); --b-fond: var(--sp-page); --b-plein: var(--sp-choix); --b-sur-plein: var(--sp-sur); --b-piste: var(--sp-voile); --b-texte-2: var(--sp-doux); --b-encre: var(--sp-encre); --texte: var(--sp-encre);
+}
+:is(#s #s #s, html).integre.theme-sombre { color-scheme: dark !important; --sp-page: #000; --sp-encre: #fff; --sp-doux: #F8D8E6; --sp-voile: #72263D; --sp-choix: #EF92C1; --sp-sur: #000; --sp-tuile: #72263D; }
+@media (prefers-color-scheme: dark) { :is(#s #s #s, html).integre:not(.theme-clair) { color-scheme: dark !important; --sp-page: #000; --sp-encre: #fff; --sp-doux: #F8D8E6; --sp-voile: #72263D; --sp-choix: #EF92C1; --sp-sur: #000; --sp-tuile: #72263D; } }
+:is(#s #s #s, html).integre {
+  background: none !important; color-scheme: light;   /* la page laisse voir le dégradé de l'appli : même mode clair ou sombre des deux côtés */
+  & body { background: none !important; color: var(--sp-encre) !important; }
+  & body * { font-family: var(--police) !important; }
+  /* cadres : le contenu est posé sur la page */
+  & body > :not(dialog) :is(.card, .dcard), & main :is(.card, .dcard) { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding-inline: 0 !important; }
+  & :is(h2, h3) { color: var(--sp-encre) !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+  & :is(.card, .dcard) h2 { font-size: clamp(.9rem, 3.9vw, 1.2rem) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & :is(.scard, .hist, .drow) { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
+  & .hist summary { color: var(--sp-encre) !important; }
+  & .kpi3 { background: var(--sp-tuile) !important; color: var(--sp-encre) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; }
+  & .kpi3:first-child { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .kpi3 * { color: inherit !important; }
+  & :is(.mrow, .mcard2, .exr) { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
+  & .trk { background: var(--sp-voile) !important; }
+  & .jj { color: var(--sp-choix) !important; }
+  & .gl > span { background: none !important; color: var(--sp-doux) !important; }
+  & .curs-n span:not(.fait) { color: var(--sp-encre) !important; }
+  & .pill { background: var(--sp-voile) !important; color: var(--sp-encre) !important; }
+  & .pill.late { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  /* boutons ronds du haut */
+  & :is(#menuBtn, #filtBtn, .editbtn, header .icon) { background: var(--sp-page) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; }
+  /* boutons */
+  & .fab { background: var(--sp-choix) !important; color: var(--sp-sur) !important; border-radius: 50% !important; box-shadow: none !important; }
+  & :is(.primary, .plain, .btn) { border-radius: 999px !important; text-align: center; }
+  & .primary { background: var(--sp-choix) !important; color: var(--sp-sur) !important; border: 0 !important; }
+  & :is(.plain, .btn):not(.primary, .on) { background: none !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; box-shadow: none !important; }
+  & :is(.abtn:not(.main), .chgo, .qbtn, .pn, .mpen) { background: none !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; box-shadow: none !important; }
+  & .mpen { border: 0 !important; }
+  & .abtn.main { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & :is(.abtn, .chgo, .pn, .mpen) svg { color: inherit !important; stroke: currentColor; }
+  & .stab { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; }
+  & .stab.on { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  /* choix côte à côte et pastilles */
+  & :is(.pseg, .seg) { background: var(--sp-voile) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
+  & :is(.pseg, .seg) button { background: none !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; }
+  & :is(.pseg, .seg) button:is(.on, [aria-pressed="true"]) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & :is(.mcard, .chip) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; border-radius: 999px !important; }
+  & :is(.mcard, .chip):is([aria-pressed="true"], .on) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  /* champs */
+  & :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { background-color: var(--sp-page) !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; border-radius: 8px !important; box-shadow: none !important; }
+  & ::placeholder { color: var(--sp-doux) !important; opacity: 1 !important; }
+  /* fenêtres */
+  & dialog { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: 0 0 0 2px var(--sp-voile) !important; }
+  & dialog::backdrop { background: #000a !important; }
+}

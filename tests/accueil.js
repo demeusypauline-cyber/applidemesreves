@@ -31,7 +31,7 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');
   ok(await p.$eval('.pj-carte', (e) => getComputedStyle(e).boxShadow === 'none' && parseFloat(getComputedStyle(e).borderTopWidth) === 0 && getComputedStyle(e).backgroundColor !== getComputedStyle(document.body).backgroundColor), 'Style aplats : cartes blanches en aplat sur le fond gris, sans contour ni ombre');
   ok(await p.$$eval('.gr-titre-groupe', (l) => l.every((e) => getComputedStyle(e, '::after').content === 'none' && parseFloat(getComputedStyle(e).borderBottomWidth) === 0)), 'Aucun trait sous ou à côté des titres de groupe');
-  ok(await p.$eval('#titre-sphere', (e) => Number(getComputedStyle(e).fontWeight) >= 800 && /Inter/.test(getComputedStyle(e).fontFamily)), 'Titre de sphère en Inter très gras');
+  ok(await p.$eval('#titre-sphere', (e) => Number(getComputedStyle(e).fontWeight) >= 800 && /^Figtree/.test(getComputedStyle(e).fontFamily)), 'Titre de sphère en Figtree très gras');
   ok(await p.$eval('.onglet[aria-current="page"]', (e) => getComputedStyle(e, '::after').content !== 'none'), 'Onglet actif souligné');
   await p.goto(ADRESSE); await p.waitForSelector('#accueil:not([hidden])');
   ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'Pas de débordement');

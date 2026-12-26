@@ -15,7 +15,7 @@
   var sombre = theme === 'sombre' || (theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   window.MDJ_INTEGRE = sombre ? 'app-reves-sombre.js' : 'app-reves.js';
   var mediaSombre = theme === 'sombre' ? 'all' : theme === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
-  [['style-reves-sombre.css', mediaSombre], ['integre.css', '']].forEach(function (f) {
+  [['style-reves-sombre.css', mediaSombre], ['integre.css', ''], ['spotify.css', '']].forEach(function (f) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f[0]; if (f[1]) l.media = f[1];
     document.head.appendChild(l);
   });

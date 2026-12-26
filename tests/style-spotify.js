@@ -1,10 +1,10 @@
-// Style « Spotify » de la Cinémathèque : claire ou sombre selon le thème, tout se lit, rien ne dépasse ; les autres sphères gardent leur style. Titres inventés.
+// Style « Spotify » de toutes les sphères : clair ou sombre selon le thème, tout se lit, rien ne dépasse ; l'accueil garde son style. Titres inventés.
 // Lancer : node tests/style-spotify.js
 const { chromium } = require('playwright'); const A = 'http://localhost:8765/'; let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
 const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map(Number), lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-  const racine = document.querySelector('dialog[open]') ?? document.querySelector('#sphere');
-  const fond = (el) => { const voiles = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage.includes('gradient') && !e.matches('#sphere, .onglets')) { const m = s.backgroundImage.match(/rgba?\([^)]+\)/g).map(rgb); return m[0]; } const c = rgb(s.backgroundColor), a = c[3] ?? 1; if (a > .97) return voiles.reduceRight((b, v) => b.map((x, i) => x * (1 - v[3]) + v[i] * v[3]), c.slice(0, 3)); if (a) voiles.push(c); } return document.documentElement.dataset.theme === 'sombre' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? [0, 0, 0] : [255, 255, 255]; };
+  const racine = document.querySelector('dialog[open]') ?? document.querySelector('#sphere') ?? document.body;
+  const fond = (el) => { const voiles = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage.includes('gradient') && !e.matches('#sphere, .onglets')) { const m = s.backgroundImage.match(/rgba?\([^)]+\)/g).map(rgb); return m[0]; } const c = rgb(s.backgroundColor), a = c[3] ?? 1; if (a > .97) return voiles.reduceRight((b, v) => b.map((x, i) => x * (1 - v[3]) + v[i] * v[3]), c.slice(0, 3)); if (a) voiles.push(c); } return document.documentElement.dataset.theme === 'sombre' || document.documentElement.classList.contains('theme-sombre') || (!document.documentElement.dataset.theme && !document.documentElement.classList.contains('theme-clair') && matchMedia('(prefers-color-scheme: dark)').matches) ? [0, 0, 0] : [255, 255, 255]; };
   for (const el of racine.querySelectorAll('*')) { if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.matches('option, .sr') || el.closest('.lo-dos, .lo-plat, .lo-couverture, .lo-mp')) continue; if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const s = getComputedStyle(el), a = lum(rgb(s.color)), b = lum(fond(el)), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), grand = parseFloat(s.fontSize) >= 18.6 || (parseFloat(s.fontSize) >= 14 && s.fontWeight >= 700); if (r < (grand ? 3 : 4.5)) out.add(`${r.toFixed(1)} ${el.className || el.tagName} « ${el.textContent.trim().slice(0, 20)} »`); }
   return [...out]; };
@@ -25,9 +25,30 @@ const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map
     }
     ok(!fautes.size, `${theme} ${w} : tout se lit ${[...fautes].slice(0, 8).join(' | ')}`); ok(large, `${theme} ${w} : rien ne dépasse`);
     const etat = () => p.evaluate(() => ({ style: document.documentElement.dataset.style ?? '', theme: document.documentElement.dataset.theme ?? '', fond: getComputedStyle(document.body).backgroundColor, police: getComputedStyle(document.body).fontFamily.slice(0, 7), choix: localStorage.getItem('reves-theme') }));
-    const la = await etat(); await p.evaluate(() => { location.hash = '#/voyages/liste'; }); await p.waitForTimeout(700); const ici = await etat();
-    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)') && !ici.style && ici.theme === (theme === 'auto' ? '' : theme) && ici.police !== 'Figtree' && ici.choix === theme, `${theme} ${w} : la Cinémathèque suit mon thème, les autres sphères gardent leur style ${JSON.stringify(ici)}`);
+    const la = await etat(); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(500); const ici = await etat();
+    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)') && !ici.style && ici.theme === (theme === 'auto' ? '' : theme) && ici.police !== 'Figtree' && ici.choix === theme, `${theme} ${w} : la sphère suit mon thème, l'accueil garde son style ${JSON.stringify(ici)}`);
     ok(!err.length, `${theme} ${w} : aucune erreur ${err.join(' | ')}`);
   }));
+  // toutes les autres sphères, page et fenêtre d'ajout, Méthode des J comprise
+  const AUTRES = 'relations/contacts relations/tags relations/wishlist relations/arbre relations/agenda garde-robe/dressing garde-robe/tenues garde-robe/stats garde-robe/wishlist garde-robe/vente beaute/skin-care beaute/parfums beaute/routines sante/cycle sport/sports voyages/liste voyages/valise-type journal/pages journal/memos journal/listes journal/idees journal/souvenirs journal/explorer habitudes/aujourdhui finances/budget finances/depenses maison/menage maison/repas inspiration/idees objectifs/objectifs objectifs/suivi parametres/general methode-des-j/tableau-de-bord methode-des-j/a-faire methode-des-j/exos methode-des-j/matieres objectifs/planning'.split(' ');
+  const jour = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+  const mdj = JSON.stringify({ ex: [{ id: 'e1', intitule: 'Zèbre', matiere: 'Maths', semestre: 'S1', evalue: jour(-3), minutes: 30, niveau: 1 }, { id: 'e2', intitule: 'Cellule', matiere: 'Bio', semestre: 'S2', evalue: jour(-2), minutes: 20, niveau: 3 }], mats: [{ semestre: 'S1', nom: 'Maths', examen: jour(10) }, { semestre: 'S2', nom: 'Bio', examen: jour(20) }], hist: [], reglages: {} });
+  await Promise.all(['clair', 'sombre'].flatMap((theme) => [0, 1, 2].map(async (lot) => {
+    const p = await (await b.newContext({ viewport: { width: 390, height: 850 }, colorScheme: theme === 'clair' ? 'dark' : 'light', serviceWorkers: 'block' })).newPage(), fautes = new Set(), err = []; p.on('pageerror', (e) => err.push(e.message));
+    await p.addInitScript(([t, m]) => { localStorage.setItem('reves-theme', t); if (!localStorage.getItem('mes-exercices-v1')) localStorage.setItem('mes-exercices-v1', m); sessionStorage.setItem('mes-exercices-sess', '1'); }, [theme, mdj]);
+    await p.goto(A); await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), j = new Date().toISOString().slice(0, 10); let k = 0; const e = (o) => d.ecrireObjet({ id: 't' + k++, modifie: 1, cree: k, ...o });
+      for (const [prenom, nom] of [['Ada', 'Fictive'], ['Bob', 'Inventé'], ['Cléo', 'Test']]) await e({ nature: 'contact', prenom, nom, tags: ['Lycée'], anniversaire: '--03-1' + k });
+      for (const statut of ['Dressing', 'Shopping', 'Vente']) for (const intitule of ['Robe', 'Pull', 'Jean']) await e({ nature: 'piece', intitule: intitule + ' inventé', statut, type: 'Vêtement', categorie: 'Haut', prix: 12, linge: 'Déjà porté' });
+      await e({ nature: 'journal', date: j, texte: 'Une journée inventée' }); await e({ nature: 'memo', texte: 'Un mémo inventé' }); await e({ nature: 'envie', titre: 'Mug inventé', prix: 12, statut: 'souhaite' }); });
+    for (const r of AUTRES.filter((_, i) => i % 3 === lot)) {
+      await p.goto(A + '#/' + r); await p.reload(); await p.waitForTimeout(/methode|planning/.test(r) ? 1500 : 700);
+      const f = p.frames().find((x) => x.url().includes('methode-des-j/index'));
+      const lire = async (ou, nom) => { for (const x of await ou.evaluate(audit)) if (parseFloat(x) < 4.4) fautes.add(nom + ' ' + x); };
+      if (f && /methode|planning/.test(r)) await lire(f, r); else await lire(p, r);
+      if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) fautes.add(r + ' dépasse');
+      const plus = p.locator('#sphere .gr-plus').filter({ visible: true }).first(); if (!f && await plus.count()) { await plus.click(); await p.waitForTimeout(350); await lire(p, r + ' ajout'); }
+    }
+    ok(!fautes.size && !err.length, `autres sphères ${theme} ${lot + 1}/3 : tout se lit, rien ne dépasse ${[...fautes, ...err].slice(0, 8).join(' | ')}`);
+  })));
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();
