@@ -16,7 +16,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const p = await (await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' })).newPage();
   p.on('pageerror', (e) => { erreurs.push(e.message); console.log('ERR', e.message); }); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
   let appels = 0, reponse = { titre: 'Sac Luna', prix: 49.9, devise: 'EUR', data: PNG, type: 'image/png' };
-  await p.route('https://script.google.com/**', (r) => { appels++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'POST' && /apercu/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
+  await p.route('https://script.google.com/**', (r) => { if (/apercu/.test(r.request().postData() ?? '')) appels++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'POST' && /apercu/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
   await p.goto(ADRESSE); await p.waitForTimeout(300);
   await p.evaluate(async () => {
     localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test');
@@ -68,6 +68,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Sac Luna' && await p.inputValue('#ev-dlg-idee [name=prix]') === '49,9', 'Lien : titre et prix récupérés');
   ok(await p.$('#ev-dlg-idee #ev-apercu img') !== null, 'Lien : photo récupérée');
   ok(/titre, prix, photo/.test(await p.innerText('#ev-statut')), 'Lien : le message dit ce qui a été trouvé');
+  await p.click('#ev-retirer-photo'); await p.click('#ev-recuperer'); await p.waitForSelector('#ev-dlg-idee #ev-apercu img', { timeout: 5000 }); ok(true, 'Photo retirée : le bouton du lien la récupère de nouveau');
+  const fond = await p.evaluate(async () => {
+    const t = document.createElement('canvas'); t.width = t.height = 40; const c = t.getContext('2d'); c.fillStyle = '#D5306D'; c.fillRect(15, 15, 10, 10);
+    const { reduirePhoto } = await import('./garde-robe/donnees.js'), i = await createImageBitmap(await reduirePhoto(await new Promise((k) => t.toBlob(k, 'image/png'))));
+    c.clearRect(0, 0, 40, 40); c.drawImage(i, 0, 0); return [...c.getImageData(2, 2, 1, 1).data];
+  });
+  ok(fond.slice(0, 3).every((v) => v > 248), `Image à fond transparent : fond blanc, pas noir (${fond})`);
   // ce que j'ai déjà écrit n'est jamais écrasé
   await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');

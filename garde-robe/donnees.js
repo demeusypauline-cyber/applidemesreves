@@ -65,7 +65,9 @@ export async function reduirePhoto(fichier, cote = 900) {
   const toile = document.createElement('canvas');
   toile.width = Math.round(image.width * echelle);
   toile.height = Math.round(image.height * echelle);
-  toile.getContext('2d').drawImage(image, 0, 0, toile.width, toile.height);
+  const c = toile.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, toile.width, toile.height);   // le JPEG n'a pas de transparence : sans fond, elle devient noire
+  c.drawImage(image, 0, 0, toile.width, toile.height);
   return new Promise((ok) => toile.toBlob(ok, 'image/jpeg', 0.82));
 }
 

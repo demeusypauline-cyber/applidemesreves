@@ -444,7 +444,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
       const r = await apercuLien(url), trouve = [];
       if (r.titre && !form.titre.value.trim()) { form.titre.value = r.titre.slice(0, 160); trouve.push('titre'); }
       if (r.prix && !form.prix.value.trim()) { form.prix.value = String(r.prix).replace('.', ','); trouve.push('prix'); }
-      if (r.data && !photo && !apercu.querySelector('img')) {
+      if (r.data && (!photo || (force && photo === 'retirer')) && !apercu.querySelector('img')) {
         const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
         photo = await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700); montrer(URL.createObjectURL(photo)); trouve.push('photo');
       }
