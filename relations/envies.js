@@ -409,10 +409,10 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
+    <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
     ${liste.personne === MOI ? `<fieldset class="gr-groupe ev-objet" id="ev-sphere" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Lier à</legend><div class="gr-puces">${[['', 'Rien'], ...Object.entries(SPHERES).map(([k, s]) => [k, s.nom])].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="sphere" value="${k}" ${(i.sphere ?? '') === k ? 'checked' : ''}>${t}</label>`).join('')}</div>
       <label class="gr-champ" id="ev-categorie" ${i.sphere === 'habit' ? '' : 'hidden'}>Catégorie<select name="categorie"><option value=""></option>${[...new Set([...CATEGORIES, i.categorie].filter(Boolean))].map((c) => `<option ${i.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
       ${lie ? `<button type="button" class="gr-pilule gr-pilule-claire" id="ev-voir-lie">${svg(SPHERES[i.sphere].icone)}<span>Ouvrir la fiche</span></button>` : ''}</fieldset>` : ''}
-    <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
     <fieldset class="gr-groupe"><legend>Labels</legend><div class="gr-puces" id="ev-tags">
       <label class="gr-recherche lo-cherche-champ">${svg('plus')}<input type="search" class="lo-cherche" id="ev-autre-tag" autocomplete="off" placeholder="Ajouter un label" aria-label="Ajouter un label"></label>${tagsConnus.map((t) => `<label class="gr-puce"><input type="checkbox" name="tag" value="${echapper(t)}" ${(i.tags ?? []).includes(t) ? 'checked' : ''}>#${echapper(t)}</label>`).join('')}</div></fieldset>
     <div class="ev-envie"><button type="button" class="re-etoiles ev-coeurs" id="ev-coeurs" aria-label="Préférence : ${i.coeurs ?? 0} sur 3">${[1, 2, 3].map((k) => `<span${k <= (i.coeurs ?? 0) ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</button></div>
@@ -465,10 +465,16 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   // à éviter : un mot de l'anti-wishlist dans le titre, et je le dis tout de suite
   form.titre.addEventListener('input', () => { const e = idee_a_eviter(form.titre.value, evites); if (e) dire(`À éviter : « ${e.texte} »`); else if (/^À éviter/.test(statut.textContent)) dire(''); });
   // lien collé : titre, prix et photo de la page, sans jamais écraser ce que j'ai déjà écrit
-  let dernier = '';
+  let dernier = '', lecture = null;   // lecture du lien en cours : enregistrer l'attend, sinon la photo serait perdue
   const dire = (t) => { statut.hidden = !t; statut.textContent = t; };
-  async function recuperer(force) {
-    const url = liensDe(form.liens.value)[0]; if (!url || (url === dernier && !force)) return;
+  const recuperer = (force) => {
+    if (force && lecture) return lecture;
+    const bouton = form.querySelector('#ev-recuperer'); bouton.setAttribute('aria-busy', 'true');
+    const l = lireLien(force).finally(() => { if (lecture === l) { lecture = null; bouton.removeAttribute('aria-busy'); } });
+    return (lecture = l);
+  };
+  async function lireLien(force) {
+    const url = liensDe(form.liens.value)[0]; if (!url && force) dire('Colle d’abord un lien'); if (!url || (url === dernier && !force)) return;
     dernier = url; dire('Je regarde le lien…');
     try {
       const r = await apercuLien(url), trouve = [];
@@ -487,6 +493,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   form.querySelector('#ev-recuperer').addEventListener('click', () => recuperer(true));
 
   async function enregistrer() {
+    if (lecture) await Promise.race([lecture, new Promise((k) => setTimeout(k, 20000))]);
+    if (!dlg.open || !form.isConnected) return null;   // fermé avec × pendant l'attente
     const titre = form.titre.value.trim(); if (!titre) return null;
     const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.')), genre = genreChoisi(), st = form.querySelector('[name=statut]:checked')?.value ?? 'souhaite';
     const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, tags: [...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), genre, statut: st, offert: st === 'achete',
@@ -497,7 +505,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
     return liste.personne === MOI ? lierIdee(n, st === 'achete', element ?? {}, !!element && statutDe(element) === 'achete') : n;
   }
-  form.addEventListener('submit', async (ev) => { ev.preventDefault(); const n = await enregistrer(); if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
+  form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (form.dataset.envoi) return; form.dataset.envoi = '1'; const n = dlg.open && await enregistrer(); delete form.dataset.envoi; if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });
   dlg.showModal();
   if (!element) form.titre.focus();

@@ -188,7 +188,12 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
   form.querySelector('#pf-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 600); montrer(URL.createObjectURL(photo)); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
   // lien de la boutique : nom, marque, photo et notes, seulement là où c'est vide
-  form.querySelector('#pf-recuperer').addEventListener('click', async () => {
+  let lecture = null;   // lecture du lien en cours : enregistrer l'attend, sinon la photo serait perdue
+  form.querySelector('#pf-recuperer').addEventListener('click', (ev) => {
+    if (lecture) return; const bouton = ev.currentTarget; bouton.setAttribute('aria-busy', 'true');
+    lecture = lireLien().finally(() => { lecture = null; bouton.removeAttribute('aria-busy'); });
+  });
+  async function lireLien() {
     const etat = form.querySelector('#pf-statut'), dire = (t) => { etat.hidden = !t; etat.textContent = t; }, url = form.lien.value.trim();
     if (!lienValide(url)) return dire('Colle une adresse qui commence par https://');
     dire('Je regarde le lien…');
@@ -202,10 +207,11 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       if (notes && NIVEAUX_NOTES.map(([k]) => remplir[k](notes[k])).some(Boolean)) trouve.push('notes');
       dire(r.parfum === undefined ? 'Notes : le script Drive doit être mis à jour' : trouve.length ? `Trouvé : ${trouve.join(', ')}` : notes ? 'Rien de nouveau trouvé sur cette page' : 'Cette page ne donne pas ses notes');
     } catch (err) { dire(err.message); }
-  });
+  }
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    if (lecture) { if (form.dataset.envoi) return; form.dataset.envoi = '1'; await Promise.race([lecture, new Promise((k) => setTimeout(k, 20000))]); delete form.dataset.envoi; if (!dlg.open || !form.isConnected) return; }
     const nom = form.nom.value.trim(); if (!nom) return;
     const coche = (n) => [...form.querySelectorAll(`[name=${n}]:checked`)].map((c) => c.value);
     const n = { ...p, nom, marque: form.marque.value.trim(), lien: form.lien.value.trim(), prix: form.prix.value === '' ? null : Number(form.prix.value), type: form.type.value, etat: form.etat.value,

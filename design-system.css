@@ -2591,3 +2591,6 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 /* Aperçu des livres lus : années petites et grises (noir adouci) */
 #lo-dlg-apercu .lo-annee h2, #lo-dlg-apercu .lo-annee h2 small { font-size: .8rem !important; line-height: 1.2; font-weight: 600; color: var(--noir, #000) !important; }
 #lo-dlg-apercu .lo-annee h2 { opacity: .58; }
+/* bouton occupé : son icône tourne */
+@keyframes tourne { to { rotate: 360deg; } }
+.gr-rond[aria-busy="true"] svg { animation: tourne 1s linear infinite; }

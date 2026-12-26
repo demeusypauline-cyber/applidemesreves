@@ -15,8 +15,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const erreurs = [];
   const p = await (await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' })).newPage();
   p.on('pageerror', (e) => { erreurs.push(e.message); console.log('ERR', e.message); }); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && erreurs.push(m.text()));
-  let appels = 0, reponse = { titre: 'Sac Luna', prix: 49.9, devise: 'EUR', data: PNG, type: 'image/png' };
-  await p.route('https://script.google.com/**', (r) => { if (/apercu/.test(r.request().postData() ?? '')) appels++; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'POST' && /apercu/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
+  let appels = 0, lent = 0, reponse = { titre: 'Sac Luna', prix: 49.9, devise: 'EUR', data: PNG, type: 'image/png' };
+  await p.route('https://script.google.com/**', async (r) => { if (/apercu/.test(r.request().postData() ?? '')) { appels++; if (lent) await new Promise((k) => setTimeout(k, lent)); } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'POST' && /apercu/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
   await p.goto(ADRESSE); await p.waitForTimeout(300);
   await p.evaluate(async () => {
     localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test');
@@ -69,6 +69,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.$('#ev-dlg-idee #ev-apercu img') !== null, 'Lien : photo récupérée');
   ok(/titre, prix, photo/.test(await p.innerText('#ev-statut')), 'Lien : le message dit ce qui a été trouvé');
   await p.click('#ev-retirer-photo'); await p.click('#ev-recuperer'); await p.waitForSelector('#ev-dlg-idee #ev-apercu img', { timeout: 5000 }); ok(true, 'Photo retirée : le bouton du lien la récupère de nouveau');
+  ok(await p.evaluate(() => { const b = document.querySelector('#ev-recuperer').getBoundingClientRect(), t = document.querySelector('#ev-statut').getBoundingClientRect(); return t.top - b.bottom < 30 && t.top >= b.bottom - 10; }), 'Lien : le message est juste sous le bouton');
   const fond = await p.evaluate(async () => {
     const t = document.createElement('canvas'); t.width = t.height = 40; const c = t.getContext('2d'); c.fillStyle = '#D5306D'; c.fillRect(15, 15, 10, 10);
     const { reduirePhoto } = await import('./garde-robe/donnees.js'), i = await createImageBitmap(await reduirePhoto(await new Promise((k) => t.toBlob(k, 'image/png'))));
@@ -78,8 +79,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // ce que j'ai déjà écrit n'est jamais écrasé
   await p.fill('#ev-dlg-idee [name=titre]', 'Mon sac'); await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/autre'); await p.press('#ev-dlg-idee [name=liens]', 'Tab'); await p.waitForTimeout(400);
   ok(await p.inputValue('#ev-dlg-idee [name=titre]') === 'Mon sac', 'Lien : un titre déjà écrit n’est pas remplacé');
+  // enregistrer avant la fin de la lecture : la photo n'est pas perdue
+  await p.click('#ev-retirer-photo'); lent = 1500; await p.click('#ev-recuperer');
+  ok(await p.getAttribute('#ev-recuperer', 'aria-busy') === 'true', 'Lien : le bouton tourne pendant la lecture');
   await p.fill('#ev-dlg-idee [name=notes]', 'Taille moyenne, couleur camel'); await p.click('#ev-coeurs'); await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  lent = 0;
   await p.waitForSelector('#ev-dlg-contenu[open] .ev-grille');
   ok((await p.innerText('#ev-dlg-contenu h1')).includes('Bob'), 'Idée ajoutée dans la liste de Bob (depuis sa fiche), sans créer de liste');
   let o = (await tous(p)).find((x) => x.titre === 'Mon sac');
