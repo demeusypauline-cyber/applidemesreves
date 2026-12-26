@@ -1,7 +1,7 @@
 // Garde-robe — synchronisation avec Google Drive, par le programme Apps Script de Pauline (garde-robe/drive-sync.gs).
 // Objet par objet, la version modifiée le plus récemment l'emporte ; les photos ne voyagent que si elles ont changé.
 import { tousLesObjets, ecrireObjet, lirePhoto, clesPhotos, ecrirePhoto, valider } from './donnees.js';
-import { chiffrerSynchro, dechiffrerSynchro, empreinteId } from './chiffrement.js';
+import { dechiffrerSynchro } from './chiffrement.js';
 
 const CLE_ADRESSE = 'reves-gr-sync';
 const CLE_DERNIERE = 'reves-gr-sync-date';
@@ -16,18 +16,11 @@ export const adresse = () => lire(CLE_ADRESSE);
 export const derniereSynchro = () => Number(lire(CLE_DERNIERE)) || 0;
 export const cleSecrete = () => lire(CLE_SECRETE);
 export function changerCle(c) { garder(CLE_SECRETE, c.trim()); }
-// Phrase de chiffrement : jamais envoyée au script. Sans elle, les fiches sensibles ne quittent pas l'appareil.
-export const phrase = () => lire('reves-gr-sync-phrase');
-export const phraseFausse = () => !!lire('reves-gr-phrase-erreur');
-export function changerPhrase(t) { garder('reves-gr-sync-phrase', t.trim()); }
 export function changerAdresse(url) { garder(CLE_ADRESSE, url.trim()); garder(CLE_DERNIERE, ''); }
 
 const enBase64 = (blob) => new Promise((ok) => { const l = new FileReader(); l.onload = () => ok(String(l.result).split(',')[1]); l.readAsDataURL(blob); });
 const depuisBase64 = (b64) => { const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
 
-// Fiches sensibles : elles partent chiffrées avec la phrase de chiffrement et sous un identifiant haché ; sans phrase, elles restent sur l'appareil.
-// La santé (sommeil, humeur, cycle, corps) part sans phrase, comme les autres fiches : choix de Pauline, 26 décembre 2026.
-const SENSIBLES = new Set(['depense', 'enveloppe', 'abonnement', 'epargne', 'finance-reglage', 'seance-bien-etre', 'gratitude', 'page-journal', 'memo', 'habitude', 'habitude-jour']);
 // Une fiche par jour (même identifiant sur tous les appareils) : si deux appareils l'ont modifiée chacun de leur côté,
 // on réunit les deux au lieu de garder seulement la plus récente (sommeil noté sur l'un, humeur sur l'autre).
 const REPRISE = Date.UTC(2026, 11, 17);   // avant cette date, les deux appareils avaient la même version : rien à réunir, la plus récente l'emporte
@@ -49,10 +42,8 @@ export async function reunir(a, b) {
   n.modifie = (neuf.modifie ?? 0) + 1;
   return n.nature === 'sante-jour' ? (await import('../sante/sommeil.js')).recalculer(n) : n;
 }
-const fermer = async (o) => {
-  if (!SENSIBLES.has(o.nature)) return o;
-  return { id: await empreinteId(o.id, phrase()), nature: 'chiffre', modifie: o.modifie, supprime: o.supprime ?? false, photoMaj: o.photoMaj, c: await chiffrerSynchro(JSON.stringify(o), phrase()) };
-};
+// Tout part sans phrase de chiffrement (choix de Pauline, 26 décembre 2026). Une ancienne fiche chiffrée se lit encore si l'appareil a gardé sa phrase.
+const phrase = () => lire('reves-gr-sync-phrase');
 export const ouvrir = async (o) => {
   if (o.nature !== 'chiffre') return o;
   try { return JSON.parse(await dechiffrerSynchro(o.c, phrase())); } catch { return null; }   // mauvaise clé : on ignore
@@ -94,11 +85,6 @@ async function faire() {
   const url = adresse();
   if (!url || !navigator.onLine) return { etat: url ? 'hors-ligne' : 'sans-adresse' };
   const serveur = new Map(((await demander(url, { action: 'etat' })).objets ?? []).map((o) => [o.id, o]));
-  // une phrase différente de celle des autres appareils : on n'envoie rien de sensible (pas de doublons chiffrés) et on le signale dans Paramètres
-  let fausse = false;
-  if (phrase()) { const t = [...serveur.values()].find((o) => o.nature === 'chiffre'); if (t) { try { await dechiffrerSynchro(t.c, phrase()); } catch { fausse = true; } } }
-  garder('reves-gr-phrase-erreur', fausse ? '1' : '');
-  const aPhrase = !!phrase() && !fausse;
   const locaux = new Map((await tousLesObjets()).map((o) => [o.id, o]));
   // une photo est sur l'appareil mais sa fiche ne le dit pas (importée, ou effacée par une version sans photo) : on la remet sur la fiche
   let recus = 0;
@@ -110,23 +96,20 @@ async function faire() {
   }
   const base = JSON.parse(lire(CLE_BASE) || '{}');
   for (const c of serveur.values()) {
-    if (c.nature === 'chiffre' ? !aPhrase : SENSIBLES.has(c.nature) || !PAR_JOUR.has(c.nature)) continue;
-    const o = await ouvrir(c), l = o && locaux.get(o.id);
-    if (!l || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id] || Math.min(l.modifie ?? 0, o.modifie ?? 0) < REPRISE) continue;
+    const o = c.nature === 'chiffre' || PAR_JOUR.has(c.nature) ? await ouvrir(c) : null, l = o && locaux.get(o.id);
+    if (!l || (o !== c && serveur.has(o.id)) || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id] || Math.min(l.modifie ?? 0, o.modifie ?? 0) < REPRISE) continue;
     const n = await reunir(l, o); await ecrireObjet(n); locaux.set(n.id, n); recus++;
   }
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
-  const idDistant = new Map();
-  for (const o of locaux.values()) idDistant.set(o.id, SENSIBLES.has(o.nature) && aPhrase ? await empreinteId(o.id, phrase()) : o.id);
-  const aEnvoyer = [...locaux.values()].filter((o) => aPhrase || !SENSIBLES.has(o.nature)).filter((o) => { const d = serveur.get(idDistant.get(o.id)); return !d || (o.modifie ?? 0) > (d.modifie ?? 0); });
+  const aEnvoyer = [...locaux.values()].filter((o) => { const d = serveur.get(o.id); return !d || (o.modifie ?? 0) > (d.modifie ?? 0); });
   // la fiche n'annonce sa photo qu'une fois la photo arrivée sur Drive : un envoi coupé est repris à la synchro suivante
-  const photoDistante = (o) => serveur.get(idDistant.get(o.id))?.photoMaj ?? 0;
+  const photoDistante = (o) => serveur.get(o.id)?.photoMaj ?? 0;
   const sansAnnonce = (o) => { if (o.supprime || (o.photoMaj ?? 0) <= photoDistante(o)) return o; const c = { ...o }; if (photoDistante(o)) c.photoMaj = photoDistante(o); else delete c.photoMaj; return c; };
-  const commun = aEnvoyer.length ? (await envoyer(url, { action: 'objets', objets: await Promise.all(aEnvoyer.map(sansAnnonce).map(fermer)) })).objets : [...serveur.values()];
+  const commun = aEnvoyer.length ? (await envoyer(url, { action: 'objets', objets: aEnvoyer.map(sansAnnonce) })).objets : [...serveur.values()];
   const ouverts = (await Promise.all(commun.map(ouvrir))).filter((o) => o && valider(o));   // une fiche mal formée venue de Drive est ignorée
   const aRecevoir = new Set();
   for (const o of ouverts) {
-    const l = locaux.get(o.id); if (!l) idDistant.set(o.id, SENSIBLES.has(o.nature) ? await empreinteId(o.id, phrase()) : o.id);
+    const l = locaux.get(o.id);
     if (!l || (o.modifie ?? 0) > (l.modifie ?? 0)) {
       // version plus récente qui ignore ma photo (photoMaj absente ; null = photo retirée exprès) : je garde la photo
       const n = l?.photoMaj && !o.supprime && o.photoMaj === undefined && await lirePhoto(o.id) ? { ...o, photoMaj: l.photoMaj } : o;
@@ -134,14 +117,8 @@ async function faire() {
       if (n === o && (o.photoMaj ?? 0) > (l?.photoMaj ?? 0)) aRecevoir.add(o.id);
     }
   }
-  for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = o.modifie;
+  for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = locaux.get(o.id)?.modifie ?? o.modifie;
   garder(CLE_BASE, JSON.stringify(base));
-  // purge des anciennes copies en clair, APRÈS l'écriture locale, et seulement quand la copie chiffrée équivalente existe déjà (le script le revérifie)
-  if (aPhrase) {
-    const paires = [];
-    for (const o of serveur.values()) if (SENSIBLES.has(o.nature)) paires.push({ id: o.id, hache: await empreinteId(o.id, phrase()) });
-    if (paires.length) await envoyer(url, { action: 'purger', paires });
-  }
   // 2. photos : la plus récente des deux l'emporte. Une photo qui échoue n'arrête pas les autres ; elle est retentée à la synchro suivante.
   let erreur = null, rates = 0, arrivees = [];
   const annoncer = async () => {   // les fiches dont la photo vient d'arriver sur Drive
@@ -152,12 +129,11 @@ async function faire() {
       const n = { ...o, modifie: (o.modifie ?? 0) + 1 }; await ecrireObjet(n); lot.push(n);
     }
     arrivees = [];
-    if (lot.length) await envoyer(url, { action: 'objets', objets: await Promise.all(lot.map(fermer)) });
+    if (lot.length) await envoyer(url, { action: 'objets', objets: lot });
   };
   const absentes = JSON.parse(lire(CLE_ABSENTES) || '{}');   // photos introuvables sur Drive : redemandées au plus une fois par jour
   for (const o of locaux.values()) {
     if (rates >= 3) break;
-    if (SENSIBLES.has(o.nature) && !aPhrase) continue;
     const ici = o.photoMaj ?? 0, labas = photoDistante(o);
     try {
       if (o.supprime) { if (ici > labas) await envoyer(url, { action: 'photo', id: o.id, data: null }); continue; }

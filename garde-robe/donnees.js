@@ -121,12 +121,12 @@ export async function importer(fichier, motDePasse = '', infos = {}) {
   if (Array.isArray(brut)) brut = { format: 'garde-robe-1', objets: brut };   // anciennes sauvegardes du Drive : la liste seule
   if (brut?.format !== 'garde-robe-1' || !Array.isArray(brut.objets)) throw new Error('Ce fichier n’est pas une sauvegarde de l’appli.');
   // contrôle avant d'écrire quoi que ce soit : chaque objet doit avoir un id texte ; seules les photos intégrées (data:image/) sont acceptées
-  // sauvegarde du Drive : santé, finances et journal y sont chiffrés avec ma phrase de chiffrement
+  // anciennes sauvegardes du Drive : certaines fiches y étaient chiffrées
   const messages = []; let fermes = 0;
   if (brut.objets.some((o) => o?.nature === 'chiffre')) {
     const { ouvrir } = await import('./synchro.js');
     brut.objets = (await Promise.all(brut.objets.map(async (o) => { const x = o ? await ouvrir(o) : null; if (o?.nature === 'chiffre' && !x) fermes++; return x; }))).filter(Boolean);
-    if (fermes) messages.push(`${fermes} fiches chiffrées non lues : saisis d’abord ta phrase de chiffrement au-dessus.`);
+    if (fermes) messages.push(`${fermes} anciennes fiches chiffrées n’ont pas pu être lues.`);
   }
   const objets = brut.objets.filter((o) => valider(o));
   if (brut.objets.length && !objets.length) throw new Error('Aucune fiche valide dans ce fichier.');

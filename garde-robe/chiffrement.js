@@ -20,22 +20,11 @@ export async function dechiffrer(fichierJson, motDePasse) {
   } catch { throw new Error('Mot de passe incorrect ou fichier abîmé.'); }
 }
 
-// Chiffrement rapide pour la synchro : la clé est dérivée une seule fois (sel fixe de l'appli), un IV aléatoire par objet.
+// Lecture des anciennes fiches chiffrées de la synchro (plus aucune n'est créée) : la clé est dérivée une seule fois (sel fixe de l'appli), un IV aléatoire par objet.
 const SEL_SYNCHRO = new TextEncoder().encode('reves-synchro-sante-v1');
 const clesSynchro = new Map();
 const cleSynchro = (secret) => { if (!clesSynchro.has(secret)) clesSynchro.set(secret, cle(secret, SEL_SYNCHRO)); return clesSynchro.get(secret); };
-export async function chiffrerSynchro(texte, secret) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cleSynchro(secret), new TextEncoder().encode(texte));
-  return enB64(iv) + '.' + enB64(c);
-}
 export async function dechiffrerSynchro(texte, secret) {
   const [iv, c] = texte.split('.');
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(iv) }, await cleSynchro(secret), deB64(c)));
-}
-
-// Identifiant envoyé à Drive pour une fiche sensible : empreinte de « phrase + id », pour que les dates des fiches ne se lisent pas dans le fichier.
-export async function empreinteId(id, secret) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('id|' + secret + '|' + id));
-  return 'x-' + [...new Uint8Array(h)].map((o) => o.toString(16).padStart(2, '0')).join('').slice(0, 40);
 }

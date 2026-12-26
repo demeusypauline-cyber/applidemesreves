@@ -460,7 +460,6 @@ function dessinerParametresSynchro(c) {
       <form class="gr-pile" id="gr-form-synchro">
         <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
         <label class="gr-champ">Clé secrète<input type="password" id="gr-cle" autocomplete="off" spellcheck="false"></label>
-        <label class="gr-champ">Phrase de chiffrement (finances, journal, habitudes)<input type="password" id="gr-phrase" autocomplete="off" spellcheck="false"></label>
         <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
         <p class="gr-message" id="gr-etat-synchro" role="status"></p>
       </form>
@@ -478,15 +477,14 @@ function dessinerParametresSynchro(c) {
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
     const etat = $('#gr-etat-synchro');
-    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; if (s.phraseFausse()) etat.textContent += ' · La phrase de chiffrement n’est pas celle des autres appareils : finances, journal et habitudes ne sont pas envoyés.'; else if (d && !s.phrase()) etat.textContent += ' · Finances, journal et habitudes restent sur cet appareil : il manque la phrase de chiffrement.'; };
-    // clé et phrase déjà enregistrées : des points le montrent (leur texte n'est jamais réaffiché)
-    const points = () => { $('#gr-cle').placeholder = s.cleSecrete() ? '••••••••••••' : ''; $('#gr-phrase').placeholder = s.phrase() ? '••••••••••••' : ''; };
+    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; };
+    // clé déjà enregistrée : des points le montrent (son texte n'est jamais réaffiché)
+    const points = () => { $('#gr-cle').placeholder = s.cleSecrete() ? '••••••••••••' : ''; };
     $('#gr-adresse').value = s.adresse(); dire(); points();
     window.addEventListener('gr-synchro-faite', dire);
     const garder = () => {
       const url = $('#gr-adresse').value.trim();
       if ($('#gr-cle').value.trim()) s.changerCle($('#gr-cle').value);
-      if ($('#gr-phrase').value.trim()) s.changerPhrase($('#gr-phrase').value);
       if (url !== s.adresse()) { s.changerAdresse(url); if (url) s.demarrerSynchroAuto(); }
       points();
     };
