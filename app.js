@@ -478,7 +478,7 @@ function dessinerParametresSynchro(c) {
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
     const etat = $('#gr-etat-synchro');
-    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; if (s.phraseFausse()) etat.textContent += ' · La phrase de chiffrement n’est pas celle des autres appareils : santé, finances et journal ne sont pas envoyés.'; };
+    const dire = () => { if (!etat.isConnected) { window.removeEventListener('gr-synchro-faite', dire); return; } const d = s.derniereSynchro(); etat.textContent = d ? `Dernière synchronisation : ${new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''; if (s.phraseFausse()) etat.textContent += ' · La phrase de chiffrement n’est pas celle des autres appareils : santé, finances et journal ne sont pas envoyés.'; else if (d && !s.phrase()) etat.textContent += ' · Santé, finances, journal et habitudes restent sur cet appareil : il manque la phrase de chiffrement.'; };
     // clé et phrase déjà enregistrées : des points le montrent (leur texte n'est jamais réaffiché)
     const points = () => { $('#gr-cle').placeholder = s.cleSecrete() ? '••••••••••••' : ''; $('#gr-phrase').placeholder = s.phrase() ? '••••••••••••' : ''; };
     $('#gr-adresse').value = s.adresse(); dire(); points();

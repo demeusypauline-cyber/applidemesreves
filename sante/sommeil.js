@@ -82,7 +82,7 @@ export async function enregistrerHeureSommeil(champ, instant = new Date()) {
   await enregistrerObjet(nuit); return nuit;
 }
 // Sieste depuis l'accueil : le curseur note le début (siesteDebut) puis la fin ; la sieste s'ajoute à la durée du jour, la nuit garde ses horaires.
-const recalculer = (nuit) => { if (nuit.sommeilAuto !== false && nuit.coucher && nuit.lever) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; } return nuit; };
+export const recalculer = (nuit) => { if (nuit.sommeilAuto !== false && nuit.coucher && nuit.lever) { nuit.sommeil = Math.round(((duree(nuit.coucher, nuit.lever) ?? 0) + dureeSiestes(nuit.siestes)) * 10) / 10; nuit.sommeilAuto = true; } return nuit; };
 export async function commencerSieste(instant = new Date()) {
   const date = iso(instant), ancien = (await lireNuits()).find((j) => j.date === date) ?? {};
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, siesteDebut: heure(instant), cree: ancien.cree ?? instant.getTime(), modifie: instant.getTime() };
@@ -160,25 +160,12 @@ export async function enregistrerForme(n, date = aujourdhui()) {
   const nuit = { ...ancien, id: idNuit(date), nature: 'sante-jour', date, forme: n, cree: ancien.cree ?? t, modifie: t };
   await enregistrerObjet(nuit); return nuit;
 }
-// Finalisation à 18 h : complète uniquement le lever manquant d'une nuit ayant un coucher.
-export async function finaliserNuit(date = aujourdhui()) {
-  const ancien = (await lireNuits()).find((j) => j.date === date);
-  if (!ancien?.coucher || ancien.finalisee) return false;
-  // plus d'horaire par défaut : sans lever noté, la nuit reste sans durée (rien n'est inventé)
-  const nuit = { ...ancien, finalisee: true, modifie: Date.now() };
-  await enregistrerObjet(nuit); return true;
-}
-// Toutes les nuits passées restées sans lever (jour sauté, appli non ouverte) sont terminées avec les heures par défaut.
-export async function verifierFinalisationSommeil(instant = new Date()) {
+export async function verifierFinalisationSommeil() {
   // réparation : un « lever » noté à minuit, quelques minutes après un coucher du soir, est impossible : on l'enlève, le coucher reste
   for (const n of (await lireNuits()).filter((j) => j.coucher && j.lever && j.leverReel !== false && Number(j.coucher.slice(0, 2)) >= 12 && ((duree(j.coucher, j.lever) ?? 24) < 0.25 || j.lever < '01:00'))) {
     const { lever, leverReel, ...reste } = n;
-    await enregistrerObjet({ ...reste, ...(n.sommeilAuto ? { sommeil: null, sommeilAuto: false } : {}), modifie: Date.now() });
+    await enregistrerObjet({ ...reste, ...(n.sommeilAuto ? { sommeil: null, sommeilAuto: false } : {}), modifie: (n.modifie ?? 0) + 1 });   // une réparation automatique ne passe pas devant ce que j'ai noté sur un autre appareil
   }
-  const jour = iso(instant), limite = instant.getHours() >= 18 ? jour : decaler(jour, -1);
-  let fait = false;
-  for (const n of (await lireNuits()).filter((j) => j.coucher && !j.finalisee && j.date <= limite).sort((a, b) => (a.date < b.date ? -1 : 1))) fait = (await finaliserNuit(n.date)) || fait;
-  return fait;
 }
 // Fenêtre « Modifier la nuit » (utilisée par l'agenda de Santé)
 export async function ouvrirNuit(svg, dateInitiale, apres) {

@@ -6,6 +6,7 @@ import { chiffrerSynchro, dechiffrerSynchro, empreinteId } from './chiffrement.j
 const CLE_ADRESSE = 'reves-gr-sync';
 const CLE_DERNIERE = 'reves-gr-sync-date';
 const CLE_SECRETE = 'reves-gr-sync-cle';   // clé secrète : sur l'appareil seulement, jamais dans le dépôt
+const CLE_BASE = 'reves-gr-sync-base';   // fiches du jour : dernière version commune aux appareils
 const CLE_ABSENTES = 'reves-gr-photos-absentes';
 const CLE_PHOTOS_NOTION = 'reves-photos-notion';
 const lire = (cle) => { try { return localStorage.getItem(cle) || ''; } catch { return ''; } };
@@ -26,6 +27,26 @@ const depuisBase64 = (b64) => { const s = atob(b64); const a = new Uint8Array(s.
 
 // Fiches sensibles : elles partent chiffrées avec la phrase de chiffrement et sous un identifiant haché ; sans phrase, elles restent sur l'appareil.
 const SENSIBLES = new Set(['sante-jour', 'sante-reglage', 'cycle', 'corps', 'depense', 'enveloppe', 'abonnement', 'epargne', 'finance-reglage', 'seance-bien-etre', 'gratitude', 'page-journal', 'memo', 'habitude', 'habitude-jour']);
+// Une fiche par jour (même identifiant sur tous les appareils) : si deux appareils l'ont modifiée chacun de leur côté,
+// on réunit les deux au lieu de garder seulement la plus récente (sommeil noté sur l'un, humeur sur l'autre).
+const PAR_JOUR = new Set(['sante-jour', 'cycle', 'corps', 'habitude-jour', 'page-journal']);
+export async function reunir(a, b) {
+  const [vieux, neuf] = (a.modifie ?? 0) <= (b.modifie ?? 0) ? [a, b] : [b, a], n = { ...vieux }, plein = (v) => v !== null && v !== undefined && v !== '';
+  // un sommeil commencé reste en cours, sauf s'il est déjà terminé sur l'autre appareil ou trop vieux
+  if (n.siesteDebut && ((neuf.siestes ?? []).concat(neuf).some((x) => x.coucher === n.siesteDebut) || (neuf.modifie ?? 0) - (vieux.modifie ?? 0) > 864e5)) delete n.siesteDebut;
+  for (const [k, v] of Object.entries(neuf)) {
+    const w = vieux[k];
+    const deux = (x, y) => (!plein(x) || (plein(y) && y.includes(x)) ? y ?? x : !plein(y) || x.includes(y) ? x : x + '\n\n' + y);   // deux textes différents : gardés l'un après l'autre
+    if (neuf.nature === 'page-journal' && k === 'lumieres' && v && w) n[k] = Array.from({ length: Math.max(v.length, w.length) }, (_, i) => (plein(v[i]) && plein(w[i]) && v[i] !== w[i] ? `${v[i]} / ${w[i]}` : plein(v[i]) ? v[i] : w[i] ?? ''));
+    else if (Array.isArray(v) && Array.isArray(w)) { const vus = new Set(v.map((x) => JSON.stringify(x))); n[k] = [...v, ...w.filter((x) => !vus.has(JSON.stringify(x)))]; }
+    else if (k === 'faits' && v && w) { n[k] = { ...w }; for (const [h, x] of Object.entries(v)) n[k][h] = Math.max(x ?? 0, w[h] ?? 0); }
+    else if (neuf.nature === 'cycle' && typeof v === 'boolean') n[k] = v || w === true;
+    else if (neuf.nature === 'page-journal' && k === 'texte') n[k] = deux(v, w);
+    else if (plein(v) || !plein(w)) n[k] = v;
+  }
+  n.modifie = (neuf.modifie ?? 0) + 1;
+  return n.nature === 'sante-jour' ? (await import('../sante/sommeil.js')).recalculer(n) : n;
+}
 const fermer = async (o) => {
   if (!SENSIBLES.has(o.nature)) return o;
   return { id: await empreinteId(o.id, phrase()), nature: 'chiffre', modifie: o.modifie, supprime: o.supprime ?? false, photoMaj: o.photoMaj, c: await chiffrerSynchro(JSON.stringify(o), phrase()) };
@@ -85,6 +106,13 @@ async function faire() {
     const n = { ...o, photoMaj: Date.now(), modifie: (o.modifie ?? 0) + 1 };
     await ecrireObjet(n); locaux.set(id, n); recus++;
   }
+  const base = JSON.parse(lire(CLE_BASE) || '{}');
+  if (aPhrase) for (const c of serveur.values()) {
+    if (c.nature !== 'chiffre') continue;
+    const o = await ouvrir(c), l = o && locaux.get(o.id);
+    if (!l || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id]) continue;
+    const n = await reunir(l, o); await ecrireObjet(n); locaux.set(n.id, n); recus++;
+  }
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
   const idDistant = new Map();
   for (const o of locaux.values()) idDistant.set(o.id, SENSIBLES.has(o.nature) && aPhrase ? await empreinteId(o.id, phrase()) : o.id);
@@ -104,6 +132,7 @@ async function faire() {
       if (n === o && (o.photoMaj ?? 0) > (l?.photoMaj ?? 0)) aRecevoir.add(o.id);
     }
   }
+  if (aPhrase) { for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = o.modifie; garder(CLE_BASE, JSON.stringify(base)); }
   // purge des anciennes copies en clair, APRÈS l'écriture locale, et seulement quand la copie chiffrée équivalente existe déjà (le script le revérifie)
   if (aPhrase) {
     const paires = [];
