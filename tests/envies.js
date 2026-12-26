@@ -168,7 +168,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
   // pris, total, retour à l'écran des listes
   await p.waitForSelector('#ev-dlg-contenu [data-pris]', { state: 'attached' });
-  await p.$$eval('#ev-dlg-contenu [data-pris]', (l) => l[0].click());
+  await p.locator('#ev-dlg-contenu [data-pris]').first().evaluate((e) => e.click());   // attend la grille si la page se redessine
   await p.waitForTimeout(300);
   await p.click('#ev-dlg-contenu [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-contenu[open]'));
   // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien

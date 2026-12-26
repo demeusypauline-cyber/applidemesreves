@@ -188,6 +188,18 @@ function image_(x) {
   const i = [].concat((x && x.image) || (variante && variante.image) || [])[0];
   return !i ? '' : typeof i === 'string' ? i : (i.url || i.contentUrl || '');
 }
+// Parfums : le passage de la page qui parle des notes de tête, de cœur et de fond ; l'appli le range ensuite
+function passageParfum_(html) {
+  const lettres = { ecirc: 'ê', eacute: 'é', egrave: 'è', agrave: 'à', acirc: 'â', ccedil: 'ç', icirc: 'î', ocirc: 'ô', oelig: 'œ', nbsp: ' ', rsquo: '’', '#x27': "'" };
+  const clair = function (t) { return texte_(t.replace(/\\u([0-9a-f]{4})/gi, function (x, c) { return String.fromCharCode(parseInt(c, 16)); }).replace(/&(#?\w+);/g, function (x, c) { return lettres[c] || x; }).replace(/<[^>]*>|\\[nrt]/g, ' | ')).replace(/\|[\s|]*\|/g, '|'); };
+  const essais = [html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' '), html];   // d'abord le texte visible, sinon les données de la page
+  for (let i = 0; i < essais.length; i++) {
+    const t = clair(essais[i]), cle = /notes? de t[êe]te|t[êe]te\s*[|:]|\bses notes\b|pyramide olfactive|notes? olfactives?/gi;
+    let m;
+    while ((m = cle.exec(t))) { const p = t.slice(m.index, m.index + 1200); if (/c(œ|oe)ur/i.test(p) && /fond|base/i.test(p)) return p; }
+  }
+  return '';
+}
 function lireApercu_(html, adresse) {
   const produit = produitJsonLd_(html), offre = produit ? prixOffre_(produit) : null;
   const prix = (offre && offre.prix) || nombre_(meta_(html, ['product:sale_price:amount', 'product:price:amount', 'og:price:amount', 'price']));
@@ -199,6 +211,8 @@ function lireApercu_(html, adresse) {
     titre: texte_((produit && produit.name) || meta_(html, ['og:title', 'twitter:title']) || (t ? t[1] : '')),
     prix: prix,
     devise: devise,
+    marque: texte_(produit && produit.brand && (produit.brand.name || (typeof produit.brand === 'string' ? produit.brand : ''))),
+    parfum: passageParfum_(html),
     image: absolu_(texte_(image_(produit) || image), adresse)
   };
 }

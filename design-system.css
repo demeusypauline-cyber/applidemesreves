@@ -2578,3 +2578,11 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 
 .lo-offert[hidden], .lo-possession[hidden] { display: none; }
 .lo-possession { display: grid; gap: inherit; }
+/* Ranger un achat : cinq sphères, trois puis deux, sans trou */
+.ev-spheres { grid-template-columns: repeat(6, 1fr); }
+.ev-spheres .pa-lieu { grid-column: span 2; }
+.ev-spheres .pa-lieu:nth-child(n + 4) { grid-column: span 3; }
+#ev-sphere .gr-champ:not([hidden]), #ev-voir-lie { margin-block-start: 12px; }
+#ev-categorie[hidden] { display: none; }
+#ev-dlg-sphere.gr-fenetre { block-size: fit-content !important; }
+#ev-dlg-sphere .gr-form { padding-block-end: 20px; }

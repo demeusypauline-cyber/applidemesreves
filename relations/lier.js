@@ -1,0 +1,95 @@
+// Wishlist → sphère : une idée peut être liée à une fiche d'une autre sphère (idée.sphere + idée.lie ↔ fiche.envie).
+// Parfum, habit et livre existent dès le lien, comme non possédés (« Essayé », « Shopping », « Non possédé ») ; une fois achetés, ils passent dans mes affaires.
+// Skin care et maquillage n'ont pas d'état « non possédé » : leur fiche est créée à l'achat.
+import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, supprimerObjet } from '../garde-robe/donnees.js';
+import { CATEGORIES } from '../garde-robe/listes.js';
+import { completerNotes, sansNotes } from '../beaute/notes-parfum.js';
+
+const jour = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const beaute = (rayon, base) => ({
+  cree: (i) => ({ nature: 'beaute', rayon, nom: i.titre, type: '', etat: 'En cours', ...base }),
+  aMoi: (o) => o.etat === 'En cours',
+});
+export const SPHERES = {
+  parfum: { nom: 'Parfum', icone: 'beaute', page: '#/beaute/parfums', avant: true, meme: (o, i) => o.nature === 'beaute' && o.rayon === 'Parfum' && (pareil(o.nom, i.titre) || compris(o.nom, i.titre)),
+    ...beaute('Parfum', { type: 'Eau de parfum' }), acheter: () => ({ etat: 'En cours' }), rendre: () => ({ etat: 'Essayé' }) },
+  habit: { nom: 'Habit', icone: 'garderobe', page: '#/garde-robe/dressing', pageAvant: '#/garde-robe/wishlist', avant: true,
+    cree: (i) => ({ intitule: i.titre, type: ['Colliers', 'Boucles d\'oreilles'].includes(i.categorie) ? 'Bijou' : 'Vêtement', categorie: i.categorie ?? '', couleurs: [], saisons: [], occasions: [], marque: '' }),
+    aMoi: (o) => !['Shopping', 'Rupture'].includes(o.statut), acheter: () => ({ statut: 'Dressing', achete: Date.now(), dateAchat: jour() }), rendre: () => ({ statut: 'Shopping', achete: null, dateAchat: null }) },
+  livre: { nom: 'Livre', icone: 'livre', page: '#/cinematheque/livres', avant: true, meme: (o, i) => o.nature === 'livre' && !(o.volumes > 1) && pareil(o.titre, i.titre),
+    cree: (i) => ({ nature: 'livre', titre: i.titre, statut: 'À lire' }), aMoi: (o) => (o.origine ?? 'Bibliothèque') === 'Bibliothèque', acheter: () => ({ origine: 'Bibliothèque', rendreLe: null }), rendre: () => ({ origine: 'Non possédé' }) },
+  soin: { nom: 'Skin care', icone: 'skincare', page: '#/beaute/skin-care', ...beaute('Skin care', { actifs: [], zones: ['Visage'] }) },
+  maquillage: { nom: 'Maquillage', icone: 'maquillage', page: '#/beaute/maquillage', ...beaute('Maquillage', {}) },
+};
+const plat = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// « Jardin de nuit » dans « Maison Luna Eau de Parfum Jardin de Nuit » : c'est le même (deux mots au moins)
+const compris = (court, long) => plat(court).split(' ').length > 1 && ` ${plat(long)} `.includes(` ${plat(court)} `);
+const pareil = (a, b) => !!plat(a) && plat(a) === plat(b);
+// catégorie d'habit lue dans le titre (« Robe longue fleurie » → Robe) : elle range la pièce dans la bonne ligne des tenues
+const AUTRES_NOMS = { jean: 'Jeans', manteau: 'Manteaux', veste: 'Vestes', blazer: 'Vestes', collier: 'Colliers', ceinture: 'Ceintures', collant: 'Collants', basket: 'Chaussures', botte: 'Chaussures', bottine: 'Chaussures', sandale: 'Chaussures', escarpin: 'Chaussures', mocassin: 'Chaussures', ballerine: 'Chaussures', chaussure: 'Chaussures', sneaker: 'Chaussures', tee: 'T-shirt', top: 'T-shirt', pantacourt: 'Pantalon' };
+export function categorieDe(titre) {
+  const t = ` ${plat(titre)} `, trouve = [...CATEGORIES].sort((a, b) => b.length - a.length).find((c) => t.includes(` ${plat(c)} `) || t.includes(` ${plat(c)}s `));
+  if (trouve) return trouve;
+  const mot = Object.keys(AUTRES_NOMS).find((m) => t.includes(` ${m} `) || t.includes(` ${m}s `) || t.includes(` ${m}x `));
+  return mot && CATEGORIES.includes(AUTRES_NOMS[mot]) ? AUTRES_NOMS[mot] : '';
+}
+// fiche créée par le lien et jamais modifiée depuis (l'envoi de la photo ajoute 1 à « modifie »)
+const intacte = (o) => (o.modifie ?? 0) - (o.cree ?? 0) < 10;
+
+// À appeler après chaque enregistrement d'une idée. « avant » : l'idée telle qu'elle était. Rend l'idée à jour.
+export async function lierIdee(idee, achete, avant = {}, acheteAvant = false) {
+  let i = idee; const tous = await tousLesObjets(), vivant = (id) => (id ? tous.find((o) => o.id === id && !o.supprime) : null);
+  const garder = async (champs) => { i = { ...i, ...champs, modifie: Date.now() }; await enregistrerObjet(i); };
+  let o = vivant(i.lie);
+  if (avant.sphere && avant.sphere !== i.sphere) {   // autre sphère : la fiche d'avant part si je n'y ai pas touché, sinon elle reste, sans lien
+    if (o?.envie === i.id) { if (intacte(o)) await supprimerObjet(o.id); else await enregistrerObjet({ ...o, envie: null, modifie: Date.now() }); }
+    o = null; if (i.lie) await garder({ lie: null });
+  }
+  const s = SPHERES[i.sphere]; if (!s) return i;
+  const change = achete !== acheteAvant, maj = async (champs) => enregistrerObjet({ ...o, ...champs, modifie: Date.now() });
+  if (!o) {
+    if (!(s.avant || achete) || (i.lie && !change)) return i;   // fiche supprimée exprès : elle ne revient pas toute seule
+    o = s.meme && tous.find((x) => !x.supprime && s.meme(x, i));   // déjà notée dans la sphère : je la relie, sans doublon
+    if (o) { if (achete && !s.aMoi(o)) await maj({ ...s.acheter(), envie: i.id }); else if (!s.aMoi(o)) await maj({ envie: i.id }); }
+    else {
+      const t = Date.now(), photo = i.photoMaj ? await lirePhoto(i.id).catch(() => null) : null;
+      o = { id: nouvelId(), ...s.cree(i), ...(achete ? s.acheter?.() : s.rendre?.()), prix: i.prix ?? null, lien: i.liens?.[0] ?? '', envie: i.id, ...(photo ? { photoMaj: t } : {}), cree: t, modifie: t };
+      if (photo) await enregistrerPhoto(o.id, photo);
+      await enregistrerObjet(o);
+    }
+    await garder({ lie: o.id });
+    if (i.sphere === 'parfum' && i.liens?.[0] && (sansNotes(o) || !o.marque)) completerNotes(o.id, i.liens[0]).catch(() => {});   // en arrière-plan ; à défaut, le bouton de sa fiche
+    return i;
+  }
+  if (change && achete && s.acheter && !s.aMoi(o)) await maj({ ...s.acheter(), prix: o.prix ?? i.prix ?? null, envie: i.id });
+  else if (change && !achete && o.envie === i.id) {
+    if (s.rendre) { if (s.aMoi(o) && (i.sphere !== 'habit' || o.statut === 'Dressing')) await maj(s.rendre()); }
+    else if (intacte(o)) { await supprimerObjet(o.id); await garder({ lie: null }); }
+  }
+  if (i.sphere === 'habit' && i.categorie && i.categorie !== avant.categorie && avant.lie) { o = (await tousLesObjets()).find((x) => x.id === o.id); if (o.categorie !== i.categorie) await maj({ categorie: i.categorie }); }
+  return i;
+}
+// L'inverse : une fiche liée passée dans mes affaires depuis sa propre sphère → son idée devient « Acheté ». Rend vrai si quelque chose a changé.
+export async function suivreAchats() {
+  const tous = await tousLesObjets(), parId = new Map(tous.filter((o) => !o.supprime).map((o) => [o.id, o])); let fait = false;
+  for (const i of tous) {
+    if (i.supprime || i.nature !== 'envie-idee' || !i.lie || i.statut === 'achete') continue;
+    const s = SPHERES[i.sphere], o = parId.get(i.lie); if (!s?.avant || !o) continue;
+    if (!s.aMoi(o)) { if (o.envie !== i.id) await enregistrerObjet({ ...o, envie: i.id, modifie: Date.now() }); continue; }   // déjà notée « En cours » au moment du lien, puis passée à « Essayé »
+    if (o.envie !== i.id) continue;   // possédée avant le lien : je veux la racheter
+    await enregistrerObjet({ ...i, statut: 'achete', offert: true, offertLe: jour(), avant: i.statut ?? 'souhaite', modifie: Date.now() }); fait = true;
+  }
+  return fait;
+}
+// Acheté sans sphère choisie : je demande où le ranger. × = nulle part.
+export function choisirSphere(svg, titre) {
+  return new Promise((ok) => {
+    const d = preparerFenetre('ev-dlg-sphere'); let choix = null; d.setAttribute('aria-labelledby', 'ev-titre-sphere');
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-sphere">Ranger dans</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Ne pas ranger : ${echapper(titre)}">${svg('fermer')}</button></div>
+      <div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, s]) => `<button type="button" class="pa-lieu" data-sphere="${k}">${svg(s.icone)}<span>${s.nom}</span></button>`).join('')}</div></div>`;
+    d.querySelector('.ev-spheres').addEventListener('click', (e) => { const b = e.target.closest('[data-sphere]'); if (b) { choix = b.dataset.sphere; d.close(); } });
+    d.addEventListener('close', () => ok(choix), { once: true });
+    d.showModal();
+  });
+}
