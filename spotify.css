@@ -1,5 +1,5 @@
 /* Mise en page « Spotify » (demande de Pauline, 26 décembre 2026), reprise de son lecteur audio, avec les couleurs de l'appli, en clair et en sombre.
-   Dans toutes les sphères, quand app.js pose <html data-style="spotify">. Pour revenir en arrière : STYLE_SPOTIFY = false dans app.js.
+   Dans toutes les sphères et à l'accueil, quand <html> porte data-style="spotify". Pour revenir en arrière : STYLE_SPOTIFY = false dans app.js.
    Le « :is(#s #s #s, …) » donne à ces règles la priorité sur design-system.css sans rien y changer. Seul dégradé : le haut de la page. */
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 :root[data-style="spotify"] { --sp-haut: #F8D8E6; --sp-page: #fff; --sp-encre: #000; --sp-doux: #72263D; --sp-voile: #F8D8E6; --sp-carte: #F8D8E6; --sp-choix: #D5306D; --sp-sur: #fff; --sp-trait: #EF92C1; --sp-vide: #F8D8E6; --sp-planche: #72263D; --sp-tuile: #F5E8AA; }
@@ -17,7 +17,7 @@
   & #sphere iframe { background: none !important; color-scheme: var(--sp-mode, light); }
   & .entete-sphere { background: none !important; border: 0 !important; box-shadow: none !important; }
   & #titre-sphere { color: var(--sp-encre) !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
-  & .motif { visibility: hidden; }
+  & #sphere .motif { visibility: hidden; }
   & .bouton-maison { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: none !important; }
   & .bouton-maison svg { stroke: var(--sp-encre) !important; }
 
@@ -129,6 +129,26 @@
   & #sphere :is(.re-arbre-pers, .re-arbre-ami, .re-figurant) > span:not(.re-avatar) { color: inherit !important; }
   & #sphere .sa-j:is([data-t="fertile"], [data-t="prevues"]):not([aria-current="date"], [data-p]) .sa-n { color: #000 !important; }
   & #sphere .sa-tuile { border-radius: 12px !important; }
+
+  /* ---- accueil ---- */
+  & body:has(#accueil:not([hidden])) { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & #accueil { background: none !important; }
+  & #accueil .marque, & #accueil .accroche { color: var(--sp-encre) !important; }
+  & #accueil .bouton-parametres { color: var(--sp-encre) !important; }
+  & #accueil .bouton-parametres svg { stroke: currentColor !important; }
+  & #accueil #titre-accueil { color: var(--sp-choix) !important; font-weight: 800 !important; letter-spacing: -.03em !important; }
+  & #accueil #titre-accueil svg { color: var(--sp-choix) !important; stroke: currentColor !important; }
+  & #accueil .groupe-bascule { color: var(--sp-encre) !important; padding-inline: 0 !important; }
+  & #accueil .groupe-bascule span { font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em; }
+  & #accueil .zones { background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  & #accueil .zone { border-radius: 12px !important; box-shadow: none !important; }
+  & #accueil .jour { --j-fond: transparent; --j-puce: var(--sp-voile); --j-texte: var(--sp-encre); background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
+  & #accueil #jour-titre { font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em !important; text-align: start !important; color: var(--sp-encre) !important; }
+  & #accueil .jour-cycle { background: none !important; padding-inline: 0 !important; }
+  & #accueil .jour-barre i.fait { background: var(--sp-choix) !important; }
+  & #accueil .jour-barre { background: var(--sp-voile) !important; }
+  & #accueil .jour-barre-reste { background: var(--sp-page) !important; color: var(--sp-encre) !important; }
+  & #accueil .raccourci { border-radius: 12px !important; box-shadow: none !important; }
 
   /* ---- fenêtres : elles montent du bas ---- */
   & dialog.gr-fenetre { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: 0 0 0 2px var(--sp-voile) !important; border: 0 !important; }

@@ -1,9 +1,9 @@
-// Style « Spotify » de toutes les sphères : clair ou sombre selon le thème, tout se lit, rien ne dépasse ; l'accueil garde son style. Titres inventés.
+// Style « Spotify » de toutes les sphères : clair ou sombre selon le thème, tout se lit, rien ne dépasse ; l'accueil suit le même style. Titres inventés.
 // Lancer : node tests/style-spotify.js
 const { chromium } = require('playwright'); const A = 'http://localhost:8765/'; let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
 const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map(Number), lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-  const racine = document.querySelector('dialog[open]') ?? document.querySelector('#sphere') ?? document.body;
+  const racine = document.querySelector('dialog[open]') ?? document.querySelector('#sphere:not([hidden])') ?? document.querySelector('#accueil') ?? document.body;
   const fond = (el) => { const voiles = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage.includes('gradient') && !e.matches('#sphere, .onglets')) { const m = s.backgroundImage.match(/rgba?\([^)]+\)/g).map(rgb); return m[0]; } const c = rgb(s.backgroundColor), a = c[3] ?? 1; if (a > .97) return voiles.reduceRight((b, v) => b.map((x, i) => x * (1 - v[3]) + v[i] * v[3]), c.slice(0, 3)); if (a) voiles.push(c); } return document.documentElement.dataset.theme === 'sombre' || document.documentElement.classList.contains('theme-sombre') || (!document.documentElement.dataset.theme && !document.documentElement.classList.contains('theme-clair') && matchMedia('(prefers-color-scheme: dark)').matches) ? [0, 0, 0] : [255, 255, 255]; };
   for (const el of racine.querySelectorAll('*')) { if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.matches('option, .sr') || el.closest('.lo-dos, .lo-plat, .lo-couverture, .lo-mp')) continue; if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const s = getComputedStyle(el), a = lum(rgb(s.color)), b = lum(fond(el)), r = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), grand = parseFloat(s.fontSize) >= 18.6 || (parseFloat(s.fontSize) >= 14 && s.fontWeight >= 700); if (r < (grand ? 3 : 4.5)) out.add(`${r.toFixed(1)} ${el.className || el.tagName} « ${el.textContent.trim().slice(0, 20)} »`); }
@@ -26,7 +26,7 @@ const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map
     ok(!fautes.size, `${theme} ${w} : tout se lit ${[...fautes].slice(0, 8).join(' | ')}`); ok(large, `${theme} ${w} : rien ne dépasse`);
     const etat = () => p.evaluate(() => ({ style: document.documentElement.dataset.style ?? '', theme: document.documentElement.dataset.theme ?? '', fond: getComputedStyle(document.body).backgroundColor, police: getComputedStyle(document.body).fontFamily.slice(0, 7), choix: localStorage.getItem('reves-theme') }));
     const la = await etat(); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(500); const ici = await etat();
-    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)') && !ici.style && ici.theme === (theme === 'auto' ? '' : theme) && ici.police !== 'Figtree' && ici.choix === theme, `${theme} ${w} : la sphère suit mon thème, l'accueil garde son style ${JSON.stringify(ici)}`);
+    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)') && ici.style === 'spotify' && ici.fond === la.fond && ici.theme === (theme === 'auto' ? '' : theme) && ici.police === 'Figtree' && ici.choix === theme, `${theme} ${w} : la sphère suit mon thème, l'accueil aussi ${JSON.stringify(ici)}`);
     ok(!err.length, `${theme} ${w} : aucune erreur ${err.join(' | ')}`);
   }));
   // toutes les autres sphères, page et fenêtre d'ajout, Méthode des J comprise
@@ -40,8 +40,9 @@ const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map
       for (const [prenom, nom] of [['Ada', 'Fictive'], ['Bob', 'Inventé'], ['Cléo', 'Test']]) await e({ nature: 'contact', prenom, nom, tags: ['Lycée'], anniversaire: '--03-1' + k });
       for (const statut of ['Dressing', 'Shopping', 'Vente']) for (const intitule of ['Robe', 'Pull', 'Jean']) await e({ nature: 'piece', intitule: intitule + ' inventé', statut, type: 'Vêtement', categorie: 'Haut', prix: 12, linge: 'Déjà porté' });
       await e({ nature: 'journal', date: j, texte: 'Une journée inventée' }); await e({ nature: 'memo', texte: 'Un mémo inventé' }); await e({ nature: 'envie', titre: 'Mug inventé', prix: 12, statut: 'souhaite' }); });
-    for (const r of AUTRES.filter((_, i) => i % 3 === lot)) {
+    for (const r of ['', ...AUTRES].filter((_, i) => i % 3 === lot)) {
       await p.goto(A + '#/' + r); await p.reload(); await p.waitForTimeout(/methode|planning/.test(r) ? 1500 : 700);
+      if (!r && !await p.$$eval('#accueil .zone .motif svg', (l) => l.length > 5 && l.every((x) => x.checkVisibility({ visibilityProperty: true, opacityProperty: true })))) fautes.add('accueil : icônes invisibles');
       const f = p.frames().find((x) => x.url().includes('methode-des-j/index'));
       const lire = async (ou, nom) => { for (const x of await ou.evaluate(audit)) if (parseFloat(x) < 4.4) fautes.add(nom + ' ' + x); };
       if (f && /methode|planning/.test(r)) await lire(f, r); else await lire(p, r);

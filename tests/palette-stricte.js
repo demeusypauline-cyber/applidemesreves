@@ -69,7 +69,7 @@ for (const f of fichiers) {
   const t = fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of t.matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g)) if (!AUTORISEES.has(m[0].toUpperCase())) problemes.push(`${f} : couleur ${m[0]} hors palette`);
   if (/color-mix\(/.test(t)) problemes.push(`${f} : color-mix interdit (aucun mélange)`);
-  if (/gradient\(/.test(f === 'spotify.css' ? t.replace('linear-gradient(var(--sp-haut), var(--sp-page) 300px)', '') : t))   // seul dégradé permis : le haut des pages « Spotify » (26 décembre 2026)
+  if (/gradient\(/.test(f === 'spotify.css' ? t.replaceAll('linear-gradient(var(--sp-haut), var(--sp-page) 300px)', '') : t))   // seul dégradé permis : le haut des pages « Spotify » (26 décembre 2026)
     problemes.push(`${f} : dégradé interdit`);
   for (const m of t.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
     const v = m[1].trim();

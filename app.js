@@ -611,9 +611,9 @@ function cacherMdj() {
 let etat = { sphere: null, onglet: null };
 
 // Mise en page « Spotify » (spotify.css), aux couleurs de l'appli, claire ou sombre selon le thème choisi.
-const STYLE_SPOTIFY = true;   // toutes les sphères ; false = le style d'avant
-function appliquerStyle(sphere) {
-  const racine = document.documentElement, avant = racine.dataset.style, choix = lireTheme(), oui = STYLE_SPOTIFY && !!sphere;
+const STYLE_SPOTIFY = true;   // toutes les sphères et l'accueil ; false = le style d'avant
+function appliquerStyle() {
+  const racine = document.documentElement, avant = racine.dataset.style, choix = lireTheme(), oui = STYLE_SPOTIFY;
   if (oui) racine.dataset.style = 'spotify'; else delete racine.dataset.style;
   if (!oui && !avant) return;
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#F8D8E6', '#72263D'] : ['#F0EDEE', '#000000'];   // la barre du téléphone continue le haut de la page
@@ -621,7 +621,7 @@ function appliquerStyle(sphere) {
 }
 
 function appliquer(nouvel) {
-  appliquerStyle(nouvel.sphere);
+  appliquerStyle();
   const accueil = $('#accueil');
   const vueSphere = $('#sphere');
   if (nouvel.sphere) {

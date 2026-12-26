@@ -32,7 +32,7 @@ const releve = (theme) => {
     for (const ps of [null, '::before', '::after']) {
       const s = getComputedStyle(el, ps);
       if (ps && (s.content === 'none' || s.content === 'normal')) continue;
-      if (s.backgroundImage !== 'none' && !(el.id === 'sphere' && document.documentElement.dataset.style === 'spotify') && !/^url\(/.test(s.backgroundImage)) fautes.set('dégradé', (el.className?.baseVal ?? el.className) + (ps || ''));
+      if (s.backgroundImage !== 'none' && !((el.id === 'sphere' || el === document.body) && document.documentElement.dataset.style === 'spotify') && !/^url\(/.test(s.backgroundImage)) fautes.set('dégradé', (el.className?.baseVal ?? el.className) + (ps || ''));
       if (s.boxShadow !== 'none' && !/inset|0px 0px 0px [\d.]+px/.test(s.boxShadow)) fautes.set('ombre ' + s.boxShadow.slice(0, 40), (el.className?.baseVal ?? el.className) + (ps || ''));
       verifier(el, ps, 'fond', s.backgroundColor);
       if (el.textContent.trim() && !ps) verifier(el, ps, 'texte', s.color);
