@@ -137,6 +137,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="pf-apercu">${svg('beaute')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="pf-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="pf-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
+    <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${p.prix ?? ''}"></label>
     <fieldset class="gr-groupe"><legend>Type</legend>${radios('type', RAYONS.Parfum, p.type)}</fieldset>
     <fieldset class="gr-groupe"><legend>Statut</legend>${radios('etat', STATUTS, statutParfum(p))}</fieldset>
     ${NIVEAUX_NOTES.map(niveau).join('')}
@@ -195,6 +196,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       const avecPhoto = !apercu.querySelector('img'), r = await apercuLien(url, avecPhoto ? {} : { sansPhoto: true }), trouve = [];
       if (r.titre && !form.nom.value.trim()) { form.nom.value = r.titre.slice(0, 160); trouve.push('nom'); }
       if (r.marque && !form.marque.value.trim()) { form.marque.value = r.marque; trouve.push('marque'); }
+      if (Number(r.prix) > 0 && !form.prix.value) { form.prix.value = r.prix; trouve.push('prix'); }
       if (r.data && avecPhoto) { photo = await reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 600); montrer(URL.createObjectURL(photo)); trouve.push('photo'); }
       const notes = notesDuTexte(r.parfum, [...connues, ...Object.keys(SYNONYMES)], canon);
       if (notes && NIVEAUX_NOTES.map(([k]) => remplir[k](notes[k])).some(Boolean)) trouve.push('notes');
@@ -206,7 +208,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     ev.preventDefault();
     const nom = form.nom.value.trim(); if (!nom) return;
     const coche = (n) => [...form.querySelectorAll(`[name=${n}]:checked`)].map((c) => c.value);
-    const n = { ...p, nom, marque: form.marque.value.trim(), lien: form.lien.value.trim(), type: form.type.value, etat: form.etat.value,
+    const n = { ...p, nom, marque: form.marque.value.trim(), lien: form.lien.value.trim(), prix: form.prix.value === '' ? null : Number(form.prix.value), type: form.type.value, etat: form.etat.value,
       tete: coche('tete'), coeur: coche('coeur'), fond: coche('fond'), notes: lireNotes(), note: moyenneNotes(lireNotes()), avis: form.avis.value.trim(),
       tenue: form.tenue.value.trim(), occasions: coche('occasion'), saisons: coche('saison'), modifie: Date.now(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };

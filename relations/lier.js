@@ -4,6 +4,7 @@
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, supprimerObjet } from '../garde-robe/donnees.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
+import { photoAbsente } from '../garde-robe/synchro.js';
 import { completerNotes, sansNotes } from '../beaute/notes-parfum.js';
 
 const jour = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -37,6 +38,18 @@ export function categorieDe(titre) {
 // fiche créée par le lien et jamais modifiée depuis (l'envoi de la photo ajoute 1 à « modifie »)
 const intacte = (o) => (o.modifie ?? 0) - (o.cree ?? 0) < 10;
 
+// Ce qui manque à la fiche liée et que l'idée connaît : photo, prix, lien. Rien n'est remplacé (une photo retirée exprès, null, reste retirée).
+async function completer(o, i) {
+  const m = {};
+  if (o.prix == null && i.prix) m.prix = i.prix;
+  if (!o.lien && i.liens?.[0]) m.lien = i.liens[0];
+  if (i.photoMaj && (o.photoMaj === undefined || (o.photoMaj && photoAbsente(o.id))) && !(await lirePhoto(o.id).catch(() => null))) {
+    const photo = await lirePhoto(i.id).catch(() => null);
+    if (photo) { await enregistrerPhoto(o.id, photo); m.photoMaj = Date.now(); }
+  }
+  if (Object.keys(m).length) await enregistrerObjet({ ...o, ...m, modifie: Date.now() });
+}
+
 // À appeler après chaque enregistrement d'une idée. « avant » : l'idée telle qu'elle était. Rend l'idée à jour.
 export async function lierIdee(idee, achete, avant = {}, acheteAvant = false) {
   let i = idee; const tous = await tousLesObjets(), vivant = (id) => (id ? tous.find((o) => o.id === id && !o.supprime) : null);
@@ -59,6 +72,7 @@ export async function lierIdee(idee, achete, avant = {}, acheteAvant = false) {
       await enregistrerObjet(o);
     }
     await garder({ lie: o.id });
+    const f = (await tousLesObjets()).find((x) => x.id === o.id); if (f?.envie === i.id) await completer(f, i);
     if (i.sphere === 'parfum' && i.liens?.[0] && (sansNotes(o) || !o.marque)) completerNotes(o.id, i.liens[0]).catch(() => {});   // en arrière-plan ; à défaut, le bouton de sa fiche
     return i;
   }
@@ -80,6 +94,10 @@ export async function suivreAchats() {
     if (i.sphere === 'parfum' && !o.envie) { await enregistrerObjet({ ...o, ...s.rendre(), envie: i.id, modifie: Date.now() }); continue; }   // relié par la première version, resté « En cours »
     if (o.envie !== i.id) continue;   // livre possédé avant le lien : je veux le racheter
     await enregistrerObjet({ ...i, statut: 'achete', offert: true, offertLe: jour(), avant: i.statut ?? 'souhaite', modifie: Date.now() }); fait = true;
+  }
+  for (const i of await tousLesObjets()) {   // photo arrivée après le lien, ou fiche reliée par une ancienne version
+    if (i.supprime || i.nature !== 'envie-idee' || !i.lie) continue;
+    const o = (await tousLesObjets()).find((x) => x.id === i.lie && !x.supprime && x.envie === i.id); if (o) await completer(o, i);
   }
   return fait;
 }

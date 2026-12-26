@@ -75,6 +75,8 @@ export async function apercuLien(lien, options = {}) {
   return r;
 }
 
+// photo annoncée par la fiche mais introuvable, ici comme sur Drive
+export const photoAbsente = (id) => !!JSON.parse(lire(CLE_ABSENTES) || '{}')[id];
 let enCours = null;
 export function synchroniser() {
   enCours ??= faire().finally(() => { enCours = null; });

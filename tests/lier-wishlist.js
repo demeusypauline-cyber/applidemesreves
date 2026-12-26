@@ -49,7 +49,12 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   ok(o?.id === 'vieux' && o.etat === 'Essayé' && o.tete.join() === 'Citron' && (await idee('i4')).statut === 'souhaite' && (await tous()).filter((x) => x.rayon === 'Parfum').length === 2, 'Parfum déjà noté : relié sans doublon, il devient « Essayé », ses notes ne changent pas');
   ok(/Lié : Parfum/.test(await p.$eval('[data-idee="i4"]', (e) => e.innerText)), 'La carte de la wishlist montre le lien');
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => x.id === 'vieux'); delete o.envie; await d.ecrireObjet({ ...o, etat: 'En cours' }); });
-  await wishlist(); o = await fiche('i4'); ok(o.etat === 'Essayé' && (await idee('i4')).statut === 'souhaite', 'Relié par la première version et resté « En cours » : réparé à l’ouverture de la wishlist');
+  // la photo annoncée n'existe nulle part (jamais arrivée sur Drive) : celle de la wishlist la remplace ; une vraie photo n'est pas touchée
+  await p.evaluate(async (png) => { const d = await import('./garde-robe/donnees.js'), b = await (await fetch('data:image/png;base64,' + png)).blob(), l = await d.tousLesObjets(), i = l.find((x) => x.id === 'i4');
+    await d.ecrirePhoto('i4', b); await d.ecrireObjet({ ...i, photoMaj: 5 }); await d.ecrireObjet({ ...l.find((x) => x.id === 'vieux'), photoMaj: 3, prix: null, lien: '' }); localStorage.setItem('reves-gr-photos-absentes', JSON.stringify({ vieux: Date.now() })); }, PNG);
+  await wishlist(); o = await fiche('i4'); ok(o.photoMaj > 5 && o.prix === 40 && o.lien.endsWith('/p/i4') && await p.evaluate(async () => !!(await (await import('./garde-robe/donnees.js')).lirePhoto('vieux'))), 'Parfum relié : photo, prix et lien viennent de la wishlist quand ils manquent');
+  const pm = o.photoMaj; await wishlist(); ok((await fiche('i4')).photoMaj === pm, 'Déjà complet : rien ne change');
+  ok(o.etat === 'Essayé' && (await idee('i4')).statut === 'souhaite', 'Relié par la première version et resté « En cours » : réparé à l’ouverture de la wishlist');
 
   // habit : dans les tenues avant l'achat
   await lier('i2', 'habit'); ok(await p.isVisible('#ev-categorie') && await p.inputValue('#ev-dlg-idee [name=categorie]') === 'Robe', 'Habit : la catégorie est proposée d’après le titre'); await valider(); o = await fiche('i2');
