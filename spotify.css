@@ -130,6 +130,21 @@
   & #sphere .sa-j:is([data-t="fertile"], [data-t="prevues"]):not([aria-current="date"], [data-p]) .sa-n { color: #000 !important; }
   & #sphere .sa-tuile { border-radius: 12px !important; }
 
+  /* ---- espaces réguliers ---- */
+  /* la page met déjà le même écart entre ses blocs : aucun bloc n'ajoute sa marge par-dessus */
+  & #sphere .cadre-vue > .gr > :not(.ev-colle-etat, .gr-plus, dialog) { margin-block: 0 !important; }
+  & #sphere .cadre-vue > .gr > :is(#re-liste, #lo-liste, #re-agenda, #ex-liste) > :first-child, & #sphere #ev-onglets > * { margin-block-start: 0 !important; }
+  & #sphere #ev-onglets > * { margin-block-end: 0 !important; }
+  & #sphere .gr-propositions { padding-block: 0 !important; }
+  & #sphere .gr-rangee > .gr-titre-groupe { margin-block-end: 0 !important; }
+  & #sphere .jo-page, & #sphere .re-groupe { padding-block: 0 !important; }
+  /* cartes de même taille qui remplissent toute la largeur, sans vide à droite */
+  & #sphere .ev-grille, & #sphere .gr-grille .gr-defile { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, calc(50% - 6px)), 1fr)) !important; justify-content: stretch !important; gap: 16px 12px !important; }
+  & #sphere .ev-grille > .ev-carte, & #sphere .gr-grille .gr-defile > li { inline-size: auto !important; min-inline-size: 0 !important; }
+  & #sphere .gr-grille .gr-defile > li > * { inline-size: 100% !important; }
+  /* l'icône seule au bout d'une barre s'aligne sur le bord droit */
+  & #sphere :is(.ev-colle > .gr-icone:last-child, #re-importer) { margin-inline-end: -10px !important; }
+
   /* ---- accueil ---- */
   & body:has(#accueil:not([hidden])) { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
   & #accueil { background: none !important; }
