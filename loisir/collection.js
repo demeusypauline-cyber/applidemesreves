@@ -237,7 +237,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="lo-titre-apercu">Mes livres lus</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="lo-mini"></div></div>`;
     d.showModal();
-    const zone = d.querySelector('.lo-mini'), large = zone.clientWidth, haut = d.getBoundingClientRect().bottom - zone.getBoundingClientRect().top - 24, ANNEE = 38, ENTRE = 8, PLANCHE = 2;   // en pixels à l'écran : titre d'une année, écart entre deux étagères, épaisseur d'une étagère
+    const zone = d.querySelector('.lo-mini'), large = zone.clientWidth, haut = d.getBoundingClientRect().bottom - zone.getBoundingClientRect().top - 24, ANNEE = 32, ENTRE = 8, PLANCHE = 2;   // en pixels à l'écran : titre d'une année, écart entre deux étagères, épaisseur d'une étagère
     const groupes = [...annees].map(([a, l]) => [a, l.length, ranger(l)]);
     const plusHaut = Math.max(...groupes.flatMap(([, , items]) => items.map((x) => x.h)));   // même hauteur partout : celle du plus grand livre
     // largeurs et écarts calés sur des pixels entiers : sinon l'arrondi rend les écarts inégaux
