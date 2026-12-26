@@ -26,6 +26,24 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
     if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + `b2-${w}.png` });
     await p.click('#lo-dlg-apercu [data-fermer]');
   }
+  // aperçu : même écart entre tous les livres, au point d'écran près, quel que soit l'écran
+  for (const [w, r] of [[360, 3], [412, 2.625], [384, 2.8125], [800, 2]]) {
+    const c = await b.newContext({ viewport: { width: w, height: 850 }, deviceScaleFactor: r, serviceWorkers: 'block', storageState: undefined }), q = await c.newPage(); await q.goto(A);
+    await q.evaluate(async (l) => { const d = await import('./garde-robe/donnees.js'); for (const o of l) await d.ecrireObjet(o); }, await p.evaluate(async () => (await import('./garde-robe/donnees.js')).tousLesObjets()));
+    await q.goto(A + '#/cinematheque/livres'); await q.reload(); await q.click('[data-apercu]'); await q.waitForSelector('#lo-dlg-apercu .lo-planche');
+    await q.addStyleTag({ content: '.lo-mini :is(.lo-dos, .lo-plat) { background: #000 !important; } .lo-mini .lo-plat { inline-size: 100% !important; } .lo-mini :is(.lo-dos, .lo-plat)::before, .lo-mini :is(.lo-dos, .lo-plat)::after { display: none; }' });
+    const dedans = await q.evaluate(() => { const d = document.querySelector('#lo-dlg-apercu'); return d.scrollHeight <= d.clientHeight + 1 && [...d.querySelectorAll('.lo-planche')].every((x) => x.lastElementChild.getBoundingClientRect().right <= x.getBoundingClientRect().right + 0.5); });
+    const boites = await q.$$eval('.lo-mini .lo-planche', (l) => l.map((x) => { const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, n: x.children.length }; }));
+    // (dans une pile couchée, l'écart se mesure depuis son livre le plus long)
+    // l'image réelle : sur une ligne juste au-dessus de l'étagère, largeur de chaque blanc entre deux livres
+    const m = await q.evaluate(async ({ image, boites, r }) => { const i = new Image(); i.src = 'data:image/png;base64,' + image; await i.decode(); const t = document.createElement('canvas'); t.width = i.width; t.height = i.height; const x = t.getContext('2d'); x.drawImage(i, 0, 0);
+      const e = new Set(); let livres = true, planche = 0;
+      for (const b of boites) { const bas = Math.floor((b.y + b.h) * r) - Math.ceil(4 * r), l = x.getImageData(Math.floor(b.x * r), bas, Math.floor(b.w * r), 1).data; const suites = []; for (let k = 0; k < l.length; k += 4) { const noir = l[k] < 128; if (suites.at(-1)?.noir === noir) suites.at(-1).n++; else suites.push({ noir, n: 1 }); }
+        if (suites.filter((s) => s.noir).length !== b.n) livres = false; suites.slice(1, -1).forEach((s) => { if (!s.noir) e.add(s.n); }); }
+      return { ecarts: [...e], livres }; }, { image: (await q.screenshot()).toString('base64'), boites, r });
+    const planche = await q.$eval('.lo-mini .lo-planche', (x) => parseFloat(getComputedStyle(x).borderBottomWidth) * (x.currentCSSZoom && getComputedStyle(x).zoom ? parseFloat(x.style.zoom) : 1));
+    ok(m.livres && Math.max(...m.ecarts) - Math.min(...m.ecarts) <= (Number.isInteger(r) ? 0 : 1) && dedans && planche >= 1.9, `Aperçu, écran ${w} × ${r} : sur l’image, écarts identiques et aucun livre collé ${JSON.stringify(m)}, étagère ${planche.toFixed(1)} px`); await c.close();
+  }
   await p.evaluate(() => { document.querySelector('[data-etagere="Lu"]').scrollLeft = 300; }); await p.waitForTimeout(200);
   await p.evaluate(() => window.dispatchEvent(new CustomEvent('gr-synchronise'))); await p.waitForTimeout(400);
   ok(await p.evaluate(() => Math.abs(document.querySelector('[data-etagere="Lu"]').scrollLeft - 300) < 3), 'Après une mise à jour, l’étagère reste où je l’ai laissée');

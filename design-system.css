@@ -2564,7 +2564,8 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .lo-annee h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; font-size: .95rem; line-height: 1; font-weight: 700; color: #000; }
 .lo-annee small { font-size: .8rem; font-weight: 500; color: var(--wine); }
 .lo-planche[data-etagere]:not(.lo-planche-face), .lo-mini .lo-planche { box-sizing: border-box; min-block-size: calc(var(--haut) + 6px); }
-.lo-mini .lo-planche { margin: 0; border-block-end-color: var(--wine); }
+.lo-mini .lo-planche { margin: 0; border-block-end: var(--planche) solid var(--wine); gap: var(--ecart); padding-inline: var(--bord); min-block-size: calc(var(--haut) + var(--planche)); }
+.lo-mini .lo-pile { margin-inline: 0; }
 .lo-mini :is(.lo-dos, .lo-plat) > * { display: none; }
 
 /* Marque-page doré des livres en cours (or : couleur demandée, seulement ici). La largeur du livre reste celle de la couverture. */
@@ -2586,3 +2587,4 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 #ev-categorie[hidden] { display: none; }
 #ev-dlg-sphere.gr-fenetre { block-size: fit-content !important; }
 #ev-dlg-sphere .gr-form { padding-block-end: 20px; }
+.lo-zone-photo[hidden] { display: none; }

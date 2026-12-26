@@ -92,11 +92,13 @@ export function prochainEpisode(e) {
   return null;
 }
 // Bibliothèque : une saga se montre livre par livre (chacun avec son titre, son statut, ses dates et ses pages) ; l'identifiant reste celui de la saga, pour ouvrir la fiche générale.
+// Couverture d'un tome : « couv » = l'identifiant de sa photo (une petite fiche « couverture », synchronisée comme les autres ; null = aucune). À défaut, le tome 1 garde la photo de la fiche.
+const couvTome = (e, n) => { const c = e.parties?.[n]?.couv; return c !== undefined ? c : n === 1 && e.photoMaj ? e.id : null; };
 export function livresSepares(e, genre) {
-  if (!(e.volumes > 1)) { const seul = e.volumes === 1 && e.parties?.[1]?.titre; return [seul ? { ...e, titre: seul } : e]; }   // un seul tome, avec son propre titre : c'est lui qu'on lit sur le livre
+  if (!(e.volumes > 1)) { const seul = e.volumes === 1 && e.parties?.[1]?.titre; return [{ ...e, couv: couvTome(e, 1), ...(seul ? { titre: seul } : {}) }]; }   // un seul tome, avec son propre titre : c'est lui qu'on lit sur le livre
   return Array.from({ length: e.volumes }, (_, i) => {
     const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
-    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1,
+    return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, couv: couvTome(e, i + 1), pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1,
       ...(p.origine ? { origine: p.origine, rendreLe: p.rendreLe ?? null } : {}), ...('offertPar' in p ? { offertPar: p.offertPar, offertParId: p.offertParId ?? null } : {}) };   // possédé et offert : réglés tome par tome, à défaut comme la saga
   });
 }
@@ -189,7 +191,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     // marque-page doré d'un livre en cours : il dépasse du livre, porte le numéro de la page et avance de gauche à droite avec la lecture ; un toucher change la page
     const marquePage = (e) => `<button type="button" class="lo-mp" data-page="${e.id}" data-volume="${e.volume ?? ''}" style="--p:${e.pagesLues && e.pagesTotales ? Math.min(1, e.pagesLues / e.pagesTotales).toFixed(3) : 0}" aria-label="${e.pagesLues ? `Page ${e.pagesLues}${e.pagesTotales ? ` sur ${e.pagesTotales}` : ''}` : 'Ajouter un marque-page'} : ${echapper(e.etiquette ?? e.titre)}"><span>${e.pagesLues || svg('plus')}</span></button>`;
     const couv = (e) => { const [fond, texte] = COULEURS_DOS[couleurDe(e)];
-      return `<div class="lo-livre">${marquePage(e)}<button type="button" class="lo-couverture"${e.photoMaj ? ` data-couv="${e.id}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button></div>`; };
+      return `<div class="lo-livre">${marquePage(e)}<button type="button" class="lo-couverture"${e.couv ? ` data-couv="${e.couv}"` : ''} data-ouvrir="${e.id}" aria-label="${echapper(e.etiquette ?? e.titre)}" style="--f:${fond};--t:${texte}">${marque(e)}<b>${echapper(e.titre)}</b>${e.auteur ? `<small>${echapper(e.auteur)}</small>` : ''}</button></div>`; };
     const epPlat = (e) => Math.round(Math.min(30, Math.max(14, 10 + pagesDe(e) / 25))), lgPlat = (e) => 120 + (graine(e.titre) >>> 5) % 21;
     const HAUT_MAX = 144;   // une pile ne dépasse pas le plus grand livre
     // livres que je n'ai pas : posés à plat, en pile (6 au plus par pile, 2 piles par étagère)
@@ -205,7 +207,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
         if (p && depuis < largeur - 160 && p.haut + epPlat(e) <= HAUT_MAX) { p.liste.push(e); p.haut += epPlat(e); continue; }
         p = { liste: [e], haut: epPlat(e) }; depuis = 0; items.push(p);
       }
-      return items.map((x) => x.liste ? { html: pile(x.liste), w: Math.max(...x.liste.map(lgPlat)) + 16, h: x.haut } : x);
+      return items.map((x) => x.liste ? { html: pile(x.liste), liste: true, w: Math.max(...x.liste.map(lgPlat)) + 16, h: x.haut } : x);
     };
     const separes = visibles.flatMap((e) => livresSepares(e, genre));
     const ranges = new Map(genre.statuts.filter((st) => st !== 'En cours').map((st) => [st, ranger(separes.filter((e) => e.statut === st).sort(ordreEtagere(st)))]));
@@ -235,20 +237,23 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="lo-titre-apercu">Mes livres lus</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="lo-mini"></div></div>`;
     d.showModal();
-    const zone = d.querySelector('.lo-mini'), large = zone.clientWidth, haut = d.getBoundingClientRect().bottom - zone.getBoundingClientRect().top - 24, ANNEE = 38, ENTRE = 8;   // en pixels à l'écran : titre d'une année, écart entre deux étagères
+    const zone = d.querySelector('.lo-mini'), large = zone.clientWidth, haut = d.getBoundingClientRect().bottom - zone.getBoundingClientRect().top - 24, ANNEE = 38, ENTRE = 8, PLANCHE = 2;   // en pixels à l'écran : titre d'une année, écart entre deux étagères, épaisseur d'une étagère
     const groupes = [...annees].map(([a, l]) => [a, l.length, ranger(l)]);
     const plusHaut = Math.max(...groupes.flatMap(([, , items]) => items.map((x) => x.h)));   // même hauteur partout : celle du plus grand livre
-    let rangees, echelle;
+    // largeurs et écarts calés sur des pixels entiers : sinon l'arrondi rend les écarts inégaux
+    let rangees, echelle, point, ecart;
+    const caler = (v) => Math.max(1, Math.round(v / point)) * point, px = (v) => (v + point * 0.004).toFixed(4) + 'px';
+    const place1 = (x) => caler(x.liste ? x.w - 16 : x.w - 4) + ecart;
     for (let place = 40 * 46; ; place *= 1.08) {   // un livre moyen prend 46 px à taille réelle
-      echelle = large / place;
+      echelle = large / place; point = 1 / echelle; ecart = Math.max(1, Math.round(4 / point)) * point;
       rangees = groupes.map(([, , items]) => {
         const planches = [[]]; let reste = place - 12;
-        for (const x of items) { if (planches.at(-1).length && x.w > reste) { planches.push([]); reste = place - 12; } planches.at(-1).push(x.html); reste -= x.w; }
+        for (const x of items) { const w = place1(x); if (planches.at(-1).length && w > reste) { planches.push([]); reste = place - 12; } planches.at(-1).push(x.html); reste -= w; }
         return planches;
       });
-      if (rangees.flat().length * ((plusHaut + 6) * echelle + ENTRE) + rangees.length * ANNEE <= haut || echelle < 0.05) break;
+      if (rangees.flat().length * (plusHaut * echelle + PLANCHE + ENTRE) + rangees.length * ANNEE <= haut || echelle < 0.05) break;
     }
-    zone.innerHTML = groupes.map(([a, nb], i) => `<section class="lo-annee"><h2>${a}<small>${nb}</small></h2>${rangees[i].map((x) => `<div class="lo-planche" inert style="zoom:${echelle};--haut:${plusHaut}px">${x.join('')}</div>`).join('')}</section>`).join('');
+    zone.innerHTML = groupes.map(([a, nb], i) => `<section class="lo-annee"><h2>${a}<small>${nb}</small></h2>${rangees[i].map((x) => `<div class="lo-planche" inert style="zoom:${echelle};--haut:${plusHaut}px;--ecart:${px(ecart)};--bord:${px(caler(6))};--planche:${px(caler(PLANCHE / echelle))}">${x.join('').replace(/--([wl]):(\d+)px/g, (t, k, v) => `--${k}:${px(caler(Number(v)))}`)}</div>`).join('')}</section>`).join('');
   }
 
   function courbeFinis(visibles) {
@@ -294,6 +299,13 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
       if (s.matches('.lo-couverture')) s.insertAdjacentHTML('afterbegin', img); else s.innerHTML = img;   // couverture d'un livre : l'image se pose dessus, la marque d'emprunt reste
     }
   }
+
+  // livre supprimé depuis plus d'un jour : les couvertures de ses tomes partent aussi
+  async function rangerCouvertures() {
+    const tous = await tousLesObjets(), partis = new Set(tous.filter((o) => o.supprime && Date.now() - (o.modifie ?? 0) > 864e5).map((o) => o.id));
+    for (const o of tous) if (o.nature === 'couverture' && !o.supprime && partis.has(o.livre)) await supprimerObjet(o.id);
+  }
+  if (genre.nature === 'livre') rangerCouvertures().catch(() => {});
 
   const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); await chargerPartage(); dessiner(); };
   const garder = async (e, changement) => {
@@ -494,6 +506,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     parties[1] = { statut: form.statut.value, ...(form.debut.value ? { debut: form.debut.value } : {}), ...(form.fin.value ? { fin: form.fin.value } : {}), ...(Number(form.note.value) ? { note: Number(form.note.value) } : {}) };
   }
   // nombre de pages : en haut de la fiche pour un livre seul, dans chaque livre pour une saga
+  let pochette = null;   // nouvelle image de la fiche (Blob), ou 'retirer'
   let etaitSaga = volumes > 1;
   function placerPages() {
     const bloc = form.querySelector('.lo-pages'); if (!bloc) return;
@@ -505,9 +518,25 @@ export function ouvrirElement(svg, genre, element, apres) {
       possession.querySelectorAll('[name=offertPar]:checked').forEach((x) => { x.checked = false; });
     }
     if (!saga && etaitSaga && possession) { possession.innerHTML = blocOrigine({ ...e, ...(parties[1]?.origine ? parties[1] : {}) }, noms); possession.querySelectorAll('.lo-choix').forEach(brancherChoix); }
-    if (possession) possession.hidden = saga;
+    if (possession) { possession.hidden = saga; form.querySelector('.lo-zone-photo').hidden = saga; if (!saga && etaitSaga) voirPochette(); }   // une saga : une couverture par tome
     etaitSaga = saga; bloc.hidden = saga;
   }
+  // couvertures des tomes : chaque photo choisie est une nouvelle petite fiche ; celles qui ne servent plus partent à la fermeture
+  const nouvelles = []; let photoEnCours = null, voirPochette = () => {};
+  const photoTome = async (n) => { const c = couvTome({ ...e, parties, photoMaj: pochette ? pochette !== 'retirer' : e.photoMaj }, n); return !c ? null : c === e.id && pochette ? (pochette === 'retirer' ? null : pochette) : lirePhoto(c).catch(() => null); };
+  const fixerPremiere = () => { const p = parties[1]; if (genre.nature === 'livre' && p && p.couv === undefined) p.couv = couvTome({ ...e, photoMaj: pochette ? pochette !== 'retirer' : e.photoMaj }, 1); };   // avant de déplacer les tomes : la photo de la fiche reste au bon tome
+  async function choisirPhotoTome(p, fichier) {
+    const blob = await reduirePhoto(fichier, 600), id = nouvelId(), t = Date.now();
+    await enregistrerPhoto(id, blob); await enregistrerObjet({ id, nature: 'couverture', livre: e.id, photoMaj: t, cree: t, modifie: t });
+    nouvelles.push(id); p.couv = id;
+  }
+  async function voirPhotoTome() {
+    const bloc = zone.querySelector('.lo-photo-tome'), n = ouverte; if (!bloc) return;
+    const b = await photoTome(n); if (!bloc.isConnected) return;
+    bloc.querySelector('.lo-apercu').innerHTML = b ? `<img src="${URL.createObjectURL(b)}" alt="">` : svg(genre.icone);
+    bloc.querySelector('[data-retirer-photo]').hidden = !b;
+  }
+  const couvertures = (o) => [...Object.values(o?.parties ?? {}), ...(o?.corbeille ?? []).map((c) => c.partie)].map((p) => p?.couv).filter((c) => c && c !== e.id);
   function zoneGrilles() {
     placerPages();
     const serie = aEpisodes(typeActuel());
@@ -528,6 +557,9 @@ export function ouvrirElement(svg, genre, element, apres) {
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? nomPartie(n))}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
+        ${genre.nature === 'livre' && volumes > 1 ? `<div class="lo-zone-photo lo-photo-tome"><span class="lo-couv lo-apercu">${svg(genre.icone)}</span>
+          <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la couverture">${svg('photo')}<input type="file" accept="image/*" name="pphoto" hidden></label>
+          <button type="button" class="gr-icone gr-icone-discrete" data-retirer-photo aria-label="Retirer la couverture" hidden>${svg('corbeille')}</button></div>` : ''}
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
         ${genre.nature === 'livre' && volumes > 1 ? `<div class="lo-possession">${blocOrigine({ ...e, ...p, origine: p.origine ?? e.origine }, nomsTome)}</div>` : ''}
@@ -541,6 +573,7 @@ export function ouvrirElement(svg, genre, element, apres) {
       ${corbeille.length ? `<div class="lo-corbeille">${svg('corbeille')}${corbeille.map((c, i) => `<button type="button" class="gr-pilule gr-pilule-claire" data-remettre="${i}"><span>Remettre ${echapper(c.partie.titre || `${c.saison ? 'Saison' : motPartie()} ${c.numero}`)}</span></button>`).join('')}</div>` : ''}`;
     if (serie) for (let n = 1; n <= total; n++) eps(n);
     zone.querySelectorAll('.lo-choix').forEach(brancherChoix);
+    voirPhotoTome();
   }
   // le statut et les dates du titre suivent ses parties (sauf « Abandonné », choisi à la main)
   function deduireFiche() {
@@ -603,11 +636,13 @@ export function ouvrirElement(svg, genre, element, apres) {
       if (aEpisodes(typeActuel())) saisons.push({ eps: 0, statut: genre.attente, vus: [] }); else volumes++;
       ouverte = nbParties(); zoneGrilles(); deduireFiche(); return zone.querySelector(`[data-carte="${ouverte}"] [name=ptitre]`)?.focus();
     }
+    if (n && ev.target.closest('[data-retirer-photo]')) { partieN(n).couv = null; voirPhotoTome(); return planifier(); }
     if (ev.target.closest('[data-retirer-partie]')) {
+      fixerPremiere();
       const n = ouverte, serie = aEpisodes(typeActuel()), p = partieN(n);
       corbeille.push({ numero: n, saison: serie, partie: structuredClone(p), le: Date.now() });
       if (serie) saisons.splice(n - 1, 1);
-      else { for (let k = n; k < volumes; k++) parties[k] = parties[k + 1]; delete parties[volumes]; volumes = Math.max(0, volumes - 1); }
+      else { for (let k = n; k < volumes; k++) parties[k] = parties[k + 1]; delete parties[volumes]; volumes = Math.max(0, volumes - 1); if (n === 1 && genre.nature === 'livre' && parties[1] && parties[1].couv === undefined) parties[1].couv = null; }
       ouverte = 0; zoneGrilles(); return deduireFiche();
     }
     const rem = ev.target.closest('[data-remettre]');
@@ -615,7 +650,7 @@ export function ouvrirElement(svg, genre, element, apres) {
       const [c] = corbeille.splice(Number(rem.dataset.remettre), 1), serie = aEpisodes(typeActuel());
       if (!!c.saison !== serie) { corbeille.push(c); return; }
       if (serie) { saisons.splice(Math.min(c.numero, saisons.length + 1) - 1, 0, c.partie); ouverte = Math.min(c.numero, saisons.length); }
-      else { const n = Math.min(c.numero, volumes + 1); for (let k = volumes; k >= n; k--) parties[k + 1] = parties[k]; parties[n] = c.partie; volumes++; ouverte = n; }
+      else { fixerPremiere(); const n = Math.min(c.numero, volumes + 1); for (let k = volumes; k >= n; k--) parties[k + 1] = parties[k]; parties[n] = c.partie; volumes++; ouverte = n; }
       zoneGrilles(); return deduireFiche();
     }
   });
@@ -623,6 +658,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     ev.stopPropagation();
     const n = carteDe(ev); if (!n) return;
     const p = partieN(n); if (!p) return;
+    if (ev.target.name === 'pphoto') { const f = ev.target.files[0]; if (f) photoEnCours = choisirPhotoTome(p, f).then(() => { voirPhotoTome(); planifier(); }).catch(() => {}); return; }
     const poss = ev.target.closest('.lo-possession'); if (poss) { Object.assign(p, lireOrigine(poss, nomsTome, { ...e, ...p })); return planifier(); }
     if (ev.target.name?.startsWith('pstatut')) {
       p.statut = ev.target.value;
@@ -685,17 +721,16 @@ export function ouvrirElement(svg, genre, element, apres) {
   }
   form.addEventListener('change', ajuster);
   // pochette : choisie dans mes photos, réduite, gardée avec le titre
-  let pochette = null;   // nouvelle image (Blob), ou 'retirer'
   if (genre.photo) {
     const apercu = form.querySelector('#lo-apercu'), retirer = form.querySelector('#lo-retirer-photo');
     const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg(genre.icone); retirer.hidden = !url; };
-    if (e.photoMaj) lirePhoto(e.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
-    form.querySelector('#lo-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; pochette = await reduirePhoto(f, 600); montrer(URL.createObjectURL(pochette)); });
-    retirer.addEventListener('click', () => { pochette = 'retirer'; montrer(''); });
+    voirPochette = () => photoTome(1).then((b) => montrer(b ? URL.createObjectURL(b) : '')); voirPochette();
+    form.querySelector('#lo-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; pochette = await reduirePhoto(f, 600); if (parties[1]) delete parties[1].couv; montrer(URL.createObjectURL(pochette)); });
+    retirer.addEventListener('click', () => { pochette = 'retirer'; if (parties[1]) delete parties[1].couv; montrer(''); });
   }
   // tout s'enregistre tout seul à chaque modification ; « Annuler » remet la fiche comme elle était à l'ouverture
   const depart = element ? structuredClone(element) : null;
-  let annule = false, minuteur = null, sauvee = false;
+  let retire = false, annule = false, minuteur = null, sauvee = false;
   function construire() {
     const titre = form.titre.value.trim(); if (!titre) return null;
     const statut = form.statut.value;
@@ -720,8 +755,9 @@ export function ouvrirElement(svg, genre, element, apres) {
   form.addEventListener('pointerup', planifier);
   form.addEventListener('submit', (ev) => { ev.preventDefault(); dlg.close(); });   // Entrée : on ferme, tout est déjà gardé
   dlg.onclose = async () => {   // la croix ou Entrée : on garde ce qui est écrit (et la photo choisie), puis la liste se met à jour
-    clearTimeout(minuteur);
+    await photoEnCours; clearTimeout(minuteur);
     if (!annule) { await sauver(); if (!annule && (pochette === 'retirer' || pochette)) { if (pochette === 'retirer') await enregistrerPhoto(e.id, null); else await enregistrerPhoto(e.id, pochette); } }
+    const utiles = new Set([...couvertures(annule ? depart : e), ...(retire ? couvertures(e) : [])]); for (const c of new Set([...nouvelles, ...couvertures(depart)])) if (!utiles.has(c)) await supprimerObjet(c);
     apres(sauvee ? e : undefined);
   };
   form.querySelector('#lo-annuler').addEventListener('click', async () => {
@@ -729,7 +765,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     if (depart) await enregistrerObjet({ ...depart, modifie: Date.now() }); else if (sauvee) await supprimerObjet(e.id);
     dlg.close();
   });
-  dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { clearTimeout(minuteur); annule = true; dlg.close(); await supprimerAnnulable(e, e.titre, svg); });
+  dlg.querySelector('#lo-supprimer')?.addEventListener('click', async () => { clearTimeout(minuteur); annule = retire = true; dlg.close(); await supprimerAnnulable(e, e.titre, svg); });
   assurerVolume(); if ((volumes === 1 || saisons.length === 1) && !element) ouverte = 1;
   zoneGrilles();
   ajuster();
