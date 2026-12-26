@@ -142,9 +142,17 @@
   & #accueil .groupe-bascule span { font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em; }
   & #accueil .zones { background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   & #accueil .zone { border-radius: 12px !important; box-shadow: none !important; }
-  & #accueil .jour { --j-fond: transparent; --j-puce: var(--sp-voile); --j-texte: var(--sp-encre); background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
+  & #accueil .jour { --j-fond: transparent; --j-puce: var(--sp-voile); --j-texte: var(--sp-encre); background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; gap: 14px !important; color: var(--sp-encre) !important; }
+  & #accueil .jours { gap: 22px !important; margin-block-start: 26px !important; }
   & #accueil #jour-titre { font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em !important; text-align: start !important; color: var(--sp-encre) !important; }
-  & #accueil .jour-cycle { background: none !important; padding-inline: 0 !important; }
+  & #accueil .jour-cycle { background: none !important; padding: 0 !important; }
+  & #accueil .jour-cycle:not(:has(.sa-marques > *)) .sa-marques, & #accueil .jour-cycle:not(:has(.sa-bas > *)) .sa-bas { display: none !important; }   /* aucune marque de la semaine : pas de ligne vide */
+  & #accueil .jour-cycle .sa-j { min-block-size: 0 !important; }
+  /* humeur et forme sur une seule ligne */
+  & #accueil .jour:has(> #jour-humeur) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px !important; }
+  & #accueil :is(#jour-humeur, #jour-forme) .jour-choix { gap: 0 !important; }
+  & #accueil :is(#jour-humeur, #jour-forme) .so-humeur { min-inline-size: 0 !important; min-block-size: 44px !important; padding: 0 !important; }
+  & #accueil :is(#jour-humeur, #jour-forme) .so-humeur :is(svg, .so-visage) { inline-size: clamp(27px, 7.4vw, 40px) !important; block-size: clamp(27px, 7.4vw, 40px) !important; }
   & #accueil .jour-barre i.fait { background: var(--sp-choix) !important; }
   & #accueil .jour-barre { background: var(--sp-voile) !important; }
   & #accueil .jour-barre-reste { background: var(--sp-page) !important; color: var(--sp-encre) !important; }

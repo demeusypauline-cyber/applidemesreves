@@ -43,6 +43,7 @@ const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map
     for (const r of ['', ...AUTRES].filter((_, i) => i % 3 === lot)) {
       await p.goto(A + '#/' + r); await p.reload(); await p.waitForTimeout(/methode|planning/.test(r) ? 1500 : 700);
       if (!r && !await p.$$eval('#accueil .zone .motif svg', (l) => l.length > 5 && l.every((x) => x.checkVisibility({ visibilityProperty: true, opacityProperty: true })))) fautes.add('accueil : icônes invisibles');
+      if (!r && !await p.evaluate(() => { const l = [...document.querySelectorAll(':is(#jour-humeur, #jour-forme) .so-humeur')].map((e) => e.getBoundingClientRect()), s = [...document.querySelectorAll('.jours > .jour')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()); return l.length === 10 && l.every((x) => Math.abs(x.top - l[0].top) < 1 && x.width >= 30) && s.every((x, i) => !i || x.top - s[i - 1].bottom < 24); })) fautes.add('accueil : humeur et forme pas sur une ligne, ou grand vide');
       const f = p.frames().find((x) => x.url().includes('methode-des-j/index'));
       const lire = async (ou, nom) => { for (const x of await ou.evaluate(audit)) if (parseFloat(x) < 4.4) fautes.add(nom + ' ' + x); };
       if (f && /methode|planning/.test(r)) await lire(f, r); else await lire(p, r);
