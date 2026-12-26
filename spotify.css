@@ -1,0 +1,105 @@
+/* Mise en page « Spotify » (demande de Pauline, 26 décembre 2026), reprise de son lecteur audio, avec les couleurs de l'appli, en clair et en sombre.
+   Seulement là où app.js pose <html data-style="spotify"> (liste STYLE_SPOTIFY). Pour revenir en arrière : vider cette liste.
+   Le « :is(#s #s #s, …) » donne à ces règles la priorité sur design-system.css sans rien y changer. Seul dégradé : le haut de la page. */
+@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+:root[data-style="spotify"] { --sp-haut: #F8D8E6; --sp-page: #fff; --sp-encre: #000; --sp-doux: #72263D; --sp-voile: #F8D8E6; --sp-carte: #F8D8E6; --sp-choix: #D5306D; --sp-sur: #fff; --sp-trait: #EF92C1; --sp-vide: #F8D8E6; --sp-planche: #72263D; --sp-tuile: #F5E8AA; }
+:root[data-style="spotify"][data-theme="sombre"] { --sp-haut: #72263D; --sp-page: #000; --sp-encre: #fff; --sp-doux: #F8D8E6; --sp-voile: #72263D; --sp-carte: #72263D; --sp-choix: #EF92C1; --sp-sur: #000; --sp-vide: #72263D; --sp-planche: #FFF8F4; --sp-tuile: #72263D; }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-haut: #72263D; --sp-page: #000; --sp-encre: #fff; --sp-doux: #F8D8E6; --sp-voile: #72263D; --sp-carte: #72263D; --sp-choix: #EF92C1; --sp-sur: #000; --sp-vide: #72263D; --sp-planche: #FFF8F4; --sp-tuile: #72263D; } }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  --police: Figtree, Roboto, system-ui, sans-serif; --anneau-blanc: none;
+  background: var(--sp-page) !important;
+  & body { background: var(--sp-page) !important; color: var(--sp-encre) !important; }
+  & body * { font-family: var(--police) !important; }
+
+  /* ---- page ---- */
+  & #sphere { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & #sphere :is(.contenu, .gr, .lo) { background: none !important; }
+  & .entete-sphere { background: none !important; border: 0 !important; box-shadow: none !important; }
+  & #titre-sphere { color: var(--sp-encre) !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+  & .motif { visibility: hidden; }
+  & .bouton-maison { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: none !important; }
+  & .bouton-maison svg { stroke: var(--sp-encre) !important; }
+
+  /* ---- barre du bas : fondue dans le noir, l'onglet choisi est blanc ---- */
+  & nav.onglets { inset-inline: 0 !important; inset-block-end: 0 !important; inline-size: 100% !important; max-inline-size: none !important; margin: 0 !important; transform: none !important; border-radius: 0 !important; box-shadow: none !important; background: var(--sp-page) !important; }
+  & nav.onglets .onglet { color: var(--sp-doux) !important; background: none !important; font-weight: 500 !important; opacity: 1 !important; }
+  & nav.onglets .onglet * { color: inherit !important; }
+  & nav.onglets .onglet[aria-current] { color: var(--sp-choix) !important; }
+  & nav.onglets .onglet :is(svg)[fill="none"] { stroke: currentColor !important; }
+  & nav.onglets .onglet::before, & nav.onglets .onglet::after, & nav.onglets .onglet *::after { display: none !important; }
+
+  /* ---- chiffres du haut ---- */
+  & #lo-resume .gr-tuile { background: var(--sp-tuile) !important; color: var(--sp-encre) !important; border-radius: 12px !important; box-shadow: none !important; justify-items: start !important; align-items: start !important; text-align: start !important; padding: 14px 16px !important; }
+  & #lo-resume .gr-tuile * { color: inherit !important; }
+  & #lo-resume .gr-tuile-icone { display: none !important; }
+  & #lo-resume h2 { font-size: .8rem !important; font-weight: 500 !important; margin: 0 !important; text-align: start !important; }
+  & #lo-resume b { font-size: 1.75rem !important; font-weight: 800 !important; letter-spacing: -.03em; text-align: start !important; }
+  & #lo-resume #lo-but { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #lo-resume .pj-barre { background: #72263D !important; block-size: 4px !important; border-radius: 2px !important; }
+  & #lo-resume .pj-barre i { background: #F5E8AA !important; border-radius: 2px !important; }
+
+  /* ---- pastilles ---- */
+  & .gr-puce { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; font-weight: 500 !important; font-size: .875rem !important; }
+  & .gr-puce :is(small, svg) { color: inherit !important; opacity: 1 !important; }
+  & .gr-puce:is([aria-pressed="true"], :has(input:checked)) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+
+  /* ---- listes : image, titre, une ligne d'infos, un geste ---- */
+  & .lo-cartes { gap: 0 !important; }
+  & .lo-carte { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; min-block-size: 0 !important; gap: 4px !important; }
+  & .lo-carte .lo-ouvrir { padding: 8px 0 !important; gap: 12px !important; color: var(--sp-encre) !important; background: none !important; }
+  & .lo-carte .lo-icone { inline-size: 48px !important; block-size: 64px !important; border-radius: 4px !important; background: var(--sp-carte) !important; color: var(--sp-choix) !important; box-shadow: none !important; }
+  & .lo-carte .lo-icone svg { color: var(--sp-choix) !important; }
+  & .lo-texte b { font-size: 1rem !important; font-weight: 500 !important; color: var(--sp-encre) !important; }
+  & .lo-texte small { font-size: .82rem !important; color: var(--sp-doux) !important; }
+  & .lo-etiq { background: var(--sp-voile) !important; color: var(--sp-encre) !important; box-shadow: none !important; border-radius: 3px !important; }
+  & .lo-etoiles-lecture svg { color: var(--sp-vide) !important; stroke: none !important; fill: var(--sp-vide) !important; }
+  & .lo-etoiles-lecture :is([data-pleine] svg, [data-part] svg + svg) { color: var(--sp-choix) !important; fill: var(--sp-choix) !important; }
+  & .lo-geste { background: none !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; border: 0 !important; color: var(--sp-encre) !important; font-weight: 700 !important; font-size: .8rem !important; min-block-size: 34px !important; }
+  & .lo-geste * { color: inherit !important; }
+
+  /* ---- bibliothèque : mêmes livres, étagères et titres sur fond noir ---- */
+  & .lo-rayon-titre { background: none !important; }
+  & .lo-rayon-titre span { background: none !important; color: var(--sp-encre) !important; padding: 0 !important; font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em; box-shadow: none !important; }
+  & .lo-rayon-titre small { background: none !important; color: var(--sp-doux) !important; font-size: .85rem !important; font-weight: 500 !important; box-shadow: none !important; }
+  & .lo-planche { border-block-end-color: var(--sp-planche) !important; }
+  & .lo-couverture { box-shadow: none !important; }
+  & .lo-bascule .gr-icone, & .lo-hasard-ligne .gr-icone { color: var(--sp-doux) !important; background: none !important; }
+  & .gr-plus { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & .gr-plus svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
+  & .lo-courbe { background: var(--sp-carte) !important; border-radius: 12px !important; box-shadow: none !important; }
+  & .lo-courbe text { fill: var(--sp-doux) !important; }
+
+  /* ---- fenêtres : elles montent du bas ---- */
+  & dialog.gr-fenetre { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: 0 0 0 2px var(--sp-voile) !important; border: 0 !important; }
+  & dialog.gr-fenetre::backdrop { background: #000a !important; }
+  & dialog.gr-fenetre[open] { animation: sp-monte .2s ease-out !important; }
+  & dialog.gr-fenetre .gr-form { background: none !important; }
+  & dialog.gr-fenetre :is(h1, h2, legend, label, .gr-champ, b) { color: var(--sp-encre) !important; }
+  & dialog.gr-fenetre .gr-form > .gr-actions { background: var(--sp-page) !important; box-shadow: none !important; }
+  & dialog.gr-fenetre h1 { font-weight: 800 !important; }
+  & dialog.gr-fenetre :is(legend, .gr-champ) { font-size: .875rem !important; font-weight: 700 !important; }
+  & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file]), select, textarea, .gr-recherche) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 4px !important; font-weight: 400 !important; }
+  & dialog.gr-fenetre .gr-recherche input { background: none !important; }
+  & dialog.gr-fenetre ::placeholder { color: var(--sp-doux) !important; }
+  & dialog.gr-fenetre .gr-icone { background: none !important; color: var(--sp-encre) !important; box-shadow: none !important; }
+  & dialog.gr-fenetre .lo-ajout-photo { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & dialog.gr-fenetre .lo-apercu { background: var(--sp-carte) !important; color: var(--sp-choix) !important; border-radius: 4px !important; }
+  & dialog.gr-fenetre .gr-pilule { background: none !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; border: 0 !important; border-radius: 999px !important; font-weight: 700 !important; }
+  & dialog.gr-fenetre .gr-pilule[type=submit] { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & dialog.gr-fenetre .gr-pilule * { color: inherit !important; }
+  & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file]), select, textarea) { padding-inline: 12px !important; }
+  & dialog.gr-fenetre .gr-entete :is(input, h1) { background: none !important; padding-inline: 0 !important; font-weight: 800 !important; }
+  & dialog.gr-fenetre .gr-puce:is([aria-pressed="true"], :has(input:checked)) { color: var(--sp-sur) !important; }
+  & .lo-encadre { background: var(--sp-carte) !important; box-shadow: none !important; border: 0 !important; border-radius: 8px !important; color: var(--sp-encre) !important; }
+  & .lo-encadre .lo-resume { background: none !important; color: var(--sp-encre) !important; }
+  & .lo-dates-mini i { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--sp-doux) !important; padding-inline: 0 !important; }
+  & .lo-num { background: var(--sp-voile) !important; color: var(--sp-encre) !important; box-shadow: none !important; border: 0 !important; }
+  & .lo-num[data-s="fini"] { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #lo-dlg-apercu .lo-annee h2, & #lo-dlg-apercu .lo-annee h2 small { color: var(--sp-doux) !important; opacity: 1; }
+  & .lo-mini .lo-planche { border-block-end-color: var(--sp-planche) !important; }
+}
+@keyframes sp-monte { from { transform: translateY(40%); } }
+@media (min-width: 600px) {
+  :is(#s #s #s, :root)[data-style="spotify"] .lo-cartes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 28px !important; }
+}
+@media (prefers-reduced-motion: reduce) { :is(#s #s #s, :root)[data-style="spotify"] dialog.gr-fenetre[open] { animation: none !important; } }

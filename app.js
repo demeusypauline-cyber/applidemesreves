@@ -610,7 +610,18 @@ function cacherMdj() {
 
 let etat = { sphere: null, onglet: null };
 
+// Mise en page « Spotify » (spotify.css), aux couleurs de l'appli, claire ou sombre selon le thème choisi. Vider la liste = revenir au style d'avant.
+const STYLE_SPOTIFY = ['cinematheque'];
+function appliquerStyle(sphere) {
+  const racine = document.documentElement, avant = racine.dataset.style, choix = lireTheme(), oui = STYLE_SPOTIFY.includes(sphere?.id);
+  if (oui) racine.dataset.style = 'spotify'; else delete racine.dataset.style;
+  if (!oui && !avant) return;
+  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#F8D8E6', '#72263D'] : ['#F0EDEE', '#000000'];   // la barre du téléphone continue le haut de la page
+  clair.content = choix === 'sombre' ? n : c; sombre.content = choix === 'clair' ? c : n;
+}
+
 function appliquer(nouvel) {
+  appliquerStyle(nouvel.sphere);
   const accueil = $('#accueil');
   const vueSphere = $('#sphere');
   if (nouvel.sphere) {
@@ -625,7 +636,7 @@ function appliquer(nouvel) {
   }
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
-  if (barre && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
+  if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
   etat = nouvel;
 }
 

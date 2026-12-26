@@ -30,7 +30,8 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
   for (const [w, r] of [[360, 3], [412, 2.625], [384, 2.8125], [800, 2]]) {
     const c = await b.newContext({ viewport: { width: w, height: 850 }, deviceScaleFactor: r, serviceWorkers: 'block', storageState: undefined }), q = await c.newPage(); await q.goto(A);
     await q.evaluate(async (l) => { const d = await import('./garde-robe/donnees.js'); for (const o of l) await d.ecrireObjet(o); }, await p.evaluate(async () => (await import('./garde-robe/donnees.js')).tousLesObjets()));
-    await q.goto(A + '#/cinematheque/livres'); await q.reload(); await q.click('[data-apercu]'); await q.waitForSelector('#lo-dlg-apercu .lo-planche');
+    await q.goto(A + '#/cinematheque/livres'); await q.reload(); await q.click('[data-apercu]'); await q.waitForSelector('#lo-dlg-apercu .lo-planche'); await q.waitForTimeout(350);   // la fenêtre a fini de monter
+   
     await q.addStyleTag({ content: '.lo-mini :is(.lo-dos, .lo-plat) { background: #000 !important; } .lo-mini .lo-pile { background: #000; min-block-size: 60px; } .lo-mini :is(.lo-dos, .lo-plat)::before, .lo-mini :is(.lo-dos, .lo-plat)::after { display: none; }' });
     const dedans = await q.evaluate(() => { const d = document.querySelector('#lo-dlg-apercu'); return d.scrollHeight <= d.clientHeight + 1 && [...d.querySelectorAll('.lo-planche')].every((x) => x.lastElementChild.getBoundingClientRect().right <= x.getBoundingClientRect().right + 0.5); });
     const boites = await q.$$eval('.lo-mini .lo-planche', (l) => l.map((x) => { const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, n: x.children.length }; }));
