@@ -26,9 +26,11 @@ const enBase64 = (blob) => new Promise((ok) => { const l = new FileReader(); l.o
 const depuisBase64 = (b64) => { const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
 
 // Fiches sensibles : elles partent chiffrées avec la phrase de chiffrement et sous un identifiant haché ; sans phrase, elles restent sur l'appareil.
-const SENSIBLES = new Set(['sante-jour', 'sante-reglage', 'cycle', 'corps', 'depense', 'enveloppe', 'abonnement', 'epargne', 'finance-reglage', 'seance-bien-etre', 'gratitude', 'page-journal', 'memo', 'habitude', 'habitude-jour']);
+// La santé (sommeil, humeur, cycle, corps) part sans phrase, comme les autres fiches : choix de Pauline, 26 décembre 2026.
+const SENSIBLES = new Set(['depense', 'enveloppe', 'abonnement', 'epargne', 'finance-reglage', 'seance-bien-etre', 'gratitude', 'page-journal', 'memo', 'habitude', 'habitude-jour']);
 // Une fiche par jour (même identifiant sur tous les appareils) : si deux appareils l'ont modifiée chacun de leur côté,
 // on réunit les deux au lieu de garder seulement la plus récente (sommeil noté sur l'un, humeur sur l'autre).
+const REPRISE = Date.UTC(2026, 11, 17);   // avant cette date, les deux appareils avaient la même version : rien à réunir, la plus récente l'emporte
 const PAR_JOUR = new Set(['sante-jour', 'cycle', 'corps', 'habitude-jour', 'page-journal']);
 export async function reunir(a, b) {
   const [vieux, neuf] = (a.modifie ?? 0) <= (b.modifie ?? 0) ? [a, b] : [b, a], n = { ...vieux }, plein = (v) => v !== null && v !== undefined && v !== '';
@@ -107,10 +109,10 @@ async function faire() {
     await ecrireObjet(n); locaux.set(id, n); recus++;
   }
   const base = JSON.parse(lire(CLE_BASE) || '{}');
-  if (aPhrase) for (const c of serveur.values()) {
-    if (c.nature !== 'chiffre') continue;
+  for (const c of serveur.values()) {
+    if (c.nature === 'chiffre' ? !aPhrase : SENSIBLES.has(c.nature) || !PAR_JOUR.has(c.nature)) continue;
     const o = await ouvrir(c), l = o && locaux.get(o.id);
-    if (!l || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id]) continue;
+    if (!l || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id] || Math.min(l.modifie ?? 0, o.modifie ?? 0) < REPRISE) continue;
     const n = await reunir(l, o); await ecrireObjet(n); locaux.set(n.id, n); recus++;
   }
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
@@ -132,7 +134,8 @@ async function faire() {
       if (n === o && (o.photoMaj ?? 0) > (l?.photoMaj ?? 0)) aRecevoir.add(o.id);
     }
   }
-  if (aPhrase) { for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = o.modifie; garder(CLE_BASE, JSON.stringify(base)); }
+  for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = o.modifie;
+  garder(CLE_BASE, JSON.stringify(base));
   // purge des anciennes copies en clair, APRÈS l'écriture locale, et seulement quand la copie chiffrée équivalente existe déjà (le script le revérifie)
   if (aPhrase) {
     const paires = [];
