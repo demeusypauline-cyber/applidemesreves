@@ -51,7 +51,7 @@ export async function lierIdee(idee, achete, avant = {}, acheteAvant = false) {
   if (!o) {
     if (!(s.avant || achete) || (i.lie && !change)) return i;   // fiche supprimée exprès : elle ne revient pas toute seule
     o = s.meme && tous.find((x) => !x.supprime && s.meme(x, i));   // déjà notée dans la sphère : je la relie, sans doublon
-    if (o) { if (achete && !s.aMoi(o)) await maj({ ...s.acheter(), envie: i.id }); else if (!s.aMoi(o)) await maj({ envie: i.id }); }
+    if (o) { if (achete && !s.aMoi(o)) await maj({ ...s.acheter(), envie: i.id }); else if (!achete && (!s.aMoi(o) || i.sphere === 'parfum')) await maj({ ...(s.aMoi(o) ? s.rendre() : {}), envie: i.id }); }   // un parfum encore dans ma wishlist n'est pas à moi : « Essayé »
     else {
       const t = Date.now(), photo = i.photoMaj ? await lirePhoto(i.id).catch(() => null) : null;
       o = { id: nouvelId(), ...s.cree(i), ...(achete ? s.acheter?.() : s.rendre?.()), prix: i.prix ?? null, lien: i.liens?.[0] ?? '', envie: i.id, ...(photo ? { photoMaj: t } : {}), cree: t, modifie: t };
@@ -77,7 +77,8 @@ export async function suivreAchats() {
     if (i.supprime || i.nature !== 'envie-idee' || !i.lie || i.statut === 'achete') continue;
     const s = SPHERES[i.sphere], o = parId.get(i.lie); if (!s?.avant || !o) continue;
     if (!s.aMoi(o)) { if (o.envie !== i.id) await enregistrerObjet({ ...o, envie: i.id, modifie: Date.now() }); continue; }   // déjà notée « En cours » au moment du lien, puis passée à « Essayé »
-    if (o.envie !== i.id) continue;   // possédée avant le lien : je veux la racheter
+    if (i.sphere === 'parfum' && !o.envie) { await enregistrerObjet({ ...o, ...s.rendre(), envie: i.id, modifie: Date.now() }); continue; }   // relié par la première version, resté « En cours »
+    if (o.envie !== i.id) continue;   // livre possédé avant le lien : je veux le racheter
     await enregistrerObjet({ ...i, statut: 'achete', offert: true, offertLe: jour(), avant: i.statut ?? 'souhaite', modifie: Date.now() }); fait = true;
   }
   return fait;

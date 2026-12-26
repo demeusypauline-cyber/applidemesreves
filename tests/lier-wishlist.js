@@ -46,7 +46,10 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   await wishlist(); ok((await idee('i1')).statut === 'achete', 'Passé en « En cours » depuis Parfums : l’idée devient « Acheté »');
   // déjà noté dans Parfums sous un nom plus court
   await lier('i4', 'parfum'); await valider(); o = await fiche('i4');
-  ok(o?.id === 'vieux' && o.etat === 'En cours' && o.tete.join() === 'Citron' && (await idee('i4')).statut === 'souhaite' && (await tous()).filter((x) => x.rayon === 'Parfum').length === 2, 'Parfum déjà noté : relié sans doublon, ses notes ne changent pas');
+  ok(o?.id === 'vieux' && o.etat === 'Essayé' && o.tete.join() === 'Citron' && (await idee('i4')).statut === 'souhaite' && (await tous()).filter((x) => x.rayon === 'Parfum').length === 2, 'Parfum déjà noté : relié sans doublon, il devient « Essayé », ses notes ne changent pas');
+  ok(/Lié : Parfum/.test(await p.$eval('[data-idee="i4"]', (e) => e.innerText)), 'La carte de la wishlist montre le lien');
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => x.id === 'vieux'); delete o.envie; await d.ecrireObjet({ ...o, etat: 'En cours' }); });
+  await wishlist(); o = await fiche('i4'); ok(o.etat === 'Essayé' && (await idee('i4')).statut === 'souhaite', 'Relié par la première version et resté « En cours » : réparé à l’ouverture de la wishlist');
 
   // habit : dans les tenues avant l'achat
   await lier('i2', 'habit'); ok(await p.isVisible('#ev-categorie') && await p.inputValue('#ev-dlg-idee [name=categorie]') === 'Robe', 'Habit : la catégorie est proposée d’après le titre'); await valider(); o = await fiche('i2');
