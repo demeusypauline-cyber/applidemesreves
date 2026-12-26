@@ -138,9 +138,9 @@
   & #sphere .gr-propositions { padding-block: 0 !important; }
   & #sphere .gr-rangee > .gr-titre-groupe { margin-block-end: 0 !important; }
   & #sphere .jo-page, & #sphere .re-groupe { padding-block: 0 !important; }
-  /* cartes de même taille qui remplissent toute la largeur, sans vide à droite */
-  & #sphere .ev-grille, & #sphere .gr-grille .gr-defile { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, calc(50% - 6px)), 1fr)) !important; justify-content: stretch !important; gap: 16px 12px !important; }
-  & #sphere .ev-grille > .ev-carte, & #sphere .gr-grille .gr-defile > li { inline-size: auto !important; min-inline-size: 0 !important; }
+  /* cartes de taille fixe (9.5rem) sur tous les écrans ; c'est l'espace entre elles qui s'adapte, sans vide à droite */
+  & #sphere .ev-grille, & #sphere .gr-grille .gr-defile { display: grid !important; grid-template-columns: repeat(auto-fill, 9.5rem) !important; justify-content: space-between !important; gap: 16px 12px !important; }
+  & #sphere .ev-grille > .ev-carte, & #sphere .gr-grille .gr-defile > li { inline-size: 9.5rem !important; min-inline-size: 0 !important; }
   & #sphere .gr-grille .gr-defile > li > * { inline-size: 100% !important; }
   /* l'icône seule au bout d'une barre s'aligne sur le bord droit */
   & #sphere :is(.ev-colle > .gr-icone:last-child, #re-importer) { margin-inline-end: -10px !important; }
