@@ -138,8 +138,11 @@
   & #sphere .gr-propositions { padding-block: 0 !important; }
   & #sphere .gr-rangee > .gr-titre-groupe { margin-block-end: 0 !important; }
   & #sphere .jo-page, & #sphere .re-groupe { padding-block: 0 !important; }
-  /* cartes de taille fixe (9.5rem) sur tous les écrans ; l'ensemble est centré, même marge à gauche et à droite */
-  & #sphere .ev-grille, & #sphere .gr-grille .gr-defile { display: grid !important; grid-template-columns: repeat(auto-fill, 9.5rem) !important; justify-content: center !important; gap: 16px 12px !important; }
+  /* cartes de taille fixe (9.5rem) ; l'espace restant est partagé également : le même entre les cartes et aux deux bords de l'écran.
+     Cet espace fait au moins 24px (sinon une carte de moins par ligne) ; deux cartes sur tous les téléphones. */
+  & { --cartes: 2; --ecart: calc((min(100vw, 1120px) - var(--cartes) * 9.5rem) / (var(--cartes) + 1)); }
+  @media (min-width: 552px) { & { --cartes: 3; } } @media (min-width: 728px) { & { --cartes: 4; } } @media (min-width: 904px) { & { --cartes: 5; } } @media (min-width: 1080px) { & { --cartes: 6; } }
+  & #sphere .ev-grille, & #sphere .gr-grille .gr-defile { display: grid !important; grid-template-columns: repeat(var(--cartes), 9.5rem) !important; justify-content: center !important; gap: 24px var(--ecart) !important; }
   & #sphere .ev-grille > .ev-carte, & #sphere .gr-grille .gr-defile > li { inline-size: 9.5rem !important; min-inline-size: 0 !important; }
   & #sphere .gr-grille .gr-defile > li > * { inline-size: 100% !important; }
   /* l'icône seule au bout d'une barre s'aligne sur le bord droit */

@@ -2602,9 +2602,10 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ld-cherche .lo-cherche::-webkit-search-cancel-button { display: none; } .ld-cherche .lo-cherche-champ { gap: 8px; padding-inline: 14px !important; } .ld-cherche .lo-cherche-champ input { padding-inline: 0 !important; }
 .ld-cherche .lo-cherche-champ .lo-cherche { order: 0 !important; }
 #ev-champ-prix input, .mo-prix input { inline-size: 8rem; }
-/* Wishlist : filtres par sphère et bouton « grouper » ; pendant que je groupe, une carte touchée est entourée */
-.ev-barre { display: flex; align-items: center; gap: 12px; margin-block-end: 12px; } .ev-barre .ev-defile { flex: 1; min-inline-size: 0; } .ev-grouper { flex: none; margin-inline-start: auto; }
-.ev-grouper[aria-pressed="true"] { background: var(--framboise) !important; color: #fff !important; } .ev-grouper[aria-pressed="true"] svg { stroke: #fff !important; }
+/* Wishlist : les six sphères d'un coup, puis « Grouper » ; pendant que je groupe, une carte touchée est entourée */
+.ev-barre { display: grid; gap: 12px; margin-block-end: 20px; } .ev-barre .ev-filtre { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 !important; } .ev-barre .gr-puce { justify-content: center; inline-size: 100%; margin: 0 !important; }
+@media (min-width: 700px) { .ev-barre .ev-filtre { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ev-grouper { justify-self: center; }
+:root:root #ev-liste > .ev-grille + .ev-grille { margin-block-start: 60px !important; }
 .ev-choix :is(.ev-aller, .ev-pris-case) { display: none; }
 .ev-choix .ev-vignette[aria-pressed="true"] .ev-photo { box-shadow: 0 0 0 4px var(--framboise) !important; }
-#ev-dlg-groupe.gr-fenetre { block-size: fit-content !important; } #ev-dlg-groupe .gr-form { padding-block-end: 20px; }
