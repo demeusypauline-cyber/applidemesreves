@@ -7,6 +7,7 @@ import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId,
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
 import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
 import { SPHERES, lierIdee, suivreAchats, choisirSphere, categorieDe } from './lier.js';
+import { cadeaux, htmlCadeaux, ouvrirCadeau, optionsContacts } from './cadeaux.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages } from '../garde-robe/reglages.js';
 
@@ -17,7 +18,7 @@ export const domaine = (u) => { try { return new URL(u).hostname.replace(/^www\.
 const MOI = 'moi';
 // idée générale (« une ceinture ») ou précise (« la ceinture de chez Céline ») ; à défaut, précise si elle a un lien ou un prix
 export const genreDe = (i) => i.genre ?? ((i.liens ?? []).length || i.prix ? 'precis' : 'general');
-const GENRES = [['general', 'Inspiration'], ['precis', 'Idées']];   // les deux onglets du haut
+const GENRES = [['general', 'Inspiration'], ['precis', 'Idées'], ['cadeaux', 'Cadeaux']];   // les onglets du haut ; Cadeaux : ce que j'ai reçu et offert
 // statut : Idée, Souhaité, Acheté. Pour mes propres listes, « idée » et « souhaité » reviennent au même : il n'y a pas « idée ».
 const STATUTS = [['idee', 'Idée'], ['souhaite', 'Souhaité'], ['achete', 'Acheté']];
 let listesConnues = new Map();   // identifiant de liste → liste
@@ -34,7 +35,7 @@ const pastilles = (svg, idees = [], tagsCrees = []) => {
   // comme les semestres de la Méthode des J : une rangée de pastilles, et un + au bout pour en créer une
   return `<div class="lo-defile ev-defile"><div class="gr-puces lo-filtres ev-filtre" role="group" aria-label="Filtrer les idées">${sts.length > 1 ? sts.map(([k, t]) => bouton('statut-filtre', k, t, statutVu)).join('') : ''}${tags.map((t) => bouton('tag', t, `#${t}`, tagVu)).join('')}</div><button type="button" class="gr-puce ev-plus-tag" data-creer-tag aria-label="Créer un label">${svg('plus')}</button></div>`;
 };
-const onglets = () => `<div class="sa-onglets ev-onglets" role="tablist" aria-label="Inspiration ou idées">${GENRES.map(([k, t]) => `<button type="button" role="tab" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
+const onglets = () => `<div class="sa-onglets ev-onglets" role="tablist" aria-label="Inspiration, idées ou cadeaux">${GENRES.map(([k, t]) => `<button type="button" role="tab" data-genre="${k}" aria-selected="${k === (genreVu || 'precis')}">${t}</button>`).join('')}</div>`;
 const tagsCreesDe = (tous, personne) => tous.filter((o) => !o.supprime && o.nature === 'envie-tag' && o.personne === personne).map((o) => o.nom);
 async function creerTag(nom, personne) {   // un tag créé reste à cette personne : il n'est pas proposé aux autres
   nom = String(nom ?? '').trim().replace(/^#/, ''); if (!nom) return false;
@@ -148,7 +149,7 @@ export async function afficherEnvies(conteneur, svg) {
   const demande = decodeURIComponent(location.hash.split('/')[3] ?? '');
   const personne = demande ? (await contactsVisibles()).find((c) => c.id === demande) : null, QUI = personne?.id ?? MOI;
   if (quiVu !== QUI) { quiVu = QUI; statutVu = ''; tagVu = ''; genreVu = ''; eviteOuvert = false; }
-  let listes = [], idees = [], evites = [], vision = new Map();
+  let listes = [], idees = [], evites = [], vision = new Map(), vus = { recus: [], offerts: [] };
   const charger = async () => {
     await reprendreCadeaux(); await rattacherListes(); await suivreAchats(); await chargerReglages();
     const tous = await tousLesObjets();
@@ -171,6 +172,13 @@ export async function afficherEnvies(conteneur, svg) {
   const ecran = conteneur.querySelector('.ev');
   async function dessiner() {
     // toutes ses idées réunies, quelle que soit leur liste
+    const surCadeaux = genreVu === 'cadeaux'; ecran.classList.toggle('ev-vue-cadeaux', surCadeaux);
+    ecran.querySelector('#ev-ajouter').setAttribute('aria-label', surCadeaux ? 'Ajouter un cadeau' : 'Ajouter une idée');
+    if (surCadeaux) {
+      const c = await cadeaux(), lui = (l) => (personne ? l.filter((x) => x.personne === QUI) : l); vus = { recus: lui(c.recus), offerts: lui(c.offerts) };
+      ecran.querySelector('#ev-onglets').innerHTML = onglets(); ecran.querySelector('#ev-liste').innerHTML = htmlCadeaux(svg, vus);
+      return remplirPhotos(ecran);
+    }
     const parListe = new Map(listes.map((l) => [l.id, l]));
     const aVoir = idees.filter((i) => parListe.has(i.liste));
     if (tagVu && !aVoir.some((i) => (i.tags ?? []).includes(tagVu)) && !tagsCreesDe(await tousLesObjets(), QUI).includes(tagVu)) tagVu = '';
@@ -215,6 +223,8 @@ export async function afficherEnvies(conteneur, svg) {
     }
     const tg = e.target.closest('[data-tag]'); if (tg) { tagVu = tagVu === tg.dataset.tag ? '' : tg.dataset.tag; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = g.dataset.genre; return dessiner(); }
+    const pg = e.target.closest('[data-page]'); if (pg) { location.hash = pg.dataset.page; return; }
+    const cd = e.target.closest('[data-cadeau]'); if (cd) { const x = [...vus.recus, ...vus.offerts].find((y) => y.id === cd.dataset.cadeau); return ouvrirIdee(svg, x.idee, x.liste, async () => { miniatures.clear(); await rouvrir(); }); }
     const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await rouvrir(); }); }
     if (e.target.closest('#ev-completer-bouton')) {
       const etat = ecran.querySelector('#ev-completer-etat'), liste = sansPhoto();
@@ -227,6 +237,7 @@ export async function afficherEnvies(conteneur, svg) {
     }
     if (e.target.closest('[data-partager]')) { const r = await partager(personne ? `Wishlist de ${nomComplet(personne)}` : 'Ma wishlist', idees.filter((i) => listes.some((l) => l.id === i.liste))); if (r === 'copie') ecran.querySelector('.ev-colle-etat').textContent = 'Liste copiée : colle-la dans un message.'; return; }
     if (e.target.closest('#ev-ajouter')) {
+      if (genreVu === 'cadeaux') return ouvrirCadeau(svg, personne?.id, listeDe, async () => { miniatures.clear(); await rouvrir(); });
       const l = await listeDe(QUI); listesConnues.set(l.id, l);
       return ouvrirIdeeOuPlanche(svg, null, l, async () => { miniatures.clear(); await rouvrir(); });
     }
@@ -244,7 +255,7 @@ export async function afficherEnvies(conteneur, svg) {
 async function marquerAchete(i, achete, svg) {
   const aMoi = listesConnues.get(i.liste)?.personne === MOI, defaut = aMoi ? 'souhaite' : 'idee', acheteAvant = statutDe(i) === 'achete';
   const st = achete ? 'achete' : (i.avant && i.avant !== 'achete' ? i.avant : defaut);
-  let n = { ...i, statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : {}), modifie: Date.now() };
+  let n = { ...i, statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? {} : { offertParId: null, offertPar: null }), ...(achete ? { avant: statutDe(i) } : {}), modifie: Date.now() };
   await enregistrerObjet(n);
   if (!aMoi) return;
   if (achete && !n.sphere) {
@@ -401,7 +412,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
 async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const dlg = preparerFenetre('ev-dlg-idee');
   dlg.setAttribute('aria-labelledby', 'ev-titre-idee');
-  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: genreVu || 'precis', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
+  const i = element ? structuredClone(element) : { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: '', liens: [], genre: genreVu === 'general' ? 'general' : 'precis', statut: liste.personne === MOI ? 'souhaite' : 'idee', cree: Date.now(), ...predef };
   const tous = await tousLesObjets();
   const listesDeLaPersonne = new Set(tous.filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === liste.personne).map((o) => o.id));   // les tags ne passent pas d'une personne à l'autre
   const tagsConnus = [...new Set([...tagsCreesDe(tous, liste.personne), ...tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && listesDeLaPersonne.has(o.liste)).flatMap((o) => o.tags ?? []), ...(i.tags ?? [])])].sort((x, y) => x.localeCompare(y, 'fr'));
@@ -414,6 +425,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     <input type="hidden" name="genre" value="${genreDe(i)}">
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
     <fieldset class="gr-groupe ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
+    <div class="ev-objet ev-offert">${liste.personne === MOI ? `<label class="gr-champ">Offert par<select name="offertPar" aria-label="Offert par">${optionsContacts(tous.filter((o) => !o.supprime && o.nature === 'contact'), i.offertParId, 'Personne')}</select></label>` : ''}
+      <label class="gr-champ">${liste.personne === MOI ? 'Date' : 'Offert le'}<input name="offertLe" type="date" value="${i.offertLe ?? (statutDe(i) === 'achete' ? '' : aujourdhui())}"></label></div>
     <div class="lo-zone-photo ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="ev-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
@@ -435,6 +448,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const genreChoisi = () => form.genre.value || 'general';
   const montrerSelonGenre = () => {
     form.querySelectorAll('.ev-objet').forEach((x) => { x.hidden = genreChoisi() === 'general'; });
+    form.querySelector('.ev-offert').hidden = genreChoisi() === 'general' || form.querySelector('[name=statut]:checked')?.value !== 'achete';   // de qui et quand : seulement une fois que c'est à moi, ou offert
     form.querySelector('#ev-champ-prix').hidden = genreChoisi() === 'general' || !prixAMain;
   };
   // le prix vient du lien ; je ne peux l'écrire que s'il manque (boutique qui bloque la lecture, page sans prix)
@@ -444,6 +458,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     coeurs = (coeurs + 1) % 4; const b = e.currentTarget; b.setAttribute('aria-label', `Préférence : ${coeurs} sur 3`);
     b.querySelectorAll('span').forEach((x, k) => { if (k < coeurs) x.setAttribute('data-pleine', ''); else x.removeAttribute('data-pleine'); });
   });
+  form.addEventListener('change', (e) => { if (e.target.name === 'statut') montrerSelonGenre(); });
   form.querySelector('#ev-sphere')?.addEventListener('change', (e) => {
     if (e.target.name !== 'sphere') return; const habit = e.target.value === 'habit';
     form.querySelector('#ev-categorie').hidden = !habit; if (habit && !form.categorie.value) form.categorie.value = categorieDe(form.titre.value);
@@ -513,13 +528,19 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (!dlg.open || !form.isConnected) return null;   // fermé avec × pendant l'attente
     const titre = form.titre.value.trim(); if (!titre) return null;
     const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.')), genre = genreChoisi(), st = form.querySelector('[name=statut]:checked')?.value ?? 'souhaite';
-    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, tags: [...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), genre, statut: st, offert: st === 'achete',
+    const donneur = st === 'achete' && form.offertPar?.value ? tous.find((o) => o.id === form.offertPar.value) : null;
+    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, tags: [...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), genre, statut: st, offert: st === 'achete', offertLe: (st === 'achete' && form.offertLe.value) || null, ...(liste.personne === MOI ? { offertParId: donneur?.id ?? null, offertPar: donneur ? nomComplet(donneur) : null } : {}),
       parent: genre === 'precis' ? (i.parent || null) : null, modifie: Date.now(),
       ...(form.querySelector('#ev-sphere') ? { sphere: (genre === 'precis' && form.sphere.value) || null, categorie: (form.sphere.value === 'habit' && form.categorie.value) || null } : {}),
       ...(photo === 'retirer' ? { photoMaj: null, photoUrl: null } : photo ? { photoMaj: Date.now() } : {}) };
     await enregistrerObjet(n);
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
-    return liste.personne === MOI ? lierIdee(n, st === 'achete', element ?? {}, !!element && statutDe(element) === 'achete') : n;
+    if (liste.personne !== MOI) return n;
+    const apresLien = await lierIdee(n, st === 'achete', element ?? {}, !!element && statutDe(element) === 'achete');
+    if (['habit', 'livre'].includes(n.sphere) && apresLien.lie && (n.offertParId ?? null) !== (element?.offertParId ?? null)) {   // la fiche de l'habit ou du livre dit aussi de qui il vient
+      const o = await relire(apresLien.lie); if (o) await enregistrerObjet({ ...o, offertParId: n.offertParId, offertPar: n.offertPar ?? '', ...(n.sphere === 'habit' && n.offertParId && n.offertLe ? { dateAchat: n.offertLe } : {}), modifie: Date.now() });
+    }
+    return apresLien;
   }
   form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (form.dataset.envoi) return; form.dataset.envoi = '1'; const n = dlg.open && await enregistrer(); delete form.dataset.envoi; if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });

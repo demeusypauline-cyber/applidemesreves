@@ -54,4 +54,16 @@
   /* fenêtres */
   & dialog { background: var(--sp-page) !important; color: var(--sp-encre) !important; box-shadow: 0 0 0 2px var(--sp-voile) !important; }
   & dialog::backdrop { background: #000a !important; }
+  /* listes déroulantes de l'appli (liste-deroulante.js) */
+  & .ld { position: relative; display: block; inline-size: 100%; margin-block-start: 6px; }
+  & label:has(> .ld[hidden]) { display: none; }
+  & .ld-natif { position: absolute !important; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; pointer-events: none; }
+  & .ld-bouton { display: flex; align-items: center; justify-content: space-between; gap: 10px; inline-size: 100%; min-block-size: 46px; margin: 0; padding: 0 14px 0 16px; border: 1px solid var(--sp-trait); border-radius: 16px; background: var(--sp-page); color: var(--sp-encre); font: inherit; font-size: 1rem; text-align: start; }
+  & .ld-bouton span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .ld-bouton svg { flex: none; inline-size: 20px; block-size: 20px; }
+  & .ld-liste { position: absolute; z-index: 30; inset-inline: 0; inset-block-start: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-block-size: 260px; overflow-y: auto; border-radius: 18px; background: var(--sp-page); color: var(--sp-encre); box-shadow: inset 0 0 0 2px var(--sp-choix); }
+  & .ld-liste[hidden] { display: none; }
+  & .ld-haut .ld-liste { inset-block-start: auto; inset-block-end: calc(100% + 6px); }
+  & .ld-liste li { padding: 12px 14px; border-radius: 12px; cursor: pointer; }
+  & .ld-liste li[aria-selected="true"] { background: var(--sp-choix); color: var(--sp-sur); }
 }

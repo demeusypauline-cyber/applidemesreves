@@ -13,7 +13,8 @@ function ameliorer(sel) {
   const cadre = document.createElement('div'); cadre.className = 'ld';
   const bouton = document.createElement('button'); bouton.type = 'button'; bouton.className = 'ld-bouton'; bouton.setAttribute('aria-haspopup', 'listbox'); bouton.setAttribute('aria-expanded', 'false');
   const liste = document.createElement('ul'); liste.className = 'ld-liste'; liste.setAttribute('role', 'listbox'); liste.hidden = true;
-  sel.before(cadre); cadre.append(sel, bouton, liste); sel.classList.add('ld-natif'); sel.tabIndex = -1;
+  sel.before(cadre); cadre.append(bouton, sel, liste);   // le bouton d'abord : c'est lui que le titre du champ (label) active, pas la liste du téléphone
+  sel.classList.add('ld-natif'); sel.tabIndex = -1;
   const nom = sel.getAttribute('aria-label') || sel.closest('label')?.textContent.trim();
   if (nom) bouton.setAttribute('aria-label', nom.slice(0, 60));
   const maj = () => {
@@ -33,8 +34,10 @@ function ameliorer(sel) {
     cadre.classList.toggle('ld-haut', bouton.getBoundingClientRect().bottom + 260 > innerHeight && bouton.getBoundingClientRect().top > 260);
     liste.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   };
+  for (const t of ['mousedown', 'pointerdown', 'click', 'keydown']) sel.addEventListener(t, (e) => { e.preventDefault(); e.stopPropagation(); });   // jamais la liste du téléphone
   bouton.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); liste.hidden ? ouvrir() : fermer(); });
-  liste.addEventListener('click', (e) => { e.stopPropagation(); const li = e.target.closest('li[data-i]'); if (li) choisir(Number(li.dataset.i)); });
+  liste.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation();   // sans preventDefault, le label transmettait le toucher à la liste du téléphone
+    const li = e.target.closest('li[data-i]'); if (li) choisir(Number(li.dataset.i)); });
   bouton.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!liste.hidden) { e.stopPropagation(); fermer(); } return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = sel.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1); if (n >= 0 && n < sel.options.length && !sel.options[n].disabled) choisir(n); }

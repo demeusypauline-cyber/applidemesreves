@@ -133,7 +133,7 @@ const tous = (p) => p.evaluate(async () => {
 
   // Plus d'onglet Cadeaux : son ancienne adresse ouvre la Wishlist ; les dates importantes s'ajoutent dans l'Agenda et se retirent dans la fiche
   await p.goto(ADRESSE + '#/relations/cadeaux'); await p.waitForTimeout(600);
-  ok(!(await p.$eval('body', (e) => e.innerText)).includes('Cadeaux') && await p.$('#ca-liste') === null, 'Plus d’onglet Cadeaux');
+  ok(!(await p.$$eval('nav', (l) => l.map((e) => e.innerText).join())).includes('Cadeaux') && (await p.$$eval('nav', (l) => l.map((e) => e.innerText).join())).includes('Wishlist') && await p.$('#ca-liste') === null, 'Pas d’onglet Cadeaux en bas (il est dans Wishlist)');
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const a = (await d.tousLesObjets()).find((x) => x.prenom === 'Alice'); await d.enregistrerObjet({ ...a, dates: [{ id: 'd1', nom: 'Notre rencontre', date: '2019-09-03' }], modifie: Date.now() }); });
   await p.goto(ADRESSE + '#/relations/agenda'); await p.reload(); await p.click('[data-vue="liste"]'); await p.waitForSelector('#re-agenda .re-agenda-ligne:has-text("Alice")');
   await p.click('#re-agenda .re-agenda-ligne:has-text("Alice")'); await p.waitForSelector('#re-dlg-fiche .ca-dates:has-text("Notre rencontre")');

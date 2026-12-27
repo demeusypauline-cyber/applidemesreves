@@ -19,6 +19,8 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f[0]; if (f[1]) l.media = f[1];
     document.head.appendChild(l);
   });
+  // mêmes listes déroulantes que le reste de l'appli (affichage seulement)
+  var ld = document.createElement('script'); ld.type = 'module'; ld.src = '../liste-deroulante.js'; document.head.appendChild(ld);
   try { history.pushState = function () {}; } catch (e) { /* ignoré */ }
 
   // Tenues de la Garde-robe (prévues ou portées) montrées dans le Planning : date -> nom de la tenue ou des pièces.
