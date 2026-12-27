@@ -94,7 +94,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.$eval('#ev-dlg-contenu [data-idee]', (b) => b.closest('li').classList.contains('ev-general')) === false && o.genre === 'precis', 'Idée avec un lien : précise automatiquement');
   // idée générale : juste « une ceinture », sans lien
   await p.click('#ev-dlg-contenu [data-genre=general]'); await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
-  ok(await p.$eval('#ev-dlg-idee [name=genre]', (e) => e.value) === 'general' && await p.$('#ev-dlg-idee [name=prix][type=text]') === null, 'Nouvelle idée sous l’onglet Inspiration : générale ; pas de champ prix');
+  ok(await p.$eval('#ev-dlg-idee [name=genre]', (e) => e.value) === 'general' && !(await p.isVisible('#ev-dlg-idee [name=prix]')), 'Nouvelle idée sous l’onglet Inspiration : générale ; pas de champ prix');
   await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForSelector('#ev-dlg-planche[open]');
   ok((await p.innerText('#ev-titre-planche')) === 'Une ceinture' && await p.$('#ev-dlg-planche .ev-ajout-inspi') !== null, 'Idée générale : après l’avoir créée, sa planche s’ouvre (vision board + objets)');
   await p.click('#ev-dlg-planche [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-planche[open]'));
@@ -162,8 +162,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   reponse = { erreur: 'page', code: 403 };
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
-  await p.waitForFunction(() => /403/.test(document.querySelector('#ev-statut').textContent));
-  ok(true, 'Lien refusé par le site : message « La page répond 403 »');
+  await p.waitForFunction(() => /boutique bloque/.test(document.querySelector('#ev-statut').textContent));
+  ok(true, 'Lien refusé par le site : message « Cette boutique bloque la lecture automatique »');
   reponse = { erreur: 'action inconnue' };
   await p.fill('#ev-dlg-idee [name=liens]', 'https://autre.exemple/y'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /mis à jour/.test(document.querySelector('#ev-statut').textContent));

@@ -285,7 +285,7 @@ async function ajouterParLien(texte, liste, dire, titre = '') {
     if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
     await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
     const manque = [!r.data && 'photo', !nombre(r.prix) && 'prix'].filter(Boolean); dire(manque.length ? `Ajouté, sans ${manque.join(' ni ')} : la page ne les donne pas` : 'Ajouté');
-  } catch (err) { dire(`Ajouté, sans photo ni prix : ${err.message}`); }
+  } catch (err) { dire(/boutique bloque/.test(err.message) ? 'Ajouté. Cette boutique bloque la lecture automatique : ouvre l’idée pour mettre la photo et le prix' : `Ajouté, sans photo ni prix : ${err.message}`); }
   return i.id;
 }
 // Partager une page web vers l'appli (menu « Partager » du téléphone) : l'idée se crée dans ma wishlist, puis la page est lue en arrière-plan (lien, titre, prix, photo).
@@ -311,7 +311,7 @@ async function verifierPrix(fini) {
       .sort((a, b) => !!a.prix - !!b.prix || (a.prixVerifie ?? 0) - (b.prixVerifie ?? 0)).slice(0, 20);
     let change = false;
     for (const x of aVoir) {
-      let r; try { r = await apercuLien(x.liens[0], { sansPhoto: true }); } catch (err) { if (/page répond|lire ce lien/.test(err.message)) r = {}; else break; }
+      let r; try { r = await apercuLien(x.liens[0], { sansPhoto: true }); } catch (err) { if (/page répond|boutique bloque|lire ce lien/.test(err.message)) r = {}; else break; }
       const o = await relire(x.id); if (!o || o.liens?.[0] !== x.liens[0]) continue;
       const prix = !r.devise || r.devise === 'EUR' ? nombre(r.prix) : null, maj = { prixVerifie: Date.now() };
       if (prix && !o.prix) { maj.prix = prix; change = true; }   // prix jamais reçu : je le complète
@@ -401,7 +401,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const lie = SPHERES[i.sphere] && i.lie ? tous.find((o) => o.id === i.lie && !o.supprime) : null;   // sa fiche dans une autre sphère
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="ev-titre-idee">${element ? echapper(i.titre) : 'Nouvelle idée'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <input type="hidden" name="genre" value="${genreDe(i)}"><input type="hidden" name="prix" value="${i.prix ? String(i.prix).replace('.', ',') : ''}">
+    <input type="hidden" name="genre" value="${genreDe(i)}">
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(i.titre)}"></label>
     <fieldset class="gr-groupe ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
     <div class="lo-zone-photo ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
@@ -410,6 +410,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>
     <p class="ev-statut" id="ev-statut" role="status" aria-live="polite" hidden></p>
+    <label class="gr-champ" id="ev-champ-prix" hidden>Prix (€)<input name="prix" autocomplete="off" inputmode="decimal" value="${i.prix ? String(i.prix).replace('.', ',') : ''}"></label>
     ${liste.personne === MOI ? `<fieldset class="gr-groupe ev-objet" id="ev-sphere" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Lier à</legend><div class="gr-puces">${[['', 'Rien'], ...Object.entries(SPHERES).map(([k, s]) => [k, s.nom])].map(([k, t]) => `<label class="gr-puce"><input type="radio" name="sphere" value="${k}" ${(i.sphere ?? '') === k ? 'checked' : ''}>${t}</label>`).join('')}</div>
       <label class="gr-champ" id="ev-categorie" ${i.sphere === 'habit' ? '' : 'hidden'}>Catégorie<select name="categorie"><option value=""></option>${[...new Set([...CATEGORIES, i.categorie].filter(Boolean))].map((c) => `<option ${i.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
       ${lie ? `<button type="button" class="gr-pilule gr-pilule-claire" id="ev-voir-lie">${svg(SPHERES[i.sphere].icone)}<span>Ouvrir la fiche</span></button>` : ''}</fieldset>` : ''}
@@ -424,7 +425,11 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   const genreChoisi = () => form.genre.value || 'general';
   const montrerSelonGenre = () => {
     form.querySelectorAll('.ev-objet').forEach((x) => { x.hidden = genreChoisi() === 'general'; });
+    form.querySelector('#ev-champ-prix').hidden = genreChoisi() === 'general' || !prixAMain;
   };
+  // le prix vient du lien ; je ne peux l'écrire que s'il manque (boutique qui bloque la lecture, page sans prix)
+  let prixAMain = !!element && !i.prix; montrerSelonGenre();
+  const demanderPrix = () => { if (!form.prix.value.trim()) { prixAMain = true; montrerSelonGenre(); } };
   form.querySelector('#ev-coeurs').addEventListener('click', (e) => {
     coeurs = (coeurs + 1) % 4; const b = e.currentTarget; b.setAttribute('aria-label', `Préférence : ${coeurs} sur 3`);
     b.querySelectorAll('span').forEach((x, k) => { if (k < coeurs) x.setAttribute('data-pleine', ''); else x.removeAttribute('data-pleine'); });
@@ -487,6 +492,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
       preciser();
       dire(trouve.length ? `Trouvé : ${trouve.join(', ')}` : 'Rien de nouveau trouvé sur cette page');
     } catch (err) { dire(err.message); dernier = ''; }
+    demanderPrix();
   }
   form.liens.addEventListener('change', () => recuperer(false));
   form.liens.addEventListener('paste', () => setTimeout(() => recuperer(false), 50));

@@ -70,7 +70,7 @@ export async function apercuLien(lien, options = {}) {
   try { r = await envoyer(url, { action: 'apercu', url: lien, ...options }); } catch (e) { throw new Error(/Clé/.test(e.message) ? e.message : 'Le script Drive ne répond pas'); }
   if (r.erreur === 'action inconnue') throw new Error('Le script Drive doit être mis à jour');
   if (r.erreur === 'lien') throw new Error('Ce lien n’est pas valide');
-  if (r.erreur === 'page') throw new Error(`La page répond ${r.code}`);
+  if (r.erreur === 'page') throw new Error([401, 403, 429, 503].includes(Number(r.code)) ? 'Cette boutique bloque la lecture automatique' : `La page répond ${r.code}`);
   if (r.erreur) throw new Error('Le script Drive n’a pas pu lire ce lien');
   return r;
 }

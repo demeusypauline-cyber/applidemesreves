@@ -22,5 +22,15 @@ let echecs = 0; const ok = (v, t) => { console.log(`${v ? 'OK  ' : 'ÉCHEC'} ${t
   await p.reload(); await p.waitForSelector('[data-idee=i1] .ev-photo img');
   const o = await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((x) => x.id === 'i1'));
   ok((await couleur('[data-idee=i1] .ev-photo img'))[0] > 180 && !o.photoMaj, 'Après réouverture : toujours celle du parfum, sans copie');
+  // boutique qui bloque la lecture : message clair, prix à la main
+  await p.route('https://script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/apercu/.test(r.request().postData() ?? '') ? { erreur: 'page', code: 403 } : { objets: [] }) }));
+  await p.evaluate(() => { localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test'); });
+  await p.reload(); await p.waitForSelector('[data-colle] input'); await p.fill('[data-colle] input', 'https://bloque.exemple/fr/bottes-en-cuir-123.html'); await p.press('[data-colle] input', 'Enter');
+  await p.waitForFunction(() => /boutique bloque/.test(document.querySelector('.ev-colle-etat').textContent)); ok(!/403/.test(await p.innerText('.ev-colle-etat')), 'Boutique qui bloque : l’idée est ajoutée, le message dit quoi faire');
+  const id = await p.$$eval('[data-idee]', (l) => l.map((x) => x.dataset.idee).find((x) => x !== 'i1'));
+  await p.click(`[data-idee="${id}"]`); await p.waitForSelector('#ev-dlg-idee[open]'); ok(await p.isVisible('#ev-dlg-idee [name=prix]'), 'Idée sans prix : le champ Prix est là');
+  await p.fill('#ev-dlg-idee [name=prix]', '89,99'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
+  ok((await p.evaluate(async (x) => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === x), id)).prix === 89.99, 'Prix écrit à la main : enregistré');
+  await p.click('[data-idee=i1]'); await p.waitForSelector('#ev-dlg-idee[open]'); ok(!(await p.isVisible('#ev-dlg-idee [name=prix]')), 'Idée avec un prix : pas de champ en plus');
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();
