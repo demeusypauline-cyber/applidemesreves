@@ -123,8 +123,7 @@ async function dessinerRaccourcis() {
   $('#jour-titre').textContent = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const actions = [];
   const now = new Date(), h = now.getHours();   // seulement ce qui est utile à l'heure qu'il est
-  let sommeil = null, nuitJour = {};
-  etatSommeil = { auLit: false, source: '', date: aujourd, heure: '' };
+  let sommeil = null, nuitJour = {};   // etatSommeil garde sa valeur jusqu'au nouveau calcul : le curseur peut être utilisé pendant ce temps
   try {
     sommeil = await import('./sante/sommeil.js');
     await sommeil.verifierFinalisationSommeil();
@@ -186,7 +185,7 @@ async function dessinerRaccourcis() {
     : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
-  if (g) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
+  if (g && !g.querySelector('.tire, .arrive')) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
   // comment je me suis réveillée : un réveil (obligée) ou de mon plein gré ; sert à trouver ma durée de sommeil idéale
   $('#jour-reveil').innerHTML = sommeil
     ? `<div class="jour-choix" role="group" aria-label="Réveil par une alarme"><button type="button" class="so-humeur" data-jour-reveil="alarme" title="Réveil par une alarme" aria-label="Réveil par une alarme" aria-pressed="${!etatSommeil.auLit && !!nuitJour.lever && sommeil.typeReveil(nuitJour) === 'alarme'}"${etatSommeil.auLit || !nuitJour.lever ? ' disabled' : ''}>${svg('reveil')}</button></div>` : '';
@@ -262,7 +261,7 @@ $('#raccourcis').addEventListener('click', async (e) => {
     return dessinerRaccourcis();
   }
 });
-async function changerSommeil() {
+async function changerSommeil(course) {   // course : fin du mouvement du curseur, à laisser se terminer avant de redessiner
   const m = await import('./sante/sommeil.js'), e = etatSommeil;
   try {
     if (!e.auLit) await (e.source === 'sieste-possible' ? m.commencerSieste(new Date()) : m.enregistrerHeureSommeil('coucher', new Date()));
@@ -271,28 +270,35 @@ async function changerSommeil() {
     else await m.enregistrerHeureSommeil('lever', new Date());
     navigator.vibrate?.(30);
   } catch (err) { console.error('Enregistrement sommeil impossible', err); }
+  await course; document.querySelector('.glisse-bouton.arrive')?.classList.remove('arrive');
   await dessinerRaccourcis();
 }
 (() => {
-  const zone = $('#jour-glisse'); let depart = null, max = 0, bouton = null;
+  const zone = $('#jour-glisse'); let depart = null, max = 0, bouton = null, auLit = false;
   zone.addEventListener('pointerdown', (ev) => {
-    bouton = ev.target.closest('.glisse-bouton'); if (!bouton) return;
-    const piste = bouton.parentElement; max = piste.clientWidth - bouton.offsetWidth - 8; depart = ev.clientX; bouton.setPointerCapture(ev.pointerId); bouton.classList.add('tire');
+    if (depart !== null || zone.querySelector('.arrive') || !ev.target.closest('.glisse-bouton')) return;
+    bouton = ev.target.closest('.glisse-bouton');
+    const piste = bouton.parentElement; auLit = piste.classList.contains('au-lit'); max = piste.clientWidth - bouton.offsetWidth - 8; depart = ev.clientX; bouton.setPointerCapture(ev.pointerId); bouton.classList.add('tire');
   });
   zone.addEventListener('pointermove', (ev) => {
     if (depart === null) return;
-    const dx = ev.clientX - depart, x = etatSommeil.auLit ? Math.min(0, Math.max(-max, dx)) : Math.max(0, Math.min(max, dx));
+    const dx = ev.clientX - depart, x = auLit ? Math.min(0, Math.max(-max, dx)) : Math.max(0, Math.min(max, dx));
     bouton.style.transform = `translateX(${x}px)`; bouton.dataset.x = x;
     bouton.closest('.glisse').classList.toggle('decolle', Math.abs(x) > 6);   // le curseur a quitté sa forme : elle perd sa couleur
     // en glissant, le bouton prend le soleil (jaune) ou la lune (bordeaux) selon le côté où il se trouve
-    const lune = (Math.abs(x) > max / 2) !== etatSommeil.auLit, pos = bouton.parentElement.querySelectorAll('.glisse-fond i')[lune ? 1 : 0];
+    const lune = (Math.abs(x) > max / 2) !== auLit, pos = bouton.parentElement.querySelectorAll('.glisse-fond i')[lune ? 1 : 0];
     if (bouton.dataset.c !== (lune ? 'lune' : 'soleil')) { bouton.dataset.c = lune ? 'lune' : 'soleil'; bouton.innerHTML = pos.innerHTML; }
   });
   const fin = async () => {
     if (depart === null) return;
     const x = Math.abs(Number(bouton.dataset.x || 0)), assez = max > 0 && x > max * 0.6; depart = null;
-    bouton.closest('.glisse')?.classList.remove('decolle'); bouton.classList.remove('tire'); bouton.style.transform = ''; delete bouton.dataset.x; delete bouton.dataset.c;
-    if (assez) await changerSommeil();
+    bouton.classList.remove('tire'); delete bouton.dataset.x;
+    if (assez) {   // il finit sa course du côté choisi et y reste pendant l'enregistrement ; le nouveau dessin le remplace au même endroit
+      bouton.classList.add('arrive'); bouton.style.transform = `translateX(${auLit ? -max : max}px)`;
+      return changerSommeil(new Promise((ok) => setTimeout(ok, 200)));
+    }
+    bouton.closest('.glisse')?.classList.remove('decolle'); bouton.style.transform = '';
+    if (bouton.dataset.c) { delete bouton.dataset.c; bouton.innerHTML = bouton.parentElement.querySelectorAll('.glisse-fond i')[auLit ? 1 : 0].innerHTML; }
   };
   zone.addEventListener('pointerup', fin); zone.addEventListener('pointercancel', fin);
   zone.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.glisse')) { ev.preventDefault(); changerSommeil(); } });

@@ -43,11 +43,19 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
     await q.goto(ADRESSE); await q.waitForSelector('.glisse');
     const etat = () => q.$eval('.glisse', (g) => g.getAttribute('aria-checked'));
     const glisser = async (droite) => { await q.locator('.glisse').scrollIntoViewIfNeeded(); const k = await q.locator('.glisse-bouton').boundingBox(), t = await q.locator('.glisse').boundingBox(), x0 = k.x + k.width / 2, y = k.y + k.height / 2, x1 = droite ? t.x + t.width - 10 : t.x + 10;
-      await q.mouse.move(x0, y); await q.mouse.down(); await q.mouse.move((x0 + x1) / 2, y, { steps: 4 }); await q.mouse.move(x1, y, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(600); };
+      await q.mouse.move(x0, y); await q.mouse.down(); await q.mouse.move((x0 + x1) / 2, y, { steps: 4 }); await q.mouse.move(x1, y, { steps: 4 }); 
+      await q.evaluate(() => { window.trace = []; const t0 = performance.now(), f = () => { const k = document.querySelector('.glisse-bouton')?.getBoundingClientRect(); trace.push(k ? k.x : null); if (performance.now() - t0 < 900) requestAnimationFrame(f); }; f(); });
+      await q.mouse.up(); await q.waitForTimeout(1500);
+      const tr = await q.evaluate(() => trace), recul = tr.some((x, i) => x === null || (i && (droite ? tr[i - 1] - x : x - tr[i - 1]) > 1));
+      ok(!recul && tr.length > 10, `Curseur sommeil vers ${droite ? 'la lune' : 'le soleil'} : aucun retour en arrière une fois lâché (${Math.round(Math.min(...tr))} à ${Math.round(Math.max(...tr))})`); };
+    await (await c2.newCDPSession(q)).send('Emulation.setCPUThrottlingRate', { rate: 8 });   // aussi lent qu'un téléphone : l'enregistrement prend plusieurs images
     ok((await etat()) === 'false', 'Curseur sommeil : éveillée au départ');
     await glisser(true); ok((await etat()) === 'true' && /23 h 10/.test(await q.$eval('.glisse', (g) => g.innerText)), 'Glisser à droite : couchée, heure réelle affichée');
     await q.clock.setFixedTime(new Date('2026-12-16T07:30:00')); await q.reload(); await q.waitForSelector('.glisse');
     await glisser(false); ok((await etat()) === 'false' && /07 h 30/.test(await q.$eval('.glisse', (g) => g.innerText)), 'Glisser à gauche : levée, heure réelle affichée');
+    // lâché trop tôt : il revient à sa place, avec la bonne icône, et rien n'est noté
+    { const k = await q.locator('.glisse-bouton').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2, avant = await q.$eval('.glisse-bouton', (e) => e.innerHTML); await q.mouse.move(x, y); await q.mouse.down(); await q.mouse.move(x + 60, y, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(500);
+      const r = await q.locator('.glisse-bouton').boundingBox(); ok(Math.abs(r.x - k.x) < 1 && (await etat()) === 'false' && await q.$eval('.glisse-bouton', (e) => e.innerHTML) === avant, 'Curseur sommeil lâché trop tôt : il revient au départ, rien n’est noté'); }
     await c2.close();
   }
   // raccourcis des nouvelles sphères : habitudes restantes, ménage du jour, plante à arroser
