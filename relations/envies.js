@@ -29,9 +29,9 @@ export const statutDe = (i) => i.statut ?? (i.offert ? 'achete' : listesConnues.
 let genreVu = '', sphereVu = '', choix = null;   // onglet, filtre par sphère (aucun = tout), idées touchées pendant que je groupe (null : je ne groupe pas)
 // Le groupe d'une idée : un identifiant, sans nom. Les anciens labels ne comptent pas (même recopiés un moment dans « groupe »).
 const groupeDe = (i) => (i.groupe && !(i.tags ?? []).includes(i.groupe) ? i.groupe : '');
-// les seuls filtres : toutes les sphères, même vides ; dessous, le bouton pour en choisir plusieurs
+// les seuls filtres : toutes les sphères, même vides ; à droite, le bouton pour en choisir plusieurs
 const pastilles = (svg) => `<div class="ev-barre"><div class="gr-puces ev-filtre" role="group" aria-label="Filtrer par sphère">${Object.entries(SPHERES).map(([c, x]) => `<button type="button" class="gr-puce" data-sphere-filtre="${c}" aria-pressed="${c === sphereVu}">${x.nom}</button>`).join('')}</div>
-  <button type="button" class="gr-pilule gr-pilule-claire ev-grouper" data-grouper aria-pressed="${!!choix}">${svg(choix ? 'fermer' : 'coche')}<span>${choix ? 'Annuler' : 'Sélectionner'}</span></button></div>`;
+  <button type="button" class="gr-icone ev-grouper" data-grouper aria-pressed="${!!choix}" aria-label="${choix ? 'Annuler la sélection' : 'Sélectionner des idées'}">${svg(choix ? 'fermer' : 'groupes')}</button></div>`;
 // tout est affiché : les groupes d'abord, le reste ensuite, avec seulement un espace entre eux. Un groupe d'une seule idée n'en est pas un.
 const parGroupe = (svg, liste, ctx) => {
   const m = new Map(); for (const i of liste) { const g = groupeDe(i); if (g) m.set(g, [...(m.get(g) ?? []), i]); }

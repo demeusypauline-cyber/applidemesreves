@@ -2602,10 +2602,10 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ev-pris-case span, .ev-aller { display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; } .ev-pris-case span { inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--framboise); } .ev-aller { background: var(--blush); }
 .ev-pris-case svg, .ev-aller svg { inline-size: 20px; block-size: 20px; fill: none; stroke-width: 2; } .ev-pris-case svg { stroke: #fff; } .ev-aller svg { stroke: var(--wine); }
 .ev-pris-case input:checked + span { background: var(--wine); } .ev-pris-case input:focus-visible + span, .ev-aller:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; } :is(.ev-pris-case, .ev-aller):active { transform: scale(.92); }
-/* Wishlist : les six sphères d'un coup, puis « Grouper » ; pendant que je groupe, une carte touchée est entourée */
-.ev-barre { display: grid; gap: 12px; margin-block-end: 20px; } .ev-barre .ev-filtre { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 !important; } .ev-barre .gr-puce { justify-content: center; inline-size: 100%; margin: 0 !important; }
+/* Wishlist : les six sphères d'un coup, et à droite le bouton pour sélectionner ; pendant que je groupe, une carte touchée est entourée */
+.ev-barre { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-block-end: 20px; } .ev-barre .ev-filtre { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 !important; } .ev-barre .gr-puce { justify-content: center; inline-size: 100%; margin: 0 !important; }
 @media (min-width: 700px) { .ev-barre .ev-filtre { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.ev-grouper { justify-self: center; }
+.ev-grouper[aria-pressed="true"] { background: var(--framboise) !important; color: #fff !important; } .ev-grouper[aria-pressed="true"] svg { stroke: #fff !important; }
 :root:root #ev-liste > .ev-grille + .ev-grille { margin-block-start: 60px !important; }
 .ev-choix :is(.ev-aller, .ev-pris-case) { display: none; }
 .ev-choix .ev-vignette[aria-pressed="true"] .ev-photo { box-shadow: 0 0 0 4px var(--framboise) !important; }

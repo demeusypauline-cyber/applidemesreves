@@ -16,7 +16,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
     ok(await plan() === 'i1+i2+i3+i4' && !/Vaisselle|#|Sans groupe/.test(await p.innerText('#ev-liste')), 'Anciens labels : ni titre, ni groupe, ni filtre');
     const f = await p.$$eval('.ev-filtre .gr-puce', (l) => l.map((x) => { const q = x.getBoundingClientRect(); return [x.textContent, Math.round(q.top), q.left >= 0 && q.right <= innerWidth && x.scrollWidth <= x.clientWidth + 1]; }));
     ok(f.map((x) => x[0]).join() === 'Parfum,Habit,Livre,Skin care,Maquillage,Maison' && f.every((x) => x[2]) && new Set(f.map((x) => x[1])).size === (n ? 1 : 2), 'Les six sphères, même vides, visibles d’un coup');
-    ok(/Sélectionner/.test(await p.innerText('[data-grouper]')), 'Bouton « Sélectionner » écrit en toutes lettres');
+    ok(await p.$eval('[data-grouper]', (e) => !e.textContent.trim() && e.offsetWidth < 50 && e.getAttribute('aria-label') === 'Sélectionner des idées'), 'Bouton de sélection : petit et rond');
     await p.click('[data-grouper]'); await p.click('[data-idee="i2"]'); await p.click('[data-idee="i3"]'); await p.click('[data-idee="i4"]'); await p.click('[data-idee="i4"]');
     ok(await p.$$eval('[data-idee][aria-pressed="true"]', (l) => l.length) === 2 && !(await p.$('dialog[open]')) && !(await p.isVisible('.ev-pris-case')), 'Toucher choisit, retoucher retire, aucune fiche ne s’ouvre');
     if (process.env.S && !n) await p.screenshot({ path: process.env.S + '/g1.png', fullPage: true });
