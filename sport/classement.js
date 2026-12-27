@@ -144,6 +144,7 @@ export async function afficherClassement(conteneur, svg) {
         const r = (l) => (l ?? []).map((x) => (cle(x) === cle(ancien) ? nouveau : x));
         await enregistrerObjet({ ...m, equipeA: r(m.equipeA), equipeB: r(m.equipeB), modifie: Date.now() });
       }
+      if (cle(nouveau) !== cle(ancien)) await (await import('../relations/contacts.js')).joueurRenomme(ancien);
       dlg.close(); matchs = await visible(); dessiner();
     });
     dlg.showModal();

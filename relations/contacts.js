@@ -33,6 +33,22 @@ export async function nouveauContact(nom) {
   const mots = String(nom).trim().split(/\s+/), t = Date.now(), c = { id: nouvelId(), nature: 'contact', prenom: mots[0], nom: mots.slice(1).join(' '), tags: [], cadeaux: [], notes: [], cree: t, modifie: t };
   await enregistrerObjet(c); return c;
 }
+// Les joueurs de badminton sont dans Contacts, en figurants (juste un nom), sauf si une fiche porte déjà ce nom ou ce prénom.
+// Identifiant tiré du nom et date fixe : pas de doublon entre deux appareils, une fiche complétée n'est jamais écrasée, une fiche supprimée ne revient pas.
+const idJoueur = (nom) => 'contact-joueur-' + String(nom).trim().toLocaleLowerCase('fr');
+export async function joueursDansContacts() {
+  const tous = await tousLesObjets(), ids = new Set(tous.map((o) => o.id)), contacts = tous.filter((o) => !o.supprime && o.nature === 'contact');
+  const noms = [...new Set(tous.filter((o) => !o.supprime && o.nature === 'seance').flatMap((s) => [...(s.equipeA ?? []), ...(s.equipeB ?? [])]).map((n) => String(n ?? '').trim()))].filter((n) => n && !memeNom(n, 'moi')).sort((a, b) => a.localeCompare(b, 'fr', { caseFirst: 'upper' }));   // « Léa » avant « léa » : la majuscule est gardée
+  for (const nom of noms) {
+    if (ids.has(idJoueur(nom)) || trouverContact(contacts, nom)) continue;
+    const c = { id: idJoueur(nom), nature: 'contact', prenom: nom, nom: '', figurant: true, tags: [], cadeaux: [], notes: [], cree: 1, modifie: 1 };
+    await enregistrerObjet(c); contacts.push(c); ids.add(c.id);
+  }
+}
+export async function joueurRenomme(ancien) {   // sa fiche jamais touchée part avec l'ancien nom ; la nouvelle est créée
+  const c = (await tousLesObjets()).find((o) => o.id === idJoueur(ancien)); if (c && !c.supprime && c.modifie === 1) await supprimerObjet(c.id);
+  await joueursDansContacts();
+}
 const initiales = (c) => ((c.prenom?.[0] ?? '') + (c.nom?.[0] ?? '')).toUpperCase() || '?';
 const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
 // la liste des contacts : par statut (dans l'ordre des statuts, sans statut à la fin), puis par nom
@@ -94,6 +110,7 @@ const tousLesTags = (contacts) => [...new Set(contacts.flatMap((c) => c.tags ?? 
 
 // ---------- Onglet Contacts ----------
 export async function afficherContacts(conteneur, svg) {
+  await joueursDansContacts();
   let contacts = await contactsVisibles();
   let tag = null, cherche = '';
   conteneur.innerHTML = `<div class="gr re"><section class="gr-tuiles" id="re-resume"></section>

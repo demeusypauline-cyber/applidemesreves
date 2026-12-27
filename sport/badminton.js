@@ -230,6 +230,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     }
     await enregistrerObjet({ ...s, date: form.date.value, type: t, duree: t === 'Match' ? null : (Number(form.duree.value) || null), note: form.note.value.trim(), ...(t === 'Match' ? { heure: form.heure?.value || null } : {}), ...match, modifie: Date.now() });
+    if (t === 'Match') await (await import('../relations/contacts.js')).joueursDansContacts();
     dlg.close(); apres();
   });
   dlg.querySelector('#sp-supprimer')?.addEventListener('click', async () => {
