@@ -75,6 +75,13 @@ export async function apercuLien(lien, options = {}) {
   return r;
 }
 
+// Page lue par le favori Chrome : s'il manque la photo ou le prix, le script Drive essaie à son tour. Ce que le favori a trouvé est toujours gardé.
+export async function completerLecture(lu, lien, { photo = !lu.data, prix = !lu.prix } = {}) {
+  if (!photo && !prix) return lu;
+  const r = await apercuLien(lien, photo ? {} : { sansPhoto: true }).catch(() => null); if (!r) return lu;
+  return { ...lu, ...(photo && r.data ? { data: r.data, type: r.type } : {}), ...(prix && r.prix ? { prix: r.prix } : {}) };
+}
+
 // photo annoncée par la fiche mais introuvable, ici comme sur Drive
 export const photoAbsente = (id) => !!JSON.parse(lire(CLE_ABSENTES) || '{}')[id];
 let enCours = null;

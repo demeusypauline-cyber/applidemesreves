@@ -5,7 +5,7 @@
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
-import { apercuLien } from '../garde-robe/synchro.js';
+import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
 import { SPHERES, lierIdee, suivreAchats, choisirSphere, categorieDe } from './lier.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages } from '../garde-robe/reglages.js';
@@ -275,17 +275,20 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
   if (deja) {   // déjà là : le favori complète seulement ce qui manque
+    const sansPhoto = !deja.photoMaj && !deja.photoUrl;
+    if (lu && ((sansPhoto && !lu.data) || (!deja.prix && !nombre(lu.prix)))) { dire('Je cherche ce qui manque…'); lu = await completerLecture(lu, lien, { photo: sansPhoto && !lu.data, prix: !deja.prix && !nombre(lu.prix) }); }
+    const la = await relire(deja.id); if (!la) return deja.id;
     const maj = {}, trouve = [];
-    if (lu?.data && !deja.photoMaj && !deja.photoUrl) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
-    if (nombre(lu?.prix) && !deja.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
-    if (trouve.length) await enregistrerObjet({ ...deja, ...maj, modifie: Date.now() });
+    if (lu?.data && !la.photoMaj && !la.photoUrl) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
+    if (nombre(lu?.prix) && !la.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
+    if (trouve.length) await enregistrerObjet({ ...la, ...maj, modifie: Date.now() });
     dire(trouve.length ? `Complété (${trouve.join(', ')}) : ${deja.titre}` : `Déjà dans la wishlist : ${deja.titre}`); return deja.id;
   }
   const t = Date.now(), provisoire = titre.trim() || domaine(lien);
   const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: provisoire, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
   await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
   try {
-    const r = lu ?? await apercuLien(lien), maj = {};
+    const r = lu ? await completerLecture(lu, lien) : await apercuLien(lien), maj = {};
     if (r.data) { await enregistrerPhoto(i.id, await photoLue(r)); maj.photoMaj = Date.now(); }
     const o = await relire(i.id); if (!o) return i.id;   // supprimée entre-temps : je ne la fais pas revenir
     if (r.titre && o.titre === provisoire) maj.titre = r.titre.slice(0, 160);

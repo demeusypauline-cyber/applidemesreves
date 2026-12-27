@@ -10,13 +10,14 @@ const PAGES = {
   '/sac': '<title>Sac fictif - Boutique</title><h1>Sac</h1><span class="product-price">1 249,50 €</span><img src="https://images.exemple/s.svg" width="300" height="400">',
   '/ferme': `<title>x</title>${ld({ '@type': 'Product', name: 'Pull fictif', image: 'https://ferme.exemple/p.svg', offers: { price: 30 } })}`,
 };
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 (async () => {
-  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(); let script = 0;
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(); let script = 0, reponse = { erreur: 'page', code: 403 };
   p.on('pageerror', (e) => ok(false, `erreur ${e.message}`));
   await p.route('https://boutique.exemple/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGES[new URL(r.request().url()).pathname] ?? '' }));
   await p.route('https://images.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: SVG }));
   await p.route('https://ferme.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://autre.exemple' }, body: SVG }));
-  await p.route('https://script.google.com/**', (r) => { if (/"apercu"/.test(r.request().postData() ?? '')) script++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(/"apercu"/.test(r.request().postData() ?? '') ? { erreur: 'page', code: 403 } : { objets: [] }) }); });
+  await p.route('https://script.google.com/**', (r) => { if (/"apercu"/.test(r.request().postData() ?? '')) script++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(/"apercu"/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
   await p.goto(A); await p.evaluate(() => { localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test'); });
   const idees = () => p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); return Promise.all((await d.tousLesObjets()).filter((o) => o.nature === 'envie-idee' && !o.supprime).map(async (o) => { const f = await d.lirePhoto(o.id).catch(() => null); let px = null; if (f) { const i = await createImageBitmap(f), c = new OffscreenCanvas(1, 1).getContext('2d'); c.drawImage(i, 0, 0, 1, 1); px = [...c.getImageData(0, 0, 1, 1).data]; } return { ...o, px }; })); });
   const local = code.replace('https://demeusypauline-cyber.github.io/applidemesreves/', A).replace(/^javascript:/, '');
@@ -28,7 +29,12 @@ const PAGES = {
   await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerPhoto(id, null); await d.enregistrerObjet({ ...o, photoMaj: undefined, prix: null, titre: 'Mon titre' }); }, l.find((x) => /Bottes/.test(x.titre)).id);
   await favori('/bottes?coul=noir'); l = await idees(); const bo = l.find((x) => x.titre === 'Mon titre'); ok(l.length === 2 && bo?.prix === 89.99 && bo.px, 'Idée déjà là sans photo ni prix : complétée, sans doublon, titre gardé');
   await favori('/ferme'); l = await idees(); const pu = l.find((x) => /Pull/.test(x.titre)); ok(pu?.prix === 30 && !pu.px, 'Photo protégée par la boutique : le reste arrive quand même');
+  // la boutique protège sa photo du favori : le script la prend tout seul
+  reponse = { titre: 'Autre titre', prix: 99, devise: 'EUR', data: PNG, type: 'image/png' };
+  await favori('/ferme'); l = await idees(); const pu2 = l.find((x) => /Pull/.test(x.titre)); ok(l.length === 3 && pu2?.px && pu2.prix === 30 && pu2.titre === 'Pull fictif', 'Idée déjà là, photo protégée : le script la complète tout seul, le prix du favori est gardé');
+  await favori('/ferme?taille=m'); l = await idees(); const pu3 = l.find((x) => /taille/.test(x.liens[0])); ok(pu3?.px && pu3.prix === 30, 'Nouvelle idée, photo protégée : le script la prend tout seul');
+  const n = script; await favori('/bottes?coul=bleu'); ok(script === n, 'Favori complet : le script n’est pas dérangé');
   await p.goto(A); await p.evaluate(() => { location.hash = '#favori=' + encodeURIComponent(JSON.stringify({ lien: 'javascript:alert(1)', titre: '<img src=x onerror=alert(1)>', photo: 'data:text/html;base64,AAAA' })); }); await p.waitForSelector('#pa-dlg[open]');
-  ok(/Pas de lien/.test(await p.innerText('#pa-dlg')) && (await idees()).length === 3, 'Adresse piégée : refusée, rien n’est ajouté');
+  ok(/Pas de lien/.test(await p.innerText('#pa-dlg')) && (await idees()).length === 5, 'Adresse piégée : refusée, rien n’est ajouté');
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

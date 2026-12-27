@@ -2,7 +2,7 @@
 // Livres : auteur et nombre de pages viennent d'Open Library (seuls l'ISBN ou le titre y sont envoyés). Titre et photo : lus sur la page par mon script Drive.
 import { preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
-import { apercuLien } from '../garde-robe/synchro.js';
+import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
 import { liensDe, domaine } from '../relations/envies.js';
 import { GENRES, ouvrirElement } from './collection.js';
 
@@ -60,7 +60,7 @@ async function creerTitre(lieu, lien, titrePartage, lu) {
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === genre.nature && o.lien === lien); if (deja) return deja;
   const e = { id: nouvelId(), nature: genre.nature, titre: titreSeul(titrePartage) || domaine(lien), statut: genre.attente, lien, ...(lieu.type ? { type: lieu.type } : {}), cree: t, modifie: t };
   await enregistrerObjet(e);   // gardé tout de suite : la recherche peut échouer ou être coupée
-  const page = lu ?? await apercuLien(lien).catch(() => null);
+  const page = lu ? await completerLecture(lu, lien, { prix: false }) : await apercuLien(lien).catch(() => null);
   if (page?.titre && (!titrePartage.trim() || e.titre === domaine(lien))) e.titre = titreSeul(page.titre) || e.titre;
   let photo = await photoDe(page);
   if (genre.nature === 'livre') {
