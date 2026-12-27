@@ -83,14 +83,12 @@ export function ouvrirLien(svg, { lien, depuis, contacts }, apres) {
   const moi = l.a === depuis || !depuis ? l.a : l.b;
   const autre = autreDe(l, moi);
   const choisi = l.type === 'Parent' && l.a !== moi ? 'Enfant' : l.type === 'Sens unique' && l.a !== moi ? 'Aime' : l.type;
-  let liste = contacts.filter((x) => x.id !== moi);
+  const liste = contacts.filter((x) => x.id !== moi);
   dlg.setAttribute('aria-labelledby', 're-titre-lien');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="re-titre-lien">${lien ? 'Lien' : 'Nouveau lien'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <p class="re-lien-de">${echapper(nom(contacts.find((x) => x.id === moi)))} et…</p>
-    <div class="gr-champ re-personne"><span>Personne</span>
-      <span class="so-champ-h"><input type="search" name="chercher" placeholder="Chercher" autocomplete="off" aria-label="Chercher une personne"><button type="button" class="gr-rond" id="re-nouvelle-personne" aria-label="Nouvelle personne">${svg('plus')}</button></span>
-      <select name="autre" required aria-label="Personne"></select></div>
+    <label class="gr-champ">Personne<select name="autre" data-recherche data-creer="contact"><option value=""></option>${[...liste].sort((x, y) => nom(x).localeCompare(nom(y), 'fr')).map((x) => `<option value="${x.id}" ${x.id === autre ? 'selected' : ''}>${echapper(nom(x))}${x.surnom ? ` (${echapper(x.surnom)})` : ''}</option>`).join('')}</select></label>
     <fieldset class="gr-groupe"><legend>Lien</legend><div class="gr-puces">${[...TYPES_LIENS, 'Enfant', 'Aime'].map((t) => `<label class="gr-puce"><input type="radio" name="type" value="${t}" ${choisi === t ? 'checked' : ''}>${ICONE_LIEN[t] ? svg(ICONE_LIEN[t]) : ''}${LIBELLE_PUCE[t] ?? t}</label>`).join('')}</div></fieldset>
     <div class="gr-deux"><label class="gr-champ">Depuis<input name="debut" autocomplete="off" inputmode="numeric" placeholder="2019 ou 2019-09" value="${echapper(l.debut ?? '')}"></label>
       <label class="gr-champ">Jusqu’à<input name="fin" autocomplete="off" inputmode="numeric" placeholder="vide = encore" value="${echapper(l.fin ?? '')}"></label></div>
@@ -98,29 +96,14 @@ export function ouvrirLien(svg, { lien, depuis, contacts }, apres) {
     <div class="gr-actions">${lien ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer-lien" aria-label="Supprimer le lien">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
   const form = dlg.querySelector('form');
-  // la liste des personnes se filtre en tapant ; « + » crée une personne sans quitter ce lien
-  let choix = autre;
-  const remplir = () => {
-    const mot = form.chercher.value.trim().toLowerCase(), cible = form.autre.value || choix;
-    const l = liste.filter((x) => x.id === cible || !mot || nom(x).toLowerCase().includes(mot)).sort((x, y) => nom(x).localeCompare(nom(y), 'fr'));
-    form.autre.innerHTML = `<option value=""></option>${l.map((x) => `<option value="${x.id}" ${x.id === cible ? 'selected' : ''}>${echapper(nom(x))}</option>`).join('')}`;
-  };
-  remplir();
-  form.chercher.addEventListener('input', remplir);
-  form.autre.addEventListener('change', () => { choix = form.autre.value; });
-  form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === form.chercher) e.preventDefault(); });
-  dlg.querySelector('#re-nouvelle-personne').addEventListener('click', async () => {
-    const { ouvrirEdition } = await import('./contacts.js');
-    ouvrirEdition(svg, null, liste, async (n) => { if (!n) return; liste = [...liste, n]; choix = n.id; form.chercher.value = ''; remplir(); });
-  });
   for (const n of ['debut', 'fin']) form[n].addEventListener('input', () => form[n].setCustomValidity(''));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const debut = form.debut.value.trim(), fin = form.fin.value.trim();
     for (const [n, v] of [['debut', debut], ['fin', fin]]) if (v && !dateValide(v)) { form[n].setCustomValidity('Année (2019), mois (2019-09) ou jour (2019-09-03)'); form[n].reportValidity(); return; }
-    if (!form.autre.value) return;
+    const personne = (await (await import('./cadeaux.js')).contactDe(form.autre.value))?.id; if (!personne) { form.querySelector('.lo-cherche').focus(); return; }
     const enfant = form.type.value === 'Enfant', aime = form.type.value === 'Aime', inverse = enfant || aime;
-    await enregistrerObjet({ ...l, a: inverse ? form.autre.value : moi, b: inverse ? moi : form.autre.value, type: enfant ? 'Parent' : aime ? 'Sens unique' : form.type.value || 'Autre', debut, fin, note: form.note.value.trim(), modifie: Date.now() });
+    await enregistrerObjet({ ...l, a: inverse ? personne : moi, b: inverse ? moi : personne, type: enfant ? 'Parent' : aime ? 'Sens unique' : form.type.value || 'Autre', debut, fin, note: form.note.value.trim(), modifie: Date.now() });
     dlg.close(); apres();
   });
   dlg.querySelector('#re-supprimer-lien')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(l, 'Lien', svg); apres(); });

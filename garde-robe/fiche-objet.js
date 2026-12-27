@@ -1,4 +1,5 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
+import { ajouterCategorie } from './reglages.js';
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre } from './commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
@@ -30,8 +31,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
       <div class="gr-deux">
-        <label class="gr-champ">Catégorie<select name="categorie"><option value=""></option>${[...CATEGORIES, ...(o.categorie && !CATEGORIES.includes(o.categorie) ? [o.categorie] : [])].map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
-        <label class="gr-champ">Statut<select name="statut">${STATUTS.map((s) => `<option ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        <label class="gr-champ">Catégorie<select name="categorie" data-recherche data-creer="texte"><option value=""></option>${[...CATEGORIES, ...(o.categorie && !CATEGORIES.includes(o.categorie) ? [o.categorie] : [])].map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
+        <label class="gr-champ">Statut<select name="statut" data-liste>${STATUTS.map((s) => `<option ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
       </div>
       <fieldset class="gr-groupe gr-groupe-couleurs"><legend>Couleurs</legend>
         <div class="gr-nouvelle-couleur" id="gr-nouvelle-couleur" hidden>
@@ -149,6 +150,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     };
     if (photo === 'retirer') await enregistrerPhoto(o.id, null);
     else if (photo) await enregistrerPhoto(o.id, photo);
+    if (fiche.offertPar && !fiche.offertParId) { const c = await (await import('../relations/contacts.js')).contactDeNom(fiche.offertPar); fiche.offertParId = c.id; fiche.offertPar = nomPers(c); }   // toute personne nommée a sa fiche dans Contacts
+    if (fiche.categorie) await ajouterCategorie(fiche.categorie);
     await enregistrerObjet(fiche);
     dlgObjet.close(); apres(fiche, nouveau);
   });

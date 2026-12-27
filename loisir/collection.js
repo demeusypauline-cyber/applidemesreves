@@ -747,6 +747,9 @@ export function ouvrirElement(svg, genre, element, apres) {
   async function sauver() {
     if (annule) return;
     const n = construire(); if (!n) return;
+    for (const x of [n, ...Object.values(n.parties ?? {})]) if (x?.offertPar && !x.offertParId) {   // toute personne nommée a sa fiche dans Contacts
+      const c = await (await import('../relations/contacts.js')).contactDeNom(x.offertPar); x.offertParId = c.id; x.offertPar = nomPers(c); if (!personnes.includes(c)) personnes.push(c);
+    }
     await enregistrerObjet(n); sauvee = true;
     Object.assign(e, n);
   }

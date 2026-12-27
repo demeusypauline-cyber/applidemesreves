@@ -103,7 +103,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
       <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(o.nom)}"></label>
       <div class="gr-deux">
         <label class="gr-champ">Marque<input name="marque" list="bt-marques" autocomplete="off" value="${echapper(o.marque)}"></label>
-        <label class="gr-champ">Type<select name="type"><option value=""></option>${types.map((t) => `<option ${o.type === t ? 'selected' : ''}>${echapper(t)}</option>`).join('')}</select></label>
+        <label class="gr-champ">Type<select name="type" data-recherche data-creer="texte"><option value=""></option>${types.map((t) => `<option ${o.type === t ? 'selected' : ''}>${echapper(t)}</option>`).join('')}</select></label>
       </div>
       <fieldset class="gr-groupe"><legend>Rangé</legend>${puces('lieu', lieuxConnus([...produits, o]), [o.lieu ?? 'Chez moi'], { type: 'radio' })}
         <label class="gr-champ"><span class="sr">Autre lieu</span><input name="nouveauLieu" autocomplete="off" placeholder="Autre lieu (ex. Valise, Salle de bain)"></label>

@@ -34,3 +34,9 @@ export async function renommerPartout(champ, ancien, nouveau) {
   }
   return touches.length;
 }
+
+// Catégorie écrite dans une fiche et qui n'existait pas : ajoutée à Mes listes (type « autre », à changer là-bas)
+export async function ajouterCategorie(nom) {
+  const r = listesActuelles(); if (!nom || r.categories.some((c) => c.nom === nom)) return;
+  await enregistrerReglages({ ...r, categories: [...r.categories, { nom, type: 'autre', horsStats: false }] });
+}

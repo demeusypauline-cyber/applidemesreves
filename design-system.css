@@ -2598,4 +2598,13 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 /* Wishlist › Cadeaux : reçus et offerts */
 .ev-vue-cadeaux :is(.ev-colle, .ev-colle-etat, .ev-completer, #ev-zone-evite) { display: none; }
 .ev-cadeaux { margin-block: 18px; } .ev-cadeaux h2 { margin: 0 0 12px; font-size: 1.2rem; }
-.ev-offert { display: grid; gap: 14px; } .ev-offert[hidden] { display: none; }
+.ev-offert[hidden] { display: none; }
+/* Beaucoup de choix : recherche façon labels (liste-deroulante.js) */
+.ld-puces { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; } .ld-puces[hidden] { display: none !important; }
+.ld-puces > * { max-inline-size: 100%; }
+.ld-cherche .lo-cherche-champ { display: flex; inline-size: 100%; margin: 0; min-block-size: 46px; padding-block: 0; border: 2px solid var(--blush) !important; }
+.ld-cherche .lo-cherche { flex: 1; min-inline-size: 0; }
+.ev-qui-quand { align-items: start; } .ev-qui-quand > * { min-inline-size: 0; margin: 0; }
+.ld-cherche .lo-cherche::-webkit-search-cancel-button { display: none; } .ld-cherche .lo-cherche-champ { gap: 8px; padding-inline: 14px !important; } .ld-cherche .lo-cherche-champ input { padding-inline: 0 !important; }
+.ld-cherche .lo-cherche-champ .lo-cherche { order: 0 !important; }
+#ev-champ-prix input { inline-size: 8rem; }

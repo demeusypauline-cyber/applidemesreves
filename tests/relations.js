@@ -110,7 +110,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('.re .lo-carte');
   await p.click('.re .lo-carte:has-text("Alice") [data-ouvrir]'); await p.waitForSelector('#re-dlg-fiche[open]');
   await p.click('#re-nouveau-lien'); await p.waitForSelector('#re-dlg-lien[open]');
-  { const puces = await p.$$eval('#re-dlg-lien .gr-puce', (l) => l.map((e) => e.textContent.trim())); ok(['Mari', 'Femme', 'Concubin', 'En couple', 'Frère ou sœur', 'Amant ou maîtresse', 'Amoureux de', 'Aimé par'].every((x) => puces.includes(x)) && await p.$('#re-nouvelle-personne') && await p.$('#re-dlg-lien [name=chercher]'), 'Lien : mari, femme, concubin, en couple, frère ou sœur, amant, sens unique ; recherche et nouvelle personne'); }
+  { const puces = await p.$$eval('#re-dlg-lien .gr-puce', (l) => l.map((e) => e.textContent.trim())); ok(['Mari', 'Femme', 'Concubin', 'En couple', 'Frère ou sœur', 'Amant ou maîtresse', 'Amoureux de', 'Aimé par'].every((x) => puces.includes(x)) && await p.$('#re-dlg-lien .ld-cherche .lo-cherche'), 'Lien : mari, femme, concubin, en couple, frère ou sœur, amant, sens unique ; recherche et nouvelle personne'); }
   await p.selectOption('#re-dlg-lien [name=autre]', { label: 'Bob' }); await p.check('#re-dlg-lien [name=type][value="Amie"]');
   await p.fill('#re-dlg-lien [name=debut]', 'mauvais'); await p.click('#re-dlg-lien [type=submit]'); await p.waitForTimeout(200);
   ok(await p.$('#re-dlg-lien[open]'), 'Lien : une date mal écrite est refusée');

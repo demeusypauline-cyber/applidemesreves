@@ -375,7 +375,7 @@ function ouvrirExtra(svg, produits, FORMES, apres) {
   dlg.setAttribute('aria-labelledby', 'bt-titre-extra');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="bt-titre-extra">Hors routine</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <label class="gr-champ">Produit<select name="produit" required><option value="">Choisir…</option>${liste.map((p) => `<option value="${p.id}">${echapper([p.nom, p.marque].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
+    <label class="gr-champ">Produit<select name="produit" required data-recherche><option value="">Choisir…</option>${liste.map((p) => `<option value="${p.id}">${echapper([p.nom, p.marque].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
     <fieldset class="gr-groupe" hidden><legend>Moment</legend><div class="gr-puces" role="group">${MOMENTS.map((m, i) => `<label class="gr-puce bt-puce-moment"><input type="radio" name="moment" value="${m}" ${i === 0 ? 'checked' : ''}><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMES[m]}</svg>${m}</span></label>`).join('')}</div></fieldset>
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="ajouter">Ajouter</button></div></form>`;
   // le moment conseillé du produit est proposé d'office

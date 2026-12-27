@@ -89,6 +89,15 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
   });
 }
 
+// Un geste qui fait disparaître quelque chose : message avec « annuler » pendant 6 secondes
+export function annulable(texte, svg, annuler) {
+  document.getElementById('gr-toast')?.remove();
+  const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+  t.innerHTML = `<span>${echapper(texte)}</span><button type="button" class="gr-icone" aria-label="Annuler">${svg('annuler')}</button>`;
+  document.body.appendChild(t);
+  const fin = setTimeout(() => t.remove(), 6000); t.querySelector('button').addEventListener('click', () => { clearTimeout(fin); t.remove(); annuler(); });
+}
+
 // Barre de filtres qui défile : la pastille choisie reste visible après un nouveau dessin
 export function montrerChoisie(racine) {
   const d = racine.querySelector('.lo-defile'), b = d?.querySelector('[aria-pressed="true"]'); if (!b) return;

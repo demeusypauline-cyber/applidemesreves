@@ -19,6 +19,20 @@ export const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('f
 
 export const contactsVisibles = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'contact');
 export const nomComplet = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
+// Un nom écrit dans une autre sphère : la fiche qui porte ce nom complet, sinon la seule qui porte ce prénom ou ce surnom.
+const memeNom = (a, b) => String(a ?? '').trim().toLocaleLowerCase('fr') === String(b ?? '').trim().toLocaleLowerCase('fr');
+export const trouverContact = (contacts, nom) => { if (!String(nom ?? '').trim()) return null; const exact = contacts.find((c) => memeNom(nomComplet(c), nom)), l = contacts.filter((c) => memeNom(c.prenom, nom) || memeNom(c.surnom, nom)); return exact ?? (l.length === 1 ? l[0] : null); };
+// … et si personne ne le porte, une fiche est créée : toutes les personnes de l'appli sont dans Contacts.
+const enCreation = new Map();   // deux enregistrements rapprochés ne créent pas deux fiches
+export function contactDeNom(nom) {
+  const cle = String(nom).trim().toLocaleLowerCase('fr'); if (enCreation.has(cle)) return enCreation.get(cle);
+  const p = (async () => { const deja = trouverContact(await contactsVisibles(), nom); return deja ?? nouveauContact(nom); })().finally(() => enCreation.delete(cle));
+  enCreation.set(cle, p); return p;
+}
+export async function nouveauContact(nom) {
+  const mots = String(nom).trim().split(/\s+/), t = Date.now(), c = { id: nouvelId(), nature: 'contact', prenom: mots[0], nom: mots.slice(1).join(' '), tags: [], cadeaux: [], notes: [], cree: t, modifie: t };
+  await enregistrerObjet(c); return c;
+}
 const initiales = (c) => ((c.prenom?.[0] ?? '') + (c.nom?.[0] ?? '')).toUpperCase() || '?';
 const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
 // la liste des contacts : par statut (dans l'ordre des statuts, sans statut à la fin), puis par nom
@@ -246,12 +260,13 @@ export async function afficherAgenda(conteneur, svg) {
 function ouvrirDate(svg, contacts, qui, apres) {
   const dlg = preparerFenetre('re-dlg-date');
   dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Date importante</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    ${qui ? '' : `<label class="gr-champ">Personne<select name="personne" required><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}</option>`).join('')}</select></label>`}
+    ${qui ? '' : `<label class="gr-champ">Personne<select name="personne" data-recherche data-creer="contact"><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}${x.surnom ? ` (${echapper(x.surnom)})` : ''}</option>`).join('')}</select></label>`}
     <label class="gr-champ">Nom<input name="nom" autocomplete="off" required></label>
     <label class="gr-champ">Date<input name="date" type="date" required></label>
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.querySelector('form').addEventListener('submit', async (ev) => {
-    ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim(), p = qui ?? contacts.find((x) => x.id === f.personne.value); if (!p || !nom || !f.date.value) return;
+    ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim(); if (!nom || !f.date.value) return;
+    const p = qui ?? await (await import('./cadeaux.js')).contactDe(f.personne.value); if (!p) { f.querySelector('.lo-cherche').focus(); return; }
     const n = { ...p, dates: [...(p.dates ?? []), { id: nouvelId(), nom, date: f.date.value }], modifie: Date.now() };
     await enregistrerObjet(n); dlg.close(); await apres(n);
   });
@@ -397,11 +412,11 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     ${champ('surnom', 'Surnom')}
     <fieldset class="gr-groupe"><legend>Naissance (anniversaire)</legend><div class="re-trois">
       <label class="gr-champ"><span class="sr">Jour</span><input name="jour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour" value="${a.jour ?? ''}"></label>
-      <label class="gr-champ"><span class="sr">Mois</span><select name="mois"><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${a.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label class="gr-champ"><span class="sr">Mois</span><select name="mois" data-liste><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${a.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <label class="gr-champ"><span class="sr">Année</span><input name="annee" type="number" min="1900" max="2100" inputmode="numeric" placeholder="Année" value="${a.annee ?? ''}"></label></div></fieldset>
     <fieldset class="gr-groupe"><legend>Décès</legend><div class="re-trois">
       <label class="gr-champ"><span class="sr">Jour</span><input name="djour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour" value="${c.deces?.jour ?? ''}"></label>
-      <label class="gr-champ"><span class="sr">Mois</span><select name="dmois"><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${c.deces?.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label class="gr-champ"><span class="sr">Mois</span><select name="dmois" data-liste><option value="">Mois</option>${MOIS.map((m, i) => `<option value="${i + 1}" ${c.deces?.mois === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <label class="gr-champ"><span class="sr">Année</span><input name="dannee" type="number" min="1800" max="2100" inputmode="numeric" placeholder="Année" value="${c.deces?.annee ?? ''}"></label></div></fieldset>
     ${champ('telephone', 'Téléphone', 'tel', 'inputmode="tel"')}
     ${champ('mail', 'Mail', 'email', 'inputmode="email"')}

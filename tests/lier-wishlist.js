@@ -22,10 +22,12 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   });
   const tous = () => p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => !o.supprime));
   const un = async (f) => (await tous()).find(f), idee = (id) => un((o) => o.id === id), fiche = async (id) => { const i = await idee(id); return i.lie ? idee(i.lie) : null; };
-  const wishlist = async () => { await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee="i1"]'); };
+  const wishlist = async () => { await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee]'); };
   const lier = async (id, sphere) => { await p.click(`[data-idee="${id}"]`); await p.waitForSelector('#ev-dlg-idee[open]'); await p.click(`#ev-sphere .gr-puce:has([value="${sphere}"])`); };
   const valider = async () => { await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]')); await p.waitForTimeout(500); };
   const cocher = async (id) => { await p.$eval(`[data-pris="${id}"]`, (e) => e.click()); await p.waitForTimeout(500); };
+
+  const annuler = async () => { await p.click('#gr-toast button'); await p.waitForTimeout(500); };   // acheté : la carte n'est plus là, le message permet de revenir en arrière
 
   // parfum : lié avant l'achat
   await wishlist(); await lier('i1', 'parfum'); lent = 2500; await valider(); let o = await fiche('i1');
@@ -41,7 +43,7 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   ok(await p.$eval('.bt-parfums .sa-onglets', (e) => e.scrollWidth <= e.clientWidth && [...e.children].every((x) => x.scrollWidth <= x.clientWidth && x.offsetHeight < 50)), 'Quatre onglets : tout tient au téléphone');
   await wishlist(); await cocher('i1'); o = await fiche('i1');
   ok(o.etat === 'En cours' && o.note === 4 && !(await p.$('#ev-dlg-sphere[open]')) && (await idee('i1')).statut === 'achete', 'Acheté : le parfum passe en « En cours », ma note est gardée');
-  await cocher('i1'); ok((await fiche('i1')).etat === 'Essayé' && (await idee('i1')).statut === 'souhaite', 'Décoché : il redevient « Essayé »');
+  await annuler(); ok((await fiche('i1')).etat === 'Essayé' && (await idee('i1')).statut === 'souhaite', 'Annulé : il redevient « Essayé »');
   await p.goto(ADRESSE + '#/beaute/parfums'); await p.reload(); await p.click('[data-onglet="essayes"]'); await p.click('.lo-ouvrir'); await p.click('#pf-dlg .gr-puce:has([value="En cours"])'); await p.click('#pf-dlg [type=submit]'); await p.waitForTimeout(200);
   await wishlist(); ok((await idee('i1')).statut === 'achete', 'Passé en « En cours » depuis Parfums : l’idée devient « Acheté »');
   // déjà noté dans Parfums sous un nom plus court
@@ -66,10 +68,11 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   // acheté sans sphère : je choisis
   await cocher('i5'); await p.waitForSelector('#ev-dlg-sphere[open]'); await p.click('[data-sphere="maquillage"]'); await p.waitForTimeout(500); o = await fiche('i5');
   ok(o?.rayon === 'Maquillage' && o.etat === 'En cours', 'Acheté sans sphère : l’appli demande où le ranger');
-  await cocher('i5'); ok(!(await fiche('i5')) && !(await un((x) => x.rayon === 'Maquillage')), 'Décoché aussitôt : la fiche créée par erreur part');
+  await annuler(); ok(!(await fiche('i5')) && !(await un((x) => x.rayon === 'Maquillage')), 'Annulé aussitôt : la fiche créée par erreur part');
   await cocher('i3'); await p.waitForSelector('#ev-dlg-sphere[open]'); await p.click('#ev-dlg-sphere [data-fermer]'); await p.waitForTimeout(400);
   ok((await idee('i3')).statut === 'achete' && !(await idee('i3')).lie, 'Fermé par × : acheté, rangé nulle part');
   // changer d'avis : la fiche jamais touchée part, une fiche notée reste
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), l = await d.tousLesObjets(), i = l.find((x) => x.id === 'i1'); await d.ecrireObjet({ ...l.find((x) => x.id === i.lie), etat: 'Essayé' }); await d.ecrireObjet({ ...i, statut: 'souhaite', offert: false }); }); await wishlist();   // racheter : elle revient dans la wishlist
   const avant = (await idee('i1')).lie; await lier('i1', ''); await valider(); ok(!(await idee('i1')).lie && (await idee(avant))?.note === 4, 'Lien retiré : un parfum que j’ai noté reste dans Parfums');
 
   // depuis une nouvelle fiche parfum : le lien remplit tout
