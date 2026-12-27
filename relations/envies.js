@@ -263,23 +263,25 @@ async function direDonneur(i) {
 }
 // Le rond « acheté » : coché = Acheté ; décoché = le statut d'avant (à défaut : souhaité pour moi, idée pour les autres)
 async function marquerAchete(i, achete, svg) {
-  await changerAchat(i, achete, svg);
-  if (achete) annulable(`${i.titre} : acheté`, svg, async () => { const o = await relire(i.id); if (o) { await changerAchat(o, false, svg); miniatures.clear(); window.dispatchEvent(new CustomEvent('gr-synchronise')); } });   // la carte disparaît : un toucher par erreur se rattrape
+  const fait = await changerAchat(i, achete, svg);
+  if (achete && fait) annulable(`${i.titre} : acheté`, svg, async () => { const o = await relire(i.id); if (o) { await changerAchat(o, false, svg); miniatures.clear(); window.dispatchEvent(new CustomEvent('gr-synchronise')); } });   // la carte disparaît : un toucher par erreur se rattrape
 }
 async function changerAchat(i, achete, svg) {
   const aMoi = listesConnues.get(i.liste)?.personne === MOI, defaut = aMoi ? 'souhaite' : 'idee', acheteAvant = statutDe(i) === 'achete';
   const st = achete ? 'achete' : (i.avant && i.avant !== 'achete' ? i.avant : defaut);
-  let n = { ...i, statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? {} : { offertParId: null, offertPar: null }), ...(achete ? { avant: statutDe(i) } : {}), modifie: Date.now() };
-  await enregistrerObjet(n);
-  if (!aMoi) return;
-  if (achete && !n.sphere) {
-    const bloc = champContact(await contactsVisibles(), null, 'Offert par'), sphere = await choisirSphere(svg, n.titre, bloc), choix = bloc.querySelector('[name=contact]'), c = await contactDe((choix.conclure?.(), choix.value));   // un nom écrit mais pas touché compte aussi
-    if (c) { n = { ...((await relire(n.id)) ?? n), offertParId: c.id, offertPar: nomComplet(c), modifie: Date.now() }; await enregistrerObjet(n); }
-    if (!sphere) return;
-    n = { ...((await relire(n.id)) ?? n), sphere, ...(sphere === 'habit' ? { categorie: categorieDe(n.titre) } : {}), modifie: Date.now() }; await enregistrerObjet(n);
+  // la question d'abord : tant que je n'ai pas répondu, rien n'est enregistré ; × annule tout
+  let choisie = null;
+  if (aMoi && achete && !i.sphere) {
+    const bloc = champContact(await contactsVisibles(), null, 'Offert par'), sphere = await choisirSphere(svg, i.titre, bloc); if (sphere === null) return false;
+    const choix = bloc.querySelector('[name=contact]'), c = await contactDe((choix.conclure?.(), choix.value));   // un nom écrit mais pas touché compte aussi
+    choisie = { ...(c ? { offertParId: c.id, offertPar: nomComplet(c) } : {}), ...(sphere ? { sphere, ...(sphere === 'habit' ? { categorie: categorieDe(i.titre) } : {}) } : {}) };
   }
+  let n = { ...((await relire(i.id)) ?? i), statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : { offertParId: null, offertPar: null }), ...choisie, modifie: Date.now() };
+  await enregistrerObjet(n);
+  if (!aMoi) return true;
   n = await lierIdee(n, achete, i, acheteAvant);
   if ((n.offertParId ?? null) !== (i.offertParId ?? null)) await direDonneur(n);
+  return true;
 }
 
 // Dans la fiche d'un contact : un seul bouton, qui ouvre sa wishlist en plein écran (la même page que la mienne).

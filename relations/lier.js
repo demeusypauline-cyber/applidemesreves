@@ -102,14 +102,16 @@ export async function suivreAchats() {
   }
   return fait;
 }
-// Acheté sans sphère choisie : je demande où le ranger. × = nulle part.
+// Acheté sans sphère choisie : je demande où le ranger. Rend la sphère, '' avec ✓ (acheté, rangé nulle part), ou null avec × (annulé : rien ne change).
 export function choisirSphere(svg, titre, bloc = null) {   // bloc : champ montré au-dessus (offert par)
   return new Promise((ok) => {
     const d = preparerFenetre('ev-dlg-sphere'); let choix = null; d.setAttribute('aria-labelledby', 'ev-titre-sphere');
-    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-sphere">Ranger dans</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Ne pas ranger : ${echapper(titre)}">${svg('fermer')}</button></div>
-      <div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, s]) => `<button type="button" class="pa-lieu" data-sphere="${k}">${svg(s.icone)}<span>${s.nom}</span></button>`).join('')}</div></div>`;
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-sphere">Ranger dans</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Annuler : ${echapper(titre)} n’est pas acheté">${svg('fermer')}</button></div>
+      <div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, s]) => `<button type="button" class="pa-lieu" data-sphere="${k}">${svg(s.icone)}<span>${s.nom}</span></button>`).join('')}</div>
+      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-sans-sphere aria-label="Acheté, sans le ranger">${svg('coche')}</button></div></div>`;
     if (bloc) d.querySelector('.ev-spheres').before(bloc);
     d.querySelector('.ev-spheres').addEventListener('click', (e) => { const b = e.target.closest('[data-sphere]'); if (b) { choix = b.dataset.sphere; d.close(); } });
+    d.querySelector('[data-sans-sphere]').addEventListener('click', () => { choix = ''; d.close(); });
     d.addEventListener('close', () => ok(choix), { once: true });
     d.showModal();
   });
