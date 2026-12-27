@@ -102,10 +102,6 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok((await tous(p)).find((x) => x.titre === 'Une ceinture').genre === 'general' && await p.$$eval('#ev-dlg-contenu .ev-general', (l) => l.length) === 1, 'Onglet Inspiration : l’idée générale est là, marquée dans la grille');
   ok(await p.$$eval('#ev-dlg-contenu .ev-carte', (l) => l.length) === 1 && await p.$eval('#ev-dlg-contenu [data-genre=general]', (b) => b.getAttribute('aria-selected') === 'true'), 'Onglet Inspiration : seulement les idées générales');
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte:not(.ev-general)').length === 1 && !document.querySelector('#ev-dlg-contenu .ev-general'));
-  // créer un tag, sans article : il apparaît et il reste à cette personne
-  await p.click('#ev-dlg-contenu [data-creer-tag]'); await p.fill('#ev-dlg-contenu [name=tag]', 'Pour plus tard'); await p.press('#ev-dlg-contenu [name=tag]', 'Enter');
-  await p.waitForSelector('#ev-dlg-contenu [data-tag="Pour plus tard"]');
-  ok(true, 'Tag créé sous les onglets, sans avoir d’idée');
   await p.click('#ev-dlg-contenu [data-genre=general]'); await p.waitForFunction(() => document.querySelector('#ev-dlg-contenu .ev-general'));
   // vision board : des inspis sur une idée générale, visibles en mosaïque ; un article précis lui répond
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');
@@ -121,7 +117,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(await p.$$eval('#ev-dlg-contenu .ev-mosaique', (l) => l.length) === 1 && (await p.innerText('#ev-dlg-contenu')).includes('1 article trouvé'), 'Idée générale : mosaïque d’inspis et « 1 article trouvé »');
   await p.click('#ev-dlg-contenu [data-genre=precis]'); await p.waitForFunction(() => /Pour : Une ceinture/.test(document.querySelector('#ev-dlg-contenu')?.innerText ?? ''));
   ok(true, 'L’article dit « Pour : Une ceinture »');
-  ok(await p.$('#ev-dlg-idee [name=categorie]') === null && await p.$('#ev-categories') === null, 'Plus de catégories : seulement des tags créés par moi');
+  ok(await p.$('#ev-dlg-idee [name=categorie]') === null && await p.$('#ev-categories') === null, 'Plus de catégories : seulement des groupes créés par moi');
   // anti-wishlist : repliée, quelques mots par personne ; un mot dans le titre d'une idée la signale
   ok(await p.$eval('#ev-dlg-contenu .ev-evite', (d) => !d.open), 'À éviter : replié par défaut (pas de place prise)');
   await p.click('#ev-dlg-contenu .ev-evite summary'); await p.fill('#ev-form-evite [name=texte]', 'ceinture'); await p.press('#ev-form-evite [name=texte]', 'Enter');
@@ -132,19 +128,16 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(/À éviter : « ceinture »/.test(await p.innerText('#ev-statut')), 'Une idée dont le titre contient un mot à éviter est signalée');
   await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
-  // tags libres + préférence en cœurs (1 à 3) : tri et filtre
+  // groupe + préférence en cœurs (1 à 3) : tri
   await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Pull de la tenue');
-  await p.fill('#ev-autre-tag', 'Outfit 1'); await p.press('#ev-autre-tag', 'Enter'); await p.fill('#ev-autre-tag', 'Noël'); await p.press('#ev-autre-tag', 'Enter');
+  await p.fill('#ev-dlg-idee .gr-champ:has([name=groupe]) input', 'Outfit 1');
   for (let k = 0; k < 3; k++) await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   const tn = (await tous(p)).find((x) => x.titre === 'Pull de la tenue');
-  ok(tn.coeurs === 3 && tn.tags.join() === 'Outfit 1,Noël', 'Une idée dans plusieurs labels, et préférence 3 cœurs');
+  ok(tn.coeurs === 3 && tn.groupe === 'Outfit 1', 'Une idée dans un groupe créé en l’écrivant, et préférence 3 cœurs');
   await p.waitForFunction(() => /Pull de la tenue/.test(document.querySelector('#ev-dlg-contenu .ev-carte')?.innerText ?? ''));
   ok(true, 'Tri : la préférence (cœurs) passe avant le reste');
-  await p.click('#ev-dlg-contenu [data-tag="Outfit 1"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length === 1);
-  ok(true, 'Filtre par tag : une seule carte');
-  await p.click('#ev-dlg-contenu [data-tag="Outfit 1"]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-carte').length > 1);
   // une même inspiration mène à plusieurs articles
   await p.click('#ev-dlg-contenu [data-genre=general]'); await p.waitForSelector('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]');
   await p.click('#ev-dlg-contenu [data-idee][aria-label="Une ceinture"]'); await p.waitForSelector('#ev-dlg-planche[open]');

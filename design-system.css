@@ -2460,8 +2460,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-colle, [data-nouveau-tag], .ev-lien-ligne { gap: 10px !important; align-items: center; }
 :root:root :is(.ev-colle, .ev-form-tag, .ev-lien-ligne) .gr-rond { margin: 0 !important; flex: none; }
 .ev-completer .gr-rond { flex: none; inline-size: 44px; block-size: 44px; }
-#ev-tags { align-items: center; }
-#ev-tags .lo-cherche-champ { flex: 1 1 100%; margin-block-start: 8px; min-block-size: 44px; padding-block: 0; border: 2px solid var(--blush) !important; }
 .lo-pages[hidden] { display: none; }
 /* dos de livres : tout le texte est couché dans le même sens, ponctuation comprise ; le numéro d'une saga reste droit, en haut */
 .lo-dos span { text-orientation: sideways; }
@@ -2522,8 +2520,6 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ev-defile { display: flex; align-items: center; gap: 8px; }
 .ev-defile .lo-filtres { min-inline-size: 0 !important; flex: none; }
 .ev-defile .lo-filtres:empty { display: none !important; }
-.ev-plus-tag { flex: none; justify-content: center; } .ev-plus-tag svg { inline-size: 20px; block-size: 20px; }
-.ev-saisie-tag { flex: none; } :root:root .ev-saisie-tag input { inline-size: 9rem; min-block-size: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0; font: inherit; font-size: 1rem; color: #000; }
 /* Préférence : trois grands cœurs au milieu */
 .ev-envie { justify-content: center; }
 .ev-envie .ev-coeurs { gap: 10px; } .ev-envie .ev-coeurs svg { inline-size: 44px; block-size: 44px; }
@@ -2606,3 +2602,9 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ld-cherche .lo-cherche::-webkit-search-cancel-button { display: none; } .ld-cherche .lo-cherche-champ { gap: 8px; padding-inline: 14px !important; } .ld-cherche .lo-cherche-champ input { padding-inline: 0 !important; }
 .ld-cherche .lo-cherche-champ .lo-cherche { order: 0 !important; }
 #ev-champ-prix input, .mo-prix input { inline-size: 8rem; }
+/* Wishlist : filtres par sphère et bouton « grouper » ; pendant que je groupe, une carte touchée est entourée */
+.ev-barre { display: flex; align-items: center; gap: 12px; margin-block-end: 12px; } .ev-barre .ev-defile { flex: 1; min-inline-size: 0; } .ev-grouper { flex: none; margin-inline-start: auto; }
+.ev-grouper[aria-pressed="true"] { background: var(--framboise) !important; color: #fff !important; } .ev-grouper[aria-pressed="true"] svg { stroke: #fff !important; }
+.ev-choix :is(.ev-aller, .ev-pris-case) { display: none; }
+.ev-choix .ev-vignette[aria-pressed="true"] .ev-photo { box-shadow: 0 0 0 4px var(--framboise) !important; }
+#ev-dlg-groupe.gr-fenetre { block-size: fit-content !important; } #ev-dlg-groupe .gr-form { padding-block-end: 20px; }
