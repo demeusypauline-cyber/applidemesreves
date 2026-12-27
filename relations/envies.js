@@ -29,9 +29,9 @@ export const statutDe = (i) => i.statut ?? (i.offert ? 'achete' : listesConnues.
 let genreVu = '', sphereVu = '', choix = null;   // onglet, filtre par sphère (aucun = tout), idées touchées pendant que je groupe (null : je ne groupe pas)
 // Le groupe d'une idée : un identifiant, sans nom. Les anciens labels ne comptent pas (même recopiés un moment dans « groupe »).
 const groupeDe = (i) => (i.groupe && !(i.tags ?? []).includes(i.groupe) ? i.groupe : '');
-// les seuls filtres : toutes les sphères, même vides ; dessous, le bouton pour grouper
+// les seuls filtres : toutes les sphères, même vides ; dessous, le bouton pour en choisir plusieurs
 const pastilles = (svg) => `<div class="ev-barre"><div class="gr-puces ev-filtre" role="group" aria-label="Filtrer par sphère">${Object.entries(SPHERES).map(([c, x]) => `<button type="button" class="gr-puce" data-sphere-filtre="${c}" aria-pressed="${c === sphereVu}">${x.nom}</button>`).join('')}</div>
-  <button type="button" class="gr-pilule gr-pilule-claire ev-grouper" data-grouper aria-pressed="${!!choix}">${svg(choix ? 'fermer' : 'groupes')}<span>${choix ? 'Annuler' : 'Grouper'}</span></button></div>`;
+  <button type="button" class="gr-pilule gr-pilule-claire ev-grouper" data-grouper aria-pressed="${!!choix}">${svg(choix ? 'fermer' : 'coche')}<span>${choix ? 'Annuler' : 'Sélectionner'}</span></button></div>`;
 // tout est affiché : les groupes d'abord, le reste ensuite, avec seulement un espace entre eux. Un groupe d'une seule idée n'en est pas un.
 const parGroupe = (svg, liste, ctx) => {
   const m = new Map(); for (const i of liste) { const g = groupeDe(i); if (g) m.set(g, [...(m.get(g) ?? []), i]); }
@@ -59,7 +59,7 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   <span class="ev-photo${photoDIdee(i) || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : photoDIdee(i) ? ` data-couv="${photoDIdee(i)}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
   <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small class="ev-prix">${baisse ? `<s>${euro(i.prixAvant)}</s> ` : ''}${euro(i.prix)}${baisse ? ` <span class="ev-baisse">−${baisse} %</span>` : ''}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
   ${!general && lienValide(i.liens?.[0]) ? `<a class="ev-aller" href="${echapper(i.liens[0])}" target="_blank" rel="noopener noreferrer" aria-label="Voir sur le site : ${echapper(i.titre)}">${svg('lien')}</a>` : ''}
-  ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('coche')}</span></label>`}</li>`;
+  ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('panier')}</span></label>`}</li>`;
 }).join('')}</ul>`;
 const urlPhoto = async (id) => {
   let url = miniatures.get(id);
@@ -182,7 +182,7 @@ export async function afficherEnvies(conteneur, svg) {
     for (const k in vus) vus[k] = vus[k].filter((x) => dansFiltres(x.idee));
     const liste = aVoir.filter(passeFiltres).sort(ordre);
     if (choix) for (const id of [...choix]) if (!liste.some((i) => i.id === id)) choix.delete(id);
-    ecran.classList.toggle('ev-choix', !!choix); const plus = ecran.querySelector('#ev-ajouter'); plus.innerHTML = svg(choix ? 'coche' : 'plus'); if (choix) plus.setAttribute('aria-label', 'Grouper les idées touchées');
+    ecran.classList.toggle('ev-choix', !!choix); const plus = ecran.querySelector('#ev-ajouter'); plus.innerHTML = svg(choix ? 'coche' : 'plus'); if (choix) plus.setAttribute('aria-label', 'Que faire des idées touchées');
     ecran.classList.remove('ev-vue-cadeaux'); ecran.querySelector('#ev-onglets').innerHTML = onglets();
     ecran.querySelector('#ev-liste').innerHTML = `${pastilles(svg)}
       ${liste.length ? parGroupe(svg, liste, { inspis: vision, tous: idees, sous: () => '' }) : `<p class="gr-vide">${sphereVu ? `Rien dans ${SPHERES[sphereVu].nom}.` : `${personne ? 'Sa' : 'Ma'} première idée : appuie sur +.`}</p>`}
@@ -215,9 +215,9 @@ export async function afficherEnvies(conteneur, svg) {
     if (e.target.closest('[data-fermer]')) { try { sessionStorage.setItem('reves-contact-ouvrir', QUI); } catch { /* non gardé */ } location.hash = '#/relations/contacts'; return; }
     const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; await supprimerObjet(re.dataset.retirerEvite); return recharger(); }
     if (e.target.closest('[data-grouper]')) { choix = choix ? null : new Set(); return dessiner(); }
-    if (choix) {   // je groupe : toucher une carte la choisit, ✓ demande le nom
+    if (choix) {   // je groupe : toucher une carte la choisit, ✓ demande quoi en faire
       const c = e.target.closest('[data-idee]'); if (c) { e.preventDefault(); const k = c.dataset.idee; if (!choix.delete(k)) choix.add(k); c.setAttribute('aria-pressed', choix.has(k)); return; }
-      if (e.target.closest('#ev-ajouter')) return grouper();
+      if (e.target.closest('#ev-ajouter')) return apresSelection();
     }
     const sf = e.target.closest('[data-sphere-filtre]'); if (sf) { sphereVu = sphereVu === sf.dataset.sphereFiltre ? '' : sf.dataset.sphereFiltre; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = g.dataset.genre; choix = null; ecran.classList.remove('ev-choix'); ecran.querySelector('#ev-ajouter').innerHTML = svg('plus'); return dessiner(); }
@@ -240,13 +240,36 @@ export async function afficherEnvies(conteneur, svg) {
       return ouvrirIdeeOuPlanche(svg, null, l, async () => { miniatures.clear(); await rouvrir(); });
     }
   });
-  // ✓ : les idées touchées forment un groupe. Avec des idées d'un seul groupe et d'autres sans groupe, elles le rejoignent.
+  const sortent = (l) => { const g = [...new Set(l.map(groupeDe).filter(Boolean))]; return l.length < 2 || (g.length === 1 && l.every(groupeDe) && idees.filter((i) => groupeDe(i) === g[0] && statutDe(i) !== 'achete').every((i) => choix.has(i.id))); };
+  // Les idées touchées forment un groupe. Avec des idées d'un seul groupe et d'autres sans groupe, elles le rejoignent.
   // Une seule idée, ou un groupe entier : elles sortent de leur groupe.
   async function grouper() {
-    const l = idees.filter((i) => choix.has(i.id)), g = [...new Set(l.map(groupeDe).filter(Boolean))], entier = g.length === 1 && l.every(groupeDe) && idees.filter((i) => groupeDe(i) === g[0] && statutDe(i) !== 'achete').every((i) => choix.has(i.id));
-    const groupe = l.length < 2 || entier ? '' : g.length === 1 && l.some((i) => !groupeDe(i)) ? g[0] : nouvelId();
+    const l = idees.filter((i) => choix.has(i.id)), g = [...new Set(l.map(groupeDe).filter(Boolean))];
+    const groupe = sortent(l) ? '' : g.length === 1 && l.some((i) => !groupeDe(i)) ? g[0] : nouvelId();
     for (const i of l) { const o = await relire(i.id); if (o && groupeDe(o) !== groupe) await enregistrerObjet({ ...o, groupe, modifie: Date.now() }); }
     choix = null; await recharger();
+  }
+  // plusieurs idées d'un coup dans une sphère ('' : dans aucune), comme « Lier à » dans chaque fiche
+  async function attribuer(sphere) {
+    const ids = [...choix]; choix = null;
+    for (const id of ids) {
+      const o = await relire(id); if (!o || (o.sphere ?? '') === sphere) continue;
+      const n = { ...o, sphere: sphere || null, categorie: sphere === 'habit' ? categorieDe(o.titre) || null : null, modifie: Date.now() };
+      if (n.categorie) await ajouterCategorie(n.categorie);
+      await enregistrerObjet(n); await lierIdee(n, false, o, false);
+    }
+    miniatures.clear(); await recharger();
+  }
+  // ✓ : grouper, ou choisir une sphère. × : ma sélection reste.
+  async function apresSelection() {
+    if (!choix.size) { choix = null; return dessiner(); }
+    const l = idees.filter((i) => choix.has(i.id)), d = preparerFenetre('ev-dlg-selection'), avecGroupe = l.some(groupeDe); d.setAttribute('aria-labelledby', 'ev-titre-selection');
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-selection">${l.length} idée${l.length > 1 ? 's' : ''}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Revenir à ma sélection">${svg('fermer')}</button></div>
+      ${l.length > 1 || avecGroupe ? `<button type="button" class="gr-pilule" data-faire-groupe>${svg('groupes')}<span>${sortent(l) ? 'Séparer' : 'Grouper'}</span></button>` : ''}
+      ${genreVu === 'general' ? '' : `<fieldset class="gr-groupe"><legend>Ranger dans</legend><div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, x]) => `<button type="button" class="pa-lieu" data-attribuer="${k}">${svg(x.icone)}<span>${x.nom}</span></button>`).join('')}</div></fieldset>
+      ${l.some((i) => i.sphere) ? '<button type="button" class="gr-pilule gr-pilule-claire" data-attribuer="">Aucune sphère</button>' : ''}`}</div>`;
+    d.firstElementChild.addEventListener('click', (e) => { const a = e.target.closest('[data-attribuer]'); if (a) { d.close(); attribuer(a.dataset.attribuer); } else if (e.target.closest('[data-faire-groupe]')) { d.close(); grouper(); } });
+    d.showModal();
   }
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);

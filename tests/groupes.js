@@ -12,11 +12,11 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
     const un = (id) => p.evaluate(async (k) => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === k), id);
     const plan = () => p.$$eval('#ev-liste > .ev-grille', (l) => l.map((s) => [...s.querySelectorAll('[data-idee]')].map((x) => x.dataset.idee).sort().join('+')).join(' '));
     await p.goto(A + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee]');
-    const grouper = async (...ids) => { await p.click('[data-grouper]'); for (const i of ids) await p.click(`[data-idee="${i}"]`); await p.click('#ev-ajouter'); await p.waitForFunction(() => !document.querySelector('.ev-choix')); await p.waitForTimeout(300); };
+    const grouper = async (...ids) => { await p.click('[data-grouper]'); for (const i of ids) await p.click(`[data-idee="${i}"]`); await p.click('#ev-ajouter'); await p.click('#ev-dlg-selection [data-faire-groupe]'); await p.waitForFunction(() => !document.querySelector('.ev-choix')); await p.waitForTimeout(300); };
     ok(await plan() === 'i1+i2+i3+i4' && !/Vaisselle|#|Sans groupe/.test(await p.innerText('#ev-liste')), 'Anciens labels : ni titre, ni groupe, ni filtre');
     const f = await p.$$eval('.ev-filtre .gr-puce', (l) => l.map((x) => { const q = x.getBoundingClientRect(); return [x.textContent, Math.round(q.top), q.left >= 0 && q.right <= innerWidth && x.scrollWidth <= x.clientWidth + 1]; }));
     ok(f.map((x) => x[0]).join() === 'Parfum,Habit,Livre,Skin care,Maquillage,Maison' && f.every((x) => x[2]) && new Set(f.map((x) => x[1])).size === (n ? 1 : 2), 'Les six sphères, même vides, visibles d’un coup');
-    ok(/Grouper/.test(await p.innerText('[data-grouper]')), 'Bouton « Grouper » écrit en toutes lettres');
+    ok(/Sélectionner/.test(await p.innerText('[data-grouper]')), 'Bouton « Sélectionner » écrit en toutes lettres');
     await p.click('[data-grouper]'); await p.click('[data-idee="i2"]'); await p.click('[data-idee="i3"]'); await p.click('[data-idee="i4"]'); await p.click('[data-idee="i4"]');
     ok(await p.$$eval('[data-idee][aria-pressed="true"]', (l) => l.length) === 2 && !(await p.$('dialog[open]')) && !(await p.isVisible('.ev-pris-case')), 'Toucher choisit, retoucher retire, aucune fiche ne s’ouvre');
     if (process.env.S && !n) await p.screenshot({ path: process.env.S + '/g1.png', fullPage: true });
@@ -31,6 +31,13 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
     await grouper('i2', 'i1'); ok(await plan() === 'i1+i2+i3 i4', 'Une de plus dans un groupe qui existe');
     await grouper('i3'); ok(await plan() === 'i1+i2 i3+i4' && (await un('i3')).groupe === '', 'Une seule touchée : elle sort de son groupe');
     await grouper('i1', 'i2'); ok(await plan() === 'i1+i2+i3+i4', 'Tout un groupe touché : il est défait');
+    // une sphère pour plusieurs idées d'un coup
+    const objets = () => p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => !o.supprime));
+    await p.click('[data-grouper]'); await p.click('[data-idee="i1"]'); await p.click('[data-idee="i2"]'); await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-selection[open]'); await p.waitForTimeout(300); if (process.env.S && !n) await p.screenshot({ path: process.env.S + '/g2.png' });
+    await p.click('#ev-dlg-selection [data-fermer]'); ok(await p.$$eval('[data-idee][aria-pressed="true"]', (l) => l.length) === 2 && !(await un('i1')).sphere, 'Croix : rien ne change, ma sélection reste');
+    await p.click('#ev-ajouter'); await p.click('[data-attribuer="livre"]'); await p.waitForFunction(() => document.querySelectorAll('.ev-legende .ev-sous').length === 3); let o = await objets();
+    ok(['i1', 'i2'].every((k) => { const i = o.find((x) => x.id === k), f = o.find((x) => x.id === i.lie); return i.sphere === 'livre' && f?.nature === 'livre' && f.origine === 'Non possédé' && f.titre === i.titre; }) && !o.find((x) => x.id === 'i3').sphere, 'Deux idées rangées d’un coup dans Livre, avec leurs fiches');
+    await p.click('[data-grouper]'); await p.click('[data-idee="i1"]'); await p.click('[data-idee="i2"]'); await p.click('#ev-ajouter'); await p.click('[data-attribuer=""]'); await p.waitForFunction(() => document.querySelectorAll('.ev-legende .ev-sous').length === 1); o = await objets(); ok(!o.some((x) => x.nature === 'livre') && !o.find((x) => x.id === 'i1').sphere, 'Aucune sphère : le lien et les fiches vides partent');
     await p.click('[data-sphere-filtre="habit"]'); await p.waitForTimeout(300); ok(await plan() === 'i4', 'Filtre par sphère : seulement les habits');
     await p.click('[data-sphere-filtre="livre"]'); await p.waitForTimeout(300); ok(/Rien dans Livre/.test(await p.innerText('#ev-liste')) && await p.getAttribute('[data-sphere-filtre="livre"]', 'aria-pressed') === 'true', 'Sphère vide : elle le dit');
   }));
