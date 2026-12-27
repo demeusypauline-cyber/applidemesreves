@@ -18,6 +18,7 @@ const routeDe = (o) => {
     case 'liste-perso': return ['#/journal/listes', 'Listes'];
     case 'sujet': return ['#/journal/explorer', 'À explorer'];
     case 'objectif': case 'projet': case 'tache': return ['#/objectifs/objectifs', 'Objectifs'];
+    case 'objet-maison': return ['#/maison/objets', 'Maison'];
     case 'plante': return ['#/maison/plantes', 'Plantes'];
     case 'tache-maison': return ['#/maison/menage', 'Ménage'];
     case 'idee': return ['#/inspiration/idees', 'Idées'];

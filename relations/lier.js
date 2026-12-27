@@ -1,6 +1,6 @@
 // Wishlist → sphère : une idée peut être liée à une fiche d'une autre sphère (idée.sphere + idée.lie ↔ fiche.envie).
 // Parfum, habit et livre existent dès le lien, comme non possédés (« Essayé », « Shopping », « Non possédé ») ; une fois achetés, ils passent dans mes affaires.
-// Skin care et maquillage n'ont pas d'état « non possédé » : leur fiche est créée à l'achat.
+// Skin care, maquillage et maison n'ont pas d'état « non possédé » : leur fiche est créée à l'achat.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, supprimerObjet } from '../garde-robe/donnees.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
@@ -22,6 +22,7 @@ export const SPHERES = {
     cree: (i) => ({ nature: 'livre', titre: i.titre, statut: 'À lire' }), aMoi: (o) => (o.origine ?? 'Bibliothèque') === 'Bibliothèque', acheter: () => ({ origine: 'Bibliothèque', rendreLe: null }), rendre: () => ({ origine: 'Non possédé' }) },
   soin: { nom: 'Skin care', icone: 'skincare', page: '#/beaute/skin-care', ...beaute('Skin care', { actifs: [], zones: ['Visage'] }) },
   maquillage: { nom: 'Maquillage', icone: 'maquillage', page: '#/beaute/maquillage', ...beaute('Maquillage', {}) },
+  maison: { nom: 'Maison', icone: 'foyer', page: '#/maison/objets', cree: (i) => ({ nature: 'objet-maison', nom: i.titre, piece: '', dateAchat: jour() }), aMoi: () => true },
 };
 const plat = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // « Jardin de nuit » dans « Maison Luna Eau de Parfum Jardin de Nuit » : c'est le même (deux mots au moins)

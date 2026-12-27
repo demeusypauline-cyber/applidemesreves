@@ -258,8 +258,8 @@ export async function afficherEnvies(conteneur, svg) {
 
 // La fiche liée (habit, livre) dit aussi de qui elle vient.
 async function direDonneur(i) {
-  const o = ['habit', 'livre'].includes(i.sphere) && i.lie ? await relire(i.lie) : null; if (!o) return;
-  await enregistrerObjet({ ...o, offertParId: i.offertParId ?? null, offertPar: i.offertPar ?? '', ...(i.sphere === 'habit' && i.offertParId && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: Date.now() });
+  const o = ['habit', 'livre', 'maison'].includes(i.sphere) && i.lie ? await relire(i.lie) : null; if (!o) return;
+  await enregistrerObjet({ ...o, offertParId: i.offertParId ?? null, offertPar: i.offertPar ?? '', ...(['habit', 'maison'].includes(i.sphere) && i.offertParId && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: i.sphere === 'maison' ? (o.modifie ?? 0) + 1 : Date.now() });   // maison : la fiche reste « intacte », pour qu'« annuler » l'enlève
 }
 // Le rond « acheté » : coché = Acheté ; décoché = le statut d'avant (à défaut : souhaité pour moi, idée pour les autres)
 async function marquerAchete(i, achete, svg) {

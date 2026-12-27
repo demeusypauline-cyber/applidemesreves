@@ -2,6 +2,7 @@
 // Généré à partir de @tabler/icons 3.54.0 (contour). Clé : nom utilisé dans l'appli → icône Tabler.
 
 export const icones = {
+  lampe: '<path d="M9 20h6" /> <path d="M12 20v-8" /> <path d="M5 12h14l-4 -8h-6l-4 8" />',
   foyer: '<path d="M5 12l-2 0l9 -9l9 9l-2 0" /> <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /> <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />',
   lotus: '<path d="M12 21c-3.5 0 -6 -2.5 -6 -6c0 -2.5 1.5 -4.5 3 -6c1.5 -1.5 3 -3 3 -6c0 3 1.5 4.5 3 6c1.5 1.5 3 3.5 3 6c0 3.5 -2.5 6 -6 6z" /> <path d="M3 13c2 0 4 1 5 3" /> <path d="M21 13c-2 0 -4 1 -5 3" />',
   portefeuille: '<path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /> <path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" />',

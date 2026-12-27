@@ -21,9 +21,9 @@ export async function cadeaux() {
     if (l.personne === 'moi') { recus.push(x); if (i.lie) dejaVus.add(i.lie); } else offerts.push(x);
   }
   for (const o of tous.flatMap((x) => (x.nature === 'livre' ? livresSepares(x, GENRES.livres) : [x]))) {   // une saga : chaque tome avec la personne qui l'a offert
-    if (dejaVus.has(o.id) || o.nature === 'envie-idee' || o.nature === 'contact' || !(o.offertParId || o.offertPar) || !(o.intitule || o.nature === 'livre')) continue;
+    if (dejaVus.has(o.id) || o.nature === 'envie-idee' || o.nature === 'contact' || !(o.offertParId || o.offertPar) || !(o.intitule || ['livre', 'objet-maison'].includes(o.nature))) continue;
     const c = donneur(o);
-    recus.push({ id: o.id, page: o.nature === 'livre' ? '#/cinematheque/livres' : '#/garde-robe/dressing', titre: o.intitule || o.etiquette || o.titre, date: o.dateAchat || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : o.offertPar, photo: o.photoMaj ? o.id : null });
+    recus.push({ id: o.id, page: o.nature === 'objet-maison' ? '#/maison/objets' : o.nature === 'livre' ? '#/cinematheque/livres' : '#/garde-robe/dressing', titre: o.intitule || o.etiquette || o.titre || o.nom, date: o.dateAchat || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : o.offertPar, photo: o.photoMaj ? o.id : null });
   }
   return { recus: trier(recus), offerts: trier(offerts) };
 }

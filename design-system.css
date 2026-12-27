@@ -2579,10 +2579,8 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 
 .lo-offert[hidden], .lo-possession[hidden] { display: none; }
 .lo-possession { display: grid; gap: inherit; }
-/* Ranger un achat : cinq sphères, trois puis deux, sans trou */
-.ev-spheres { grid-template-columns: repeat(6, 1fr); }
-.ev-spheres .pa-lieu { grid-column: span 2; }
-.ev-spheres .pa-lieu:nth-child(n + 4) { grid-column: span 3; }
+/* Ranger un achat : six sphères, trois par ligne, sans trou */
+.ev-spheres { grid-template-columns: repeat(3, 1fr); }
 #ev-sphere .gr-champ:not([hidden]), #ev-voir-lie { margin-block-start: 12px; }
 #ev-categorie[hidden] { display: none; }
 #ev-dlg-sphere.gr-fenetre { block-size: fit-content !important; }
@@ -2607,4 +2605,4 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ev-qui-quand { align-items: start; } .ev-qui-quand > * { min-inline-size: 0; margin: 0; }
 .ld-cherche .lo-cherche::-webkit-search-cancel-button { display: none; } .ld-cherche .lo-cherche-champ { gap: 8px; padding-inline: 14px !important; } .ld-cherche .lo-cherche-champ input { padding-inline: 0 !important; }
 .ld-cherche .lo-cherche-champ .lo-cherche { order: 0 !important; }
-#ev-champ-prix input { inline-size: 8rem; }
+#ev-champ-prix input, .mo-prix input { inline-size: 8rem; }
