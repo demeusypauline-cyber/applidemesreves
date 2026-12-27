@@ -55,12 +55,12 @@ async function photoDe(r) {
   return reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 600).catch(() => null);
 }
 
-async function creerTitre(lieu, lien, titrePartage) {
+async function creerTitre(lieu, lien, titrePartage, lu) {
   const genre = GENRES[lieu.cle], t = Date.now();
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === genre.nature && o.lien === lien); if (deja) return deja;
   const e = { id: nouvelId(), nature: genre.nature, titre: titreSeul(titrePartage) || domaine(lien), statut: genre.attente, lien, ...(lieu.type ? { type: lieu.type } : {}), cree: t, modifie: t };
   await enregistrerObjet(e);   // gardé tout de suite : la recherche peut échouer ou être coupée
-  const page = await apercuLien(lien).catch(() => null);
+  const page = lu ?? await apercuLien(lien).catch(() => null);
   if (page?.titre && (!titrePartage.trim() || e.titre === domaine(lien))) e.titre = titreSeul(page.titre) || e.titre;
   let photo = await photoDe(page);
   if (genre.nature === 'livre') {
@@ -80,18 +80,25 @@ async function creerTitre(lieu, lien, titrePartage) {
   return e;
 }
 
-export function choisirPartage(svg, texte, titre) {
+// Page déjà lue par le favori Chrome. L'adresse peut venir de n'importe où : je ne garde que du texte court, un prix et une image JPEG, et rien n'est ajouté sans mon choix.
+export function choisirFavori(svg, f) {
+  let lien = ''; try { const u = new URL(String(f.lien)); for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|srsltid|gad_|gbraid|wbraid)/.test(k)) u.searchParams.delete(k); u.hash = ''; lien = u.href.replace(/,/g, '%2C'); } catch { /* pas une adresse */ }
+  const photo = String(f.photo ?? '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/)?.[1] ?? '', titre = String(f.titre ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  let prix = String(f.prix ?? '').replace(/[^\d.,]/g, ''); if (/,.*\./.test(prix)) prix = prix.replace(/,/g, ''); else if (/\..*,/.test(prix)) prix = prix.replace(/\./g, '');
+  choisirPartage(svg, lien, titre, { titre, prix, ...(photo && photo.length < 4e5 ? { data: photo, type: 'image/jpeg' } : {}) });
+}
+export function choisirPartage(svg, texte, titre, lu = null) {
   const lien = liensDe(texte)[0], d = preparerFenetre('pa-dlg'); d.setAttribute('aria-labelledby', 'pa-titre');
   d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="pa-titre">${lien ? 'Ajouter à' : 'Pas de lien'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     ${lien ? `<div class="pa-lieux">${LIEUX.map((l, i) => `<button type="button" class="pa-lieu" data-lieu="${i}">${svg(l.icone)}<span>${l.nom}</span></button>`).join('')}</div>` : ''}<p class="pa-etat" role="status"></p></div>`;
   d.querySelector('.pa-lieux')?.addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-lieu]'); if (!b) return;
     const lieu = LIEUX[b.dataset.lieu];
-    if (!lieu.cle) { d.close(); location.hash = '#/relations/wishlist'; return (await import('../relations/envies.js')).recevoirPartage(texte, titre); }
+    if (!lieu.cle) { d.close(); location.hash = '#/relations/wishlist'; return (await import('../relations/envies.js')).recevoirPartage(texte, titre, lu); }
     d.querySelectorAll('.pa-lieu').forEach((x) => { x.disabled = true; }); b.setAttribute('aria-pressed', 'true');
     d.querySelector('.pa-etat').textContent = 'Je remplis la fiche…';
     location.hash = '#/cinematheque/' + lieu.onglet;
-    const e = await creerTitre(lieu, lien, titre), ouverte = d.open;
+    const e = await creerTitre(lieu, lien, titre, lu), ouverte = d.open;
     if (ouverte) d.close();
     window.dispatchEvent(new CustomEvent('gr-synchronise'));   // la liste affichée se met à jour
     if (e && ouverte) ouvrirElement(svg, { ...GENRES[lieu.cle], ...(lieu.type ? { defaultType: lieu.type } : {}) }, e, () => window.dispatchEvent(new CustomEvent('gr-synchronise')));

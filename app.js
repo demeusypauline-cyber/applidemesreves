@@ -742,6 +742,14 @@ try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js
     import('./loisir/partage.js').then((m) => m.choisirPartage(svg, texte, titre)).catch(() => { /* le lien reste dans le navigateur */ });
   }
 }
+// Favori « wishlist » de Chrome (outils/favori-wishlist.txt) : la page que je regarde arrive déjà lue (titre, prix, photo), utile quand la boutique bloque le script.
+function recevoirFavori() {
+  if (!location.hash.startsWith('#favori=')) return;
+  let f = null; try { f = JSON.parse(decodeURIComponent(location.hash.slice(8))); } catch { /* adresse abîmée */ }
+  history.replaceState(null, '', location.pathname + '#/');
+  if (f) import('./loisir/partage.js').then((m) => m.choisirFavori(svg, f)).catch(() => { /* rien n'est ajouté */ });
+}
+recevoirFavori(); window.addEventListener('hashchange', recevoirFavori);
 // Reprise : si l'appli a été fermée par le téléphone, on rouvre sur le dernier écran et à la même hauteur de défilement
 const CLE_REPRISE = 'reves-reprise';
 let reprise = null;

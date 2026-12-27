@@ -270,16 +270,23 @@ export async function wishlistDeContact(svg, c) {
 const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('importer')}</button></form><p class="ev-colle-etat" role="status"></p>`;
 const nombre = (x) => { const n = Number(String(x ?? '').replace(',', '.')); return n > 0 ? n : null; };
 const relire = async (id) => (await tousLesObjets()).find((o) => o.id === id && !o.supprime);
-async function ajouterParLien(texte, liste, dire, titre = '') {
+const photoLue = (r) => reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 700);
+async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // lu : page déjà lue par le favori Chrome
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
-  if (deja) { dire(`Déjà dans la wishlist : ${deja.titre}`); return deja.id; }
+  if (deja) {   // déjà là : le favori complète seulement ce qui manque
+    const maj = {}, trouve = [];
+    if (lu?.data && !deja.photoMaj && !deja.photoUrl) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
+    if (nombre(lu?.prix) && !deja.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
+    if (trouve.length) await enregistrerObjet({ ...deja, ...maj, modifie: Date.now() });
+    dire(trouve.length ? `Complété (${trouve.join(', ')}) : ${deja.titre}` : `Déjà dans la wishlist : ${deja.titre}`); return deja.id;
+  }
   const t = Date.now(), provisoire = titre.trim() || domaine(lien);
   const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: provisoire, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
   await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
   try {
-    const r = await apercuLien(lien), maj = {};
-    if (r.data) { const bin = atob(r.data), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); await enregistrerPhoto(i.id, await reduirePhoto(new File([a], 'lien', { type: r.type || 'image/jpeg' }), 700)); maj.photoMaj = Date.now(); }
+    const r = lu ?? await apercuLien(lien), maj = {};
+    if (r.data) { await enregistrerPhoto(i.id, await photoLue(r)); maj.photoMaj = Date.now(); }
     const o = await relire(i.id); if (!o) return i.id;   // supprimée entre-temps : je ne la fais pas revenir
     if (r.titre && o.titre === provisoire) maj.titre = r.titre.slice(0, 160);
     if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
@@ -297,9 +304,9 @@ async function listeDe(qui) {   // sa liste la plus ancienne, créée au besoin
   if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: qui === MOI ? 'Ma wishlist' : 'Wishlist', personne: qui, cree: t, modifie: t }; await enregistrerObjet(l); }
   return l;
 }
-export async function recevoirPartage(texte, titre = '') {
+export async function recevoirPartage(texte, titre = '', lu = null) {
   if (!liensDe(texte).length) return annoncer('Pas de lien dans ce partage');
-  return ajouterParLien(texte, await maListe(), annoncer, titre);
+  return ajouterParLien(texte, await maListe(), annoncer, titre, lu);
 }
 // Baisses de prix : une fois par jour et par idée, le script relit le prix de la page. L'ancien prix reste barré tant que le nouveau est plus bas.
 let verification = false;

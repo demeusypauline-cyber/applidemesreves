@@ -27,6 +27,7 @@ let echecs = 0; const ok = (v, t) => { console.log(`${v ? 'OK  ' : 'ÉCHEC'} ${t
   await p.evaluate(() => { localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test'); });
   await p.reload(); await p.waitForSelector('[data-colle] input'); await p.fill('[data-colle] input', 'https://bloque.exemple/fr/bottes-en-cuir-123.html'); await p.press('[data-colle] input', 'Enter');
   await p.waitForFunction(() => /boutique bloque/.test(document.querySelector('.ev-colle-etat').textContent)); ok(!/403/.test(await p.innerText('.ev-colle-etat')), 'Boutique qui bloque : l’idée est ajoutée, le message dit quoi faire');
+  await p.waitForFunction(() => document.querySelectorAll('[data-idee]').length === 2);
   const id = await p.$$eval('[data-idee]', (l) => l.map((x) => x.dataset.idee).find((x) => x !== 'i1'));
   await p.click(`[data-idee="${id}"]`); await p.waitForSelector('#ev-dlg-idee[open]'); ok(await p.isVisible('#ev-dlg-idee [name=prix]'), 'Idée sans prix : le champ Prix est là');
   await p.fill('#ev-dlg-idee [name=prix]', '89,99'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
