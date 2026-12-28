@@ -417,3 +417,4 @@ Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le gra
 - Décision de Pauline : ce que je dois compte tout de suite comme une dépense, sans deuxième ligne ; le rembourser ne compte plus. Exception : « De l'argent prêté » (`compte: false`).
 - `finances/ticket.js` : photo lue sur l'appareil par Tesseract (`finances/ocr/`, 4,7 Mo, licence Apache 2.0), jamais envoyée ni gardée. Ces fichiers ne sont pas dans la liste de `sw.js` : ils se gardent au premier scan (cache `lecture-1`).
 - Tests : `dettes`, `ticket`.
+- `finances/phrase.js` : « repas macdo avancé par Alix de 11 € » remplit la fenêtre (montant, date, personne, sens, catégorie) ; rien n'est enregistré avant la coche. Test : `phrase` (une ligne par tournure : en ajouter une avant de toucher aux règles).

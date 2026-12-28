@@ -2720,3 +2720,4 @@ a.param-inter { text-decoration: none; } .param-faits dt { white-space: nowrap; 
 .fi-lecture { display: grid; justify-items: center; align-content: center; gap: 24px; min-block-size: 320px; } .fi-lecture svg { inline-size: 64px; block-size: 64px; } .fi-lecture .fi-piste { inline-size: 70%; }
 .fi-entrees { display: flex; justify-content: flex-end; gap: 16px; margin-block-end: 8px; } .fi-entrees label { cursor: pointer; }
 :is(.fi-ticket, .fi-sous-liste, .fi-sous-ajout, .fi-sous-budget, .fi-rythme) input:not([type="radio"], [type="search"]) { min-block-size: 44px; }
+.fi-entrees { align-items: center; } .fi-entrees > input { flex: 1; min-inline-size: 0; min-block-size: 48px; border-radius: 999px; padding-inline: 20px; } .fi-entrees > label { flex: none; }

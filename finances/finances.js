@@ -8,7 +8,7 @@ import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements } from './liens.js';
 import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois } from './comptes.js';
-import { choixPersonne, personneChoisie, ouvrirDette } from './dettes.js';
+import { choixPersonne, personneChoisie, ouvrirDette, rembourser } from './dettes.js';
 import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper } from './categories.js';
 export { CATEGORIES } from './categories.js';
 
@@ -88,21 +88,28 @@ export async function afficherDepenses(conteneur, svg) {
     const { depenses, toutes, reglage, cats, gens, dettes } = await charger(), m = reglage.masquer, qui = (id) => gens.find((g) => g.id === id)?.nom;
     const tri = [...toutes].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
     const jours = [...new Set(tri.map((d) => d.date))];
-    conteneur.innerHTML = `<div class="gr fi"><div class="fi-entrees"><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque (.csv)" title="Importer un relevé de banque (.csv)">${svg('importer')}<input type="file" accept=".csv,text/csv" id="fi-releve" hidden></label></div>${tri.length ? jours.map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => { const nom = d.note || cats.nom(d.categorie), petit = [d.note ? cats.texte(d.categorie || 'Autre', d.sous) : cats.nomSous(d.categorie, d.sous), d.dette && qui(d.personne) && `payé par ${qui(d.personne)}`].filter(Boolean).join(' · '), dedans = `${svg(cats.icone(d.categorie))}<span>${echapper(nom)}${petit ? `<small>${echapper(petit)}</small>` : ''}</span><b>${euros(nombre(d.montant), m)}</b>`;
+    conteneur.innerHTML = `<div class="gr fi"><form class="fi-entrees" id="fi-phrase" autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une dépense" placeholder="Écrire une dépense"><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque (.csv)" title="Importer un relevé de banque (.csv)">${svg('importer')}<input type="file" accept=".csv,text/csv" id="fi-releve" hidden></label></form>${tri.length ? jours.map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => { const nom = d.note || cats.nom(d.categorie), petit = [d.note ? cats.texte(d.categorie || 'Autre', d.sous) : cats.nomSous(d.categorie, d.sous), d.dette && qui(d.personne) && `payé par ${qui(d.personne)}`].filter(Boolean).join(' · '), dedans = `${svg(cats.icone(d.categorie))}<span>${echapper(nom)}${petit ? `<small>${echapper(petit)}</small>` : ''}</span><b>${euros(nombre(d.montant), m)}</b>`;
       return d.lie ? `<li><a class="fi-ligne" href="#/${d.lien}">${dedans}</a></li>` : `<li><button type="button" class="fi-ligne" data-${d.dette ? 'dette' : 'dep'}="${d.id}">${dedans}</button></li>`; }).join('')}</ul></section>`).join('') : vide(svg, 'Ma première dépense')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une dépense">${svg('plus')}</button></div>`;
-    const ouvrir = (d) => {
-      fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${champMontant(d?.montant)}${choixCategorie(svg, cats, d?.categorie ?? 'Courses', d?.sous)}
-      <label class="gr-champ">Date<input name="date" type="date" required value="${d?.date ?? auj()}"></label><label class="gr-champ">Note<input name="note" autocomplete="off" value="${echapper(d?.note ?? '')}"></label>${choixPersonne(gens, '', 'Quelqu’un a payé pour moi')}
+    const ouvrir = (d, lu) => {   // lu : ce qu'une phrase a déjà rempli
+      const v = d ?? lu;
+      fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${champMontant(v?.montant)}${choixCategorie(svg, cats, v?.categorie ?? 'Courses', v?.sous)}
+      <label class="gr-champ">Date<input name="date" type="date" required value="${v?.date ?? auj()}"></label><label class="gr-champ">Note<input name="note" autocomplete="off" value="${echapper(v?.note ?? '')}"></label>${choixPersonne(gens, '', 'Quelqu’un a payé pour moi')}
       ${d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : ''}`, {
       existant: !!d, apres: dessiner,
       enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f);
         const personne = await personneChoisie(f), choix = categorieChoisie(f), note = f.note.value.trim();
         // payée par quelqu'un : c'est une dette, comptée en dépense toute seule (une seule ligne)
         await enregistrerObjet({ ...(d ?? { id: nouvelId(), nature: 'depense', cree: Date.now() }), montant, ...choix, date: f.date.value, note, ...(personne ? { nature: 'dette', sens: 'dois', compte: true, personne } : {}), modifie: Date.now() });
-        if (d && note && !d.ticket && (choix.categorie !== d.categorie || choix.sous !== (d.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
+        if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
       supprimer: () => supprimerAnnulable(d, 'Dépense', svg) });
       brancherCategorie(document.querySelector('#fi-dlg-dep form'), cats);
+    };
+    conteneur.querySelector('#fi-phrase').onsubmit = async (ev) => {
+      ev.preventDefault(); const champ = ev.target.phrase, texte = champ.value.trim(); if (!texte) return champ.focus();
+      const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats, auj: auj() }); champ.value = ''; champ.blur();
+      if (lu.type === 'depense') return ouvrir(null, lu); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu);
+      const p = (await charger()).soldes.find((x) => x.personne === lu.personne); if (!p?.net || (p.net > 0) !== (lu.sens === 'doit')) return informer('Rien à rembourser avec cette personne'); rembourser(svg, p, dessiner, lu);
     };
     conteneur.querySelector('#fi-ticket').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) (await import('./ticket.js')).scannerTicket(svg, f, dessiner); };
     conteneur.querySelectorAll('[data-dette]').forEach((b) => { b.onclick = () => ouvrirDette(svg, dettes.find((d) => d.id === b.dataset.dette), dessiner); });
