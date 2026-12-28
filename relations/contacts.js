@@ -359,6 +359,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const jeu = [['Ensemble', partenaires(matchs)], ['Face à face', adversaires(matchs)]].map(([nom, l]) => { const x = l.filter((y) => trouverContact(contacts, y.nom)?.id === c.id); return { nom, joues: x.reduce((t, y) => t + y.joues, 0), gagnes: x.reduce((t, y) => t + y.gagnes, 0) }; }).filter((x) => x.joues);
     const souvenirs = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'souvenir' && (o.avec ?? []).includes(c.id)).sort((x, y) => y.date.localeCompare(x.date));
     const ensemble = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'film' && (o.avec ?? []).includes(c.id)).sort((x, y) => (y.fin ?? '').localeCompare(x.fin ?? ''));
+    const { charger: comptes, euros } = await import('../finances/finances.js'), argentTout = await comptes(), argent = argentTout.soldes.find((x) => x.personne === c.id), partages = argentTout.abonnements.filter((x) => x.personne === c.id);
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -379,6 +380,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
       ${jeu.length ? `<section class="re-bloc re-jeu"><h2>${svg('badminton')}Badminton</h2><ul class="re-arbre-liste">${jeu.map((x) => `<li>${x.nom} <small>${x.joues} match${x.joues > 1 ? 's' : ''}, ${x.gagnes} gagné${x.gagnes > 1 ? 's' : ''}</small></li>`).join('')}</ul></section>` : ''}
+      ${argent || partages.length ? `<section class="re-bloc re-argent"><h2>${svg('portefeuille')}Argent</h2>${argent ? `<button type="button" class="fi-ligne" id="re-dettes"><span>${argent.net > 0 ? 'Me doit' : argent.net < 0 ? 'Je lui dois' : 'Quitte'}</span><b>${argent.net ? euros(Math.abs(argent.net), argentTout.reglage.masquer) : svg('coche')}</b></button>` : ''}${partages.length ? `<ul class="re-arbre-liste">${partages.map((x) => `<li>${echapper(x.nom)}</li>`).join('')}</ul>` : ''}</section>` : ''}
       ${souvenirs.length ? `<section class="re-bloc re-souvenirs"><h2>${svg('photo')}Souvenirs</h2><ul class="re-arbre-liste">${souvenirs.map((x) => `<li>${echapper(x.titre)} <small>${dateCourte(x.date)}</small></li>`).join('')}</ul></section>` : ''}
       ${ensemble.length ? `<section class="re-bloc re-vus"><h2>${svg('film')}Vus ensemble</h2><ul class="re-arbre-liste">${ensemble.map((x) => `<li>${echapper(x.titre)}${x.fin ? ` <small>${dateCourte(x.fin)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       ${[['M’a offert', echanges.recus], ['Je lui ai offert', echanges.offerts]].map(([nom, l]) => [nom, l.filter((x) => x.personne === c.id)]).filter(([, l]) => l.length).map(([nom, l]) => `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}${nom}</h2><ul class="re-arbre-liste">${l.map((x) => `<li>${echapper(x.titre)}${x.date ? ` <small>${dateCadeau(x.date)}</small>` : ''}</li>`).join('')}</ul></section>`).join('')}
@@ -401,6 +403,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   dlg.onclick = async (e) => {
     if (wl.gerer(e)) return;
     if (e.target.closest('#re-modifier')) { dlg.close(); return ouvrirEdition(svg, c, contacts, async (n) => { await apres?.(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), apres); }); }
+    if (e.target.closest('#re-dettes')) return (await import('../finances/dettes.js')).ouvrirPersonne(svg, c.id, dessiner);
     if (e.target.closest('#re-contacte')) return garder(noterContact(c));
     if (e.target.closest('#re-nouvelle-date')) return ouvrirDate(svg, contacts, c, async (n) => { c = n; contacts = await contactsVisibles(); await dessiner(); apres?.(); });
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);

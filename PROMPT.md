@@ -411,3 +411,9 @@ Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le gra
 - Humeur (Santé) montrée en lecture seule dans Journal et Voyages ; jamais dans un fichier fait pour être partagé (carnet de voyage).
 - Tests lancés par six au plus à la fois : au-delà, ils se gênent et échouent sans raison.
 - Écarts connus : fin de `CAHIER-DES-CHARGES.md`.
+
+## 29 décembre 2026 : Finances façon Cashew
+- `finances/comptes.js` : calculs purs (abonnements, dettes, remboursements) ; formats en tête de fichier. `finances/dettes.js` : onglet Dettes, une page par personne. `finances/categories.js` : catégories et sous-catégories modifiables (fiche `finance-categories`, avec `regles` = corrections retenues). Une fiche garde la clé d'une catégorie, jamais son nom.
+- Décision de Pauline : ce que je dois compte tout de suite comme une dépense, sans deuxième ligne ; le rembourser ne compte plus. Exception : « De l'argent prêté » (`compte: false`).
+- `finances/ticket.js` : photo lue sur l'appareil par Tesseract (`finances/ocr/`, 4,7 Mo, licence Apache 2.0), jamais envoyée ni gardée. Ces fichiers ne sont pas dans la liste de `sw.js` : ils se gardent au premier scan (cache `lecture-1`).
+- Tests : `dettes`, `ticket`.

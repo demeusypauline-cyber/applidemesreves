@@ -1,0 +1,71 @@
+// Finances : calculs des abonnements et des dettes. Fonctions pures, testées avec un jeu inventé.
+// Abonnement : { montant, tous, periodicite jour|semaine|mois|an, debut, fin, sautes: [dates], categorie, sous, personne, paye moi|autre, part, partageDepuis, avant: [{ jusque, montant… }] }
+//   (les anciens n'ont que « jour » et « mois »). Chaque échéance passée est une dépense, lue à la volée : rien n'est recopié.
+// Dette : { sens dois|doit, personne, montant, date, note, categorie, sous, compte, rendre }. « dois » compte comme une dépense le jour même (sauf compte: false : un prêt d'argent) ;
+//   le remboursement ne compte donc pas une deuxième fois. « doit » : l'argent est sorti, il revient au remboursement, comme dans Cashew.
+// Remboursement : { nature reglement, personne, sens, montant, date } ; il éteint les dettes les plus anciennes d'abord.
+export const nombre = (v) => { const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const p2 = (n) => String(n).padStart(2, '0'), rond = (n) => Math.round(n * 100) / 100;
+const versJour = (d) => Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5, deJour = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+export const plusJours = (d, n) => deJour(versJour(d) + n);
+const pas = (a) => Math.max(1, Math.round(nombre(a.tous)) || 1);
+const dansMois = (y, m, jour) => { const d = new Date(Date.UTC(y, m, 1)), an = d.getUTCFullYear(), mo = d.getUTCMonth(); return `${an}-${p2(mo + 1)}-${p2(Math.min(jour, new Date(Date.UTC(an, mo + 1, 0)).getUTCDate()))}`; };
+
+// Les dates d'un abonnement entre deux jours compris (celles que j'ai sautées comprises)
+export function echeances(a, de, au) {
+  const l = [], n = pas(a), borne = (v, min, max) => Math.min(max, Math.max(min, Math.round(nombre(v)) || 1)); if (a.fin && a.fin < au) au = a.fin;
+  if (a.periodicite === 'jour' || a.periodicite === 'semaine') {
+    const debut = versJour(a.debut || '2000-01-03'), saut = n * (a.periodicite === 'semaine' ? 7 : 1); let k = Math.max(0, Math.ceil((versJour(de) - debut) / saut));
+    for (let j = debut + k * saut; deJour(j) <= au; j = debut + ++k * saut) l.push(deJour(j));
+    return l;
+  }
+  const an = a.periodicite === 'an', y = a.debut ? +a.debut.slice(0, 4) : 2000, m = a.debut ? a.debut.slice(5, 7) - 1 : an ? borne(a.mois, 1, 12) - 1 : 0, jour = a.debut ? +a.debut.slice(8, 10) : borne(a.jour, 1, 31), saut = n * (an ? 12 : 1);
+  let k = Math.max(0, Math.floor(((+de.slice(0, 4) - y) * 12 + (de.slice(5, 7) - 1 - m)) / saut));
+  for (let d = dansMois(y, m + k * saut, jour); d <= au; d = dansMois(y, m + ++k * saut, jour)) if (d >= de) l.push(d);
+  return l;
+}
+// Prochaine échéance à partir d'une date, sans celles que je saute ; null si l'abonnement est terminé
+export function prochaineEcheance(a, depuis) {
+  const loin = pas(a) * ({ jour: 1, semaine: 7, an: 366 }[a.periodicite] ?? 31) * (2 + (a.sautes?.length ?? 0)) + 31, de = a.debut > depuis ? a.debut : depuis;
+  return echeances(a, de, plusJours(de, loin)).find((d) => !a.sautes?.includes(d)) ?? null;
+}
+// L'abonnement tel qu'il était à une date : un prix changé aujourd'hui ne change pas les mois passés, un partage ne commence que le jour où je le note
+export function aLaDate(a, date) {
+  const v = { ...a, ...((a.avant ?? []).filter((x) => date < x.jusque).sort((x, y) => x.jusque.localeCompare(y.jusque))[0] ?? {}) };
+  return v.personne && date < (v.partageDepuis ?? '') ? { ...v, personne: '' } : v;
+}
+const partDe = (a) => Math.min(nombre(a.montant), Math.max(0, nombre(a.part)));
+export const maPart = (a) => (!a.personne ? nombre(a.montant) : a.paye === 'autre' ? partDe(a) || nombre(a.montant) : nombre(a.montant) - partDe(a));
+export const coutMensuel = (a) => maPart(a) * ({ jour: 365 / 12, semaine: 365 / 84, an: 1 / 12 }[a.periodicite] ?? 1) / pas(a);
+export const debutDe = (a, auj) => a.debut || `${a.cree ? new Date(a.cree).toISOString().slice(0, 7) : auj.slice(0, 7)}-01`;
+const passees = (a, auj) => echeances(a, debutDe(a, auj), auj).filter((d) => !a.sautes?.includes(d));
+export const depensesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees(a, auj).map((date) => { const v = aLaDate(a, date); return { id: `abo-${a.id}-${date}`, date, montant: maPart(v), categorie: v.categorie || 'Autre', sous: v.sous ?? '', note: a.nom, lien: 'finances/abonnements', lie: true, abo: a.id }; })).filter((x) => x.montant > 0);
+// Ce qui sortira encore de mon compte d'ici la fin du mois
+export const aVenir = (abos, auj) => abos.flatMap((a) => echeances(a, [plusJours(auj, 1), a.debut ?? ''].sort()[1], auj.slice(0, 7) + '-31').filter((d) => !a.sautes?.includes(d)).map((d) => aLaDate(a, d))).reduce((t, a) => t + (a.paye === 'autre' ? maPart(a) : nombre(a.montant)), 0);
+
+// ---------- Dettes ----------
+export const dettesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees(a, auj).map((date) => { const v = aLaDate(a, date), autre = v.paye === 'autre'; return { id: `abo-${a.id}-${date}`, auto: true, abo: a.id, personne: v.personne, sens: autre ? 'dois' : 'doit', montant: autre ? maPart(v) : partDe(v), date, note: a.nom }; })).filter((x) => x.personne && x.montant > 0);
+export const depensesDesDettes = (dettes) => dettes.filter((d) => d.sens === 'dois' && d.compte !== false).map((d) => ({ id: d.id, date: d.date, montant: nombre(d.montant), categorie: d.categorie || 'Autre', sous: d.sous ?? '', note: d.note, cree: d.cree, dette: true, personne: d.personne, ticket: d.ticket }));
+// Chaque remboursement éteint les dettes déjà là ce jour-là, la plus ancienne d'abord. reste : ce qu'il manque encore, dette par dette.
+export function repartir(dettes, reglements) {
+  const reste = new Map(dettes.map((d) => [d.id, nombre(d.montant)])), rendus = [], tri = (a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.cree ?? 0) - (b.cree ?? 0), l = [...dettes].sort(tri);
+  for (const r of [...reglements].sort(tri)) { let m = nombre(r.montant);
+    for (const d of l) { if (m < 0.005) break; if (d.personne !== r.personne || d.sens !== r.sens || d.date > r.date) continue; const x = Math.min(m, reste.get(d.id)); if (x < 0.005) continue; reste.set(d.id, rond(reste.get(d.id) - x)); m = rond(m - x); rendus.push({ date: r.date, montant: x, dette: d }); } }
+  return { reste, rendus };
+}
+// Personne par personne : ce que je dois, ce qu'on me doit, et la différence (net > 0 : on me doit)
+export function soldes(dettes, reglements) {
+  const { reste } = repartir(dettes, reglements), m = new Map();
+  for (const d of dettes) { const p = m.get(d.personne) ?? { personne: d.personne, dois: 0, doit: 0, lignes: [] }; p[d.sens] = rond(p[d.sens] + reste.get(d.id)); p.lignes.push({ ...d, reste: reste.get(d.id) }); m.set(d.personne, p); }
+  return [...m.values()].map((p) => ({ ...p, net: rond(p.doit - p.dois) })).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+}
+// L'argent prêté sort de mon compte puis revient ; l'argent emprunté (compte: false) entre puis repart. Une dette déjà comptée en dépense ne bouge plus.
+export function fluxDuMois(dettes, reglements, mois) {
+  const signe = (d) => (d.sens === 'doit' ? -1 : d.compte === false ? 1 : 0), dans = (x) => (x.date ?? '').startsWith(mois);
+  return rond(dettes.filter(dans).reduce((t, d) => t + signe(d) * nombre(d.montant), 0) - repartir(dettes, reglements).rendus.filter(dans).reduce((t, r) => t + signe(r.dette) * r.montant, 0));
+}
+// Ce qu'il faut noter pour un remboursement : tout d'un coup solde les deux sens, sinon seulement le sens qui l'emporte
+export function reglementsPour(p, montant) {
+  const net = Math.abs(p.net), sens = p.net >= 0 ? 'doit' : 'dois'; if (montant < net - 0.005) return [{ sens, montant }];
+  return [['dois', p.dois], ['doit', p.doit]].filter(([, m]) => m > 0.005).map(([s, m]) => ({ sens: s, montant: m }));
+}

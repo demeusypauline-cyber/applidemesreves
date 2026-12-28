@@ -7,7 +7,7 @@ const tous = [];
   for (const f of fs.readdirSync(d, { withFileTypes: true })) {
     if (['tests', 'node_modules', '.git', 'methode-des-j'].includes(f.name)) continue;
     const p = path.join(d, f.name);
-    if (f.isDirectory()) marcher(p); else if (/\.(js|css)$/.test(f.name) && f.name !== 'sw.js' && !p.includes('ports-notion')) tous.push(p);
+    if (f.isDirectory()) marcher(p); else if (/\.(js|css)$/.test(f.name) && f.name !== 'sw.js' && !p.includes('ports-notion') && !p.includes('finances/ocr')) tous.push(p);
   }
 })('.');
 const manque = tous.filter((p) => !liste.includes(p));

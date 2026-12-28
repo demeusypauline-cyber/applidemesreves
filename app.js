@@ -84,6 +84,7 @@ export const spheres = [
     { id: 'budget', nom: 'Budget', icone: 'stats', vue: 'finances-budget' },
     { id: 'depenses', nom: 'Dépenses', icone: 'ticket', vue: 'finances-depenses' },
     { id: 'abonnements', nom: 'Abonnements', icone: 'repetition', vue: 'finances-abonnements' },
+    { id: 'dettes', nom: 'Dettes', icone: 'echange', vue: 'finances-dettes' },
     { id: 'epargne', nom: 'Épargne', icone: 'tirelire', vue: 'finances-epargne' },
   ] },
   { id: 'maison', nom: 'Maison', icone: 'foyer', couleur: 'var(--blush)', onglets: [
@@ -197,11 +198,15 @@ async function dessinerRaccourcis() {
     const { sorties, pageDuTitre } = await import('./loisir/suivi.js');   // un film, une série, un livre que j'attends sort aujourd'hui
     for (const o of sorties(tous.filter((x) => ['film', 'livre', 'webtoon'].includes(x.nature)), aujourd).filter((x) => x.sortie === aujourd).slice(0, 2)) actions.unshift({ id: 'sortie', page: `#/cinematheque/${pageDuTitre(o)}`, titre: o.titre, detail: 'Sort aujourd’hui', icone: 'ticket' });
     for (const m of tous.filter((x) => x.nature === 'memo' && x.rappel && x.rappel <= aujourd).sort((a, b) => a.rappel.localeCompare(b.rappel)).slice(0, 3)) actions.unshift({ id: 'memo', page: '#/journal/memos', titre: m.titre || String(m.texte ?? '').replace(/[☐☑]\s*/g, '').split('\n')[0].slice(0, 40) || 'Mémo', detail: 'Rappel', icone: 'epingle', alerte: true });
+    if (tous.some((o) => o.nature === 'dette' && o.rendre)) {   // une dette à rendre dans les 3 jours, ou déjà en retard
+      const { charger, euros } = await import('./finances/finances.js'), f = await charger(), dans = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
+      for (const p of f.soldes) for (const d of p.lignes.filter((x) => x.sens === 'dois' && x.reste && x.rendre && dans(x.rendre) <= 3).slice(0, 2)) actions.unshift({ id: 'dette', page: '#/finances/dettes', titre: `Rembourser ${f.gens.find((g) => g.id === p.personne)?.nom ?? ''}`, detail: euros(d.reste, f.reglage.masquer), icone: 'portefeuille', alerte: true });
+    }
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (h >= 21 && !ecritAuj) actions.push({ id: 'soir-journal', page: '#/journal/pages', titre: 'Ma journée', detail: 'À écrire', icone: 'journal' });
   if (!section.isConnected) return;
-  const { muettes } = lireSpheres(), DE = { matin: 'beaute', soir: 'beaute', tenue: 'garde-robe', cycle: 'sante', habitudes: 'habitudes', menage: 'maison', plantes: 'maison', anniversaire: 'relations', sortie: 'cinematheque', 'livre-rendre': 'cinematheque', memo: 'journal', 'soir-journal': 'journal' };   // rappels coupés dans Paramètres › Sphères
+  const { muettes } = lireSpheres(), DE = { matin: 'beaute', soir: 'beaute', tenue: 'garde-robe', cycle: 'sante', habitudes: 'habitudes', menage: 'maison', plantes: 'maison', anniversaire: 'relations', sortie: 'cinematheque', 'livre-rendre': 'cinematheque', memo: 'journal', dette: 'finances', 'soir-journal': 'journal' };   // rappels coupés dans Paramètres › Sphères
   if (muettes.length) for (let i = actions.length - 1; i >= 0; i--) if (muettes.includes(DE[actions[i].id])) actions.splice(i, 1);
   const sur = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // titres et prénoms écrits par moi
   for (const x of actions) { x.titre = sur(x.titre); x.detail = x.detail && sur(x.detail); }
@@ -485,6 +490,7 @@ const VUES = {
   'finances-budget': (c) => import('./finances/finances.js').then((m) => m.afficherBudget(c, svg)),
   'finances-depenses': (c) => import('./finances/finances.js').then((m) => m.afficherDepenses(c, svg)),
   'finances-abonnements': (c) => import('./finances/finances.js').then((m) => m.afficherAbonnements(c, svg)),
+  'finances-dettes': (c) => import('./finances/dettes.js').then((m) => m.afficherDettes(c, svg)),
   'finances-epargne': (c) => import('./finances/finances.js').then((m) => m.afficherEpargne(c, svg)),
   'maison-menage': (c) => import('./maison/maison.js').then((m) => m.afficherMenage(c, svg)),
   'maison-courses': (c) => import('./maison/maison.js').then((m) => m.afficherCourses(c, svg)),

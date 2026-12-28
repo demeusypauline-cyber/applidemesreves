@@ -34,3 +34,10 @@ export function toutesLesDepenses(saisies, liees) {
   const jours = (a, b) => Math.abs(new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5, prises = new Set();
   return [...saisies, ...liees.filter((x) => { const d = saisies.find((s) => !prises.has(s) && s.categorie === x.categorie && Math.abs(nombre(s.montant) - x.montant) < 0.005 && jours(s.date, x.date) <= 3); if (d) prises.add(d); return !d; })];
 }
+// Un abonnement déjà débité et lu dans mon relevé de banque ne compte qu'une fois : même montant à trois jours près, et son nom dans le libellé
+const lettres = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function sansAbonnements(saisies, abos) {
+  const prises = new Set();
+  for (const a of abos) { const n = lettres(a.note); if (n.length < 3) continue; const d = saisies.find((s) => !prises.has(s) && Math.abs(nombre(s.montant) - a.montant) < 0.005 && Math.abs(new Date(s.date) - new Date(a.date)) <= 3 * 864e5 && lettres(s.note).includes(n)); if (d) prises.add(d); }
+  return saisies.filter((s) => !prises.has(s));
+}

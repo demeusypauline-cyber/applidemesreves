@@ -333,13 +333,13 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
   if (deja) {   // déjà là : le favori complète ce qui manque et remet à jour le prix et la photo qu'il avait prise lui-même (jamais une photo choisie par moi)
-    const sansPhoto = !deja.photoMaj && !deja.photoUrl;
+    const sansPhoto = !deja.photoMaj;   // une photo seulement montrée depuis le site : je retente de la copier
     if (lu && ((sansPhoto && !lu.data) || (!deja.prix && !nombre(lu.prix)))) { dire('Je cherche ce qui manque…'); lu = await completerLecture(lu, lien, { photo: sansPhoto && !lu.data, prix: !deja.prix && !nombre(lu.prix) }); }
     const la = await relire(deja.id); if (!la) return deja.id;
     const maj = {}, trouve = [];
     if (!lu?.data && lu?.photoUrl && !la.photoMaj && !la.photoUrl) { maj.photoUrl = lu.photoUrl; trouve.push('photo'); }
     const parFavori = la.photoMaj && la.photoMaj - la.cree < 60000;   // photo arrivée dans la minute de l'ajout
-    if (lu?.data && !la.photoUrl && (!la.photoMaj || parFavori)) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
+    if (lu?.data && (!la.photoMaj || parFavori)) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); maj.photoUrl = null; trouve.push('photo'); }
     if (nombre(lu?.prix) && nombre(lu.prix) !== la.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
     if (lu && !la.sphere && liste.personne === MOI && (la.modifie ?? 0) - (la.cree ?? 0) < 60000) { const s = sphereDe(la.titre, lien); if (s) { maj.sphere = s; trouve.push('sphère'); } }   // jamais modifiée depuis l'ajout : la sphère peut encore se deviner
     if (trouve.length) { const n = { ...la, ...maj, modifie: Date.now() }; await enregistrerObjet(n); if (maj.sphere) await lierIdee(n, false, la, false); }

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 const racine = new URL('..', import.meta.url).pathname;
-const exclus = new Set(['tests', 'node_modules', '.git', 'outils', 'garde-robe/ports-notion.js', 'sw.js', 'CAHIER-DES-CHARGES.md', 'PROMPT.md']);
+const exclus = new Set(['tests', 'node_modules', '.git', 'outils', 'garde-robe/ports-notion.js', 'finances/ocr', 'sw.js', 'CAHIER-DES-CHARGES.md', 'PROMPT.md']);
 const dossiersMdj = 'methode-des-j';
 const fichiers = [];
 (function marcher(d) {
