@@ -77,6 +77,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
   async function editer(id) {
     const { v, sauver, items } = await courant();
     const o = id ? items.find((i) => i.id === id) : { id: nouvelId(), nom: '', categorie: 'Vêtements', mode: 'fixe', n: 1, plus: 0, coches: {} };
+    if (!o) return dessiner();   // retiré ailleurs entre-temps : la liste se remet à jour
     const dlg = preparerFenetre('vg-dlg-objet');
     dlg.setAttribute('aria-labelledby', 'vg-titre-objet');
     const puces = (nom, valeurs, courante) => `<div class="gr-puces">${valeurs.map(([val, lib]) => `<label class="gr-puce"><input type="radio" name="${nom}" value="${val}" ${val === courante ? 'checked' : ''}>${lib}</label>`).join('')}</div>`;

@@ -81,7 +81,7 @@ function ouvrirPage(svg, page, apres) {
   const dlg = preparerFenetre('jo-dlg-page');
   dlg.setAttribute('aria-labelledby', 'jo-titre-page');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="jo-titre-page">${echapper(dateLongue(page.date))}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="jo-titre-page">${new Date(page.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ"><span class="sr">Ma page</span><textarea name="texte" rows="12">${echapper(page.texte)}</textarea></label>
     <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-page" aria-label="Supprimer la page">${svg('corbeille')}</button><span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;

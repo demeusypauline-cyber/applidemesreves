@@ -17,5 +17,12 @@ let echecs = 0; const ok = (v, t) => { console.log((v ? 'OK   ' : 'ÉCHEC ') + t
   ok(await etat() === '#/journal/memos false', 'Un lien vers une autre page referme la fenêtre (' + await etat() + ')');
   const t = await p.evaluate(async () => { const m = await import('/sport/index.js'); return [m.parSemaine(['2026-12-28', '2026-12-27', '2026-12-21', '2026-10-12'], '2026-12-28').join(), m.semainesDAffilee(['2026-12-21', '2026-12-15', '2026-12-01'], '2026-12-28')].join('|'); });
   ok(t === '1,0,0,0,0,0,0,0,0,0,2,1|2', 'Jours par semaine et semaines d’affilée (' + t + ')');
+  // match incomplet : un message de l'appli (jamais une fenêtre grise du système), la saisie reste, la croix une seconde fois ferme
+  let natif = 0; p.on('dialog', (d) => { natif++; d.dismiss(); }); const msg = () => p.evaluate(() => document.querySelector('#gr-toast')?.innerText ?? '');
+  await p.evaluate(() => { location.hash = '#/sport/sports/sport-badminton'; }); await p.waitForSelector('.sp [data-ajouter]');
+  await p.click('.sp [data-ajouter]'); await p.waitForSelector('dialog[open]'); await p.click('dialog[open] [data-fermer]'); await p.waitForFunction(() => !document.querySelector('dialog[open]')); ok(await msg() === '', 'Match vide : la croix ferme sans rien dire');
+  await p.click('.sp [data-ajouter]'); await p.waitForSelector('dialog[open]'); await p.fill('dialog[open] [name=scoreA]', '12'); await p.click('dialog[open] [data-fermer]'); await p.waitForSelector('#gr-toast');
+  ok(await msg() === 'Il manque un adversaire' && await p.inputValue('dialog[open] [name=scoreA]') === '12' && !natif, 'Match incomplet : le message, la saisie gardée');
+  await p.click('dialog[open] [data-fermer]'); await p.waitForFunction(() => !document.querySelector('dialog[open]')); ok(true, 'La croix une seconde fois ferme');
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

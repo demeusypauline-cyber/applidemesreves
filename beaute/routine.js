@@ -10,7 +10,7 @@ import { produitsVisibles } from './inventaire.js';
 export const MOMENTS = ['Matin', 'Soir'];   // le corps est dans le matin et le soir (zone « Corps »)
 export const ZONES = ['Visage', 'Corps'];
 // Quand une étape s'affiche : toujours, seulement après une douche, seulement sans douche, ou seulement si je suis sortie dehors
-export const CONDITIONS = [['', 'Toujours'], ['douche', 'Seulement après la douche'], ['sans-douche', 'Seulement sans douche'], ['dehors', 'Seulement si je suis sortie']];
+export const CONDITIONS = [['', 'Toujours'], ['douche', 'Après la douche'], ['sans-douche', 'Sans douche'], ['dehors', 'Si je suis sortie']];
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const NOMS_JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const TOUS = [0, 1, 2, 3, 4, 5, 6];

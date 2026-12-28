@@ -782,7 +782,7 @@ function ouvrirBut(svg, genre, reglages, apres) {
   const but = reglages[genre.objectif] ?? genre.objectifDepart ?? '';
   dlg.setAttribute('aria-labelledby', 'lo-titre-but');
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="lo-titre-but">Mon objectif de l’année</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="lo-titre-but">Mon objectif</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">${genre.finis} cette année<input name="but" type="number" min="1" inputmode="numeric" value="${but}"></label>
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.onsubmit = async (ev) => {

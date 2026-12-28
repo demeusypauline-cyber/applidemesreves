@@ -5,7 +5,7 @@
 // et pour les matchs, gagnés / perdus.
 // Rangées avec les objets de la garde-robe (nature « seance ») : synchronisation Drive et sauvegarde communes.
 // L'objectif est dans l'enregistrement « sport-reglages ».
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { calculer } from './classement.js';
 
@@ -177,31 +177,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     const [em, dm] = ligne('Moi'); dlg.querySelector('[data-moi]').innerHTML = em; dlg.querySelector('[data-delta-moi]').innerHTML = dm;
     form.querySelectorAll('[data-joueur]').forEach((c) => { const [e, d] = ligne(c.value); c.parentElement.querySelector('.sp-bande-elo').innerHTML = e; c.closest('.sp-ligne').querySelector('.sp-delta').innerHTML = d; });
   };
-  const actualiserElo = () => dlg.querySelectorAll('[data-elo-for]').forEach(aide => {
-    const champ = form.elements.namedItem(aide.dataset.eloFor);
-    const nom = champ?.value?.trim();
-    const elo = nom ? notesElo.get(nom.toLocaleLowerCase('fr')) : null;
-    aide.textContent = nom ? (elo === undefined ? 'ELO · 1000' : 'ELO · ' + elo) : '';
-  });
-  form.addEventListener('change', e => {
-    const select=e.target.closest('select[data-joueur-select]');
-    if (!select) { actualiserElo(); return; }
-    if (select.value === '__nouveau__') {
-      const nom=prompt('Prénom du nouveau joueur :')?.trim();
-      if (!nom) { select.value=''; return; }
-      const existant=[...form.querySelectorAll('select[data-joueur-select] option')].find(o=>o.value.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'));
-      const valeur=existant?.value ?? nom;
-      form.querySelectorAll('select[data-joueur-select]').forEach(sel=>{
-        if (![...sel.options].some(o=>o.value===valeur)) {
-          const option=document.createElement('option'); option.value=valeur; option.textContent=nom;
-          sel.insertBefore(option,sel.querySelector('option[value="__nouveau__"]'));
-        }
-      });
-      select.value=valeur;
-    }
-    actualiserElo();
-  });
-  actualiserElo(); majBandes();
+  majBandes();
   form.addEventListener('click', () => setTimeout(majBandes, 0));
   // Score : si je tape moins de 21 dans une case, l'autre est 21 d'office ; à 21 ou plus, je ne sais pas, je ne mets rien.
   const auto = new Set();
@@ -223,9 +199,10 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     let match = t === 'Match' ? { format: 'Double', resultat: null, pointsA: Number(form.scoreA.value), pointsB: Number(form.scoreB.value), score: `${form.scoreA.value}-${form.scoreB.value}`, avec: '', equipeA: null, equipeB: null } : { format: null, resultat: null, score: '', avec: '', equipeA: null, equipeB: null };
     if (t === 'Match') {
       const A=['Moi',form.a2.value.trim()].filter(Boolean), B=[form.b1.value.trim(),form.b2.value.trim()].filter(Boolean);
-      if (!B.length || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==A.length+B.length) { alert('Renseigne au moins un adversaire, avec des joueurs tous différents.'); return; }
+      if (!e.submitter && !B.length && !form.a2.value.trim() && form.scoreA.value === '' && form.scoreB.value === '') return;   // croix sur un match vide : rien à garder
+      if (!B.length || new Set([...A,...B].map(x=>x.toLocaleLowerCase('fr'))).size!==A.length+B.length) { form.dataset.refus = '1'; return informer(B.length ? 'Un joueur est écrit deux fois' : 'Il manque un adversaire'); }
       const score=[match.pointsA,match.pointsB];
-      if (form.scoreA.value === '' || form.scoreB.value === '' || score[0] === score[1]) { alert('Indique un score valide avec un gagnant.'); return; }
+      if (form.scoreA.value === '' || form.scoreB.value === '' || score[0] === score[1]) { form.dataset.refus = '1'; return informer(score[0] === score[1] && form.scoreA.value !== '' && form.scoreB.value !== '' ? 'Il faut un gagnant' : 'Il manque le score'); }
       match.equipeA=A; match.equipeB=B; match.format = A.length === B.length ? (A.length === 1 ? 'Simple' : 'Double') : 'Inégal';
       match.resultat=resultatPourMoi(A, B, score[0], score[1]);
     }

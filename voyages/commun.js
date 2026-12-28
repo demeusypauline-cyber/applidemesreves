@@ -55,7 +55,7 @@ export async function voyages() {
 }
 export async function valiseType() {
   const t = (await tousLesObjets()).find((o) => o.id === 'voyage-valise-type' && !o.supprime);
-  return t ?? { id: 'voyage-valise-type', nature: 'voyage-type', items: VALISE_DE_DEPART.map((i) => ({ id: nouvelId(), ...i })), cree: Date.now(), modifie: Date.now() };
+  return t ?? { id: 'voyage-valise-type', nature: 'voyage-type', items: VALISE_DE_DEPART.map((i, n) => ({ id: 'type-' + n, ...i })), cree: Date.now(), modifie: Date.now() };
 }
 export const nouveauVoyage = async () => {
   const t = await valiseType(), now = Date.now();

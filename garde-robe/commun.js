@@ -47,7 +47,9 @@ export function preparerFenetre(id) {
           if ([...f.elements].filter((x) => x.willValidate && !x.checkValidity()).every((x) => !String(x.value ?? '').trim())) { d.close(); return; }
           f.reportValidity(); return;
         }
-        f.requestSubmit(); if (d.open) d.close();
+        delete f.dataset.refus; f.requestSubmit();
+        if (f.dataset.refus && !f.dataset.averti) { f.dataset.averti = '1'; return; }   // il manque quelque chose : un message le dit, la saisie n'est pas perdue ; la croix une seconde fois ferme
+        if (d.open) d.close();
       } else d.close();
     });
   }
@@ -92,6 +94,13 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
     if (photo) await ecrirePhoto(objet.id, photo);
     window.dispatchEvent(new Event('gr-synchronise'));
   });
+}
+
+// Un simple message, sans bouton, qui s'en va tout seul
+export function informer(texte) {
+  document.getElementById('gr-toast')?.remove();
+  const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'alert'); t.innerHTML = `<span>${echapper(texte)}</span>`;
+  poserMessage(t); setTimeout(() => t.remove(), 4000);
 }
 
 // Un geste qui fait disparaître quelque chose : message avec « annuler » pendant 3 secondes

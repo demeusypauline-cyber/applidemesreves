@@ -190,6 +190,13 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/relations/contacts'); await p.waitForSelector('#re-importer');
   await p.setInputFiles('#re-fichier', { name: 'c.vcf', mimeType: 'text/vcard', buffer: Buffer.from('BEGIN:VCARD\nN:Importee;Zoe;;;\nEND:VCARD\n') }); await p.waitForTimeout(600);
   ok(/Zoe Importee/.test(await p.textContent('#re-liste')), 'Le fichier .vcf choisi ajoute la personne à la liste');
+  // badminton sur la fiche : matchs ensemble et face à face
+  const jeu = await p.evaluate(async () => {
+    const d = await import('/garde-robe/donnees.js'), m = await import('/relations/contacts.js'), t = { nature: 'seance', type: 'Match', cree: 1, modifie: 1 };
+    await d.ecrireObjet({ ...t, id: 'bad1', date: '2026-01-01', score: '21-10', pointsA: 21, pointsB: 10, equipeA: ['Moi', 'Zoe'], equipeB: ['Max', 'Ana'] }); await d.ecrireObjet({ ...t, id: 'bad2', date: '2026-01-02', score: '10-21', pointsA: 10, pointsB: 21, equipeA: ['Moi', 'Max'], equipeB: ['Zoe', 'Ana'] });
+    const l = await m.contactsVisibles(); await m.ouvrirFiche(() => '', m.trouverContact(l, 'Zoe Importee'), l); return document.querySelector('.re-jeu')?.innerText.replace(/\s+/g, ' ');
+  });
+  ok(jeu === 'Badminton Ensemble 1 match, 1 gagné Face à face 1 match, 0 gagné', 'Badminton sur la fiche (' + jeu + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

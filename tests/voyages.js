@@ -128,6 +128,10 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.locator('.vg-item').count() === 1, 'Une suggestion « avant le départ » s’ajoute en un toucher');
   await p.locator('.vg-item input[type=checkbox]').check(); await p.waitForTimeout(300);
   ok(/0\s*à faire/.test(await p.textContent('.hb-bilan')), 'Cochée, elle n’est plus à faire');
+  // une valise-type jamais modifiée : toucher un objet ouvre bien sa fiche, et le changement reste
+  await p.evaluate(async () => { const m = await import('/garde-robe/donnees.js'); const t = (await m.tousLesObjets()).find((o) => o.id === 'voyage-valise-type'); if (t) await m.ecrireObjet({ ...t, supprime: true }); location.hash = '#/voyages/valise-type'; });
+  await p.reload(); await p.waitForSelector('.vg-item [data-modifier]'); await p.click('.vg-item [data-modifier]'); await p.waitForSelector('#vg-dlg-objet[open]'); await p.fill('#vg-dlg-objet [name=nom]', 'Objet modifié'); await p.click('#vg-dlg-objet [type=submit]'); await p.waitForSelector('text=Objet modifié');
+  ok(await p.locator('.vg-item', { hasText: 'Objet modifié' }).count() === 1, 'Valise-type de départ : un objet se modifie du premier coup');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');

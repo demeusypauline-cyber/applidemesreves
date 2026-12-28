@@ -353,6 +353,9 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const amis = [...new Set(liens.filter((l) => !TYPES_PROCHES.includes(l.type) && (l.a === c.id || l.b === c.id)).map((l) => (l.a === c.id ? l.b : l.a)))].map((i) => parId.get(i)).filter(Boolean)
       .sort((x, y) => (x.prenom ?? '').localeCompare(y.prenom ?? '', 'fr'));
     const dates = evenements(c);
+    // badminton : les matchs joués avec cette personne et contre elle (le nom du match est relié à la fiche comme partout)
+    const { partenaires, adversaires } = await import('../sport/classement.js'), matchs = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'seance' && o.type === 'Match');
+    const jeu = [['Ensemble', partenaires(matchs)], ['Face à face', adversaires(matchs)]].map(([nom, l]) => { const x = l.filter((y) => trouverContact(contacts, y.nom)?.id === c.id); return { nom, joues: x.reduce((t, y) => t + y.joues, 0), gagnes: x.reduce((t, y) => t + y.gagnes, 0) }; }).filter((x) => x.joues);
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -372,6 +375,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${c.description ? `<section class="re-bloc"><h2>Description</h2><p>${lier(c.description, contacts)}</p></section>` : ''}
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
+      ${jeu.length ? `<section class="re-bloc re-jeu"><h2>${svg('badminton')}Badminton</h2><ul class="re-arbre-liste">${jeu.map((x) => `<li>${x.nom} <small>${x.joues} match${x.joues > 1 ? 's' : ''}, ${x.gagnes} gagné${x.gagnes > 1 ? 's' : ''}</small></li>`).join('')}</ul></section>` : ''}
       ${[['M’a offert', echanges.recus], ['Je lui ai offert', echanges.offerts]].map(([nom, l]) => [nom, l.filter((x) => x.personne === c.id)]).filter(([, l]) => l.length).map(([nom, l]) => `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}${nom}</h2><ul class="re-arbre-liste">${l.map((x) => `<li>${echapper(x.titre)}${x.date ? ` <small>${dateCadeau(x.date)}</small>` : ''}</li>`).join('')}</ul></section>`).join('')}
       <section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2>${dates.length ? `<ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-rond" id="re-nouvelle-date" aria-label="Ajouter une date importante">${svg('plus')}</button></section>
