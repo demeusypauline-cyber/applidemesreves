@@ -1,5 +1,6 @@
 // Voyages › Planning : tout ce qui est prévu, jour par jour (une heure facultative, un texte, une case « fait »).
 import { echapper, voyages, enregistrer, nouvelId, dateLongue, plus, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide } from './commun.js';
+import { annulable } from '../garde-robe/commun.js';
 
 export async function afficherPlanning(conteneur, svg, { voyageId = null } = {}) {
   let choix = voyageId ?? voyageActifId();
@@ -7,11 +8,13 @@ export async function afficherPlanning(conteneur, svg, { voyageId = null } = {})
     const liste = await voyages();
     if (!liste.length) { conteneur.innerHTML = vide('Ajoute d’abord un voyage dans l’onglet Voyages.'); return; }
     const v = liste.find((x) => x.id === choix) ?? (voyageId ? null : liste[0]); if (!v) { conteneur.innerHTML = vide('Voyage introuvable.'); return; } choix = v.id;
-    const jours = nbJours(v) ? Array.from({ length: Math.min(nbJours(v), 120) }, (_, i) => plus(v.debut, i)) : [];
+    const prevus = nbJours(v) ? Array.from({ length: Math.min(nbJours(v), 120) }, (_, i) => plus(v.debut, i)) : [];
+    // les dates du voyage ont changé : ce qui était prévu un autre jour reste visible, à déplacer
+    const jours = [...new Set([...prevus, ...Object.keys(v.planning ?? {}).filter((d) => v.planning[d]?.length)])].sort();
     conteneur.innerHTML = `<div class="panneau vg">${voyageId ? '' : choixVoyage(liste, v)}
-      ${jours.length ? jours.map((d, i) => {
+      ${jours.length ? jours.map((d) => { const i = prevus.indexOf(d);
         const l = [...(v.planning?.[d] ?? [])].sort((a, b) => (a.heure || '99') < (b.heure || '99') ? -1 : 1);
-        return `<section class="vg-jour" data-jour="${d}"><h2 class="vg-titre">Jour ${i + 1} · ${dateLongue(d)}</h2>
+        return `<section class="vg-jour" data-jour="${d}"><h2 class="vg-titre">${i < 0 ? 'Hors dates' : `Jour ${i + 1}`} · ${dateLongue(d)}</h2>
           <ul class="vg-items">${l.map((x) => `<li class="vg-item" data-id="${x.id}"><button type="button" class="gr-icone gr-icone-discrete vg-poignee" data-poignee aria-label="Déplacer ${echapper(x.texte)} : glisser, ou flèches haut et bas">${svg('deplacer')}</button><label><input type="checkbox" data-fait="${x.id}" ${x.fait ? 'checked' : ''}>${x.heure ? `<small>${echapper(x.heure)}</small>` : ''}<span class="vg-nom">${echapper(x.texte)}</span></label><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('corbeille')}</button></li>`).join('')}</ul>
           <form class="vg-ajout" data-ajout="${d}"><label class="sr" for="vg-h-${d}">Heure</label><input id="vg-h-${d}" type="time" name="heure"><label class="sr" for="vg-t-${d}">Prévu</label><input id="vg-t-${d}" name="texte" autocomplete="off" placeholder="Ce qui est prévu"><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('plus')}</button></form></section>`; }).join('')
         : '<p class="vide">Fixe les dates du voyage pour le planifier jour par jour.</p>'}</div>`;
@@ -37,7 +40,7 @@ export async function afficherPlanning(conteneur, svg, { voyageId = null } = {})
     const r = ev.target.closest('[data-retirer]'); if (!r) return;
     const v = await actuel(), d = r.closest('[data-jour]').dataset.jour;
     await enregistrer({ ...v, planning: { ...v.planning, [d]: v.planning[d].filter((x) => x.id !== r.dataset.retirer) } });
-    dessiner();
+    await dessiner(); const parti = v.planning[d].find((x) => x.id === r.dataset.retirer); if (parti) annulable(`${parti.texte} retiré`, svg, async () => { const n = await actuel(); await enregistrer({ ...n, planning: { ...n.planning, [d]: [...(n.planning?.[d] ?? []), parti] } }); dessiner(); });
   });
   // déplacer une activité vers un autre jour : glisser la poignée, ou flèches au clavier
   async function versJour(id, de, vers) { if (!vers || de === vers) return; const v = await actuel(), x = v.planning[de].find((y) => y.id === id); await enregistrer({ ...v, planning: { ...v.planning, [de]: v.planning[de].filter((y) => y.id !== id), [vers]: [...(v.planning[vers] ?? []), x] } }); await dessiner(); }

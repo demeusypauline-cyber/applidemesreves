@@ -3,7 +3,7 @@
 import { echapper } from '../garde-robe/commun.js';
 import { euros } from '../finances/finances.js';
 export const OCCASIONS = [['anniversaire', 'Anniversaire'], ['noel', 'Noël'], ['autre', 'Autre']];
-const prix = (i) => { const n = Number(String(i.prix ?? '').replace(',', '.')); return n > 0 ? n : 0; };
+const prix = (i) => { const n = Number(String(i.prix ?? '').replace(/[\s€]/g, '').replace(',', '.')); return n > 0 ? n : 0; };
 const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
 // L'occasion d'un cadeau : l'anniversaire s'il est à 30 jours au plus, Noël du 15 novembre au 10 janvier, sinon « autre ». Les deux à la fois : le plus proche.
 export function occasionDe(date, anniversaire) {

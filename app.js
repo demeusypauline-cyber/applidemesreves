@@ -880,11 +880,19 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg?.update?.()?.catch?.(() => {}); });
     reg?.update?.()?.catch?.(() => {});
   }).catch(() => {});
-  let recharge = false;   // une nouvelle version vient de prendre la main : je recharge une fois pour l'afficher (la page où j'étais est gardée)
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait && !recharge) { recharge = true; location.reload(); } });
+  let recharge = false, attente = null;   // une nouvelle version vient de prendre la main : je recharge une fois pour l'afficher (la page où j'étais est gardée)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!avait || recharge) return; recharge = true;
+    const libre = () => { if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input, textarea, [contenteditable]')) return; clearInterval(attente); location.reload(); };   // jamais pendant que j'écris
+    attente = setInterval(libre, 2000); libre(); });
 }
 import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() => {});   // rappel de coucher (si je l'ai activé)
 
+// une sphère laissée ouverte passe au nouveau jour (jamais pendant que j'écris ; la Méthode des J s'en occupe elle-même)
+{ let jourVu = new Date().toDateString(); const nouveauJour = () => { const j = new Date().toDateString(); if (j === jourVu || document.hidden || document.querySelector('dialog[open]') || document.activeElement?.matches?.('input, textarea, [contenteditable]')) return; jourVu = j; if (!etat.sphere || etat.sphere === 'methode-des-j') return; const y = window.scrollY; appliquer(etat); setTimeout(() => window.scrollTo(0, y), 400); };
+  // un autre appareil a changé quelque chose : ces écrans-là se redessinent (les autres écoutent déjà la synchronisation)
+  const libre = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches?.('input, textarea, [contenteditable]');
+  window.addEventListener('gr-synchronise', () => { if ((['finances', 'habitudes', 'maison'].includes(etat.sphere) || (etat.sphere === 'inspiration' && etat.onglet !== 'tableaux')) && etat.onglet !== 'objets' && libre()) { const y = window.scrollY; appliquer(etat); setTimeout(() => window.scrollTo(0, y), 300); } });
+  setInterval(nouveauJour, 30000); document.addEventListener('visibilitychange', nouveauJour); }
 // l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
 { let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18, 21].includes(h)) dessinerRaccourcis(); } }, 60000); }
 // « / » : la recherche globale s'ouvre au clavier, sauf pendant que j'écris

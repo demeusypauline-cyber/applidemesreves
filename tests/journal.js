@@ -57,6 +57,12 @@ const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getT
   await p.click('.jo-memo:has-text("Code wifi") [data-memo]'); await p.waitForSelector('#jo-dlg-memo[open]'); await p.click('#jo-supprimer-memo'); await p.waitForTimeout(300);
   ok((await p.$$('.jo-memo')).length === 1, 'Mémos : supprimer');
 
+  // ---- Un jour oublié ----
+  await p.goto(ADRESSE + '#/journal/pages'); await p.reload(); await p.waitForSelector('#jo-autre-jour'); const avantN = (await p.$$('#jo-pages [data-page]')).length;
+  await p.click('#jo-autre-jour'); await p.fill('#jo-dlg-page [name=date]', '2025-03-04'); await p.fill('#jo-dlg-page [name=texte]', 'Un jour oublié'); await p.fill('#jo-dlg-page [name=lumiere] >> nth=0', 'Le soleil'); await p.click('#jo-dlg-page [type=submit]'); await p.waitForTimeout(300);
+  ok((await p.$$('#jo-pages [data-page]')).length === avantN + 1, 'Journal : écrire un jour oublié');
+  await p.click('#jo-pages [data-page="page-2025-03-04"]'); ok((await p.inputValue('#jo-dlg-page [name=lumiere] >> nth=0')) === 'Le soleil', 'Journal : les trois lumières se relisent'); await p.click('#jo-dlg-page [data-fermer]');
+
   // ---- Listes ----
   await p.goto(ADRESSE + '#/journal/listes'); await p.reload(); await p.waitForSelector('[data-liste="liste-bucket-list"]');
   ok(true, 'Listes : la Bucket list existe au départ');

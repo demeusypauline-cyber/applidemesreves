@@ -325,7 +325,7 @@ export async function wishlistDeContact(svg, c) {
 
 // « Colle un lien » : l'idée se crée toute seule (titre, prix, photo lus sur la page, si le script Drive est à jour).
 const barreLien = (svg) => `<form class="ev-colle" data-colle><label class="ev-colle-champ"><span class="sr">Colle un lien</span>${svg('lien')}<input name="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de produit"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce lien">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-partager aria-label="Partager la liste">${svg('importer')}</button></form><p class="ev-colle-etat" role="status"></p>`;
-const nombre = (x) => { const n = Number(String(x ?? '').replace(',', '.')); return n > 0 ? n : null; };
+const nombre = (x) => { const n = Number(String(x ?? '').replace(/[\s€]/g, '').replace(',', '.')); return n > 0 ? n : null; };
 const relire = async (id) => (await tousLesObjets()).find((o) => o.id === id && !o.supprime);
 const photoLue = (r) => reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 700);
 async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // lu : page déjà lue par le favori Chrome

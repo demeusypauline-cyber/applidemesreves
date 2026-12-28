@@ -5,7 +5,7 @@
 // et un rythme (« lui écrire toutes les semaines ») avec la date du dernier contact.
 // Rangées avec les objets de la garde-robe (nature « contact ») : synchronisation Drive et sauvegarde communes.
 // Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
-import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, TYPES_PROCHES } from './liens.js';
 
@@ -50,25 +50,27 @@ export async function joueurRenomme(ancien) {   // sa fiche jamais touchée part
   await joueursDansContacts();
 }
 const initiales = (c) => ((c.prenom?.[0] ?? '') + (c.nom?.[0] ?? '')).toUpperCase() || '?';
+const sansAccent = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const triNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr');
 // la liste des contacts : par statut (dans l'ordre des statuts, sans statut à la fin), puis par nom
 const rangStatut = (c) => { const k = STATUTS.findIndex(([x]) => x === c.statut); return k < 0 ? STATUTS.length : k; };
 const triStatut = (a, b) => rangStatut(a) - rangStatut(b) || triNom(a, b);
 
+// Le même jour une autre année ; né·e un 29 février : le 28 les années sans 29
+export const jourDeLAnnee = (an, mois, jour) => `${an}-${String(mois).padStart(2, '0')}-${String(Math.min(jour, new Date(an, mois, 0).getDate())).padStart(2, '0')}`;
 // Anniversaire : { jour, mois (1-12), annee ou null }. Prochaine date, dans combien de jours, âge atteint ce jour-là.
 export function prochainAnniversaire(c, auj = aujourdhui()) {
   const a = c.anniversaire; if (!a?.jour || !a?.mois || c.deces) return null;
   const an = Number(auj.slice(0, 4));
-  const deux = (n) => String(n).padStart(2, '0');
-  let date = `${an}-${deux(a.mois)}-${deux(a.jour)}`;
-  if (date < auj) date = `${an + 1}-${deux(a.mois)}-${deux(a.jour)}`;
+  let date = jourDeLAnnee(an, a.mois, a.jour);
+  if (date < auj) date = jourDeLAnnee(an + 1, a.mois, a.jour);
   return { date, dans: jours(auj, date), age: a.annee ? Number(date.slice(0, 4)) - a.annee : null };
 }
 const ageActuel = (c, auj = aujourdhui()) => { const p = prochainAnniversaire(c, auj); return p?.age == null ? null : p.dans === 0 ? p.age : p.age - 1; };
 const COURT = { 0: 'Aucune', 2: '2 jours', 7: '1 semaine', 14: '2 semaines', 30: '1 mois', 90: '3 mois' };   // « tous les… », sur la fiche
 // Rythme : en retard si le dernier contact (ou jamais) dépasse le rythme choisi
 export function retard(c, auj = aujourdhui()) {
-  if (!c.rythme) return null;
+  if (!c.rythme || c.deces) return null;
   if (!c.dernierContact) return { jours: null };
   const ecoule = jours(c.dernierContact, auj);
   return ecoule >= c.rythme ? { jours: ecoule } : null;
@@ -100,11 +102,11 @@ export const coeurStatut = (c, svg) => { const s = STATUTS.find(([k]) => k === c
 // Avatar : la photo si elle existe, sinon les initiales dans un rond
 const urls = new Map();
 export async function avatar(c, classe = 'lo-icone re-avatar') {
-  let url = urls.get(c.id);
-  if (url === undefined) { const b = c.photo ? await lirePhoto(c.id) : null; url = b ? URL.createObjectURL(b) : null; urls.set(c.id, url); }
+  const cle = `${c.id}|${c.photoMaj ?? ''}`; let url = urls.get(cle);   // une photo changée sur l'autre appareil se voit aussi
+  if (!url) { const b = c.photo || c.photoMaj ? await lirePhoto(c.id) : null; url = b ? URL.createObjectURL(b) : null; urls.set(cle, url); }
   return `<span class="${classe}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<b>${echapper(initiales(c))}</b>`}</span>`;
 }
-const oublierPhoto = (id) => { const u = urls.get(id); if (u) URL.revokeObjectURL(u); urls.delete(id); };
+const oublierPhoto = (id) => { for (const [k, u] of [...urls]) if (k.startsWith(id + '|')) { if (u) URL.revokeObjectURL(u); urls.delete(k); } };
 
 const tousLesTags = (contacts) => [...new Set(contacts.flatMap((c) => c.tags ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
 
@@ -142,8 +144,8 @@ export async function afficherContacts(conteneur, svg) {
     await dessinerListe();
   }
   async function dessinerListe() {
-    const mot = cherche.trim().toLowerCase();
-    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || [nomComplet(c), c.surnom].join(' ').toLowerCase().includes(mot))).sort(triStatut);
+    const mot = sansAccent(cherche.trim());
+    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || sansAccent([nomComplet(c), c.surnom, c.situation, ...(c.tags ?? [])].join(' ')).includes(mot))).sort(triStatut);
     ecran.querySelector('#re-liste').innerHTML = !contacts.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première personne</span></button></div>`
       : `<ul class="lo-cartes">${(await Promise.all(liste.filter((c) => !c.figurant).map(carte))).join('')}</ul>
@@ -212,7 +214,7 @@ function ouvrirGroupe(svg, nom, contacts, apres) {
       if (JSON.stringify(tags) !== JSON.stringify(c.tags ?? [])) await enregistrerObjet({ ...c, tags, modifie: Date.now() });
     }
   };
-  dlg.querySelector('[data-fermer]').addEventListener('click', async () => { await ecrire(f.nom.value.trim()); dlg.close(); await apres?.(); });
+  dlg.querySelector('[data-fermer]').addEventListener('click', async () => { await ecrire(f.nom.value.trim() || ancien || ''); dlg.close(); await apres?.(); });   // un nom effacé par erreur garde l'ancien
   f.addEventListener('submit', (e) => { e.preventDefault(); dlg.querySelector('[data-fermer]').click(); });
   dlg.querySelector('#re-groupe-suppr')?.addEventListener('click', async () => { await ecrire(''); dlg.close(); await apres?.(); });
   dlg.showModal();
@@ -228,7 +230,7 @@ export async function afficherAgenda(conteneur, svg) {
   // Année : 12 petits mois ; un jour avec un anniversaire ou une date importante est coloré, les autres sont gris ; un toucher sur un mois détaille ses jours
   function dessinerAnnee() {
     const par = new Map();   // 'MM-JJ' -> [{ c, nom }]
-    const noter = (c, mois, jour, nom) => { const k = `${String(mois).padStart(2, '0')}-${String(jour).padStart(2, '0')}`; if (!par.has(k)) par.set(k, []); par.get(k).push({ c, nom }); };
+    const noter = (c, mois, jour, nom) => { const k = jourDeLAnnee(annee, mois, jour).slice(5); if (!par.has(k)) par.set(k, []); par.get(k).push({ c, nom }); };
     for (const c of contacts) {
       if (c.anniversaire?.jour && c.anniversaire?.mois && !c.deces) noter(c, c.anniversaire.mois, c.anniversaire.jour, 'Anniversaire');
       for (const d of c.dates ?? []) { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d.date ?? ''); if (m) noter(c, Number(m[1]), Number(m[2]), d.nom); }
@@ -316,6 +318,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   dlg.setAttribute('aria-labelledby', 're-titre-fiche');
   const garder = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); await dessiner(); apres?.(); };
   const noter = async (changement) => { c = { ...c, ...changement, modifie: Date.now() }; await enregistrerObjet(c); apres?.(); };   // sans redessiner : ce que j'écris ne bouge pas
+  const retirer = async (nom, changement) => { const avant = Object.fromEntries(Object.keys(changement).map((k) => [k, c[k]])); await garder(changement); annulable(`${nom} retiré${/e$/.test(nom) ? 'e' : ''}`, svg, () => garder(avant)); };
   let liens = [];
   const apresLien = async () => { contacts = await contactsVisibles(); await dessiner(); apres?.(); };
 
@@ -408,12 +411,12 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     if (e.target.closest('#re-nouvelle-date')) return ouvrirDate(svg, contacts, c, async (n) => { c = n; contacts = await contactsVisibles(); await dessiner(); apres?.(); });
     if (e.target.closest('#re-nouveau-lien')) return ouvrirLien(svg, { depuis: c.id, contacts }, apresLien);
     const li = e.target.closest('[data-lien]'); if (li) return ouvrirLien(svg, { lien: liens.find((l) => l.id === li.dataset.lien), depuis: c.id, contacts }, apresLien);
-    const rd = e.target.closest('[data-retirer-date]'); if (rd) return garder({ dates: (c.dates ?? []).filter((d) => d.id !== rd.dataset.retirerDate) });
+    const rd = e.target.closest('[data-retirer-date]'); if (rd) return retirer('Date', { dates: (c.dates ?? []).filter((d) => d.id !== rd.dataset.retirerDate) });
     const ry = e.target.closest('[data-rythme]'); if (ry) return garder({ rythme: Number(ry.dataset.rythme) || null });
-    const rm = e.target.closest('[data-retirer-moment]'); if (rm) return garder({ moments: (c.moments ?? []).filter((m) => m.id !== rm.dataset.retirerMoment) });
+    const rm = e.target.closest('[data-retirer-moment]'); if (rm) return retirer('Moment', { moments: (c.moments ?? []).filter((m) => m.id !== rm.dataset.retirerMoment) });
     const et = e.target.closest('[data-etoiles]'); if (et) return garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(et.dataset.etoiles) ? { ...x, etoiles: ((x.etoiles ?? 0) + 1) % 4 } : x)) });
-    const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return garder({ cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
-    const rn = e.target.closest('[data-retirer-note]'); if (rn) { return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
+    const rc = e.target.closest('[data-retirer-cadeau]'); if (rc) return retirer('Cadeau', { cadeaux: (c.cadeaux ?? []).filter((_, i) => i !== Number(rc.dataset.retirerCadeau)) });
+    const rn = e.target.closest('[data-retirer-note]'); if (rn) { return retirer('Note', { notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
     const l = e.target.closest('.re-lien[data-ouvrir], .re-arbre-pers[data-ouvrir], .re-arbre-ami[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
   };
   dlg.onchange = (e) => { if (e.target.dataset.budget) return garder({ budgets: { ...(c.budgets ?? {}), [e.target.dataset.budget]: Number(e.target.value) || null } }); if (e.target.id === 're-couleur') return noter({ couleur: e.target.value.trim() }); if (e.target.dataset.manger) return noter({ [e.target.dataset.manger]: e.target.value.trim() }); const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
@@ -486,7 +489,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
       deces: Number(form.dannee.value) ? { jour: Number(form.djour.value) || null, mois: Number(form.dmois.value) || null, annee: Number(form.dannee.value) } : null,
       tags: [...new Set([...[...form.querySelectorAll('[name=tag]:checked')].map((x) => x.value), ...form.nouveauTag.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       rythme: Number(form.rythme.value) || null, statut: form.statut.value || null, figurant: form.figurant.checked, modifie: Date.now() };
-    if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; oublierPhoto(c.id); }
+    if (photo) { await ecrirePhoto(c.id, photo); n.photo = true; n.photoMaj = Date.now(); oublierPhoto(c.id); }
     await enregistrerObjet(n); dlg.close(); apres(n);
   });
   dlg.querySelector('#re-supprimer')?.addEventListener('click', async () => {

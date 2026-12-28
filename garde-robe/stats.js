@@ -156,7 +156,8 @@ export function portsParMois(journal, auj, garde = () => true) {
   return douzeMois(auj).map((k) => ({ mois: k, n: m.get(k) ?? 0 }));
 }
 export const barresMois = (l, dire) => { const max = Math.max(1, ...l.map((x) => x.n)); return `<ol class="sp-semaines gr-mois-barres">${l.map((x, i) => `<li style="--h:${Math.round((x.n / max) * 100)}%"${i === 11 ? ' class="sp-courante"' : ''}><span class="sr">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} : ${dire(x.n)}</span><b aria-hidden="true">${x.n ? Math.round(x.n) : ''}</b><i></i><small aria-hidden="true">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'narrow' })}</small></li>`).join('')}</ol>`; };
-const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice(0, 10);
+const local = (t) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const ilYa = (jours) => local(Date.now() - jours * 864e5);
 
 // Tuiles d'action en tête des stats : un chiffre qui mène à la liste ou à la page concernée. Une tuile n'apparaît que s'il y a quelque chose à faire.
 // « À trier » : pièces du dressing pas portées depuis 6 mois, seulement si je les avais déjà et que je note mes tenues depuis 6 mois.
@@ -164,7 +165,7 @@ function aFaire({ dressing, journal, photos, objets, tenues = [], svg }) {
   const fin = aujourdhui(), debut = ilYa(Math.round(REGLAGES.moisTrier * 30.4));
   const notes = journal.filter((j) => j.date <= fin).map((j) => j.date).sort();
   const recents = new Set(journal.filter((j) => j.date <= fin && j.date >= debut).flatMap((j) => j.pieces ?? []));
-  const connue = (o) => (o.dateAchat ?? new Date(o.cree ?? Date.now()).toISOString().slice(0, 10));
+  const connue = (o) => (o.dateAchat ?? local(o.cree ?? Date.now()));
   const aTrier = notes[0] && notes[0] <= debut ? dressing.filter((o) => !pieceMaison(o) && !recents.has(o.id) && connue(o) <= debut) : [];
   const sansPhoto = dressing.filter((o) => !photos.has(o.id));
   const aPoster = objets.filter((o) => o.statut === 'À vendre');
@@ -255,7 +256,7 @@ export async function afficherStats(conteneur, svg) {
     // Couleurs et saisons : Notion écarte les pièces liées à l'occasion Maison
     const horsMaisonNotion = dressing.filter((o) => !(o.occasions ?? []).some((x) => HORS_STATS.occasions.has(x)));
     const ports = compterPorts(journal);
-    const ilYaUnAn = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const ilYaUnAn = ilYa(365);
     const portsAn = compterPorts(journal, ilYaUnAn);
     // jours notés sur l'année : dit sur combien de jours le taux d'utilisation repose
     const joursNotes = new Set(journal.filter((j) => j.date <= aujourdhui() && j.date >= ilYaUnAn && j.pieces?.length).map((j) => j.date)).size;

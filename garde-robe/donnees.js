@@ -10,19 +10,20 @@ function base() {
       r.result.createObjectStore('objets', { keyPath: 'id' });
       r.result.createObjectStore('photos');
     };
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => ko(r.error);
+    r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); ouverture = null; }; ok(r.result); };
+    r.onerror = () => { ouverture = null; ko(r.error); };   // un échec passager n'empêche pas de réessayer
   });
   return ouverture;
 }
 
 async function operation(magasin, mode, action) {
-  const db = await base();
+  let db = await base(), tx;
+  // le téléphone a pu fermer la base pendant que l'appli dormait : on la rouvre
+  try { tx = db.transaction(magasin, mode); } catch (e) { if (e.name !== 'InvalidStateError') throw e; ouverture = null; db = await base(); tx = db.transaction(magasin, mode); }
   return new Promise((ok, ko) => {
-    const tx = db.transaction(magasin, mode);
     const resultat = action(tx.objectStore(magasin));
     tx.oncomplete = () => ok(resultat?.result);
-    tx.onerror = () => ko(tx.error);
+    tx.onerror = tx.onabort = () => ko(tx.error ?? new Error('Enregistrement impossible'));
   });
 }
 

@@ -198,6 +198,8 @@ const tous = (p) => p.evaluate(async () => {
   });
   ok(jeu === 'Badminton Ensemble 1 match, 1 gagné Face à face 1 match, 0 gagné', 'Badminton sur la fiche (' + jeu + ')');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
+  const fev = await p.evaluate(async () => { const m = await import('./relations/contacts.js'), d = await import('./relations/dates.js'); return [m.prochainAnniversaire({ anniversaire: { jour: 29, mois: 2, annee: 2000 } }, '2027-02-10').date, m.prochainAnniversaire({ anniversaire: { jour: 29, mois: 2, annee: 2000 } }, '2027-03-10').date, d.prochaineDate({ date: '2024-02-29' }, '2026-12-01').date].join(); });
+  ok(fev === '2027-02-28,2028-02-29,2027-02-28', 'Un 29 février tombe le 28 les autres années (' + fev + ')');
   await b.close();
   console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon');
   process.exit(echecs ? 1 : 0);

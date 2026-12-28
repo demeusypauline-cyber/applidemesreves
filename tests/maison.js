@@ -11,8 +11,9 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
     const t = { tous: 7, derniere: '2026-03-01' };
     return { dans: m.joursRestants(t, '2026-03-05'), retard: m.joursRestants(t, '2026-03-12'), jamais: m.joursRestants({ tous: 3, debut: '2026-03-05' }, '2026-03-05'),
       plante: m.prochaine({ tous: 4, dernier: '2026-03-10' }, '2026-03-11'), libelles: [m.libelleEcart(-2), m.libelleEcart(0), m.libelleEcart(1), m.libelleEcart(5)].join('|'),
-      courses: m.fusionnerCourses(['2 lait', 'Lait', 'pain', '  ', '3 Pain', 'oeufs']).join(',') };
+      courses: m.fusionnerCourses(['2 lait', 'Lait', 'pain', '  ', '3 Pain', 'oeufs']).join(','), poids: m.fusionnerCourses(['200 g de farine', '300g farine', "1,5 l d'eau", '3 pommes', 'pomme']).join('|') };
   });
+  ok(r.poids === '500 g farine|1,5 l eau|3 pommes|pomme', 'Poids et litres additionnés (' + r.poids + ')');
   ok(r.dans === 3, 'Tâche tous les 7 jours : réapparaît à J+7, il reste 3 jours le 5 (' + r.dans + ')');
   ok(r.retard === -4, 'Le 12 mars elle a 4 jours de retard (' + r.retard + ')');
   ok(r.jamais === 0, 'Tâche jamais faite : due le jour du début (' + r.jamais + ')');
@@ -42,10 +43,11 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   ok(/2 tomates/.test(await p.textContent('.ma-liste')) && /laitue/.test(await p.textContent('.ma-liste')), 'Les ingrédients arrivent dans les courses');
   const cu = await p.evaluate(async () => { const c = await import('./maison/cuisine.js'), m = await import('./maison/maison.js');
     return { rang: c.rangerCourses([{ nom: 'lessive' }, { nom: '2 lait' }, { nom: 'pommes' }, { nom: 'pain', coche: true }, { nom: 'œufs' }]).map((a) => a.nom).join(), monOrdre: c.rangerCourses([{ nom: 'lessive' }, { nom: 'pommes' }], { rayons: ['Entretien'] }).map((a) => a.nom).join(),
-      total: c.totalEstime([{ nom: '3 lait', prix: 1.2 }, { nom: 'pain', prix: '1,10' }, { nom: 'riz', prix: 9, coche: true }, { nom: 'sel' }]), reporte: m.joursRestants({ tous: 7, derniere: '2026-03-01', reporte: '2026-03-10' }, '2026-03-09'),
+      totalPoids: c.totalEstime([{ nom: '500 g pâtes', prix: 1.2 }]), total: c.totalEstime([{ nom: '3 lait', prix: 1.2 }, { nom: 'pain', prix: '1,10' }, { nom: 'riz', prix: 9, coche: true }, { nom: 'sel' }]), reporte: m.joursRestants({ tous: 7, derniere: '2026-03-01', reporte: '2026-03-10' }, '2026-03-09'),
       semaine: JSON.stringify(m.semaineMenage([{ tous: 7, derniere: '2026-03-10' }, { tous: 7, derniere: '2026-03-05' }, { tous: 30, derniere: '2026-03-05' }], '2026-03-11')),
       voyage: m.plantesDuVoyage([{ nom: 'a', tous: 7, dernier: '2026-03-10' }, { nom: 'b', tous: 30, dernier: '2026-03-10' }], { debut: '2026-03-12', fin: '2026-03-19' }, '2026-03-11').map((x) => x.nom).join() }; });
   ok(cu.rang === 'pommes,2 lait,œufs,lessive,pain', 'Courses rangées par rayon (' + cu.rang + ')'); ok(cu.monOrdre === 'lessive,pommes', 'Mon ordre des rayons');
+  ok(cu.totalPoids === 1.2, 'Un poids compte pour un paquet (' + cu.totalPoids + ')');
   ok(cu.total === 4.7, 'Total estimé : 3 × 1,20 + 1,10 (' + cu.total + ')'); ok(cu.reporte === 1, 'Tâche reportée à demain'); ok(cu.semaine === '{"faites":1,"total":2}', 'Semaine de ménage (' + cu.semaine + ')'); ok(cu.voyage === 'a', 'Plantes à arroser avant de partir (' + cu.voyage + ')');
   await p.click('[data-article]'); await p.fill('#ma-dlg-article [name=prix]', '1,50'); await p.click('#ma-dlg-article [type=submit]'); await p.waitForTimeout(400);
   ok(/\d,\d\d/.test(await p.textContent('.ma-total')), 'Le total estimé s’affiche');

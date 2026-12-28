@@ -60,7 +60,7 @@ async function charger() {
 async function ecrireFait(date, id, n) {
   const objets = (await tousLesObjets()).find((o) => o.id === 'hab-' + date && !o.supprime);
   const faits = { ...(objets?.faits ?? {}), [id]: n };
-  const heures = { ...(objets?.heures ?? {}) }; if (n > 0) heures[id] = new Date().getHours(); else delete heures[id];   // pour connaître ma meilleure heure
+  const heures = { ...(objets?.heures ?? {}) }; if (n > 0 && date === aujourdhui()) heures[id] = new Date().getHours(); else if (!n) delete heures[id];   // pour connaître ma meilleure heure
   await ecrireObjet({ ...(objets ?? { id: 'hab-' + date, nature: 'habitude-jour', date, cree: Date.now() }), faits, heures, modifie: Date.now() });
 }
 
@@ -69,16 +69,18 @@ export async function afficherHabitudesJour(conteneur, svg) {
   conteneur.innerHTML = '<div class="gr hb"><div id="hb-contenu"></div><button type="button" class="gr-plus" id="hb-ajouter" aria-label="Ajouter une habitude">' + svg('plus') + '</button></div>';
   const ecran = conteneur.querySelector('.hb');
   let etat = await charger();
-  const auj = aujourdhui();
+  let auj = aujourdhui();   // le jour affiché : aujourd'hui, ou un jour passé si j'ai oublié de cocher
   function dessiner() {
-    const { habitudes, jours } = etat;
+    const { jours } = etat, ce = aujourdhui(), premier = etat.habitudes.map((h) => h.debut ?? ce).sort()[0] ?? ce, habitudes = etat.habitudes.filter((h) => auj === ce || (h.debut ?? auj) <= auj);
     if (!habitudes.length) { ecran.querySelector('#hb-contenu').innerHTML = `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première habitude</span></button></div>`; return; }
-    const faites = habitudes.filter((h) => estFait(h, jours, auj)).length;
+    const attendues = habitudes.filter((h) => !estRepos(h, auj) || estFait(h, jours, auj)), faites = attendues.filter((h) => estFait(h, jours, auj)).length;   // un jour de repos ne compte pas
+    const nomJour = auj === ce ? 'Aujourd’hui' : auj === decaler(ce, -1) ? 'Hier' : new Date(auj + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     const groupes = MOMENTS.map(([id, nom]) => [nom, habitudes.filter((h) => (h.moment ?? 'journee') === id)]).filter(([, l]) => l.length);
-    ecran.querySelector('#hb-contenu').innerHTML = `<p class="hb-bilan" aria-live="polite"><b>${faites}</b> sur ${habitudes.length} aujourd’hui</p>`
+    ecran.querySelector('#hb-contenu').innerHTML = (premier < ce ? `<div class="bt-jour"><button type="button" class="gr-icone gr-icone-discrete" data-decaler="-1" aria-label="Jour précédent"${auj > premier ? '' : ' disabled'}>${svg('monter')}</button><h1>${nomJour}</h1><button type="button" class="gr-icone gr-icone-discrete" data-decaler="1" aria-label="Jour suivant"${auj < ce ? '' : ' disabled'}>${svg('monter')}</button></div>` : '')
+      + `<p class="hb-bilan" aria-live="polite"><b>${faites}</b> sur ${attendues.length}${premier < ce ? '' : ' aujourd’hui'}</p>`
       + groupes.map(([nom, liste]) => `<section class="hb-groupe"><h2>${nom}</h2><ul class="hb-liste">${liste.map((h) => {
         const n = jours.get(auj)?.[h.id] ?? 0, fait = n >= cible(h), s = serieEnCours(h, jours, auj);
-        return `<li class="hb-ligne${fait ? ' hb-fait' : ''}"><button type="button" class="hb-coche" data-coche="${h.id}" aria-pressed="${fait}" aria-label="${echapper(h.nom)}${cible(h) > 1 ? ` : ${n} sur ${cible(h)}` : ''}">${fait ? svg('coche') : cible(h) > 1 ? `<span>${n}</span>` : ''}</button>
+        return `<li class="hb-ligne${fait ? ' hb-fait' : estRepos(h, auj) ? ' hb-jour-repos' : ''}"><button type="button" class="hb-coche" data-coche="${h.id}" aria-pressed="${fait}" aria-label="${echapper(h.nom)}${cible(h) > 1 ? ` : ${n} sur ${cible(h)}` : ''}">${fait ? svg('coche') : cible(h) > 1 ? `<span>${n}</span>` : ''}</button>
           <span class="hb-nom">${echapper(h.nom)}${cible(h) > 1 ? `<small>${n} / ${cible(h)}</small>` : ''}</span>
           ${s ? `<span class="hb-serie" title="Série en cours">${svg('flamme')}${s}</span>` : ''}
           <button type="button" class="gr-icone gr-icone-discrete" data-modifier="${h.id}" aria-label="Modifier ${echapper(h.nom)}">${svg('crayon')}</button></li>`;
@@ -88,6 +90,7 @@ export async function afficherHabitudesJour(conteneur, svg) {
   ecran.addEventListener('click', async (e) => {
     if (e.target.closest('#hb-ajouter, [data-ajouter]')) return ouvrirHabitude(svg, null, recharger);
     const m = e.target.closest('[data-modifier]'); if (m) return ouvrirHabitude(svg, etat.habitudes.find((x) => x.id === m.dataset.modifier), recharger);
+    const dj = e.target.closest('[data-decaler]'); if (dj) { auj = decaler(auj, Number(dj.dataset.decaler)); return dessiner(); }
     const c = e.target.closest('[data-coche]'); if (!c) return;
     const h = etat.habitudes.find((x) => x.id === c.dataset.coche), n = etat.jours.get(auj)?.[h.id] ?? 0;
     const suivant = n >= cible(h) ? 0 : n + 1;   // au bout de la cible, un toucher de plus remet à zéro

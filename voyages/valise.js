@@ -1,7 +1,7 @@
 // Voyages › Valise : la valise-type (modifiable) et la valise de chaque voyage (copie de la valise-type, modifiable pour ce voyage seulement).
 // Les quantités s'ajustent à la durée et à ce qu'il y a sur place ; chaque objet se coche à chaque contrôle (départ, retour, un autre hôtel…).
 import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesObjets, nouvelId, quantite, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide, CATEGORIES, SUR_PLACE } from './commun.js';
-import { preparerFenetre } from '../garde-robe/commun.js';
+import { preparerFenetre, annulable } from '../garde-robe/commun.js';
 import { meteoDuVoyage, htmlMeteo, coordonnees } from './meteo.js';
 import { suggerer } from './suggestions.js';
 import { capsulesVisibles } from '../garde-robe/capsules.js';
@@ -43,7 +43,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
       ${verrou ? '' : `<div class="gr-puces vg-choix" role="radiogroup" aria-label="Valise">
         <label class="gr-puce"><input type="radio" name="vg-valise" value="type" ${!v ? 'checked' : ''}>Valise-type</label>
         ${liste.map((x) => `<label class="gr-puce"><input type="radio" name="vg-valise" value="${x.id}" ${v?.id === x.id ? 'checked' : ''}>${echapper(x.destination || 'Sans nom')}</label>`).join('')}</div>`}
-      ${v ? `<p class="vg-info">${nbJours(v) ? `${nbJours(v)} jours` : 'Dates pas encore fixées'}${v.surPlace?.lavelinge ? ' · lave-linge' : ''}</p>
+      ${v ? `<p class="vg-info">${nbJours(v) ? `${nbJours(v)} jour${nbJours(v) > 1 ? 's' : ''}` : 'Dates pas encore fixées'}${v.surPlace?.lavelinge ? ' · lave-linge' : ''}</p>
         <section class="vg-meteo" id="vg-meteo" aria-label="Météo"></section>
         <div class="gr-puces vg-controles" role="radiogroup" aria-label="Contrôle">${v.controles.map((c) => `<label class="gr-puce"><input type="radio" name="vg-controle" value="${c.id}" ${c.id === controle ? 'checked' : ''}>${echapper(c.nom)}</label>`).join('')}</div>
         <form class="vg-ajout-controle" id="vg-ctrl"><label class="sr" for="vg-ctrl-nom">Nouveau contrôle</label><input id="vg-ctrl-nom" name="nom" placeholder="Hôtel 2…" autocomplete="off"><button type="submit" class="gr-rond" aria-label="Ajouter un contrôle">${svg('plus')}</button></form>
@@ -100,11 +100,11 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
     const f = dlg.querySelector('form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const n = { ...o, nom: f.nom.value.trim(), categorie: f.categorie.value, mode: f.mode.value, n: Number(String(f.n.value).replace(',', '.')) || 1, plus: Math.max(0, Math.floor(Number(f.plus.value) || 0)), sans: f.sans.value || null, poids: Math.max(0, Math.round(Number(f.poids.value.replace(',', '.')) || 0)) || null };
+      const n = { ...o, nom: f.nom.value.trim(), categorie: f.categorie.value, mode: f.mode.value, n: Number(String(f.n.value).replace(',', '.')) || 1, plus: Math.max(0, Math.floor(Number(f.plus.value) || 0)), sans: f.sans.value || null, poids: Math.max(0, Math.round(Number(f.poids.value.replace(/\s/g, '').replace(',', '.')) || 0)) || null };
       await sauver(id ? items.map((i) => (i.id === id ? n : i)) : [...items, n]);
       dlg.close(); dessiner();
     });
-    dlg.querySelector('#vg-retirer')?.addEventListener('click', async () => { await sauver(items.filter((i) => i.id !== id)); dlg.close(); dessiner(); });
+    dlg.querySelector('#vg-retirer')?.addEventListener('click', async () => { await sauver(items.filter((i) => i.id !== id)); dlg.close(); await dessiner(); annulable(`${o.nom} retiré`, svg, async () => { const c = await courant(); await c.sauver([...c.items.slice(0, items.indexOf(o)), o, ...c.items.slice(items.indexOf(o))]); dessiner(); }); });
     dlg.showModal();
   }
   // Ajouter des pièces du dressing et des produits de la trousse de voyage (ou mini) à la valise du voyage

@@ -31,6 +31,12 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   ok((await p.getAttribute('[data-coche]', 'aria-pressed')) === 'true', 'La cible atteinte coche l’habitude');
   await p.click('[data-coche]'); await p.waitForTimeout(200);
   ok((await p.getAttribute('[data-coche]', 'aria-pressed')) === 'false', 'Un toucher de plus la remet à zéro');
+  // un oubli d'hier se coche ; un jour de repos ne compte pas
+  await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), h = await import('./habitudes/habitudes.js'), a = h.aujourdhui(), j = new Date(a + 'T12:00:00').getDay(); await d.enregistrerObjet({ id: 'hz', nature: 'habitude', nom: 'Lire', moment: 'soir', cible: 1, repos: [j], debut: h.decaler(a, -5), cree: 1, modifie: 1 }); });
+  await p.reload(); await p.waitForTimeout(500);
+  ok(/0\s*sur 1/.test(await p.textContent('.hb-bilan')), 'Un jour de repos ne compte pas (' + (await p.textContent('.hb-bilan')) + ')');
+  await p.click('[data-decaler="-1"]'); await p.click('[data-coche=hz]'); await p.waitForTimeout(200);
+  ok(/Hier/.test(await p.textContent('.bt-jour h1')) && /1\s*sur 1/.test(await p.textContent('.hb-bilan')), 'Un oubli d’hier se coche');
   for (const o of ['series', 'stats']) { await p.goto(ADRESSE + '#/habitudes/' + o); await p.waitForTimeout(400); ok((await p.$$('.hb')).length === 1, 'L’onglet ' + o + ' s’affiche'); }
   const tj = await p.evaluate(async () => {
     const { tauxParJour } = await import('./habitudes/habitudes.js');

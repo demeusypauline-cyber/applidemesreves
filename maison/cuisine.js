@@ -7,27 +7,31 @@ import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId 
 import { champPhoto, poserPhotos } from '../garde-robe/champ-photo.js';
 import { auj, plus, charger, vide } from './maison.js';
 
+// « 200 g de farine » → 200, g, farine ; « 3 pommes » → 3, pommes. Un poids n'est pas un nombre d'articles : un seul paquet à payer.
+const UNITE = '(kg|g|mg|l|cl|ml|dl|càs|cas|càc|cac|c\\. ?à ?[sc]\\.?|cuillères?(?: à (?:soupe|café))?|pincées?|tranches?|gousses?|sachets?|bottes?|verres?|poignées?)';
+const QUANTITE = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(?:${UNITE}(?=\\s)\\s+(?:de |d[’'])?|(?<=\\d)\\s+)(.+)$`);
+function decouper(l) { const t = String(l).trim().toLowerCase(), r = QUANTITE.exec(t); return r ? { q: Number(r[1].replace(',', '.')), unite: r[2] ?? '', nom: r[3] } : { q: 1, unite: '', nom: t }; }
 // Liste de courses : additionne les doublons (« 2 lait » + « lait » → « 3 lait ») ; sans quantité = 1.
 export function fusionnerCourses(lignes) {
   const m = new Map();
   for (const l of lignes) {
     const t = String(l).trim().replace(/\s+/g, ' '); if (!t) continue;
-    const r = /^(\d+)\s+(.+)$/.exec(t), q = r ? Number(r[1]) : 1, nom = (r ? r[2] : t).toLowerCase();
-    m.set(nom, (m.get(nom) ?? 0) + q);
+    const { q, unite, nom } = decouper(t), cle = `${unite}|${nom}`, vu = m.get(cle);
+    m.set(cle, { q: Math.round(((vu?.q ?? 0) + q) * 100) / 100, unite, nom });
   }
-  return [...m].map(([nom, q]) => (q > 1 ? `${q} ${nom}` : nom));
+  return [...m.values()].map(({ q, unite, nom }) => (unite ? `${String(q).replace('.', ',')} ${unite} ${nom}` : q > 1 ? `${String(q).replace('.', ',')} ${nom}` : nom));
 }
-const base = (l) => String(l).trim().toLowerCase().replace(/^\d+\s+/, '');
-const quantite = (l) => Number(/^(\d+)\s/.exec(String(l).trim())?.[1] ?? 1);
+const base = (l) => decouper(l).nom;
+const quantite = (l) => { const d = decouper(l); return d.unite ? 1 : d.q; };
 const nombre = (v) => { const n = Number(String(v ?? '').replace(/\s|€/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 // Le rayon d'un article, lu dans son nom ; la liste suit l'ordre du magasin
 export const RAYONS = ['Fruits et légumes', 'Boulangerie', 'Frais', 'Épicerie', 'Boissons', 'Surgelés', 'Hygiène', 'Entretien', 'Autre'];
-const MOTS = [['Surgelés', /surgele|glace|frites/], ['Boissons', /\beau\b|jus|soda|coca|the\b|cafe|sirop|limonade|tisane|biere|vin\b/], ['Hygiène', /shampo|gel douche|savon|dentifrice|coton|deodorant|serviette|tampon|mouchoir|papier toilette/], ['Entretien', /lessive|eponge|liquide vaisselle|javel|sac poubelle|nettoyant|adoucissant/],
-  ['Boulangerie', /\bpain|baguette|brioche|croissant|\bmie\b/], ['Épicerie', /pate|riz|semoule|farine|sucre|sel\b|huile|vinaigre|conserve|thon|sauce|puree|chocolat|biscuit|cereale|lentille|pois chiche|epice|compote|confiture|miel|noix|amande|soupe|chips/],
-  ['Frais', /lait|yaourt|fromage|beurre|creme|oeuf|jambon|poulet|viande|steak|poisson|saumon|tofu|mozzarella|gruyere|emmental|dinde|lardon/],
-  ['Fruits et légumes', /pomme|banane|tomate|salade|laitue|carotte|courgette|oignon|\bail\b|avocat|citron|orange|fraise|poire|raisin|concombre|poivron|champignon|epinard|brocoli|legume|fruit|patate|haricot|poireau|kiwi|melon|peche|mangue|ananas|basilic|persil|menthe|aubergine|chou/]];
+const MOTS = [['Surgelés', /surgele|glace|frites|pizza/], ['Boissons', /\beau\b|jus|soda|coca|the\b|cafe|sirop|limonade|tisane|biere|vin\b/], ['Hygiène', /shampo|gel douche|savon|dentifrice|coton|deodorant|serviette|tampon|mouchoir|papier toilette/], ['Entretien', /lessive|eponge|liquide vaisselle|javel|sac poubelle|nettoyant|adoucissant/],
+  ['Boulangerie', /\bpain|baguette|brioche|croissant|\bmie\b/], ['Épicerie', /pate|riz|semoule|farine|sucre|sel\b|huile|vinaigre|conserve|thon|sauce|puree|chocolat|biscuit|gateau|cracker|bonbon|cereale|lentille|pois chiche|epice|compote|confiture|miel|noix|amande|soupe|chips/],
+  ['Frais', /lait|yaourt|skyr|fromage|beurre|creme|oeuf|jambon|poulet|viande|steak|poisson|saumon|tofu|mozzarella|gruyere|emmental|dinde|lardon/],
+  ['Fruits et légumes', /pomme|banane|tomate|salade|laitue|carotte|courgette|oignon|\bail\b|avocat|citron|orange|fraise|poire|raisin|concombre|poivron|champignon|epinard|brocoli|betterave|celeri|radis|navet|courge|potiron|clementine|mandarine|myrtille|framboise|cerise|prune|legume|fruit|patate|haricot|poireau|kiwi|melon|peche|mangue|ananas|basilic|persil|menthe|aubergine|chou/]];
 export function rayonDe(nom) { const t = base(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe'); return MOTS.find(([, r]) => r.test(t))?.[0] ?? 'Autre'; }
 const ordreRayons = (reglage) => [...(reglage?.rayons ?? []).filter((r) => RAYONS.includes(r)), ...RAYONS.filter((r) => !(reglage?.rayons ?? []).includes(r))];
 export function rangerCourses(articles, reglage) {

@@ -2,7 +2,7 @@
 // (sa valise, son planning, son carnet). Une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
 import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, ecart, nbJours, SUR_PLACE } from './commun.js';
 import { ACTIVITES } from './suggestions.js';
-import { montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { montrerChoisie, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
 
 // Une seule fois : le Japon, déjà dans mes projets (sans date), est proposé comme premier voyage
 async function proposerJapon() {
@@ -97,9 +97,12 @@ export async function afficherVoyages(conteneur, svg) {
     const f = dlg.querySelector('form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const b = Number(String(f.budget.value).replace(',', '.'));
+      const b = Number(String(f.budget.value).replace(/[\s€]/g, '').replace(',', '.'));
+      if (f.debut.value && f.fin.value && f.fin.value < f.debut.value) return informer('Le retour est avant le départ');
+      if (!f.debut.value && f.fin.value) return informer('Il manque la date de départ');
       await enregistrer({ ...v, destination: f.destination.value.trim(), debut: f.debut.value || null, fin: f.fin.value || null, budget: f.budget.value !== '' && b >= 0 ? b : null,
         monnaie: f.monnaie.value.trim() || null, taux: Number(f.taux.value.replace(',', '.')) > 0 ? Number(f.taux.value.replace(',', '.')) : null, notes: f.notes.value.trim(), activites: [...f.querySelectorAll('[name=activite]:checked')].map((x) => x.value), surPlace: Object.fromEntries(SUR_PLACE.map(([k]) => [k, !!f.querySelector(`[name=sur][value=${k}]:checked`)])) });
+      if (!existe) { const e = etat({ debut: f.debut.value || null, fin: f.fin.value || null }); onglet = e === 'cours' ? 'avenir' : e; }   // la liste s'ouvre là où il vient d'être rangé
       dlg.close(); dessiner();
     });
     dlg.querySelector('#vg-supprimer')?.addEventListener('click', async () => {

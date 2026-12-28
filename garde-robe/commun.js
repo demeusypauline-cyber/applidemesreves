@@ -90,7 +90,7 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
   t.querySelector('button').addEventListener('click', async () => {
     clearTimeout(fin); t.remove();
     const { supprime, ...reste } = objet; const maintenant = Date.now();
-    await ecrireObjet({ ...reste, modifie: maintenant, photoMaj: maintenant });
+    await ecrireObjet({ ...reste, modifie: maintenant, ...(photo ? { photoMaj: maintenant } : {}) });   // sans photo, la fiche n'en annonce pas
     if (photo) await ecrirePhoto(objet.id, photo);
     window.dispatchEvent(new Event('gr-synchronise'));
   });

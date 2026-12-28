@@ -2,8 +2,9 @@
 // Données : voyage.postes = [{id, nom, montant, date}] (la date le range dans les dépenses du mois de Finances) · voyage.budget = prévu (€)
 // Monnaie sur place (voyage.monnaie, voyage.taux = combien pour 1 €) : le montant est converti en euros à la saisie, l'original est gardé (poste.local)
 import { echapper, voyages, enregistrer, nouvelId, vide, aujourdhui } from './commun.js';
+import { annulable } from '../garde-robe/commun.js';
 
-const nombre = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const nombre = (v) => { const n = Number(String(v ?? '').replace(/[\s€]/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 export const totalPostes = (v) => (v.postes ?? []).reduce((t, p) => t + nombre(p.montant), 0);
 // Reste du budget prévu (négatif = dépassé) ; null si aucun budget n'est fixé.
 export const resteBudget = (v) => (nombre(v.budget) > 0 ? nombre(v.budget) - totalPostes(v) : null);
@@ -23,7 +24,7 @@ export async function afficherBudgetVoyage(conteneur, svg, { voyageId }) {
       await enregistrer({ ...v, postes: [...postes, { id: nouvelId(), nom, montant, ...(surPlace ? { local: saisi } : {}), date: aujourdhui() }] }); dessiner();
     };
     const m = conteneur.querySelector('[data-monnaie]'); if (m) m.onclick = () => { const oui = m.getAttribute('aria-pressed') !== 'true'; m.setAttribute('aria-pressed', String(oui)); m.textContent = oui ? v.monnaie : '€'; conteneur.querySelector('#vg-pm').placeholder = m.textContent; };
-    conteneur.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = async () => { await enregistrer({ ...v, postes: postes.filter((p) => p.id !== b.dataset.retirer) }); dessiner(); }; });
+    conteneur.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = async () => { await enregistrer({ ...v, postes: postes.filter((p) => p.id !== b.dataset.retirer) }); await dessiner(); annulable(`${postes.find((p) => p.id === b.dataset.retirer).nom} retiré`, svg, async () => { await enregistrer({ ...v, postes }); dessiner(); }); }; });
   }
   await dessiner();
 }

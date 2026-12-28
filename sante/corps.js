@@ -7,7 +7,7 @@ import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/d
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());
-const nombre = (v, min = 0, max = Infinity) => { const n = Number(String(v).replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(n) && n >= min && n <= max && n > 0 ? n : null; };
+const nombre = (v, min = 0, max = Infinity) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(n) && n >= min && n <= max && n > 0 ? n : null; };
 // poids entre 1,5 et 300 kg, taille entre 30 et 250 cm : une taille saisie « 1,7 » (en mètres) est refusée plutôt que comptée comme 1,7 cm
 const kilos = (v) => nombre(v, 1.5, 300), centimetres = (v) => nombre(v, 30, 250);   // les mesures d'enfance (carnet de santé) sont acceptées
 const fr = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });

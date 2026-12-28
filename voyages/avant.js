@@ -1,5 +1,6 @@
 // Voyages › Avant le départ : une liste à cocher avec compte à rebours. Données : voyage.avant = [{id, texte, fait}]
 import { echapper, voyages, enregistrer, nouvelId, aujourdhui, ecart, vide } from './commun.js';
+import { annulable } from '../garde-robe/commun.js';
 
 export const SUGGESTIONS = ['Papiers d’identité', 'Réservations', 'Assurance voyage', 'Moyens de paiement', 'Courrier', 'Chargeurs'];
 // Compte à rebours : jours avant le départ (null si pas de date ou déjà parti) et tâches restantes.
@@ -22,7 +23,7 @@ export async function afficherAvant(conteneur, svg, { voyageId }) {
     conteneur.querySelector('#vg-avant').onsubmit = (e) => { e.preventDefault(); const texte = e.target.texte.value.trim(); if (texte) maj([...l, { id: nouvelId(), texte, fait: false }]); };
     conteneur.querySelectorAll('[data-suggere]').forEach((b) => { b.onclick = () => maj([...l, { id: nouvelId(), texte: b.dataset.suggere, fait: false }]); });
     conteneur.querySelectorAll('[data-fait]').forEach((b) => { b.onchange = () => maj(l.map((x) => (x.id === b.dataset.fait ? { ...x, fait: b.checked } : x))); });
-    conteneur.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = () => maj(l.filter((x) => x.id !== b.dataset.retirer)); });
+    conteneur.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = async () => { await maj(l.filter((x) => x.id !== b.dataset.retirer)); annulable(`${l.find((x) => x.id === b.dataset.retirer).texte} retiré`, svg, () => maj(l)); }; });
   }
   await dessiner();
 }
