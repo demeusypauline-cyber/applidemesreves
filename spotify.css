@@ -505,3 +505,20 @@
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre:not(#s) { background: #000 !important; }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre i:not(#s) { background: #EF92C1 !important; }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre em:not(#s) { background: #fff !important; }
+
+/* ---- Fenêtres : recherche, grille de vie, tâche, linge, titres longs ---- */
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & dialog .gr-form > .gr-recherche:not(#s) { flex: 0 0 auto !important; }
+  & dialog .lo-saisons-actions:not(#s) { background: transparent !important; }
+  & dialog .sa-periode:not(#s), & .sa-periode:not(#s) { background: var(--sp-carte) !important; }
+  & dialog .sa-periode .gr-puce[aria-pressed="false"]:not(#s) { background: transparent !important; color: var(--sp-encre) !important; }
+  & .ob-phrase:not(#s) { color: var(--sp-encre) !important; }
+  & .ob-trois { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)) !important; align-items: end; }
+  & .vie-edit-type { display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 44px !important; }
+  & .vie-edit-type > :is(.ld, input) { inline-size: 100% !important; min-inline-size: 0 !important; max-inline-size: 100% !important; margin: 0 !important; }
+  & .vie-ajout-periode:not([hidden]), & .vie-ajout-evenement:not([hidden]) { display: grid; gap: 16px; }
+  & dialog .gr-entete input { text-overflow: ellipsis; }
+  & .ev-envie .ev-coeurs svg:not(#s) { stroke: var(--sp-choix) !important; }
+  & .vie-edit-type:not(#s) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 44px !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] .gr-ligne-linge .gr-puce:not(:has(input:checked)):not(#s) { background: #000 !important; }

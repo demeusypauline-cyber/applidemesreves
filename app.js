@@ -566,10 +566,12 @@ function dessinerParametresSynchro(c) {
 }
 // ---------- Paramètres › Général ----------
 const THEMES = [['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']];
+const NUIT = matchMedia('(prefers-color-scheme: dark)');
+NUIT.addEventListener('change', () => { if (lireTheme() === 'auto') appliquerTheme('auto'); });
 function lireTheme() { try { return localStorage.getItem('reves-theme') || 'auto'; } catch { return 'auto'; } }
 function appliquerTheme(choix) {
   const racine = document.documentElement;
-  if (choix === 'auto') delete racine.dataset.theme; else racine.dataset.theme = choix;
+  racine.dataset.theme = choix !== 'auto' ? choix : NUIT.matches ? 'sombre' : 'clair';   // Automatique : le thème du téléphone, écrit en clair pour que tous les styles le suivent
   try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
   // couleur de la barre d'état du téléphone
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');

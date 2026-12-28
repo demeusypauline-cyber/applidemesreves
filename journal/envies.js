@@ -149,7 +149,7 @@ function ouvrirJour(svg, date, liste, pageJournal, photo, apres) {
   if (!liste.length && !pageJournal) return;
   const dlg = preparerFenetre('sv-dlg-jour');
   dlg.setAttribute('aria-labelledby', 'sv-titre-jour');
-  dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="sv-titre-jour">${new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+  dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="sv-titre-jour">${new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     ${liste.map((s) => `<figure class="sv-grand"><span class="sv-pola sv-pola-grand"><img data-souvenir="${s.id}" alt="${echapper(s.titre)}"></span><figcaption><b>${echapper(s.titre)}</b><small>${echapper(s.liste ?? '')}</small></figcaption>
       <button type="button" class="gr-icone gr-icone-discrete" data-suppr="${s.id}" aria-label="Retirer ce souvenir">${svg('corbeille')}</button></figure>`).join('')}
     ${pageJournal ? `<section class="sv-journal"><h2>${svg('journal')}<span class="sr">Journal</span></h2>${(pageJournal.texte ?? '').trim().split(/\n{2,}/).map((p) => `<p>${echapper(p).replace(/\n/g, '<br>')}</p>`).join('')}${(pageJournal.lumieres ?? []).filter((x) => x?.trim()).map((x) => `<p>${svg('etoile')} ${echapper(x)}</p>`).join('')}</section>` : ''}</div>`;
