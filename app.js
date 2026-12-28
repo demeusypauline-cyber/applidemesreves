@@ -6,7 +6,10 @@ import { icones } from './icones.js';
 import './liste-deroulante.js';
 
 // Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
-document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLDialogElement) e.preventDefault(); }, true);
+// Retour du téléphone répété : le navigateur ferme quand même la fenêtre ; je passe alors par le ×, qui enregistre.
+document.addEventListener('cancel', (e) => { if (!(e.target instanceof HTMLDialogElement)) return; if (e.cancelable) e.preventDefault(); else e.target.querySelector('[data-fermer]')?.click(); }, true);
+// Mes données vivent sur l'appareil : je demande au navigateur de ne jamais les effacer pour gagner de la place.
+navigator.storage?.persist?.().catch(() => {});
 
 // Les sphères et leurs onglets. Sur l'accueil, les 5 couleurs se répètent dans l'ordre, de gauche à droite et de haut en bas
 // (Pauline, 6 décembre 2026) : jaune beurre, blush, framboise, rose doux, wine, puis jaune beurre, blush, framboise…
@@ -727,11 +730,20 @@ function remplacerAdresse(adresse) {
 
 $('#bouton-maison').addEventListener('click', () => {
   if (etat.sphere?.id === 'parametres' && etat.onglet?.mdj) { remplacerAdresse('#/parametres/general'); return; }   // des réglages de Méthode des J vers la liste
+  if (etat.sphere?.id === 'sport' && location.hash.split('/')[3]) { if (history.state?.depuisListe) history.back(); else remplacerAdresse('#/sport/sports'); return; }   // d'un sport vers la liste
   if (history.state?.depuisAccueil) history.back();
   else location.replace('#/');
 });
 
+// Une fenêtre ouverte ne se ferme que par sa croix : le retour du téléphone laisse la page où elle est. Un lien vers une autre page, lui, referme la fenêtre (en enregistrant).
+document.addEventListener('click', (e) => { const l = e.target.closest?.('dialog[open] a[href^="#/"]'); if (l) l.closest('dialog').querySelector('[data-fermer]')?.click(); });
+const montrerFenetre = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () { this.ouverteA = performance.now(); return montrerFenetre.call(this); };
+let etape = window.navigation?.currentEntry?.index ?? 0, remise = false;
 window.addEventListener('hashchange', () => {
+  const avant = etape, dlg = [...document.querySelectorAll('dialog[open]')].at(-1); etape = window.navigation?.currentEntry?.index ?? 0;
+  if (remise) { remise = false; return; }
+  if (dlg && etape < avant && performance.now() - (dlg.ouverteA ?? 0) > 400) { remise = true; history.go(avant - etape); return; }
   // Une sphère ouverte depuis l'accueil : marquer l'entrée pour que le bouton maison fasse « retour ».
   if (lireAdresse().sphere && !etat.sphere) history.replaceState({ depuisAccueil: true }, '');
   naviguer();

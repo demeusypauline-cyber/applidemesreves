@@ -305,7 +305,7 @@
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
   /* agenda santé : un visage rempli garde ses traits noirs, dans les deux modes */
-  & #sphere .sa-bas .so-visage[class*="so-v"], & #sphere .sa-bas .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; }
+  & #sphere .sa-bas .cy-mini-h .so-visage, & #sphere .sa-bas .cy-mini-h .so-visage :is(circle, path) { stroke: #000 !important; }
   & #sphere .ma-aujourdhui .ma-nomjour { color: var(--sp-choix) !important; }
   & #sphere .gr-stat.jo-memo:not(.sa-carte, #s) { background: var(--sp-carte) !important; padding: 12px 14px !important; border-radius: 8px !important; }
 }
@@ -366,3 +366,68 @@
   & :is(#sphere, dialog.gr-fenetre) .gr-ligne .gr-photo:not(:has(img)) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
   & :is(#sphere, dialog.gr-fenetre) .gr-ligne .gr-photo:not(:has(img)) svg { color: var(--sp-choix) !important; stroke: var(--sp-choix) !important; }
 }
+/* Sport : activité des 12 dernières semaines */
+.sp-activite { margin-block-start: 28px; }
+.sp-activite h2 { margin: 0 0 12px; font-size: 1.25rem; font-weight: 800; }
+.sp-semaines { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; block-size: 132px; margin: 0; padding: 0; list-style: none; }
+.sp-semaines li { display: grid; grid-template-rows: auto minmax(4px, var(--h)); align-content: end; justify-items: center; gap: 4px; block-size: 100%; }
+.sp-semaines b { font-size: .75rem; }
+.sp-semaines i { inline-size: 100%; block-size: 100%; border-radius: 4px; background: var(--sp-carte); }
+.sp-semaines .sp-courante i { background: var(--sp-choix); }
+.sp-enlever { display: grid; margin: 24px auto 0; }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* classement : ma ligne en couleur, lisible dans les deux modes */
+  & #sphere .sp-cl-joueur { padding-inline: 0 !important; }
+  & #sphere .sp-cl-joueur.sp-cl-moi { background: var(--sp-choix) !important; border-radius: 12px !important; padding-inline: 12px !important; margin-inline: -12px !important; }
+  & #sphere .sp-cl-joueur.sp-cl-moi :is(b, small, strong, .sp-cl-diff) { color: var(--sp-sur) !important; }
+  & #sphere .sp-cl-joueur .sp-cl-rang { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
+  & #sphere .sp-cl-joueur:not(.sp-cl-moi) .sp-cl-diff { color: var(--sp-encre) !important; }
+  & #sphere .sa-svg path[fill^="url"] { stroke: none !important; }
+  & #sphere .sp-delta em { color: var(--sp-encre) !important; }
+  & #sphere .sp-badminton > .gr-segments, & #sphere .sp-mon-elo { margin-block-end: 14px !important; }
+  /* parfums : les écarts de note se lisent */
+  & #sphere .pf-peu { opacity: 1 !important; }
+  & #sphere .bt-parfums .gr-puce:not([aria-pressed="true"]) b { color: var(--sp-encre) !important; }
+  & #sphere .bt-parfums .gr-puce:not([aria-pressed="true"]) small { color: var(--sp-doux) !important; }
+  /* icônes posées sur un fond de couleur vive */
+  & #sphere .sa-journal:not(#s#s) svg { stroke: #000 !important; color: #000 !important; }
+  & #sphere .gr-tuile:first-child .gr-icone-discrete:not(#s#s) svg, & #sphere .gr > .gr-tuile .gr-icone-discrete:not(#s#s) svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
+  /* calisthénie : deux colonnes sur téléphone, sans vide à droite */
+  & #sphere .ca-grille { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)) !important; gap: 10px !important; justify-content: stretch !important; }
+  & #sphere .ca-carte { inline-size: auto !important; aspect-ratio: auto !important; min-block-size: 7.4rem !important; background: var(--sp-carte) !important; padding: 14px !important; border-radius: 12px !important; }
+  & #sphere .ca-carte .ca-nom { font-size: .9rem !important; }
+  & #sphere .ca-vide svg { stroke: var(--sp-choix) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* cinémathèque : le tirage au sort est au bout des filtres, sans prendre une ligne */
+  & .lo-statuts { display: flex; align-items: center; gap: 8px; }
+  & .lo-statuts > .lo-defile { flex: 1; min-inline-size: 0; }
+  & .lo-statuts > .gr-icone { flex: none; margin: 0 !important; }
+  /* à trier : la pièce et le bouton « à vendre » sur la même ligne */
+  & dialog.gr-fenetre .gr-trier { display: flex; align-items: center; gap: 8px; }
+  & dialog.gr-fenetre .gr-trier > .gr-ligne { flex: 1; min-inline-size: 0; }
+  & dialog.gr-fenetre .gr-trier > .gr-icone { flex: none; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* curseur du sommeil : lune et soleil dans la palette, comme le reste */
+  & #accueil .glisse-fond i { color: var(--sp-encre) !important; background: none !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & #sphere #fi-revenu:not(#s) svg, & #sphere #fi-masquer:not(#s) svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
+  & #sphere .ev-colle-champ > svg { opacity: 1 !important; color: var(--sp-choix) !important; stroke: var(--sp-choix) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* ma vie en semaines : le vécu et ce qui reste se distinguent aussi en sombre */
+  & #sphere .vie-grille i[data-e="vecue"]:not([style*="--c"]) { background: #EF92C1 !important; }
+  & #sphere .vie-grille i[data-e="maintenant"] { background: var(--sp-encre) !important; }
+  /* réglages : un trait doux entre les parties */
+  & #sphere .param-zone { border-color: var(--sp-carte) !important; }
+  /* un long titre de livre s'arrête à une ligne entière */
+  & .lo-couverture b { flex: none; -webkit-line-clamp: 3 !important; line-clamp: 3; }
+  /* courbes : sur grand écran, les textes et les traits gardent leur taille */
+  @media (min-width: 600px) { & #sphere .sa-svg .sa-axe { font-size: 6px !important; } & #sphere .sa-svg .sa-ligne { stroke-width: 1.5px !important; } }
+}
+/* cœurs de statut : un contour, pour qu'aucune couleur ne disparaisse dans le fond */
+:is(#s #s #s, :root)[data-style="spotify"] .re-statut svg { stroke: var(--sp-encre) !important; stroke-width: 1px !important; }
+/* message « annuler » : la flèche se voit, dans une fenêtre comme sur la page */
+:is(#s #s #s, :root)[data-style="spotify"] #gr-toast .gr-icone svg:not(#s) { color: #fff !important; stroke: #fff !important; }

@@ -7,7 +7,7 @@ import { contactsVisibles, nomComplet } from '../relations/contacts.js';
 import { lienValide } from '../relations/envies.js';
 
 const PIECES = ['Salon', 'Chambre', 'Cuisine', 'Salle de bain', 'Bureau', 'Entrée', 'Extérieur'];
-const euros = (n) => `${String(Math.round(n * 100) / 100).replace('.', ',')} €`;
+const euros = (n) => `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2).replace('.', ',')} €`;
 
 export async function afficherObjets(conteneur, svg) {
   let objets = [], recherche = '', piece = null;

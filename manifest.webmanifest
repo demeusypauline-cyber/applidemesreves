@@ -38,5 +38,51 @@
       "text": "texte",
       "url": "url"
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Wishlist",
+      "url": "./#/relations/wishlist",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Santé",
+      "url": "./#/sante/cycle",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Garde-robe",
+      "url": "./#/garde-robe/dressing",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Journal",
+      "url": "./#/journal/pages",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

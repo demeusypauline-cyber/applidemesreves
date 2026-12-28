@@ -96,13 +96,18 @@ const texte = (p, s) => p.$eval(s, (e) => e.innerText.replace(/\s+/g, ' '));
   // classement : seulement le classement, sans doublon de l'historique ni bouton d'ajout
   await p.click('[data-vue="classement"]'); await p.waitForSelector('.sp-cl-joueur');
   ok((await p.$$('.sp-cl-joueur')).length >= 4 && (await texte(p, '.sp-classement')).includes('Matchs classés 5'), 'Classement : 5 matchs (doubles, simple et 1 contre 2)');
+  for (const theme of ['clair', 'sombre']) {
+    await p.evaluate((x) => { document.documentElement.dataset.theme = x; }, theme); await p.waitForTimeout(150);
+    const lisible = await p.evaluate(() => { const l = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; }, e = document.querySelector('.sp-cl-moi'), a = l(getComputedStyle(e.querySelector('b')).color), f = l(getComputedStyle(e).backgroundColor), s = document.querySelector('.gr-segments [aria-pressed="true"]'), c = l(getComputedStyle(s).color), d = l(getComputedStyle(s).backgroundColor), k = (x, y) => (Math.max(x, y) + .05) / (Math.min(x, y) + .05); return Math.min(k(a, f), k(c, d)); });
+    ok(lisible > 4, `Ma ligne du classement et l’onglet choisi se lisent en ${theme} (${lisible.toFixed(1)})`);
+  }
   ok(await p.$('.sp-classement .sa-svg path[fill^="url(#sp-degrade"]') !== null, 'Classement : ma courbe Elo avec son dégradé');
   const par = await p.evaluate(async () => { const { partenaires } = await import('./sport/classement.js'); const m = (A, B, a, b) => ({ equipeA: A, equipeB: B, pointsA: a, pointsB: b }); return partenaires([m(['Moi', 'Zoé'], ['X', 'Y'], 21, 10), m(['X', 'Y'], ['Moi', 'Zoé'], 21, 10), m(['Moi'], ['X'], 21, 5), m(['Moi', 'Léa'], ['X', 'Y'], 21, 15)]).map((x) => x.nom + x.gagnes + '/' + x.joues).join(); });
   ok(par === 'Zoé1/2,Léa1/1', 'Partenaires : victoires par partenaire, simples ignorés (' + par + ')');
   ok(!(await p.$('#cl-ajouter')) && !(await texte(p, '.sp-classement')).includes('Historique'), 'Classement : ni « Ajouter un match » ni historique en double');
 
   // calisthénie : cartes d'exercices, tests datés, niveau, fraîcheur
-  await p.click('#sp-retour'); await p.waitForSelector('[data-sport="sport-calisthenie"]');
+  await p.click('#bouton-maison'); await p.waitForSelector('[data-sport="sport-calisthenie"]');
   await p.click('[data-sport="sport-calisthenie"]'); await p.waitForSelector('.ca-carte');
   ok((await p.$$('.ca-carte')).length >= 20 && (await texte(p, '.ca-exos')).includes('Pompes sur les genoux') && (await texte(p, '.ca-exos')).includes('Tractions australiennes'), 'Calisthénie : cartes des exercices (pompes, tractions…)');
   await p.click('[data-exo="exo-pompes"]'); await p.waitForSelector('#ca-dlg-exo[open]');

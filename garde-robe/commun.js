@@ -70,6 +70,11 @@ export function passeFiltres(objet, filtres) {
   return true;
 }
 
+// Un message se pose dans la fenêtre ouverte (sinon elle le recouvre et il ne se touche pas) ; si elle se ferme, il passe sur la page.
+function poserMessage(t) {
+  const d = [...document.querySelectorAll('dialog[open]')].at(-1); (d ?? document.body).appendChild(t);
+  d?.addEventListener('close', () => { if (t.isConnected) document.body.appendChild(t); }, { once: true });
+}
 // Suppression annulable : l'objet disparaît tout de suite, un message avec une flèche « annuler » reste 5 secondes (pas de confirmation bloquante).
 export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false } = {}) {
   const { supprimerObjet, ecrireObjet, lirePhoto, ecrirePhoto } = await import('./donnees.js');
@@ -77,8 +82,8 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
   if (!dejaSupprime) await supprimerObjet(objet.id);
   document.getElementById('gr-toast')?.remove();
   const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
-  t.innerHTML = `<span>${echapper(nom)} supprimé</span><button type="button" class="gr-icone" aria-label="Annuler la suppression">${svg('annuler')}</button>`;
-  document.body.appendChild(t);
+  t.innerHTML = `<span>Supprimé : ${echapper(nom)}</span><button type="button" class="gr-icone" aria-label="Annuler la suppression">${svg('annuler')}</button>`;
+  poserMessage(t);
   const fin = setTimeout(() => t.remove(), 5000);
   t.querySelector('button').addEventListener('click', async () => {
     clearTimeout(fin); t.remove();
@@ -94,7 +99,7 @@ export function annulable(texte, svg, annuler) {
   document.getElementById('gr-toast')?.remove();
   const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
   t.innerHTML = `<span>${echapper(texte)}</span><button type="button" class="gr-icone" aria-label="Annuler">${svg('annuler')}</button>`;
-  document.body.appendChild(t);
+  poserMessage(t);
   const fin = setTimeout(() => t.remove(), 3000); t.querySelector('button').addEventListener('click', () => { clearTimeout(fin); t.remove(); annuler(); });
 }
 

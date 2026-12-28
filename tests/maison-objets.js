@@ -18,7 +18,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.fill('#mo-dlg [name=nom]', 'Tapis essai'); await p.fill('#mo-dlg .gr-champ:has([name=piece]) input', 'Véranda'); await p.fill('#mo-dlg .gr-champ:has([name=contact]) input', 'Zoé Test'); await p.fill('#mo-dlg [name=prix]', '12,50');
   await p.tap('#mo-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#mo-dlg[open]')); let o = (await maison())[0];
   ok(o?.nom === 'Tapis essai' && o.piece === 'Véranda' && o.prix === 12.5 && (await tous()).some((x) => x.nature === 'contact' && x.id === o.offertParId && x.prenom === 'Zoé'), 'Ajouté à la main : pièce et personne créées en écrivant');
-  ok(await p.isVisible('[data-piece="Véranda"]') && /12,5 €/.test(await p.innerText('.lo-carte')), 'La carte et le filtre par pièce apparaissent');
+  ok(await p.isVisible('[data-piece="Véranda"]') && /12,50 €/.test(await p.innerText('.lo-carte')), 'La carte et le filtre par pièce apparaissent');
   await p.goto(A + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee="i1"]');
   await p.$eval('[data-pris="i1"]', (e) => e.click()); await p.waitForSelector('#ev-dlg-sphere[open]');
   const l = await p.$$eval('.ev-spheres .pa-lieu', (x) => x.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.top)]; })); ok(l.length === 6 && new Set(l.map((x) => x[0])).size === 1 && new Set(l.map((x) => x[1])).size === 2, 'Ranger dans : six cases égales, sans trou');

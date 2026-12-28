@@ -11,7 +11,7 @@ import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './c
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages, ajouterCategorie } from '../garde-robe/reglages.js';
 
-const euro = (n) => `${(Math.round(n * 100) / 100).toString().replace('.', ',')} €`;
+const euro = (n) => `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2).replace('.', ',')} €`;
 export const lienValide = (u) => /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(String(u ?? '').trim());
 export const liensDe = (texte) => [...new Set(String(texte ?? '').split(/[\s,]+/).map((x) => x.trim()).filter(lienValide))];
 export const domaine = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -49,6 +49,7 @@ const miniatures = new Map();
 // grille de vignettes façon « favoris d'une marque » : la photo d'abord, puis le nom et le prix.
 // Une idée générale montre son vision board (ses inspis en mosaïque) ; une idée précise dit à quelle idée elle répond.
 // ctx : { inspis: idée → [identifiants de photos d'inspi], tous: toutes les idées, sous: ligne en plus }
+const titreCourt = (i) => sansBoutique(i.titre, i.liens?.[0]);   // le nom de la boutique est déjà écrit dessous
 const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) => {
   const general = genreDe(i) === 'general', vision = general ? (ctx.inspis?.get(i.id) ?? []) : [], achete = statutDe(i) === 'achete';
   const articles = general ? (ctx.tous ?? []).filter((x) => x.parent === i.id).length : 0, parent = !general && i.parent ? (ctx.tous ?? []).find((x) => x.id === i.parent) : null;
@@ -57,7 +58,7 @@ const grille = (svg, liste, ctx = {}) => `<ul class="ev-grille">${liste.map((i) 
   const sous = [pour, parent ? `Pour : ${parent.titre}` : '', articles ? `${articles} article${articles > 1 ? 's' : ''} trouvé${articles > 1 ? 's' : ''}` : '', SPHERES[i.sphere] ? `Lié : ${SPHERES[i.sphere].nom}` : '', boutique, ctx.sous?.(i) ?? ''].filter(Boolean).join(' · ');
   return `<li class="ev-carte${achete ? ' ev-pris' : ''}${general ? ' ev-general' : ''}"><button type="button" class="ev-vignette" data-idee="${i.id}" aria-label="${echapper(i.titre)}">
   <span class="ev-photo${photoDIdee(i) || i.photoUrl || vision.length ? '' : ' ev-sans'}${vision.length ? ' ev-mosaique' : ''}"${vision.length ? ` data-mosaique="${vision.slice(0, 4).join(',')}"` : photoDIdee(i) ? ` data-couv="${photoDIdee(i)}"` : i.photoUrl ? ` data-url="${echapper(i.photoUrl)}"` : ''}>${svg('cadeau')}</span>
-  <span class="ev-legende"><b>${echapper(i.titre)}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small class="ev-prix">${baisse ? `<s>${euro(i.prixAvant)}</s> ` : ''}${euro(i.prix)}${baisse ? ` <span class="ev-baisse">−${baisse} %</span>` : ''}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
+  <span class="ev-legende"><b>${echapper(titreCourt(i))}</b>${i.coeurs ? `<span class="ev-note ev-coeurs" role="img" aria-label="Préférence : ${i.coeurs} sur 3">${[1, 2, 3].map((k) => `<span${k <= i.coeurs ? ' data-pleine' : ''}>${svg('coeur')}</span>`).join('')}</span>` : ''}${i.prix ? `<small class="ev-prix">${baisse ? `<s>${euro(i.prixAvant)}</s> ` : ''}${euro(i.prix)}${baisse ? ` <span class="ev-baisse">−${baisse} %</span>` : ''}</small>` : ''}${sous ? `<small class="ev-sous">${echapper(sous)}</small>` : ''}</span></button>
   ${!general && lienValide(i.liens?.[0]) ? `<a class="ev-aller" href="${echapper(i.liens[0])}" target="_blank" rel="noopener noreferrer" aria-label="Voir sur le site : ${echapper(i.titre)}">${svg('lien')}</a>` : ''}
   ${general ? '' : `<label class="ev-pris-case"><input type="checkbox" data-pris="${i.id}" ${achete ? 'checked' : ''} aria-label="Acheté : ${echapper(i.titre)}"><span>${svg('panier')}</span></label>`}</li>`;
 }).join('')}</ul>`;

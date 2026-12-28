@@ -2,7 +2,7 @@
 import { dansMaPalette, htmlPalettes } from './palettes.js';
 import { echapper } from './commun.js';
 import { objetsVisibles, journalVisible, tenuesVisibles, clesPhotos } from './donnees.js';
-import { preparerFenetre } from './commun.js';
+import { preparerFenetre, annulable } from './commun.js';
 import { TEINTES_SAISON, pieceMaison, role, REGLAGES, HORS_STATS } from './listes.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
@@ -182,19 +182,27 @@ function aFaire({ dressing, journal, photos, objets, tenues = [], svg }) {
 }
 
 // Liste des pièces d'une ligne « À faire » ; toucher une pièce ouvre sa fiche
-async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null, entete = '' }) {
+async function ouvrirListe(titre, pieces, { svg, objets, photo, suite = null, entete = '', vendre = null }) {
   const dlg = preparerFenetre('gr-dlg-afaire');
   dlg.setAttribute('aria-labelledby', 'gr-titre-afaire');
-  const ligne = async (o) => { const u = await photo(o.id); return `<li><button type="button" class="gr-ligne" data-id="${o.id}">
+  const ligne = async (o) => { const u = await photo(o.id); return `<li${vendre ? ' class="gr-trier"' : ''}><button type="button" class="gr-ligne" data-id="${o.id}">
     <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span>
-    <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque, o.categorie].filter(Boolean).map(echapper).join(' · ')}</span></span></button></li>`; };
+    <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque, o.categorie].filter(Boolean).map(echapper).join(' · ')}</span></span></button>${vendre ? `<button type="button" class="gr-icone gr-icone-discrete" data-vendre="${o.id}" aria-label="Mettre à vendre : ${echapper(o.intitule)}">${svg('vente')}</button>` : ''}</li>`; };
   const trier = (l) => [...l].sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
   const triees = trier(pieces);
   dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="gr-titre-afaire">${titre}</h1><b class="gr-compte">${pieces.length}</b>
     <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     ${entete}<ul class="gr-liste">${(await Promise.all(triees.map(ligne))).join('')}</ul>
     ${suite ? `<h2 class="gr-titre-liste">${suite.titre}<b class="gr-compte">${suite.pieces.length}</b></h2><ul class="gr-liste">${(await Promise.all(trier(suite.pieces).map(ligne))).join('')}</ul>` : ''}</div>`;
-  dlg.addEventListener('click', (e) => {
+  dlg.addEventListener('click', async (e) => {
+    const v = e.target.closest('[data-vendre]');
+    if (v) {   // la pièce part dans « À vendre » et quitte la liste ; la flèche du message la remet
+      const o = objets.find((x) => x.id === v.dataset.vendre), li = v.closest('li'), compte = dlg.querySelector('.gr-compte'),
+              suivant = li.nextElementSibling, liste = li.parentElement, compter = () => { compte.textContent = dlg.querySelectorAll('.gr-trier').length; };
+      li.remove(); compter(); await vendre(o, () => { liste.insertBefore(li, suivant?.isConnected ? suivant : null); compter(); });
+      if (!dlg.querySelector('.gr-trier')) dlg.close();
+      return;
+    }
     const b = e.target.closest('[data-id]'); if (!b) return;
     const o = objets.find((x) => x.id === b.dataset.id); dlg.close();
     ouvrirFicheObjet({ svg, objets, vignette: (x) => photo(x.id) }, o, { apres() {}, supprime() {} });
@@ -217,7 +225,11 @@ export async function afficherStats(conteneur, svg) {
     else if (cle === 'linge') ouvrirLinge({ svg, photo });
     else if (cle === 'palette') ouvrirListe('Hors de ma palette', listesAFaire.palette ?? [], { svg, objets: objetsCourants, photo, entete: htmlPalettes(), suite: { titre: 'Dans ma palette', pieces: listesAFaire.enPalette ?? [] } });
     else if (cle === 'tenue') ouvrirListe('Sans tenue', listesAFaire.tenue ?? [], { svg, objets: objetsCourants, photo, suite: { titre: 'Dans une tenue', pieces: listesAFaire.avecTenue ?? [] } });
-    else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo });
+    else ouvrirListe(cle === 'trier' ? 'À trier' : 'Sans photo', listesAFaire[cle] ?? [], { svg, objets: objetsCourants, photo, vendre: cle === 'trier' ? async (o, remettre) => {
+      const { enregistrerObjet, tousLesObjets } = await import('./donnees.js'), relire = async () => (await tousLesObjets()).find((x) => x.id === o.id) ?? o, avant = o.statut;
+      await enregistrerObjet({ ...await relire(), statut: 'À vendre', modifie: Date.now() });
+      annulable(`${o.intitule} : à vendre`, svg, async () => { await enregistrerObjet({ ...await relire(), statut: avant, modifie: Date.now() }); remettre(); window.dispatchEvent(new Event('gr-synchronise')); });
+    } : null });
   });
   async function dessiner() {
     vider();
