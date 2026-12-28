@@ -22,14 +22,19 @@ export function citationDuJour(citations, date) {
 const sans = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const filtrerIdees = (idees, etiquette, mot) => idees.filter((i) => (!etiquette || i.etiquette === etiquette) && (!mot || sans(`${i.titre ?? ''} ${i.texte ?? ''}`).includes(sans(mot))));
 
+const jourLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const vide = (svg, texte) => `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>${texte}</span></button></div>`;
 
 // Une idée devient un voyage, un article de courses ou un objectif : le titre est repris, l'idée reste dans le carnet.
-const TRANSFORMATIONS = [['voyage', 'avion', 'Voyage'], ['courses', 'boutique', 'Courses'], ['objectif', 'cible', 'Objectif']];
+const TRANSFORMATIONS = [['voyage', 'avion', 'Voyage'], ['wishlist', 'cadeau', 'Wishlist'], ['objectif', 'cible', 'Objectif'], ['tache', 'afaire', 'Ménage'], ['courses', 'boutique', 'Courses'], ['film', 'film', 'Film'], ['serie', 'serie', 'Série'], ['livre', 'livre', 'Livre']];
 export async function transformer(idee, vers, svg, apres) {
   const titre = (idee.titre ?? '').trim();
   if (vers === 'voyage') { const { nouveauVoyage, enregistrer } = await import('../voyages/commun.js'); await enregistrer({ ...(await nouveauVoyage()), destination: titre, notes: idee.texte ?? '' }); location.hash = '#/voyages/liste'; }
-  else if (vers === 'courses') { await enregistrerObjet({ id: nouvelId(), nature: 'article', nom: titre.toLowerCase(), coche: false, cree: Date.now(), modifie: Date.now() }); location.hash = '#/maison/courses'; }
+  else if (vers === 'wishlist') { const { ajouterAMaWishlist } = await import('../relations/envies.js'); await ajouterAMaWishlist(titre, idee.texte ?? ''); location.hash = '#/relations/wishlist'; }
+  else if (vers === 'tache') { await enregistrerObjet({ id: nouvelId(), nature: 'tache-maison', nom: titre, piece: '', tous: 7, debut: jourLocal(), cree: Date.now(), modifie: Date.now() }); location.hash = '#/maison/menage'; }
+  else if (vers === 'film' || vers === 'serie') { await enregistrerObjet({ id: nouvelId(), nature: 'film', titre, type: vers === 'film' ? 'Film' : 'Série', statut: 'À voir', cree: Date.now(), modifie: Date.now() }); location.hash = vers === 'film' ? '#/cinematheque/films' : '#/cinematheque/series'; }
+  else if (vers === 'livre') { await enregistrerObjet({ id: nouvelId(), nature: 'livre', titre, statut: 'À lire', cree: Date.now(), modifie: Date.now() }); location.hash = '#/cinematheque/livres'; }
+  else if (vers === 'courses') { const { ajouterArticles } = await import('../maison/cuisine.js'); await ajouterArticles([titre.toLowerCase()]); location.hash = '#/maison/courses'; }
   else if (vers === 'objectif') { const { ouvrirSmart } = await import('../objectifs/objectifs.js'); await ouvrirSmart(svg, null, apres, { intitule: titre }); }
 }
 
@@ -62,7 +67,7 @@ export async function afficherIdees(conteneur, svg) {
 export async function afficherCitations(conteneur, svg) {
   const dessiner = async () => {
     const citations = (await charger('citation')).sort((a, b) => Number(!!b.favori) - Number(!!a.favori) || (b.cree ?? 0) - (a.cree ?? 0));
-    const jour = citationDuJour(citations, new Date().toISOString().slice(0, 10));
+    const jour = citationDuJour(citations, jourLocal());
     conteneur.innerHTML = `<div class="gr in">${jour ? `<blockquote class="in-jour"><p>${echapper(jour.texte)}</p>${jour.auteur ? `<footer>${echapper(jour.auteur)}</footer>` : ''}</blockquote>` : ''}
       ${citations.length ? `<ul class="in-cartes">${citations.map((c) => `<li class="in-citation"><button type="button" class="in-carte" data-citation="${c.id}"><span>${echapper(c.texte)}</span>${c.auteur ? `<small>${echapper(c.auteur)}</small>` : ''}</button><button type="button" class="gr-icone gr-icone-discrete" data-favori="${c.id}" aria-pressed="${!!c.favori}" aria-label="Favori">${svg('coeur')}</button></li>`).join('')}</ul>` : vide(svg, 'Ma première citation')}
       <button type="button" class="gr-plus" id="in-ajouter" aria-label="Ajouter une citation">${svg('plus')}</button></div>`;

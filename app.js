@@ -91,6 +91,7 @@ export const spheres = [
     { id: 'objets', nom: 'Objets', icone: 'lampe', vue: 'maison-objets' },
   ] },
   { id: 'inspiration', nom: 'Inspiration', icone: 'etoile', couleur: 'var(--wine)', onglets: [
+    { id: 'tableaux', nom: 'Tableaux', icone: 'photo', vue: 'inspiration-tableaux' },
     { id: 'idees', nom: 'Idées', icone: 'idee', vue: 'inspiration-idees' },
     { id: 'citations', nom: 'Citations', icone: 'citation', vue: 'inspiration-citations' },
   ] },
@@ -465,6 +466,7 @@ const VUES = {
   'maison-objets': (c) => import('./maison/objets.js').then((m) => m.afficherObjets(c, svg)),
   'maison-plantes': (c) => import('./maison/maison.js').then((m) => m.afficherPlantes(c, svg)),
   'inspiration-idees': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherIdees(c, svg)),
+  'inspiration-tableaux': (c) => import('./inspiration/tableaux.js').then((m) => m.afficherTableaux(c, svg)),
   'inspiration-citations': (c) => import('./inspiration/inspiration.js').then((m) => m.afficherCitations(c, svg)),
   'memos': (c) => import('./journal/journal.js').then((m) => m.afficherMemos(c, svg)),
   'listes': (c) => import('./journal/journal.js').then((m) => m.afficherListes(c, svg)),

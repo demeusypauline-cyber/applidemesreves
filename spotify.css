@@ -531,3 +531,7 @@
   & .ob-revue-nom:focus-visible:not(#s) { box-shadow: 0 0 0 2px var(--sp-choix) !important; border-radius: 8px; }
 }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] { & .fi-piste:not(#s) { background: #000 !important; } & .fi-rempli:not(#s) { background: var(--sp-choix) !important; } & .fi-rempli.fi-depasse:not(#s) { background: #F5E8AA !important; } }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & .ma-vignette:not(#s), & .in-case:not([style*="background"], #s), & .in-apercu:not(#s) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
+  & .ma-prix:not(#s) { color: var(--sp-encre) !important; }
+}

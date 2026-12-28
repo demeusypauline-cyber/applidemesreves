@@ -367,6 +367,11 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
 let messagePartage = '';
 const annoncer = (m) => { messagePartage = m; window.dispatchEvent(new CustomEvent('envies-partage')); };
 const maListe = () => listeDe(MOI);
+// Une idée venue d'une autre sphère (Inspiration, produit de beauté terminé…) : elle arrive dans ma wishlist
+export async function ajouterAMaWishlist(titre, notes = '', plus = {}) {
+  const l = await maListe(), t = Date.now(), i = { id: nouvelId(), nature: 'envie-idee', liste: l.id, titre, notes, statut: 'souhaite', genre: 'precis', liens: [], cree: t, modifie: t, ...plus };
+  await enregistrerObjet(i); return i;
+}
 async function listeDe(qui) {   // sa liste la plus ancienne, créée au besoin
   let l = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'envie-liste' && o.personne === qui).sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0))[0];
   if (!l) { const t = Date.now(); l = { id: nouvelId(), nature: 'envie-liste', nom: qui === MOI ? 'Ma wishlist' : 'Wishlist', personne: qui, cree: t, modifie: t }; await enregistrerObjet(l); }

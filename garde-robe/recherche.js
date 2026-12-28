@@ -21,6 +21,14 @@ const routeDe = (o) => {
     case 'objet-maison': return ['#/maison/objets', 'Maison'];
     case 'plante': return ['#/maison/plantes', 'Plantes'];
     case 'tache-maison': return ['#/maison/menage', 'Ménage'];
+    case 'envie-idee': return ['#/relations/wishlist', 'Wishlist'];
+    case 'recette': return ['#/maison/repas', 'Recettes'];
+    case 'article': return ['#/maison/courses', 'Courses'];
+    case 'depense': return ['#/finances/depenses', 'Dépenses'];
+    case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
+    case 'epargne': return ['#/finances/epargne', 'Épargne'];
+    case 'planche': return ['#/inspiration/tableaux/' + encodeURIComponent(o.id), 'Tableaux'];
+    case 'sport-perso': return ['#/sport/sports/' + encodeURIComponent(o.id), 'Sport'];
     case 'idee': return ['#/inspiration/idees', 'Idées'];
     case 'citation': return ['#/inspiration/citations', 'Citations'];
     case 'habitude': return ['#/habitudes/aujourdhui', 'Habitudes'];

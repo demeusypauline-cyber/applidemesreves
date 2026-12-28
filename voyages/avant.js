@@ -1,7 +1,7 @@
 // Voyages › Avant le départ : une liste à cocher avec compte à rebours. Données : voyage.avant = [{id, texte, fait}]
 import { echapper, voyages, enregistrer, nouvelId, aujourdhui, ecart, vide } from './commun.js';
 
-export const SUGGESTIONS = ['Papiers d’identité', 'Réservations', 'Assurance voyage', 'Moyens de paiement', 'Courrier et plantes', 'Chargeurs'];
+export const SUGGESTIONS = ['Papiers d’identité', 'Réservations', 'Assurance voyage', 'Moyens de paiement', 'Courrier', 'Chargeurs'];
 // Compte à rebours : jours avant le départ (null si pas de date ou déjà parti) et tâches restantes.
 export function resume(v, auj = aujourdhui()) {
   const l = v.avant ?? [];
@@ -11,7 +11,9 @@ export function resume(v, auj = aujourdhui()) {
 export async function afficherAvant(conteneur, svg, { voyageId }) {
   async function dessiner() {
     const v = (await voyages()).find((x) => x.id === voyageId); if (!v) { conteneur.innerHTML = vide('Voyage introuvable.'); return; }
-    const l = v.avant ?? [], r = resume(v), propose = SUGGESTIONS.filter((s) => !l.some((x) => x.texte === s));
+    const [{ plantesDuVoyage }, { tousLesObjets }] = await Promise.all([import('../maison/maison.js'), import('../garde-robe/donnees.js')]);
+    const soif = plantesDuVoyage((await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'plante'), v, aujourdhui()).map((p) => `Arroser ${p.nom}`);   // mes plantes de Maison qui auront soif avant mon retour
+    const l = v.avant ?? [], r = resume(v), propose = [...soif, ...SUGGESTIONS].filter((s) => !l.some((x) => x.texte === s));
     conteneur.innerHTML = `<div class="panneau vg">${r.total ? `<p class="hb-bilan" aria-live="polite"><b>${r.restantes}</b> à faire${r.jours !== null ? ` · départ ${r.jours === 0 ? 'aujourd’hui' : r.jours === 1 ? 'demain' : 'dans ' + r.jours + ' j'}` : ''}</p>` : ''}
       ${l.length ? `<ul class="vg-items">${l.map((x) => `<li class="vg-item"><label><input type="checkbox" data-fait="${x.id}" ${x.fait ? 'checked' : ''}><span class="vg-nom">${echapper(x.texte)}</span></label><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('corbeille')}</button></li>`).join('')}</ul>` : ''}
       ${propose.length ? `<div class="gr-puces">${propose.map((s) => `<button type="button" class="gr-puce" data-suggere="${echapper(s)}"><span>${echapper(s)}</span></button>`).join('')}</div>` : ''}
