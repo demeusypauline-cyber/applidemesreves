@@ -12,7 +12,7 @@ import { questionDuJour, lireQuestions, ouvrirQuestions, modele, ouvrirExport } 
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
-const dateLongue = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateLongue = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === aujourdhui().slice(0, 4) ? {} : { year: 'numeric' }) });
 const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const visibles = async (nature) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === nature);
 const debut = (t, n = 140) => { const x = String(t ?? '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };

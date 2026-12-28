@@ -596,7 +596,7 @@
 /* 29 décembre 2026 : lisible en sombre, deux colonnes sur tablette */
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] {
   & .gr-anneau-vue path[style*="var(--wine)"]:not(#s) { fill: #72263D !important; } & .gr-anneau-vue path[style*="#000"]:not(#s) { fill: #fff !important; }
-  & .gr-anneau-vue path:is([style*="#1f1d22"], [style*="#1f2a55"], [style*="#6e1230"]):not(#s) { stroke: #F8D8E6 !important; stroke-width: .7 !important; }
+  & .gr-anneau-vue path.gr-part-foncee:not(#s) { stroke: #F8D8E6 !important; stroke-width: .7 !important; }
   & #sphere .hb-bilan b:not(#s) { color: var(--sp-choix) !important; } & .ma-semaine.fi-piste:not(#s):not(#t) { background: #72263D !important; }
 }
 @media (min-width: 720px) {

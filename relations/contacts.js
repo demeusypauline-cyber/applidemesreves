@@ -39,11 +39,13 @@ const idJoueur = (nom) => 'contact-joueur-' + String(nom).trim().toLocaleLowerCa
 export async function joueursDansContacts() {
   const tous = await tousLesObjets(), ids = new Set(tous.map((o) => o.id)), contacts = tous.filter((o) => !o.supprime && o.nature === 'contact');
   const noms = [...new Set(tous.filter((o) => !o.supprime && o.nature === 'seance').flatMap((s) => [...(s.equipeA ?? []), ...(s.equipeB ?? [])]).map((n) => String(n ?? '').trim()))].filter((n) => n && !memeNom(n, 'moi')).sort((a, b) => a.localeCompare(b, 'fr', { caseFirst: 'upper' }));   // « Léa » avant « léa » : la majuscule est gardée
+  let neufs = 0;
   for (const nom of noms) {
     if (ids.has(idJoueur(nom)) || trouverContact(contacts, nom)) continue;
     const c = { id: idJoueur(nom), nature: 'contact', prenom: nom, nom: '', figurant: true, tags: [], cadeaux: [], notes: [], cree: 1, modifie: 1 };
-    await enregistrerObjet(c); contacts.push(c); ids.add(c.id);
+    await enregistrerObjet(c); contacts.push(c); ids.add(c.id); neufs++;
   }
+  return neufs;
 }
 export async function joueurRenomme(ancien) {   // sa fiche jamais touchée part avec l'ancien nom ; la nouvelle est créée
   const c = (await tousLesObjets()).find((o) => o.id === idJoueur(ancien)); if (c && !c.supprime && c.modifie === 1) await supprimerObjet(c.id);
@@ -181,6 +183,7 @@ export async function afficherTags(conteneur, svg) {
   conteneur.innerHTML = `<div class="gr re" id="re-tags"></div><button type="button" class="gr-plus" id="re-ajout-groupe" aria-label="Nouveau groupe">${svg('plus')}</button>`;
   const ecran = conteneur.querySelector('#re-tags');
   let contacts = [];
+  joueursDansContacts().then((n) => { if (n && ecran.isConnected) dessiner(); });   // les joueurs sont comptés même si je n'ai pas encore ouvert l'onglet Contacts
   async function dessiner() {
     contacts = await contactsVisibles();
     const tags = tousLesTags(contacts);
@@ -281,11 +284,12 @@ function ouvrirDate(svg, contacts, qui, apres) {
   const dlg = preparerFenetre('re-dlg-date');
   dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Date importante</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     ${qui ? '' : `<label class="gr-champ">Personne<select name="personne" data-recherche data-creer="contact"><option value=""></option>${[...contacts].sort(triNom).map((x) => `<option value="${x.id}">${echapper(nomComplet(x))}${x.surnom ? ` (${echapper(x.surnom)})` : ''}</option>`).join('')}</select></label>`}
-    <label class="gr-champ">Nom<input name="nom" autocomplete="off" required></label>
-    <label class="gr-champ">Date<input name="date" type="date" required></label>
+    <label class="gr-champ">Nom<input name="nom" autocomplete="off"></label>
+    <label class="gr-champ">Date<input name="date" type="date"></label>
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.querySelector('form').addEventListener('submit', async (ev) => {
-    ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim(); if (!nom || !f.date.value) return;
+    ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim();
+    if (!nom || !f.date.value) { if (nom || f.date.value) f.dataset.refus = '1'; return informer(nom ? 'Il manque la date' : 'Il manque le nom'); }
     const p = qui ?? await (await import('./cadeaux.js')).contactDe(f.personne.value); if (!p) { f.querySelector('.lo-cherche').focus(); return; }
     const n = { ...p, dates: [...(p.dates ?? []), { id: nouvelId(), nom, date: f.date.value }], modifie: Date.now() };
     await enregistrerObjet(n); dlg.close(); await apres(n);

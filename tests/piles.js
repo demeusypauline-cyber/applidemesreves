@@ -6,7 +6,7 @@ const NOMS = { 'rgb(114, 38, 61)': 'wine', 'rgb(213, 48, 109)': 'framboise', 'rg
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 800 } });
   p.on('pageerror', (e) => console.log('ERR', e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8765/'); await p.waitForSelector('#jour-forme .so-humeur', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   const lire = (sel) => p.$$eval(sel, (l) => l.map((x) => getComputedStyle(x.querySelector('rect, circle')).fill));
   const serie = async (nom, sel) => {
     const r = [];

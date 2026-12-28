@@ -34,7 +34,8 @@ function barres(lignes, max) {
 // Anneau à deux niveaux (Par couleur : familles puis couleurs précises ; Par catégorie : types puis catégories) ; toucher une part ou une puce montre le détail.
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
 // une part blanche ou presque se perdrait sur la carte blanche : elle garde un contour fin
-const tresClair = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return false; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 235; };
+const clarte = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return null; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const tresClair = (hex) => (clarte(hex) ?? 0) > 235, tresFonce = (hex) => (clarte(hex) ?? 255) < 50;   // ces parts ont un fin contour, sinon elles se perdent dans la page
 export function anneauSimple(parts, centre, unite, label) {
   const total = parts.reduce((t, x) => t + x.n, 0) || 1;
   const C = 60, ecart = parts.length > 1 ? 0.006 : 0;
@@ -46,7 +47,7 @@ export function anneauSimple(parts, centre, unite, label) {
     const d = b - a >= 0.999
       ? `M${point(r2, 0)} A${r2} ${r2} 0 1 1 ${point(r2, 0.4999)} A${r2} ${r2} 0 1 1 ${point(r2, 0)} M${point(r1, 0)} A${r1} ${r1} 0 1 0 ${point(r1, 0.4999)} A${r1} ${r1} 0 1 0 ${point(r1, 0)}Z`
       : `M${point(r2, a)} A${r2} ${r2} 0 ${grand} 1 ${point(r2, b)} L${point(r1, b)} A${r1} ${r1} 0 ${grand} 0 ${point(r1, a)}Z`;
-    return `<path d="${d}" style="fill:${x.hex}"${tresClair(x.hex) ? ' class="gr-part-claire"' : ''} fill-rule="evenodd" data-part="${echapper(x.nom)}" data-n="${x.n}" tabindex="0" role="button" aria-label="${echapper(x.nom)} : ${x.n}"><title>${echapper(x.nom)} : ${x.n}</title></path>`;
+    return `<path d="${d}" style="fill:${x.hex}"${tresClair(x.hex) ? ' class="gr-part-claire"' : tresFonce(x.hex) ? ' class="gr-part-foncee"' : ''} fill-rule="evenodd" data-part="${echapper(x.nom)}" data-n="${x.n}" tabindex="0" role="button" aria-label="${echapper(x.nom)} : ${x.n}"><title>${echapper(x.nom)} : ${x.n}</title></path>`;
   });
   // au centre : le total ; toucher une part y montre son nombre, son nom et son pourcentage (en gris clair)
   return `<svg viewBox="0 0 120 120" role="img" aria-label="${echapper(label)}" data-centre="${centre}" data-unite="${echapper(unite)}">${chemins.join('')}
@@ -91,9 +92,9 @@ const barresPossedePorte = (o) => {
 };
 // mini anneau double (Par saison) : arc extérieur = part possédée, arc intérieur = part portée (en %)
 const miniAnneau = (o) => {
-  const arc = (r, v, couleur) => { const c = 2 * Math.PI * r; return `<circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--gr-piste, #D9D4D4)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`; };
-  return `<div class="gr-mini-anneau"><svg viewBox="0 0 80 80" role="img" aria-label="Possédé ${o.a} %, porté ${o.b} %">${arc(34, o.a, 'var(--framboise)')}${arc(22, o.b, 'var(--wine)')}</svg>
-    <ul><li><i style="background:var(--framboise)"></i>Possédé <b>${o.a} %</b></li><li><i style="background:var(--wine)"></i>Porté <b>${o.b} %</b></li></ul></div>`;
+  const arc = (r, v, couleur) => { const c = 2 * Math.PI * r; return `<circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--sp-voile, #F8D8E6)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`; };
+  return `<div class="gr-mini-anneau"><svg viewBox="0 0 80 80" role="img" aria-label="Possédé ${o.a} %, porté ${o.b} %">${arc(34, o.a, 'var(--framboise)')}${arc(22, o.b, 'var(--gr-porte, var(--wine))')}</svg>
+    <ul><li><i style="background:var(--framboise)"></i>Possédé <b>${o.a} %</b></li><li><i style="background:var(--gr-porte, var(--wine))"></i>Porté <b>${o.b} %</b></li></ul></div>`;
 };
 function choixBarres(lignes, defaut) {
   const choisi = lignes.some((l) => l.nom === defaut) ? defaut : lignes[0].nom;

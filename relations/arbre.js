@@ -1,7 +1,7 @@
 // Relations › Mon arbre : ma famille dessinée en arbre (liens « Parent »), puis mes amis rangés par période (primaire, collège, lycée…).
 // Les figurants ne sont qu'un nom : pas de fiche à remplir. Tout vient des fiches et des liens, rien n'est écrit en dur.
 import { echapper } from '../garde-robe/commun.js';
-import { contactsVisibles, nomComplet, avatar, ouvrirFiche } from './contacts.js';
+import { contactsVisibles, joueursDansContacts, nomComplet, avatar, ouvrirFiche } from './contacts.js';
 import { liensVisibles } from './liens.js';
 
 const L = 74, H = 78, ECART = 8, COUPLE = 16, VPAS = 52, MARGE = 12;   // largeur d'une personne, hauteur, écarts, pas vertical
@@ -121,6 +121,7 @@ export async function afficherArbre(conteneur, svg) {
       defile.scrollLeft = xs.map((x) => x - 44).sort((g, h) => vus(h) - vus(g) || g - h)[0] ?? 0;
     }
   }
+  joueursDansContacts().then((n) => { if (n) recharger(); });
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); liens = await liensVisibles(); await dessiner(); };
   ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, recharger); });
   window.addEventListener('gr-synchronise', function s() { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', s); recharger(); });

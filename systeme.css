@@ -1,0 +1,122 @@
+/* Le système : les mêmes tailles, les mêmes espaces et les mêmes boutons sur tous les écrans (29 décembre 2026).
+   Chargé en dernier. Une nouvelle page n'a rien à régler : elle prend ces règles toute seule.
+   - titres : 3 niveaux seulement (rubrique 1.25rem, sous-rubrique 1rem, date ou période au milieu de ses flèches 1.0625rem) ; jamais de capitales
+   - départ : le premier élément est toujours à la même hauteur
+   - rangées qui défilent : elles vont jusqu'au bord de l'écran
+   - champs : un bloc plein, sans cadre, 48px, coins de 6px
+   - boutons en haut d'un écran : l'icône seule, 22px ; le seul bouton plein est l'action de l'écran */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  --bord: 18px;
+  @media (min-width: 720px) { --bord: 32px; }
+
+  /* ---- titres ---- */
+  & #sphere .contenu :is(h2, h3, legend):not(.gr-tuile *, .an-bloc *, .an-tete *, .fi-mois *, .fi-reste *, .bt-jour *, .sa-carte *, .sv-mois, .sa-tuile *, dialog *, .gr-vide *) { font-size: 1.25rem !important; line-height: 1.25 !important; font-weight: 800 !important; letter-spacing: -.02em !important; text-transform: none !important; color: var(--sp-encre) !important; }
+  & #sphere .contenu :is(h3, legend, .fi-jour h2, .re-an-mois h2, .re-an-mois h3, .jo-page fieldset *, .gr-compositeur h2, .gr-compositeur h3):not(.gr-tuile *, .an-bloc *, .sa-carte *, .sa-tuile *, dialog *, .gr-vide *) { font-size: 1rem !important; line-height: 1.3 !important; font-weight: 700 !important; letter-spacing: -.01em !important; text-transform: none !important; color: var(--sp-encre) !important; }
+  & #sphere .contenu .gr-compositeur h1 { font-size: 1.25rem !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+  & #sphere .contenu :is(.an-tete, .fi-mois, .bt-jour, .gr-sem-nav, .sa-agenda) :is(h1, h2, span:only-of-type):not(button *, .sa-j *, .sr) { font-size: 1.0625rem !important; font-weight: 700 !important; letter-spacing: -.01em !important; line-height: 1.3 !important; color: var(--sp-encre) !important; }
+  & #sphere .contenu :is(h2, h3) > small { font-size: .85rem !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--sp-doux) !important; background: none !important; }
+  & #sphere .contenu .lo-rayon-titre span { font-size: 1.25rem !important; }
+  & #accueil :is(.groupe-bascule span, #jour-titre) { font-size: 1.25rem !important; }
+
+  /* ---- même départ sur tous les écrans ---- */
+  & #sphere .contenu :is(.cadre-vue > .panneau, .re-bloc, .re-groupe, .gr-journal):not(dialog *) { padding-block: 0 !important; }
+  & #sphere .contenu .cadre-vue :is(#ob-resume, #jo-listes > .lo-cartes, .vg > .vg-titre:first-child, .re-bloc > h2) { margin-block-start: 0 !important; }
+  & #sphere .contenu .re-arbre { gap: 32px !important; } & #sphere .contenu .re-bloc { border: 0 !important; }
+  & #sphere .contenu .re-tags, & #sphere .contenu #re-tags { gap: 28px !important; }
+  & #sphere .contenu :is(.re-groupe-tete, .gr-marques-tete) { min-block-size: 32px !important; } & #sphere .contenu :is(.re-groupe-tete, .gr-marques-tete) .gr-icone-discrete { margin-block: -6px !important; }
+
+  /* ---- rangées qui défilent : jusqu'au bord ---- */
+  & #sphere .contenu :is(.lo-defile, .gr-rangee, .re-rangee, .gr-defile, .gr-pages, .gr-filtre-marques):not(dialog *, .gr-grille *, .lo-statuts *) { margin-inline: calc(var(--bord) * -1) !important; padding-inline: var(--bord) !important; scroll-padding-inline: var(--bord) !important; max-inline-size: none !important; scrollbar-width: none; }
+  & #sphere .contenu .lo-statuts:not(dialog *) > .lo-defile { margin-inline-start: calc(var(--bord) * -1) !important; padding-inline-start: var(--bord) !important; scroll-padding-inline-start: var(--bord) !important; scrollbar-width: none; }
+  & #sphere .contenu .lo-statuts:not(:has(> .gr-icone)):not(dialog *) > .lo-defile { margin-inline-end: calc(var(--bord) * -1) !important; padding-inline-end: var(--bord) !important; }
+
+  /* ---- champs ---- */
+  & #sphere .contenu :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], .gr-recherche *, .ev-colle-champ *, .sp-match *), select, textarea, .ev-colle-champ, .ld > button):not(dialog *) { background-color: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 6px !important; }
+  & #sphere .contenu :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), select, .ev-colle-champ):not(dialog *) { min-block-size: 48px !important; }
+  & #sphere .contenu textarea:not(dialog *) { resize: none !important; padding: 14px !important; }
+  & #sphere .contenu :is(input:not([type=checkbox], [type=radio], .gr-recherche *, .ev-colle-champ *), select, textarea, .ev-colle-champ):is(:focus-visible, :focus-within):not(dialog *) { box-shadow: inset 0 0 0 2px var(--sp-choix) !important; outline: 0 !important; }
+  & #sphere .contenu .gr-recherche:not(dialog *) { border-radius: 6px !important; }
+  & #sphere .contenu :not(.gr-recherche) > ::placeholder { color: var(--sp-doux) !important; opacity: 1 !important; }
+  & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file]), select, textarea, .gr-recherche) { border-radius: 6px !important; }
+
+  /* ---- boutons d'icône ---- */
+  & #sphere .contenu :is(.gr-bouton-filtres, .ev-grouper, .sa-journal, .fi-colle .gr-rond, .fi-saisie .gr-rond):not(dialog *) { background: none !important; box-shadow: none !important; color: var(--sp-encre) !important; }
+  & #sphere .contenu :is(.gr-bouton-filtres, .ev-grouper, .sa-journal):not(dialog *) svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; inline-size: 22px !important; block-size: 22px !important; }
+  & #sphere .contenu .ev-grouper[aria-pressed="true"] { background: var(--sp-choix) !important; } & #sphere .contenu .ev-grouper[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+  & #sphere .contenu :is(.gr-icone, .gr-rond, .gr-plus):not(dialog *, .bt-ctx) > svg { inline-size: 22px !important; block-size: 22px !important; }
+  /* un geste au bout d'une ligne : toujours le même rond à trait fin */
+  & #sphere .contenu :is(.ci-reprendre .gr-icone-ronde, .lo-geste:not(:has(span, b), :not(:has(svg)))):not(dialog *) { inline-size: 40px !important; block-size: 40px !important; min-block-size: 0 !important; min-inline-size: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; flex: none !important; border-radius: 50% !important; background: none !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; color: var(--sp-encre) !important; }
+  & #sphere .contenu .ci-reprendre .gr-icone-ronde svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; inline-size: 20px !important; block-size: 20px !important; }
+  & #sphere .contenu .lo-geste[aria-pressed="true"]:not(dialog *) { background: var(--sp-choix) !important; box-shadow: none !important; color: var(--sp-sur) !important; }
+
+  /* ---- lignes : posées sur la page, au bord du titre ---- */
+  & #sphere .contenu .fi-ligne:not(dialog *) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; }
+  & #sphere .contenu .vg-item:not(dialog *) { padding-inline: 0 !important; } & #sphere .contenu .vg-item:not(dialog *) label { padding-inline: 0 !important; }
+  & #sphere .contenu .gr-sem-jour { box-shadow: none !important; background: var(--sp-voile) !important; border-radius: 8px !important; }
+  & #sphere .contenu .gr-sem-jour.gr-sem-auj { background: #F5E8AA !important; }
+}
+
+/* ---- finitions écran par écran ---- */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  /* un bloc encore vide ne laisse pas de trou */
+  & #sphere .contenu .cadre-vue > .gr > :is(div, section, ul):empty { display: none !important; }
+  & #sphere .contenu .gr-stat:has(> :is(.gr-rangee, .re-rangee, .lo-defile)):not(dialog *) { overflow: visible !important; }
+  /* l'icône au bout d'une ligne ou d'un titre finit au bord, comme le texte */
+  & #sphere .contenu :is(.re-groupe-tete, .gr-marques-tete, .vg-item, .hb-ligne, .jo-tete, .gr-entete, .jo-page > header, .lo-statuts, .re-barre, .fi-entrees, .sa-corps-ligne, .ev-colle, .gr-propositions-tete, .bt-jour, .gr-sem-nav, .an-tete, .fi-mois):not(dialog *) > :is(.gr-icone-discrete, .gr-bouton-filtres):last-child { margin-inline-end: -11px !important; }
+  & #sphere .contenu :is(.bt-jour, .gr-sem-nav, .an-tete, .fi-mois):not(dialog *) > .gr-icone-discrete:first-child { margin-inline-start: -11px !important; }
+  & #sphere .contenu :is(.gr-bouton-filtres):not(dialog *) { inline-size: 44px !important; block-size: 44px !important; min-block-size: 0 !important; padding: 0 !important; border-radius: 50% !important; }
+  /* le nombre suit son titre */
+  & #sphere .contenu :is(.gr-titre-groupe, .lo-rayon-titre):not(dialog *, .bt-moment *) { justify-content: flex-start !important; align-items: baseline !important; gap: 8px !important; }
+  & #sphere .contenu .gr-titre-groupe:not(dialog *, .bt-moment *) > :is(span, small, h2 + *) { margin: 0 !important; font-size: .85rem !important; font-weight: 500 !important; color: var(--sp-doux) !important; }
+  /* le détail d'une ligne tient sur une ligne */
+  & #sphere .contenu .gr-infos > span:not(.gr-etiquette, .gr-puces, dialog *) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* semaine des tenues : un jour vide est une case vide */
+  & #sphere .contenu .gr-sem-vide { border: 0 !important; background: none !important; }
+  & #sphere .contenu .gr-compositeur { margin-block-start: 14px !important; }
+  /* voyages : le même écart que partout entre les filtres et la liste */
+  & #sphere .contenu .vg > .lo-defile + * { margin-block-start: 14px !important; } & #sphere .contenu .vg-carte { padding-block: 8px !important; }
+  /* objectifs : une carte pleine, sans contour */
+  & #sphere .contenu .ob-bulle { background: var(--sp-carte) !important; box-shadow: none !important; border: 0 !important; border-radius: 12px !important; }
+  & #sphere .contenu .ob-bulle .ob-anneau .ob-piste { stroke: var(--sp-page) !important; } & #sphere .contenu .ob-bulle .ob-grille i:not([data-fait]) { background: var(--sp-page) !important; }
+  & #sphere .contenu .ob-bulle[data-etat="Atteint"] { background: #F5E8AA !important; }
+  /* santé : le bouton d'export est à sa place, en bas des chiffres ; jours de la semaine sans capitales */
+  & #sphere .contenu .sa-exporter { position: static !important; background: none !important; padding: 0 !important; inline-size: 100% !important; margin: 0 !important; }
+  & #sphere .contenu :is(.sa-jours-tete, .sa-entete-jours, .sa-sem) { text-transform: none !important; letter-spacing: 0 !important; }
+  & #sphere .contenu .gr.sa { padding-block-end: 72px !important; }   /* le « + » ne recouvre pas l'export */
+  /* routines : tout sur la même ligne */
+  & #sphere .contenu .bt-moment .gr-titre-groupe { align-items: center !important; margin-block-end: 4px !important; }
+  & #sphere .contenu .bt-moment .gr-titre-groupe > * { margin-block: 0 !important; }
+  /* budget : les trois icônes de la même couleur */
+  & #sphere .contenu .fi-reste a svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
+  & #sphere .contenu .fi-jour h2::first-letter { text-transform: uppercase !important; }
+  /* accueil : les raccourcis sont des ronds, les sphères des carrés */
+  & #accueil #liste-raccourcis .raccourci { background: none !important; aspect-ratio: auto !important; padding: 0 !important; inline-size: 52px !important; block-size: 52px !important; min-block-size: 0 !important; }
+  & #accueil #liste-raccourcis:not([hidden]) { grid-template-columns: repeat(auto-fill, 52px) !important; gap: 12px !important; }
+  & #accueil #liste-raccourcis .raccourci .raccourci-icone { inline-size: 52px !important; block-size: 52px !important; } & #accueil #liste-raccourcis .raccourci .raccourci-icone svg { inline-size: 24px !important; block-size: 24px !important; }
+}
+
+/* ---- suite : finances, souvenirs, journal ---- */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .fi-entrees .gr-rond { background: none !important; box-shadow: none !important; color: var(--sp-encre) !important; inline-size: 44px !important; block-size: 44px !important; margin: 0 !important; } & #sphere .contenu .fi-entrees { gap: 4px !important; }
+  & #sphere .contenu .fi-entrees > input { border-radius: 6px !important; padding-inline: 14px !important; }
+  & #sphere .contenu .fi-entrees > .gr-rond:last-child { margin-inline-end: -11px !important; }
+  & #sphere .contenu .sv-mois.sv-annee-titre { margin-block-start: 0 !important; }
+  & #sphere .contenu .fi-reste svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
+  /* dates du journal sur une seule ligne */
+  & #sphere .contenu .jo-tete h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ---- fenêtres et derniers détails ---- */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .ld-bouton { border-radius: 6px !important; min-block-size: 48px !important; } & .ld-liste { border-radius: 12px !important; } & .ld-liste li { border-radius: 8px !important; }
+  & dialog textarea { resize: none !important; }
+  & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) { align-items: center !important; min-block-size: 44px; } & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) > .gr-icone:last-child { margin-inline: auto -11px !important; } & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) > * { margin-block: 0 !important; }
+  & #sphere .contenu .bt-zone { text-transform: none !important; letter-spacing: 0 !important; font-size: .85rem !important; font-weight: 600 !important; color: var(--sp-doux) !important; }
+  & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] { background: var(--sp-choix) !important; } & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .sa-entete span { text-transform: lowercase !important; letter-spacing: 0 !important; font-size: .75rem !important; } & #sphere .contenu .sa-entete span::first-letter { text-transform: uppercase !important; }
+  & #sphere .contenu .sv-ecran .gr-icone { background: none !important; } & #sphere .contenu .sv-ecran .gr-icone svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; }
+  & #sphere .contenu .sv-ecran { padding-block-start: 0 !important; }
+}
+:root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #F5E8AA; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #F5E8AA; } }
