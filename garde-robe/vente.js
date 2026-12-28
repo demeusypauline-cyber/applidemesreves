@@ -34,7 +34,7 @@ export async function afficherVente(conteneur, svg) {
     const total = liste.reduce((t, o) => t + (prixDe(o) ?? 0), 0);
     ecran.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vue === vue)));
     const bilan = partRecuperee(liste);
-    ecran.querySelector('#gr-total').innerHTML = `<h2>${liste.length} article${liste.length > 1 ? 's' : ''} · ${vue === 'Vendu' ? 'récupéré' : 'à récupérer'}</h2><b>${euros(total)}</b>${vue === 'Vendu' && bilan !== null ? `<span class="gr-bilan" title="Part du prix d’achat récupérée">${svg('vente')} ${bilan} %</span>` : ''}`;
+    ecran.querySelector('#gr-total').innerHTML = `<h2>${total ? liste.length + ' article' : 'Article'}${liste.length > 1 ? 's' : ''}${total ? ` · ${vue === 'Vendu' ? 'récupéré' : 'à récupérer'}` : ''}</h2><b>${total ? euros(total) : liste.length}</b>${vue === 'Vendu' && bilan !== null ? `<span class="gr-bilan" title="Part du prix d’achat récupérée">${svg('vente')} ${bilan} %</span>` : ''}`;
     const ul = ecran.querySelector('#gr-liste');
     if (!liste.length) { ul.innerHTML = `<li class="gr-vide" role="status">${svg('plus')}<span class="sr">Rien ici.</span></li>`; return; }
     ul.innerHTML = (await Promise.all(liste.map(async (o) => {

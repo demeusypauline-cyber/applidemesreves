@@ -1,5 +1,5 @@
 // Finances : une phrase remplit la fenêtre. « repas macdo avancé par Alix de 11 € » : 11 €, Restaurant, je le dois à Alix. Tout se passe sur l'appareil ; rien n'est enregistré avant la coche.
-// comprendre() est pure et testée (tests/phrase.js) : { type: 'depense' | 'dette' | 'rendu', montant, date, note, categorie, sous, sens, compte, personne }
+// comprendre() est pure et testée (tests/phrase.js) : { type: 'depense' | 'dette' | 'rendu' | 'revenu', montant, date, note, categorie, sous, sens, compte, personne }
 import { couper } from './categories.js';
 import { classer } from './ticket.js';
 
@@ -39,6 +39,7 @@ export function comprendre(texte, { gens = [], cats, auj }) {
     const l = t.slice(0, f).split(' '), x = l.at(-1), y = l.at(-2); if (!/^\p{L}[\p{L}'’-]+$/u.test(x) || PAS_UN_NOM.test(base(x))) return null; const deux = majuscule(x) && majuscule(y) && /^\p{L}+$/u.test(y) && l.length > 2 ? `${y} ${x}` : x; return { id: nouveau(deux), i: f - deux.length, f }; };
   const PAYE = '(?:avance|paye|regle)(?:e?s?|r)', MOI = "(?:(?:j'ai|je lui ai|je) )?";
   // [phrase, côté du nom, ce que ça veut dire, contact déjà connu exigé]
+  const RECU = s.match(/(?:^|\b(?:j'ai|on m'a) )(?:recu|gagne|touche|encaisse|donne|verse|vire|vendu)\b|^(?:salaire|paie|bourse|argent de poche|apl|caf)\b/);
   const regles = [
     [/ (?:qui )?m'a(?:vait)? rembourse\b/, 'avant', { type: 'rendu', sens: 'doit' }], [/\brembourse(?:e?s?)( .*?)? par /, 'apres', { type: 'rendu', sens: 'doit' }], [new RegExp(`${MOI}\\brembourse(?:r|e?s?)( .*?)? a `), 'apres', { type: 'rendu', sens: 'dois' }], [new RegExp(`${MOI}\\brembourse(?:r|e?s?)( )`), 'apres', { type: 'rendu', sens: 'dois' }, true],
     [/ (?:qui )?m'a(?:vait)? prete\b/, 'avant', { sens: 'dois', compte: false }], [/\bprete(?:e?s?)( .*?)? par /, 'apres', { sens: 'dois', compte: false }], [new RegExp(`${MOI}\\bemprunte(?:e?s?)( .*?)? a `), 'apres', { sens: 'dois', compte: false }], [new RegExp(`${MOI}\\bprete(?:e?s?)( .*?)? a `), 'apres', { sens: 'doit' }],
@@ -48,6 +49,8 @@ export function comprendre(texte, { gens = [], cats, auj }) {
   let sens = null, reste = t;
   for (const [r, cote, dit, connu] of regles) { const x = s.match(r); if (!x) continue; const f = x.index + x[0].length, n = cote === 'avant' ? avantNom(x.index) : apresNom(f, connu); if (!n) continue;
     const entre = x[1] ? t.slice(x.index + x[0].indexOf(x[1]), x.index + x[0].indexOf(x[1]) + x[1].length) : ''; reste = `${t.slice(0, cote === 'avant' ? n.i : x.index)} ${entre} ${t.slice(cote === 'avant' ? f : n.f)}`; sens = { type: 'dette', compte: dit.sens === 'dois', ...dit, personne: n.id }; break; }
+  if (!sens && !RECU) { const x = s.match(/ m'a (?:donne|offert|verse|vire)\b/); if (x && montant) { sens = { type: 'revenu' }; reste = `${t.slice(0, x.index)} ${t.slice(x.index + x[0].length)}`; } }
+  if (!sens && RECU) { sens = { type: 'revenu' }; if (!/salaire|paie|bourse|argent|apl|caf|vendu/.test(RECU[0])) reste = t.slice(0, RECU.index) + t.slice(RECU.index + RECU[0].length); }
   // 4. le reste dit pour quoi, et donc où le ranger
   let note = reste.replace(/\s+/g, ' ').replace(/^[\s,.;:!?-]+|[\s,;:!?-]+$/g, ''); const FIN = /^(?:(?:j'ai|je lui|c'est|pour|de|du|des|d'|la|le|les|l'|un|une|a|au|aux|en|et|paye|payer|depense|achete|acheter)(?=\s|$)\s*|(?:l'|d'))/, QUEUE = /\s+(?:pour|de|du|a|en|et|le|la|que|qui|c'est)$/;
   for (let x; note && (x = base(note).match(FIN));) note = note.slice(x[0].length); for (let x; (x = base(note).match(QUEUE));) note = note.slice(0, x.index); note = note.trim(); note = note.charAt(0).toUpperCase() + note.slice(1);

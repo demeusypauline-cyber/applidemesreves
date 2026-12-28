@@ -24,7 +24,7 @@ const routeDe = (o) => {
     case 'envie-idee': return ['#/relations/wishlist', 'Wishlist'];
     case 'recette': return ['#/maison/repas', 'Recettes'];
     case 'article': return ['#/maison/courses', 'Courses'];
-    case 'depense': return ['#/finances/depenses', 'Dépenses'];
+    case 'depense': case 'revenu': return ['#/finances/depenses', 'Dépenses'];
     case 'dette': return ['#/finances/dettes', 'Dettes'];
     case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
     case 'epargne': return ['#/finances/epargne', 'Épargne'];
@@ -39,7 +39,7 @@ const routeDe = (o) => {
     default: return null;
   }
 };
-const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? (o.nature === 'depense' || o.nature === 'dette' ? o.note || o.categorie : null) ?? o.texte?.slice(0, 40) ?? '';
+const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? (o.nature === 'depense' || o.nature === 'dette' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
 const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
 const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

@@ -37,7 +37,7 @@ export function aLaDate(a, date) {
 const partDe = (a) => Math.min(nombre(a.montant), Math.max(0, nombre(a.part)));
 export const maPart = (a) => (!a.personne ? nombre(a.montant) : a.paye === 'autre' ? partDe(a) || nombre(a.montant) : nombre(a.montant) - partDe(a));
 export const coutMensuel = (a) => maPart(a) * ({ jour: 365 / 12, semaine: 365 / 84, an: 1 / 12 }[a.periodicite] ?? 1) / pas(a);
-export const debutDe = (a, auj) => a.debut || `${a.cree ? new Date(a.cree).toISOString().slice(0, 7) : auj.slice(0, 7)}-01`;
+export const debutDe = (a, auj) => a.debut || `${a.cree ? new Date(a.cree - new Date(a.cree).getTimezoneOffset() * 6e4).toISOString().slice(0, 7) : auj.slice(0, 7)}-01`;
 const passees = (a, auj) => echeances(a, debutDe(a, auj), auj).filter((d) => !a.sautes?.includes(d));
 export const depensesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees(a, auj).map((date) => { const v = aLaDate(a, date); return { id: `abo-${a.id}-${date}`, date, montant: maPart(v), categorie: v.categorie || 'Autre', sous: v.sous ?? '', note: a.nom, lien: 'finances/abonnements', lie: true, abo: a.id }; })).filter((x) => x.montant > 0);
 // Ce qui sortira encore de mon compte d'ici la fin du mois

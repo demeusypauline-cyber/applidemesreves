@@ -592,3 +592,13 @@
   & .hb-case:not(.hb-fait, .hb-repos, #s, #t) { background: #000 !important; } & .hb-case.hb-repos:not(#s, #t) { box-shadow: inset 0 0 0 1px #000 !important; }
   & .hb :is(b, .hb-serie):not(#s) { color: #EF92C1 !important; }
 }
+
+/* 29 décembre 2026 : lisible en sombre, deux colonnes sur tablette */
+:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] {
+  & .gr-anneau-vue path[style*="var(--wine)"]:not(#s) { fill: #72263D !important; } & .gr-anneau-vue path[style*="#000"]:not(#s) { fill: #fff !important; }
+  & .gr-anneau-vue path:is([style*="#1f1d22"], [style*="#1f2a55"], [style*="#6e1230"]):not(#s) { stroke: #F8D8E6 !important; stroke-width: .7 !important; }
+  & #sphere .hb-bilan b:not(#s) { color: var(--sp-choix) !important; } & .ma-semaine.fi-piste:not(#s):not(#t) { background: #72263D !important; }
+}
+@media (min-width: 720px) {
+  :is(#s #s #s, :root)[data-style="spotify"] #sphere #gr-liste.gr-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 28px !important; } :is(#s #s #s, :root)[data-style="spotify"] #sphere #gr-liste > .gr-vide { grid-column: 1 / -1; }
+}

@@ -16,7 +16,7 @@ const depuis = (t) => { const j = jours(t); return j < 1 ? "aujourd'hui" : j < 6
 // Utilisation du dressing sur un an (règle : objectif des réglages, 85 % au départ, avant d'acheter)
 async function utilisation(objets) {
   const dressing = objets.filter((o) => o.statut === 'Dressing' && !pieceMaison(o));
-  const fin = new Date().toISOString().slice(0, 10), debut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const auj = new Date(); auj.setMinutes(auj.getMinutes() - auj.getTimezoneOffset()); const fin = auj.toISOString().slice(0, 10), debut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
   const portes = new Set();
   for (const j of await journalVisible()) if (j.date >= debut && j.date <= fin) for (const id of j.pieces ?? []) portes.add(id);
   return dressing.length ? Math.round((dressing.filter((o) => portes.has(o.id)).length / dressing.length) * 100) : 100;
@@ -55,7 +55,7 @@ export async function afficherWishlist(conteneur, svg) {
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('envie')}</span>
         <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque || o.categorie || o.type, o.cree ? `envie depuis ${depuis(o.cree)}` : ''].filter(Boolean).map(echapper).join(' · ')}</span>
           ${ecart > 0 ? `<span class="gr-etiquette gr-depasse">+${euros(ecart)} sur mon prix</span>` : ''}</span>
-        <b class="gr-prix">${o.prix != null ? euros(o.prix) : ''}</b>
+        <b class="gr-prix">${o.prix ? euros(o.prix) : ''}</b>
       </button>${/^https?:\/\//i.test(o.lien ?? '') ? `<a class="gr-lien-boutique" href="${echapper(o.lien)}" target="_blank" rel="noopener" aria-label="Ouvrir la boutique : ${echapper(o.intitule)}">${svg('lien')}</a>` : ''}</li>`;
     }));
     ul.innerHTML = lignes.join('');
@@ -78,7 +78,7 @@ export async function afficherWishlist(conteneur, svg) {
     dlg.innerHTML = `
       <form method="dialog" class="gr-form">
         <div class="gr-entete-achat"><span class="gr-photo">${u ? `<img src="${u}" alt="">` : svg('envie')}</span>
-          <div class="gr-entete-texte"><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix != null ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div>
+          <div class="gr-entete-texte"><h1 id="gr-titre-achat">${echapper(o.intitule)}</h1><span>${o.prix ? euros(o.prix) : ''}${o.prixSuggere != null ? ` · mon prix ${euros(o.prixSuggere)}` : ''}</span></div>
           <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${regles.length ? `<fieldset class="gr-groupe"><legend>Mes règles</legend><div class="gr-regles">${regles.map((r) => `<label class="gr-regle"><input type="checkbox" name="regle"><span>${echapper(r)}</span></label>`).join('')}</div></fieldset>` : ''}
         <label class="gr-champ">Prix payé (€)<input name="prixPaye" type="number" inputmode="decimal" min="0" step="0.01" value="${o.prix ?? ''}"></label>

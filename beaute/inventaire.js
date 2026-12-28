@@ -19,7 +19,8 @@ const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'E
 export const ZONES = ['Visage', 'Corps'];
 export const ETATS = ['En cours', 'En réserve', 'Fini'];
 // Fin de vie : date d'ouverture + durée après ouverture (PAO, en mois) → « Périmé » ou « Bientôt » (30 jours)
-export function peremption(o, auj = new Date().toISOString().slice(0, 10)) {
+const jourLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+export function peremption(o, auj = jourLocal()) {
   if (!o.ouverture || !Number(o.pao) || o.etat === 'Fini') return null;
   const d = new Date(o.ouverture + 'T12:00:00'); d.setMonth(d.getMonth() + Number(o.pao));
   const fin = d.toISOString().slice(0, 10), reste = Math.round((new Date(fin + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 86400000);
