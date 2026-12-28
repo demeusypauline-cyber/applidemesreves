@@ -104,6 +104,7 @@ const tous = (p) => p.evaluate(async () => {
   await parfum('Fleur', ['Bergamote'], ['Rose'], ['Vanille'], 5, 'Robe noire');
   await parfum('Nuit', ['Poivre rose'], ['Rose'], ['Oud'], 2, 'Tailleur');
   await parfum('Soleil', ['Citron'], ['Jasmin'], ['Vanille'], 4, 'Jean blanc');
+  await p.waitForFunction(() => document.querySelectorAll('.lo-carte').length === 3, null, { timeout: 5000 }).catch(() => {});
   ok(await p.$$eval('.lo-carte', (l) => l.length) === 3 && (await p.$eval('.lo-carte', (e) => e.innerText)).includes('Fleur'), 'Parfums : trois parfums, le mieux noté en premier');
   await p.click('[data-onglet="stats"]');
   const niveaux = await p.$$eval('#pf-odeurs .pf-niv', (l) => l.map((n) => n.querySelector('h3').textContent + ':' + [...n.querySelectorAll('[data-odeur]')].map((b) => b.dataset.odeur).join('+')));
