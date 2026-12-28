@@ -103,7 +103,7 @@ export async function afficherMemos(conteneur, svg) {
       ${m.titre ? `<b>${echapper(m.titre)}</b>` : ''}<span class="jo-memo-texte">${paragraphes(debut(m.texte, 280))}</span>
       <small>${echapper(dateCourte(iso(m.modifie ?? m.cree)))}</small></button></li>`;
   function dessiner() {
-    ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-champ re-recherche"><span class="sr">Chercher</span><input type="search" id="jo-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
+    ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-recherche re-recherche"><span class="sr">Chercher</span>${svg('recherche')}<input type="search" id="jo-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
     dessinerListe();
   }
   function dessinerListe() {
