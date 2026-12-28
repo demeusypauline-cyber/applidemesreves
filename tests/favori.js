@@ -11,6 +11,7 @@ const PAGES = {
   // comme Intimissimi : fiche avec un retour à la ligne interdit, autres articles avant et après, et couleur changée sur place (l'image officielle reste l'ancienne)
   '/haut': `<title>Haut</title><meta property="og:image" content="https://images.exemple/ABC28X1467-F.svg"><div class="price"><span itemprop="price" content="69.90">69,90 €</span></div><script type="application/ld+json">{"@type":"ProductGroup","name":"Haut l&eacute;ger","description":"a\nb","image":["https://images.exemple/ABC28X1467-M.svg","https://images.exemple/ABC28X1467-F.svg"],"hasVariant":[{"@type":"Product","offers":{"price":"36.9"}}]}</script><h1>Haut</h1>${['ABC28X130-M', 'ABC28X130-F'].map((x) => `<img src="https://images.exemple/${x}.svg" width="380" height="570">`).join('')}<img src="https://images.exemple/ABC28X1467-F.svg" width="180" height="270">`,
   '/haut-sans-fiche': `<title>Haut simple</title><meta property="og:image" content="https://images.exemple/ABC28X130-F.svg"><div class="price"><span itemprop="price" content="69.90">69,90 €</span></div><h1>Haut simple</h1><div class="price">36,90 €</div><img src="https://images.exemple/ABC28X130-M.svg" width="380" height="570"><img src="https://images.exemple/ABC28X130-F.svg" width="380" height="570">`,
+  '/mascara': `<title>Mascara fictif</title>${ld({ '@type': 'Product', name: 'Mascara fictif', image: 'https://d1flfk77wl2xk4.cloudfront.net/x/l_p1.svg', offers: { price: '6.57', priceCurrency: 'EUR' } })}`,
   '/ferme': `<title>x</title>${ld({ '@type': 'Product', name: 'Pull fictif', image: 'https://ferme.exemple/p.svg', offers: { price: 30 } })}`,
 };
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -20,6 +21,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.route('https://boutique.exemple/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGES[new URL(r.request().url()).pathname] ?? '' }));
   await p.route('https://images.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: /130-F/.test(r.request().url()) ? SVG.replace('#D5306D', '#0000FF') : /130-M/.test(r.request().url()) ? SVG.replace('#D5306D', '#00FF00') : SVG }));
   await p.route('https://ferme.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://autre.exemple' }, body: SVG }));
+  await p.route('https://d1flfk77wl2xk4.cloudfront.net/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://autre.exemple' }, body: SVG }));   // comme YesStyle : visible, mais interdite de copie
   await p.route('https://script.google.com/**', (r) => { if (/"apercu"/.test(r.request().postData() ?? '')) script++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(/"apercu"/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
   await p.goto(A); await p.evaluate(() => { localStorage.setItem('reves-gr-sync', 'https://script.google.com/macros/s/FAUX/exec'); localStorage.setItem('reves-gr-sync-cle', 'cle-de-test'); });
   const idees = () => p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); return Promise.all((await d.tousLesObjets()).filter((o) => o.nature === 'envie-idee' && !o.supprime).map(async (o) => { const f = await d.lirePhoto(o.id).catch(() => null); let px = null; if (f) { const i = await createImageBitmap(f), c = new OffscreenCanvas(1, 1).getContext('2d'); c.drawImage(i, 0, 0, 1, 1); px = [...c.getImageData(0, 0, 1, 1).data]; } return { ...o, px }; })); });
@@ -43,7 +45,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const haut = async () => (await idees()).find((x) => /coul=130/.test(x.liens[0]));
   await p.goto(A); await abimer(false); await favori('/haut?coul=130'); let h2 = await haut(); ok(h2.prix === 36.9 && h2.px[2] > 200 && h2.px[0] < 60, 'Article mal lu : recliquer répare le prix et la photo');
   await p.goto(A); await abimer(true); await favori('/haut?coul=130'); h2 = await haut(); ok(h2.prix === 36.9 && h2.px[0] > 190, 'Photo choisie par moi : gardée, seul le prix suit');
+  reponse = { erreur: 'page', code: 403 }; await favori('/mascara'); let ma = (await idees()).find((x) => /Mascara/.test(x.titre));
+  const vue = async () => { await p.waitForTimeout(500); return p.evaluate((id) => { const i = document.querySelector(`[data-idee="${id}"] .ev-photo img`); return !!i && i.naturalWidth > 0; }, ma.id); };
+  ok(ma?.prix === 6.57 && /cloudfront/.test(ma.photoUrl) && await vue(), 'Photo interdite de copie (YesStyle) : montrée depuis son adresse');
+  await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, photoUrl: null }); }, ma.id);
+  await favori('/mascara'); ma = (await idees()).find((x) => x.id === ma.id); ok(/cloudfront/.test(ma.photoUrl) && await vue(), 'Idée déjà là sans photo : recliquer la montre');
   await p.goto(A); await p.evaluate(() => { location.hash = '#favori=' + encodeURIComponent(JSON.stringify({ lien: 'javascript:alert(1)', titre: '<img src=x onerror=alert(1)>', photo: 'data:text/html;base64,AAAA' })); }); await p.waitForSelector('#pa-dlg[open]');
-  ok(/Pas de lien/.test(await p.innerText('#pa-dlg')) && (await idees()).length === 7, 'Adresse piégée : refusée, rien n’est ajouté');
+  ok(/Pas de lien/.test(await p.innerText('#pa-dlg')) && (await idees()).length === 8, 'Adresse piégée : refusée, rien n’est ajouté');
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

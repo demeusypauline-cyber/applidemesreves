@@ -336,10 +336,12 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
     if (lu && ((sansPhoto && !lu.data) || (!deja.prix && !nombre(lu.prix)))) { dire('Je cherche ce qui manque…'); lu = await completerLecture(lu, lien, { photo: sansPhoto && !lu.data, prix: !deja.prix && !nombre(lu.prix) }); }
     const la = await relire(deja.id); if (!la) return deja.id;
     const maj = {}, trouve = [];
+    if (!lu?.data && lu?.photoUrl && !la.photoMaj && !la.photoUrl) { maj.photoUrl = lu.photoUrl; trouve.push('photo'); }
     const parFavori = la.photoMaj && la.photoMaj - la.cree < 60000;   // photo arrivée dans la minute de l'ajout
     if (lu?.data && !la.photoUrl && (!la.photoMaj || parFavori)) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
     if (nombre(lu?.prix) && nombre(lu.prix) !== la.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
-    if (trouve.length) await enregistrerObjet({ ...la, ...maj, modifie: Date.now() });
+    if (lu && !la.sphere && liste.personne === MOI && (la.modifie ?? 0) - (la.cree ?? 0) < 60000) { const s = sphereDe(la.titre, lien); if (s) { maj.sphere = s; trouve.push('sphère'); } }   // jamais modifiée depuis l'ajout : la sphère peut encore se deviner
+    if (trouve.length) { const n = { ...la, ...maj, modifie: Date.now() }; await enregistrerObjet(n); if (maj.sphere) await lierIdee(n, false, la, false); }
     dire(trouve.length ? `Mis à jour (${trouve.join(', ')}) : ${deja.titre}` : `Déjà dans la wishlist : ${deja.titre}`); return deja.id;
   }
   const t = Date.now(), provisoire = titre.trim() || domaine(lien);
@@ -347,7 +349,7 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
   await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
   try {
     const r = lu ? await completerLecture(lu, lien) : await apercuLien(lien), maj = {};
-    if (r.data) { await enregistrerPhoto(i.id, await photoLue(r)); maj.photoMaj = Date.now(); }
+    if (r.data) { await enregistrerPhoto(i.id, await photoLue(r)); maj.photoMaj = Date.now(); } else if (r.photoUrl) maj.photoUrl = r.photoUrl;
     const o = await relire(i.id); if (!o) return i.id;   // supprimée entre-temps : je ne la fais pas revenir
     if (r.titre && o.titre === provisoire) maj.titre = sansBoutique(r.titre, lien).slice(0, 160);
     if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
@@ -356,7 +358,7 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
       n.sphere = sphereDe(n.titre, lien) || null; if (n.sphere === 'habit') { n.categorie = categorieDe(n.titre) || null; if (n.categorie) await ajouterCategorie(n.categorie); }
     }
     await enregistrerObjet(n); if (n.sphere && n.sphere !== o.sphere) await lierIdee(n, false, o, false);
-    const manque = [!r.data && 'photo', !nombre(r.prix) && 'prix'].filter(Boolean); dire(manque.length ? `Ajouté, sans ${manque.join(' ni ')} : la page ne les donne pas` : 'Ajouté');
+    const manque = [!r.data && !r.photoUrl && 'photo', !nombre(r.prix) && 'prix'].filter(Boolean); dire(manque.length ? `Ajouté, sans ${manque.join(' ni ')} : la page ne les donne pas` : 'Ajouté');
   } catch (err) { dire(/boutique bloque/.test(err.message) ? 'Ajouté. Cette boutique bloque la lecture automatique : ouvre l’idée pour mettre la photo et le prix' : `Ajouté, sans photo ni prix : ${err.message}`); }
   return i.id;
 }
@@ -517,7 +519,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
   });
   // photo de l'idée
   const apercu = form.querySelector('#ev-apercu'), retirer = form.querySelector('#ev-retirer-photo');
-  const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('cadeau'); retirer.hidden = !url; };
+  const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="" referrerpolicy="no-referrer">` : svg('cadeau'); retirer.hidden = !url; };
   if (!i.photoMaj && /^https:/.test(i.photoUrl ?? '')) montrer(echapper(i.photoUrl));
   if (i.photoMaj) lirePhoto(i.id).then((b) => { if (b) montrer(URL.createObjectURL(b)); }).catch(() => {});
   // sans photo à elle : celle de la fiche liée, que le lien peut toujours remplacer

@@ -39,7 +39,7 @@ export function categorieDe(titre) {
 // La sphère d'une idée ajoutée par lien : seulement si la boutique ou le titre ne laisse pas de doute, sinon aucune (je choisis alors moi-même)
 const PARFUM = /\b(eau de (parfum|toilette|cologne)|extrait de parfum|parfum)\b/, MAQUILLAGE = /\b(mascara|rouge a levres|fond de teint|gloss|eye ?liner|blush|bronzer|highlighter|palette|fard|correcteur|anti ?cernes|crayon (yeux|levres)|poudre)\b/, SOIN = /\b(serum|creme (solaire|hydratante|visage|de jour|de nuit)|nettoyant|demaquillant|exfoliant|gommage|tonique|contour des yeux|spf ?\d*)\b/;
 const BOUTIQUES = [[/(^|\.)(intimissimi|calzedonia|tezenis|zara|hm|mango|bershka|stradivarius|pullandbear|asos|vinted|zalando|shein|uniqlo|jennyfer|undiz|etam|promod|kiabi|besson-chaussures|sezane|na-kd)\./, 'habit'],
-  [/(^|\.)(kikocosmetics|kikomilano|sephora|nocibe|marionnaud|lookfantastic|yves-rocher|typology|beautybay)\./, 'beaute'], [/(^|\.)(babelio|decitre|furet|livredepoche|placedeslibraires)\./, 'livre'], [/(^|\.)(ikea|maisonsdumonde|leroymerlin|hemahome)\./, 'maison']];
+  [/(^|\.)(kikocosmetics|kikomilano|sephora|nocibe|marionnaud|lookfantastic|yves-rocher|typology|beautybay|yesstyle|stylevana)\./, 'beaute'], [/(^|\.)(babelio|decitre|furet|livredepoche|placedeslibraires)\./, 'livre'], [/(^|\.)(ikea|maisonsdumonde|leroymerlin|hemahome)\./, 'maison']];
 export function sphereDe(titre, lien) {
   const t = plat(titre); let h = ''; try { h = new URL(lien).hostname; } catch { /* pas d'adresse */ }
   const boutique = BOUTIQUES.find(([r]) => r.test(h))?.[1] ?? '';

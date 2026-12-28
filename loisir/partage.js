@@ -81,12 +81,14 @@ async function creerTitre(lieu, lien, titrePartage, lu) {
 }
 
 // Page déjà lue par le favori Chrome. L'adresse peut venir de n'importe où : je ne garde que du texte court, un prix et une image JPEG, et rien n'est ajouté sans mon choix.
+// La boutique interdit de copier sa photo (YesStyle) : l'appli la montre alors depuis son adresse. Mêmes sites que « img-src » dans index.html.
+const imageSure = (u) => /^https:\/\/(d1flfk77wl2xk4\.cloudfront\.net|www\.lecreuset\.fr|www\.intimissimi\.com|asset\.swarovski\.com)\/[^\s"'<>]{1,500}$/.test(String(u ?? ''));
 export function choisirFavori(svg, f) {
   let lien = ''; try { const u = new URL(String(f.lien)); for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|srsltid|gad_|gbraid|wbraid)/.test(k)) u.searchParams.delete(k); u.hash = ''; lien = u.href.replace(/,/g, '%2C'); } catch { /* pas une adresse */ }
   const photo = String(f.photo ?? '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/)?.[1] ?? '', brut = document.createElement('textarea'); brut.innerHTML = String(f.titre ?? '');   // « l&eacute;ger » → « léger »
   const titre = brut.value.replace(/\s+/g, ' ').trim().slice(0, 200);
   let prix = String(f.prix ?? '').replace(/[^\d.,]/g, ''); if (/,.*\./.test(prix)) prix = prix.replace(/,/g, ''); else if (/\..*,/.test(prix)) prix = prix.replace(/\./g, '');
-  choisirPartage(svg, lien, titre, { titre, prix, ...(photo && photo.length < 4e5 ? { data: photo, type: 'image/jpeg' } : {}) });
+  choisirPartage(svg, lien, titre, { titre, prix, ...(photo && photo.length < 4e5 ? { data: photo, type: 'image/jpeg' } : imageSure(f.image) ? { photoUrl: f.image } : {}) });
 }
 export function choisirPartage(svg, texte, titre, lu = null) {
   const lien = liensDe(texte)[0], d = preparerFenetre('pa-dlg'); d.setAttribute('aria-labelledby', 'pa-titre');
