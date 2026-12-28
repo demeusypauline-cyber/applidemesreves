@@ -12,7 +12,7 @@ export async function afficherPlanning(conteneur, svg, { voyageId = null } = {})
       ${jours.length ? jours.map((d, i) => {
         const l = [...(v.planning?.[d] ?? [])].sort((a, b) => (a.heure || '99') < (b.heure || '99') ? -1 : 1);
         return `<section class="vg-jour" data-jour="${d}"><h2 class="vg-titre">Jour ${i + 1} · ${dateLongue(d)}</h2>
-          <ul class="vg-items">${l.map((x) => `<li class="vg-item"><label><input type="checkbox" data-fait="${x.id}" ${x.fait ? 'checked' : ''}>${x.heure ? `<small>${echapper(x.heure)}</small>` : ''}<span class="vg-nom">${echapper(x.texte)}</span></label><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('corbeille')}</button></li>`).join('')}</ul>
+          <ul class="vg-items">${l.map((x) => `<li class="vg-item" data-id="${x.id}"><button type="button" class="gr-icone gr-icone-discrete vg-poignee" data-poignee aria-label="Déplacer ${echapper(x.texte)} : glisser, ou flèches haut et bas">${svg('deplacer')}</button><label><input type="checkbox" data-fait="${x.id}" ${x.fait ? 'checked' : ''}>${x.heure ? `<small>${echapper(x.heure)}</small>` : ''}<span class="vg-nom">${echapper(x.texte)}</span></label><button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer ${echapper(x.texte)}">${svg('corbeille')}</button></li>`).join('')}</ul>
           <form class="vg-ajout" data-ajout="${d}"><label class="sr" for="vg-h-${d}">Heure</label><input id="vg-h-${d}" type="time" name="heure"><label class="sr" for="vg-t-${d}">Prévu</label><input id="vg-t-${d}" name="texte" autocomplete="off" placeholder="Ce qui est prévu"><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('plus')}</button></form></section>`; }).join('')
         : '<p class="vide">Fixe les dates du voyage pour le planifier jour par jour.</p>'}</div>`;
   }
@@ -38,6 +38,21 @@ export async function afficherPlanning(conteneur, svg, { voyageId = null } = {})
     const v = await actuel(), d = r.closest('[data-jour]').dataset.jour;
     await enregistrer({ ...v, planning: { ...v.planning, [d]: v.planning[d].filter((x) => x.id !== r.dataset.retirer) } });
     dessiner();
+  });
+  // déplacer une activité vers un autre jour : glisser la poignée, ou flèches au clavier
+  async function versJour(id, de, vers) { if (!vers || de === vers) return; const v = await actuel(), x = v.planning[de].find((y) => y.id === id); await enregistrer({ ...v, planning: { ...v.planning, [de]: v.planning[de].filter((y) => y.id !== id), [vers]: [...(v.planning[vers] ?? []), x] } }); await dessiner(); }
+  let prise = null; const jourDe = (el) => el?.closest?.('[data-jour]')?.dataset.jour;
+  conteneur.addEventListener('pointerdown', (e) => { const p = e.target.closest('[data-poignee]'); if (!p) return; const li = p.closest('[data-id]'); prise = { li, de: jourDe(li), y: e.clientY }; p.setPointerCapture(e.pointerId); li.classList.add('vg-pris'); e.preventDefault(); });
+  conteneur.addEventListener('pointermove', (e) => {
+    if (!prise) return; prise.li.style.translate = `0 ${e.clientY - prise.y}px`; prise.li.style.pointerEvents = 'none';
+    const s = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.vg-jour'); prise.vers = jourDe(s); conteneur.querySelectorAll('.vg-cible').forEach((x) => x.classList.remove('vg-cible')); if (prise.vers !== prise.de) s?.classList.add('vg-cible');
+    const b = e.clientY < 90 ? -14 : e.clientY > innerHeight - 90 ? 14 : 0; if (b) { scrollBy(0, b); prise.y -= b; }
+  });
+  const lacher = (e) => { if (!prise) return; const { li, de, vers } = prise; prise = null; li.style.translate = ''; li.style.pointerEvents = ''; li.classList.remove('vg-pris'); conteneur.querySelectorAll('.vg-cible').forEach((x) => x.classList.remove('vg-cible')); if (e.type === 'pointerup') versJour(li.dataset.id, de, vers); };
+  conteneur.addEventListener('pointerup', lacher); conteneur.addEventListener('pointercancel', lacher);
+  conteneur.addEventListener('keydown', async (e) => {
+    const p = e.target.closest?.('[data-poignee]'); if (!p || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault();
+    const id = p.closest('[data-id]').dataset.id, jours = [...conteneur.querySelectorAll('.vg-jour')].map(jourDe), de = jourDe(p); await versJour(id, de, jours[jours.indexOf(de) + (e.key === 'ArrowUp' ? -1 : 1)]); conteneur.querySelector(`[data-id="${id}"] [data-poignee]`)?.focus();
   });
   await dessiner();
 }

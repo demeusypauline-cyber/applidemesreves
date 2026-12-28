@@ -5,6 +5,8 @@
 import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
+import { barresMois, douzeMois } from '../garde-robe/stats.js';
+import { usages, coutParUsage } from './guide.js';
 
 export const RAYONS = {
   'Skin care': ['Démaquillant', 'Nettoyant', 'Exfoliant', 'Sérum', 'Crème hydratante', 'Crème solaire', 'Masque', 'Soin ciblé', 'Contour des yeux', 'Lèvres', 'Corps'],
@@ -13,6 +15,7 @@ export const RAYONS = {
 };
 export const ACTIFS = ['Niacinamide', 'Acide azélaïque', 'Rétinal', 'Rétinol', 'Acide glycolique', 'Acide mandélique', 'Acide salicylique', 'Alpha-arbutine',
   'Vitamine C', 'Acide tranexamique', 'Acide hyaluronique', 'Centella', 'Zinc', 'Céramides', 'SPF'];
+const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 export const ZONES = ['Visage', 'Corps'];
 export const ETATS = ['En cours', 'En réserve', 'Fini'];
 // Fin de vie : date d'ouverture + durée après ouverture (PAO, en mois) → « Périmé » ou « Bientôt » (30 jours)
@@ -22,6 +25,8 @@ export function peremption(o, auj = new Date().toISOString().slice(0, 10)) {
   const fin = d.toISOString().slice(0, 10), reste = Math.round((new Date(fin + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 86400000);
   return { fin, reste, etat: reste < 0 ? 'perime' : reste <= 30 ? 'bientot' : 'ok' };
 }
+// Dépensé par mois (12 derniers mois) : le prix d'un produit compte au mois de son achat, sinon de son ouverture
+export function depensesParMois(produits, mois) { return mois.map((m) => ({ mois: m, n: produits.filter((o) => o.prix > 0 && !o.offertPar && !o.offertParId && (o.dateAchat || o.ouverture || '').startsWith(m)).reduce((t, o) => t + o.prix, 0) })); }
 export const LIEUX = ['Chez moi', 'Trousse de voyage'];
 // les lieux de base + ceux que j'ai ajoutés moi-même à mes produits
 const lieuxConnus = (produits) => [...new Set([...LIEUX, ...produits.map((o) => o.lieu).filter(Boolean)])];
@@ -40,6 +45,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       </div>
       <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...lieuxConnus(produits).map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${v}" aria-pressed="${v === lieu}"><span>${t}</span></button>`).join('')}</div>
       <ul class="gr-grille" id="bt-grille"></ul>
+      <section class="gr-stat" id="bt-depenses" hidden></section>
       <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un ${TITRES[rayon]}">${svg('plus')}</button>
     </div>`;
   const ecran = conteneur.querySelector('.gr');
@@ -61,15 +67,21 @@ export async function afficherInventaire(conteneur, svg, rayon) {
     };
     // une ligne qui défile par type, dans l'ordre de la liste ; les produits finis à la fin
     const types = RAYONS[rayon];
+    const urgents = liste.map((o) => [o, peremption(o)]).filter(([, p]) => p && p.etat !== 'ok').sort((a, b) => a[1].reste - b[1].reste).map(([o]) => o);   // périmés et moins de 30 jours
     const enCours = liste.filter((o) => o.etat !== 'Fini');
     const groupes = [...types, ''].map((t) => [t || 'Autres', enCours.filter((o) => (types.includes(o.type) ? o.type : '') === t)]);
+    if (urgents.length) groupes.unshift(['À finir bientôt', urgents]);
     groupes.push(['Finis', liste.filter((o) => o.etat === 'Fini')]);
     grille.innerHTML = (await Promise.all(groupes.filter(([, l]) => l.length).map(async ([titre, l]) => `<li class="gr-rangee">
       <div class="gr-titre-groupe"><h2>${echapper(titre)}</h2><span>${l.length}</span></div>
       <ul class="gr-defile">${(await Promise.all(l.map(carte))).join('')}</ul></li>`))).join('');
   }
 
-  const recharger = async () => { produits = await produitsVisibles(rayon); vider(); dessiner(); };
+  function dessinerDepenses() {
+    const z = ecran.querySelector('#bt-depenses'), l = depensesParMois(produits, douzeMois(new Date().toLocaleDateString('sv-SE'))); z.hidden = !l.some((x) => x.n);
+    z.innerHTML = z.hidden ? '' : `<h2>Dépensé par mois</h2>${barresMois(l, euros)}`;
+  }
+  const recharger = async () => { produits = await produitsVisibles(rayon); vider(); dessiner(); dessinerDepenses(); };
   const fiche = (o) => ouvrirFicheProduit({ svg, rayon, produits, photo }, o, recharger);
   ecran.querySelector('#bt-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessiner(); });
   ecran.addEventListener('click', (e) => {
@@ -79,7 +91,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
   });
   const rafraichir = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
   window.addEventListener('gr-synchronise', rafraichir);
-  await dessiner();
+  await dessiner(); dessinerDepenses();
 }
 
 // Fiche d'un produit (fenêtre) : photo, nom, marque, type, état ; actifs et zones (skin care) ; teinte (maquillage) ;
@@ -123,6 +135,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
         <button type="button" class="gr-icone gr-icone-discrete" id="bt-achats-moins" aria-label="Un achat de moins">${svg('moins')}</button>
         <output id="bt-achats-n" aria-live="polite">${o.achats ?? 1}</output>
         <button type="button" class="gr-icone gr-icone-discrete" id="bt-achats-plus" aria-label="Un achat de plus">${svg('plus')}</button></div></div>
+      <p class="bt-cout" id="bt-cout" hidden></p>
       <label class="gr-champ">Durée après ouverture (mois)<input name="pao" type="number" inputmode="numeric" min="1" max="60" step="1" value="${o.pao ?? ''}"></label>
       <label class="gr-champ">Notes<textarea name="notes" rows="2">${echapper(o.notes)}</textarea></label>
       <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(o.lien)}"></label>
@@ -145,6 +158,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     photo = await reduirePhoto(f); montrer(URL.createObjectURL(photo));
   });
   dlg.querySelector('#bt-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrer(''); });
+  if (!nouveau && o.prix > 0) tousLesObjets().then((tous) => { const n = usages(o, tous.find((x) => x.id === 'beaute-routine' && !x.supprime), tous.filter((x) => !x.supprime && x.nature === 'beaute-jour')), c = coutParUsage(o, n), z = dlg.querySelector('#bt-cout'); if (c && z) { z.hidden = false; z.innerHTML = `<b>${euros(c)}</b> par usage · ${n} fois`; } });
   let achats = o.achats ?? 1;   // nombre de fois que ce produit a été acheté
   const majAchats = (n) => { achats = Math.min(99, Math.max(1, n)); dlg.querySelector('#bt-achats-n').textContent = achats; };
   dlg.querySelector('#bt-achats-moins').addEventListener('click', () => majAchats(achats - 1));

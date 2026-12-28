@@ -9,6 +9,13 @@ import { RAYONS } from './inventaire.js';
 import { apercuLien } from '../garde-robe/synchro.js';
 import { lienValide } from '../relations/envies.js';
 import { notesDuTexte } from './notes-parfum.js';
+import { compterFamilles } from './familles-parfum.js';
+import { anneauSimple } from '../garde-robe/stats.js';
+
+const TEINTES_FAMILLE = { 'Fraîche': '#F5E8AA', 'Fruitée': '#D5306D', Florale: '#EF92C1', Gourmande: '#72263D', 'Boisée': 'var(--pf-boise)', 'Ambrée': '#F8D8E6' };
+const jourMeme = () => new Date().toLocaleDateString('sv-SE');
+// porté ce jour-là, ou retiré si je retouche ; les dates restent triées
+export const basculerPorte = (p, d = jourMeme()) => ({ ...p, portes: p.portes?.includes(d) ? p.portes.filter((x) => x !== d) : [...(p.portes ?? []), d].sort() });
 
 export const NIVEAUX_NOTES = [['tete', 'Notes de tête'], ['coeur', 'Notes de cœur'], ['fond', 'Notes de fond']];
 export const NOTES = ['Bergamote', 'Citron', 'Orange', 'Mandarine', 'Pamplemousse', 'Citron vert', 'Néroli', 'Poire', 'Pomme', 'Pêche', 'Abricot', 'Litchi', 'Framboise', 'Cassis',
@@ -77,7 +84,9 @@ export async function afficherParfums(conteneur, svg) {
     const haut = bloc('Ce que j’aime : écart avec ma note moyenne', 'etoile', () => true, 99), bas = '';
     ecran.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', b.dataset.onglet === onglet));
     ecran.querySelector('#pf-odeurs').hidden = onglet !== 'stats'; ecran.querySelector('#lo-liste').hidden = onglet === 'stats';
-    ecran.querySelector('#pf-odeurs').innerHTML = haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note l’odeur de tes parfums pour voir quels ingrédients tu aimes.</p>';
+    const fam = compterFamilles(parfums.filter((p) => ongletDe(p) !== 'essayes').map(toutesLesNotes)), portes = parfums.filter((p) => p.portes?.length).sort((a, b) => b.portes.length - a.portes.length).slice(0, 8), maxP = portes[0]?.portes.length ?? 1;
+    const familles = (fam.length ? `<section class="gr-stat pf-familles"><h2>Familles</h2><div class="gr-anneau-zoom"><div class="gr-anneau-vue">${anneauSimple(fam.map((x) => ({ ...x, hex: TEINTES_FAMILLE[x.nom] })), fam.reduce((t, x) => t + x.n, 0), 'notes', 'Familles olfactives')}</div></div><ul class="pf-legende">${fam.map((x) => `<li><i class="gr-pastille" style="--c:${TEINTES_FAMILLE[x.nom]}"></i>${x.nom}</li>`).join('')}</ul></section>` : '') + (portes.length ? `<section class="gr-stat"><h2>Les plus portés</h2><ul class="sa-barres">${portes.map((p) => `<li><span>${echapper(p.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((p.portes.length / maxP) * 100)}%"></i></span><b>${p.portes.length}</b></li>`).join('')}</ul></section>` : '');
+    ecran.querySelector('#pf-odeurs').innerHTML = familles + (haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note l’odeur de tes parfums pour voir quels ingrédients tu aimes.</p>');
     const f = recherche.trim().toLowerCase();
     const liste = parfums.filter((p) => ongletDe(p) === onglet).filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => (t ?? '').toLowerCase().includes(f)))
       .sort((a, b) => (b.note ?? 0) - (a.note ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
@@ -128,7 +137,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       <label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter une note"></label></div></fieldset>`;
   };
   dlg.innerHTML = `<form method="dialog" class="gr-form">
-    <div class="gr-entete"><h1 id="pf-titre-dlg">${element ? echapper(p.nom) : 'Nouveau parfum'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-entete"><h1 id="pf-titre-dlg">${element ? echapper(p.nom) : 'Nouveau parfum'}</h1><span></span>${element ? `<button type="button" class="gr-icone gr-icone-discrete pf-porte" id="pf-porte" aria-pressed="${!!p.portes?.includes(jourMeme())}" aria-label="Porté aujourd’hui" title="Porté aujourd’hui">${svg('jour')}</button>` : ''}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(p.nom)}"></label>
     <label class="gr-champ">Marque<input name="marque" autocomplete="off" value="${echapper(p.marque ?? '')}"></label>
     <label class="gr-champ">Lien<span class="ev-lien-ligne"><input name="lien" autocomplete="off" inputmode="url" placeholder="Colle un lien" value="${echapper(p.lien ?? '')}">
@@ -149,6 +158,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="pf-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
+  form.querySelector('#pf-porte')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; Object.assign(p, basculerPorte(p)); b.setAttribute('aria-pressed', String(p.portes.includes(jourMeme()))); if (navigator.vibrate) navigator.vibrate(10); await enregistrerObjet({ ...element, portes: p.portes, modifie: Date.now() }); await apres(); });
 
   // notes : on ne voit que ce qui est choisi ; toucher le champ déplie la liste, taper filtre, Entrée ajoute une note qui n'existe pas encore
   const remplir = {};

@@ -4,14 +4,21 @@ import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesOb
 import { preparerFenetre } from '../garde-robe/commun.js';
 import { meteoDuVoyage, htmlMeteo, coordonnees } from './meteo.js';
 import { suggerer } from './suggestions.js';
+import { capsulesVisibles } from '../garde-robe/capsules.js';
+
+// Poids estimé de la valise en kilos : poids noté de chaque objet (grammes) × quantité ; null si rien n'est pesé
+export function poidsValise(items, quant) { const l = items.filter((i) => i.poids > 0); return l.length ? Math.round(l.reduce((t, i) => t + i.poids * (quant(i) ?? 0), 0) / 100) / 10 : null; }
 
 // la météo ne se redemande pas à chaque case cochée : gardée une demi-heure par voyage
 const cacheMeteo = new Map();
+// et gardée sur l'appareil : sans réseau en voyage, la dernière météo connue s'affiche quand même
+const CLE_METEO = 'reves-meteo-voyage';
+const gardee = (cle) => { try { const g = JSON.parse(localStorage.getItem(CLE_METEO)); return g?.cle === cle ? g.liste : null; } catch { return null; } };
 function chargerMeteo(v, conteneur, svg) {
   if (!v.destination || !nbJours(v)) return;
   const cle = [v.id, v.destination, v.debut, v.fin].join('|');
   if (!cacheMeteo.has(cle) || Date.now() - cacheMeteo.get(cle).t > 18e5) cacheMeteo.set(cle, { t: Date.now(), p: meteoDuVoyage(v) });
-  cacheMeteo.get(cle).p.then((liste) => {
+  cacheMeteo.get(cle).p.then((liste) => { if (liste?.length) try { localStorage.setItem(CLE_METEO, JSON.stringify({ cle, liste })); } catch { /* non gardée */ } return liste; }, (e) => { const g = gardee(cle); if (!g) throw e; cacheMeteo.delete(cle); return g; }).then((liste) => {
     const zone = conteneur.querySelector('#vg-meteo');
     if (zone) zone.innerHTML = liste?.length ? `<h2 class="vg-titre">${svg('soleil')}Météo</h2><ul class="vg-meteo-liste">${htmlMeteo(liste, svg)}</ul>` : '';
   }).catch(() => cacheMeteo.delete(cle));   // pas de réseau : rien d'affiché, on réessaiera
@@ -40,7 +47,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
         <section class="vg-meteo" id="vg-meteo" aria-label="Météo"></section>
         <div class="gr-puces vg-controles" role="radiogroup" aria-label="Contrôle">${v.controles.map((c) => `<label class="gr-puce"><input type="radio" name="vg-controle" value="${c.id}" ${c.id === controle ? 'checked' : ''}>${echapper(c.nom)}</label>`).join('')}</div>
         <form class="vg-ajout-controle" id="vg-ctrl"><label class="sr" for="vg-ctrl-nom">Nouveau contrôle</label><input id="vg-ctrl-nom" name="nom" placeholder="Hôtel 2…" autocomplete="off"><button type="submit" class="gr-rond" aria-label="Ajouter un contrôle">${svg('plus')}</button></form>
-        <p class="vg-progres" id="vg-progres"><b>${faits} / ${visibles.length}</b> cochés pour « ${echapper(v.controles.find((c) => c.id === controle).nom)} »</p>`
+        <p class="vg-progres" id="vg-progres"><b>${faits} / ${visibles.length}</b> cochés pour « ${echapper(v.controles.find((c) => c.id === controle).nom)} »${poidsValise(visibles, quant) !== null ? `<span class="vg-poids" title="Poids estimé">${svg('poids')}${poidsValise(visibles, quant).toLocaleString('fr-FR')} kg</span>` : ''}</p>`
         : ''}
       ${parCat.map(([c, l]) => `<h2 class="vg-titre">${c}</h2><ul class="vg-items">${l.map((i) => `<li class="vg-item"><label>${v ? `<input type="checkbox" data-coche="${i.id}" ${i.coches?.[controle] ? 'checked' : ''}>` : ''}<span class="vg-nom">${echapper(i.nom)}</span>${v ? `<b class="vg-qte">× ${quant(i)}</b>` : `<small>${i.mode === 'jour' ? `${i.n} par jour${i.plus ? ` + ${i.plus}` : ''}` : `× ${i.n}`}${i.sans ? ' · sauf si fourni' : ''}</small>`}</label><button type="button" class="gr-icone gr-icone-discrete" data-modifier="${i.id}" aria-label="Modifier ${echapper(i.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>`).join('')}
       <div class="gr-actions"><button type="button" class="gr-pilule gr-pilule-claire" id="vg-ajouter-objet">${svg('plus')}<span>Objet</span></button>${v ? `<button type="button" class="gr-pilule gr-pilule-claire" id="vg-depuis">${svg('garderobe')}<span>Dressing et trousse</span></button><button type="button" class="gr-pilule gr-pilule-claire" id="vg-suggestions">${svg('soleil')}<span>Selon le voyage</span></button>` : '<span></span>'}</div></div>`;
@@ -87,12 +94,13 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
       <fieldset class="gr-groupe"><legend>Rayon</legend>${puces('categorie', CATEGORIES.map((c) => [c, c]), o.categorie ?? 'Autre')}</fieldset>
       <fieldset class="gr-groupe"><legend>Quantité</legend>${puces('mode', [['fixe', 'Fixe'], ['jour', 'Par jour']], o.mode)}</fieldset>
       <div class="gr-deux"><label class="gr-champ">Nombre<input name="n" inputmode="decimal" value="${o.n ?? 1}"></label><label class="gr-champ">En plus<input name="plus" inputmode="numeric" value="${o.plus ?? 0}"></label></div>
+      <label class="gr-champ">Poids d’un seul (g)<input name="poids" inputmode="numeric" autocomplete="off" value="${o.poids ?? ''}"></label>
       <fieldset class="gr-groupe"><legend>Retiré si fourni sur place</legend>${puces('sans', [['', 'Jamais'], ...SUR_PLACE.filter(([k]) => k !== 'lavelinge')], o.sans ?? '')}</fieldset>
       <div class="gr-actions">${id ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-retirer" aria-label="Retirer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     const f = dlg.querySelector('form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const n = { ...o, nom: f.nom.value.trim(), categorie: f.categorie.value, mode: f.mode.value, n: Number(String(f.n.value).replace(',', '.')) || 1, plus: Math.max(0, Math.floor(Number(f.plus.value) || 0)), sans: f.sans.value || null };
+      const n = { ...o, nom: f.nom.value.trim(), categorie: f.categorie.value, mode: f.mode.value, n: Number(String(f.n.value).replace(',', '.')) || 1, plus: Math.max(0, Math.floor(Number(f.plus.value) || 0)), sans: f.sans.value || null, poids: Math.max(0, Math.round(Number(f.poids.value.replace(',', '.')) || 0)) || null };
       await sauver(id ? items.map((i) => (i.id === id ? n : i)) : [...items, n]);
       dlg.close(); dessiner();
     });
@@ -127,15 +135,17 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
     const tous = (await tousLesObjets()).filter((o) => !o.supprime);
     const pieces = tous.filter((o) => !o.nature && (o.type ?? 'Vêtement') === 'Vêtement' && ['Dressing', 'À rajuster'].includes(o.statut)).map((o) => ({ cle: o.id, nom: o.intitule, categorie: 'Vêtements' }));
     const produits = tous.filter((o) => o.nature === 'beaute' && (o.lieu === 'Trousse de voyage' || o.mini)).map((o) => ({ cle: o.id, nom: o.nom ?? o.intitule, categorie: 'Toilette' }));
-    const deja = new Set(items.map((i) => i.source).filter(Boolean));
+    const deja = new Set(items.map((i) => i.source).filter(Boolean)), capsules = (await capsulesVisibles()).filter((c) => pieces.some((p) => c.pieces.includes(p.cle)));
     const dlg = preparerFenetre('vg-dlg-depuis');
     dlg.setAttribute('aria-labelledby', 'vg-titre-depuis');
     const bloc = (titre, l) => l.length ? `<fieldset class="gr-groupe"><legend>${titre}</legend><div class="gr-puces">${l.map((x) => `<label class="gr-puce"><input type="checkbox" name="pris" value="${x.cle}" ${deja.has(x.cle) ? 'checked disabled' : ''}>${echapper(x.nom ?? '')}</label>`).join('')}</div></fieldset>` : '';
     dlg.innerHTML = `<form method="dialog" class="gr-form">
       <div class="gr-entete"><h1 id="vg-titre-depuis">Dressing et trousse</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      ${capsules.length ? `<fieldset class="gr-groupe"><legend>Mes capsules</legend><div class="gr-puces">${capsules.map((c) => `<button type="button" class="gr-puce" data-capsule="${c.id}" aria-pressed="false"><span>${echapper(c.nom)}</span></button>`).join('')}</div></fieldset>` : ''}
       ${bloc('Mon dressing', pieces)}${bloc('Ma trousse de voyage', produits)}
       ${pieces.length + produits.length ? '' : '<p class="vide">Rien à ajouter pour l’instant.</p>'}
       <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
+    dlg.querySelectorAll('[data-capsule]').forEach((b) => { b.onclick = () => { const oui = b.getAttribute('aria-pressed') !== 'true', c = capsules.find((x) => x.id === b.dataset.capsule); b.setAttribute('aria-pressed', String(oui)); dlg.querySelectorAll('[name=pris]:not(:disabled)').forEach((x) => { if (c.pieces.includes(x.value)) x.checked = oui; }); }; });
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const ids = new Set([...dlg.querySelectorAll('[name=pris]:checked:not(:disabled)')].map((c) => c.value));

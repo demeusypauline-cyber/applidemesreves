@@ -6,6 +6,7 @@ import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 import { produitsVisibles } from './inventaire.js';
+import { ouvrirGuide } from './guide.js';
 
 export const MOMENTS = ['Matin', 'Soir'];   // le corps est dans le matin et le soir (zone « Corps »)
 export const ZONES = ['Visage', 'Corps'];
@@ -281,7 +282,7 @@ export async function afficherRoutine(conteneur, svg) {
       const conflits = incompatibilites(etapes.filter((e) => e.zone === 'Visage').map((e) => pid.get(e.produit)?.actifs ?? []));
       const alerte = conflits.length ? `<span class="bt-conflit" role="img" aria-label="À éviter ensemble : ${conflits.map((c) => c.join(' + ')).join(', ')}" title="${conflits.map((c) => c.join(' + ')).join(', ')}">${svg('eclair')}</span>` : '';
       return `<section class="gr-stat bt-moment" data-moment="${m}"><div class="gr-titre-groupe"><h2>${m}</h2>
-        <button type="button" class="gr-puce bt-ctx" data-ctx="${ctx}" aria-pressed="${!!j?.[ctx]}" aria-label="${nomCtx}" title="${nomCtx}">${svg(icone)}</button>${alerte}<span>${n}/${etapes.length}</span></div>
+        <button type="button" class="gr-puce bt-ctx" data-ctx="${ctx}" aria-pressed="${!!j?.[ctx]}" aria-label="${nomCtx}" title="${nomCtx}">${svg(icone)}</button>${n < etapes.length ? `<button type="button" class="gr-icone gr-icone-discrete bt-guider" data-guide="${m}" aria-label="Routine guidée du ${m.toLowerCase()}" title="Routine guidée">${svg('lecture')}</button>` : ''}${alerte}<span>${n}/${etapes.length}</span></div>
         ${etapes.length ? parZone.filter((x) => x.l.length).map((x) => `${plusieurs ? `<p class="bt-zone">${x.z}</p>` : ''}<ul class="bt-etapes">${x.l.join('')}</ul>`).join('') : `<p class="gr-vide" role="status">${svg('routines')}<span class="sr">Aucune étape.</span></p>`}</section>`;
     }));
     ecran.querySelector('#bt-moments').innerHTML = (seul ? `<button type="button" class="gr-icone gr-icone-discrete bt-tout" data-tout aria-label="Voir toute la routine">${svg('routines')}</button>` : '') + blocs.join('');
@@ -314,7 +315,13 @@ export async function afficherRoutine(conteneur, svg) {
     journal = [...journal.filter((x) => x.id !== nouvelle.id), nouvelle];
   }
 
+  async function guider(moment) {
+    const pour = date, faits = new Set(fiche()?.faits ?? []), pid = parId(), reste = etapesDuJour(routine, fiche(), date, moment).filter((e) => !faits.has(e.id)).sort((a, b) => ZONES.indexOf(a.zone) - ZONES.indexOf(b.zone));
+    const etapes = await Promise.all(reste.map(async (e) => { const p = pid.get(e.produit); return { id: e.id, titre: p?.nom ?? e.nom, minutes: e.pose ?? null, photo: p ? await photo(p.id) : '' }; }));
+    ouvrirGuide(svg, moment, etapes, (id) => garder({ faits: [...new Set([...(journal.find((j) => j.date === pour)?.faits ?? []), id])] }, pour), dessiner);
+  }
   ecran.addEventListener('click', async (e) => {
+    const g = e.target.closest('[data-guide]'); if (g) return guider(g.dataset.guide);
     if (e.target.closest('[data-tout]')) { seul = null; return dessiner(); }
     const b = e.target.closest('[data-ctx]'); if (!b) return;
     await garder({ [b.dataset.ctx]: !fiche()?.[b.dataset.ctx] }); dessiner();
@@ -409,7 +416,8 @@ function ouvrirEditeur(svg, routine, produits, apres) {
             <button type="button" class="gr-icone gr-icone-discrete" data-retirer aria-label="Supprimer">${svg('corbeille')}</button></div>
           <select class="bt-edit-produit" aria-label="Produit">${options(e.produit)}</select>
           <div class="bt-edit-deux"><select class="bt-edit-zone" aria-label="Zone">${ZONES.map((z) => `<option ${z === (e.zone ?? 'Visage') ? 'selected' : ''}>${z}</option>`).join('')}</select>
-          <select class="bt-edit-condition" aria-label="Quand">${CONDITIONS.map(([v, n]) => `<option value="${v}" ${v === (e.condition ?? '') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <select class="bt-edit-condition" aria-label="Quand">${CONDITIONS.map(([v, n]) => `<option value="${v}" ${v === (e.condition ?? '') ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <label class="gr-champ bt-edit-champ-pose">Temps de pose (min)<input class="bt-edit-pose" type="number" min="0" max="120" inputmode="numeric" value="${e.pose ?? ''}"></label></div>
           <div class="bt-edit-jours" role="group" aria-label="Jours">${JOURS.map((l, i) => `<label class="gr-puce bt-puce-jour" title="${NOMS_JOURS[i]}"><input type="checkbox" value="${i}" ${e.jours?.includes(i) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
         </div>`).join('')}
         <button type="button" class="gr-puce bt-ajout-etape" data-ajouter="${m}">${svg('plus')}<span>Étape</span></button>
@@ -421,7 +429,7 @@ function ouvrirEditeur(svg, routine, produits, apres) {
   const lire = () => {
     etapes = etapes.map((e) => {
       const b = dlg.querySelector(`.bt-edit-etape[data-id="${e.id}"]`); if (!b) return e;
-      return { ...e, nom: b.querySelector('.bt-edit-nom').value.trim(), produit: b.querySelector('.bt-edit-produit').value || null, zone: b.querySelector('.bt-edit-zone').value, condition: b.querySelector('.bt-edit-condition').value,
+      return { ...e, nom: b.querySelector('.bt-edit-nom').value.trim(), produit: b.querySelector('.bt-edit-produit').value || null, zone: b.querySelector('.bt-edit-zone').value, condition: b.querySelector('.bt-edit-condition').value, pose: Math.max(0, Number(b.querySelector('.bt-edit-pose').value) || 0) || null,
         jours: [...b.querySelectorAll('.bt-edit-jours input:checked')].map((i) => Number(i.value)) };
     });
   };

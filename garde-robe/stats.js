@@ -8,6 +8,7 @@ import { ouvrirFicheObjet } from './fiche-objet.js';
 import { aujourdhui, ouvrirTenueDuJour } from './tenue-du-jour.js';
 import { cachePhotos } from './pieces.js';
 import { auLinge, ouvrirLinge } from './linge.js';
+import { achatsDesSpheres } from '../finances/liens.js';
 
 
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 100 ? 2 : 0 });
@@ -34,7 +35,7 @@ function barres(lignes, max) {
 // Pas de légende détaillée : seulement des puces cliquables (‹ pour revenir ; dans une famille, une puce met sa couleur en avant).
 // une part blanche ou presque se perdrait sur la carte blanche : elle garde un contour fin
 const tresClair = (hex) => { const m = /^#([0-9a-f]{6})$/i.exec(hex ?? ''); if (!m) return false; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 235; };
-function anneauSimple(parts, centre, unite, label) {
+export function anneauSimple(parts, centre, unite, label) {
   const total = parts.reduce((t, x) => t + x.n, 0) || 1;
   const C = 60, ecart = parts.length > 1 ? 0.006 : 0;
   const point = (r, t) => [C + r * Math.sin(t * 2 * Math.PI), C - r * Math.cos(t * 2 * Math.PI)].map((v) => v.toFixed(2)).join(' ');
@@ -146,6 +147,15 @@ const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--fr
 // Groupes de stats (Utilisation, Répartition, Argent) : un titre simple, toujours ouvert ; sur tablette les cartes se rangent côte à côte
 // Groupe de stats sans titre (Pauline, 6 décembre 2026 : pas de titres comme « Utilisation ») ; le nom reste pour les lecteurs d'écran
 const bloc = (cle, titre, contenu) => `<section class="gr-groupe-stats" data-bloc="${cle}" aria-label="${titre}"><div class="gr-groupe-corps">${contenu}</div></section>`;
+// Les 12 derniers mois (AAAA-MM), le plus ancien d'abord
+export const douzeMois = (auj) => Array.from({ length: 12 }, (_, i) => { const d = new Date(Number(auj.slice(0, 4)), Number(auj.slice(5, 7)) - 12 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+// Pièces portées par mois : un habit porté plusieurs fois le même jour ne compte qu'une fois
+export function portsParMois(journal, auj, garde = () => true) {
+  const vus = new Set(journal.filter((j) => j.date <= auj).flatMap((j) => (j.pieces ?? []).filter(garde).map((id) => j.date + '|' + id))), m = new Map();
+  for (const x of vus) m.set(x.slice(0, 7), (m.get(x.slice(0, 7)) ?? 0) + 1);
+  return douzeMois(auj).map((k) => ({ mois: k, n: m.get(k) ?? 0 }));
+}
+export const barresMois = (l, dire) => { const max = Math.max(1, ...l.map((x) => x.n)); return `<ol class="sp-semaines gr-mois-barres">${l.map((x, i) => `<li style="--h:${Math.round((x.n / max) * 100)}%"${i === 11 ? ' class="sp-courante"' : ''}><span class="sr">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} : ${dire(x.n)}</span><b aria-hidden="true">${x.n ? Math.round(x.n) : ''}</b><i></i><small aria-hidden="true">${new Date(x.mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'narrow' })}</small></li>`).join('')}</ol>`; };
 const ilYa = (jours) => new Date(Date.now() - jours * 864e5).toISOString().slice(0, 10);
 
 // Tuiles d'action en tête des stats : un chiffre qui mène à la liste ou à la page concernée. Une tuile n'apparaît que s'il y a quelque chose à faire.
@@ -260,6 +270,11 @@ export async function afficherStats(conteneur, svg) {
     const moins = parPorts.filter((x) => !pieceMaison(x.o)).sort((a, b) => a.n - b.n || (a.o.intitule ?? '').localeCompare(b.o.intitule ?? '', 'fr')).slice(0, 5);
     const cout = avecPrix.filter((o) => ports.get(o.id)).map((o) => ({ o, c: o.prix / ports.get(o.id) })).sort((a, b) => b.c - a.c).slice(0, 5);
     const compte = (cle, liste = dressing) => { const m = new Map(); for (const o of liste) for (const v of [].concat(o[cle] ?? [])) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+    // couleurs vraiment portées : chaque port compte pour chaque couleur de la pièce
+    const parFamille = new Map(); for (const o of horsMaisonNotion) { const n = ports.get(o.id) ?? 0; if (n) for (const fa of new Set((o.couleurs ?? []).map(familleDe))) parFamille.set(fa, (parFamille.get(fa) ?? 0) + n); }
+    const portees = [...parFamille].filter(([nom]) => FAMILLES[nom]).map(([nom, n]) => ({ nom, n, hex: FAMILLES[nom], nuances: [] })).sort((a, b) => b.n - a.n);
+    const mois = portsParMois(journal, aujourdhui());
+    const { tousLesObjets } = await import('./donnees.js'), achats = achatsDesSpheres(await tousLesObjets()).filter((x) => x.categorie === 'Vêtements'), depense = douzeMois(aujourdhui()).map((k) => ({ mois: k, n: achats.filter((x) => x.date.startsWith(k)).reduce((t, x) => t + x.montant, 0) }));
     const cats = compte('categorie'), coul = compte('couleurs', horsMaisonNotion);
     // couleurs : familles (avec leurs nuances), de la plus présente à la moins présente
     const familles = Object.entries(FAMILLES).map(([nom, hex]) => {
@@ -316,12 +331,14 @@ export async function afficherStats(conteneur, svg) {
         ${tuiles(tuile(svg, 'Valeur du dressing', euros(valeur), { icone: 'vente', teinte: 'var(--jaune-beurre)', sous: pieces(dressing.length) }), tuile(svg, 'Coût par utilisation', portsPayes ? euros(valeur / portsPayes) : '—', { icone: 'tag', teinte: 'var(--framboise-profond)' }))}
         ${saisons.length ? carte('Par saison', choixBarres(saisons, saisonDuJour())) : ''}
         ${valeurs.length ? carte('Valeur', barreEmpilee(valeurs.map((x) => ({ ...x, teinte: teinteValeur[x.nom] })))) : ''}
+        ${mois.some((x) => x.n) ? carte('Pièces portées par mois', barresMois(mois, (n) => `${n} port${n > 1 ? 's' : ''}`)) : ''}
+        ${depense.some((x) => x.n) ? carte('Dépensé en vêtements par mois', barresMois(depense, euros)) : ''}
         ${rangees.cout ? carte('Coût par utilisation le plus haut', rangees.cout) : ''}`)}
       ${bloc('annee', 'Chaque année', `
         <section class="gr-stat gr-utilisation">${anneauUtilisation(taux)}
           <div><h2>Utilisation sur un an</h2><b>${utilisees} sur ${horsMaison.length}</b><span>pièces portées · ${joursNotes} jour${joursNotes > 1 ? 's' : ''} noté${joursNotes > 1 ? 's' : ''}</span></div></section>
         ${tuiles(tuile(svg, 'Au dressing', dressing.length, { icone: 'garderobe', teinte: 'var(--accent)' }), tuile(svg, 'Gardés', `${pct(gardes, gardes + sortis)} %`, { icone: 'dressing', teinte: 'var(--rose-doux)', sous: `${sortis} sorti${sortis > 1 ? 's' : ''}` }), tuile(svg, 'Prix moyen', avecPrix.length ? euros(valeur / avecPrix.length) : '—', { icone: 'boutique', teinte: 'var(--blush)' }))}
-        ${anneauCat}${anneauCoul}
+        ${anneauCat}${anneauCoul}${portees.length ? carte('Couleurs portées', `<div class="gr-anneau-zoom"><div class="gr-anneau-vue">${anneauSimple(portees, portees.reduce((t, x) => t + x.n, 0), 'ports', 'Couleurs portées')}</div></div>`) : ''}
         ${rangees.cheres ? carte('Les plus chères', rangees.cheres) : ''}`)}`;
   }
   ecran.addEventListener('click', (e) => {

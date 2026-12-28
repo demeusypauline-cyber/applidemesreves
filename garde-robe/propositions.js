@@ -4,12 +4,13 @@
 // (haut ou robe, bas, chaussures) avec les pièces les moins récemment portées. « Autres » décale les choix.
 import { lingeDe, TYPE_DE, role } from './listes.js';
 import { PRESENTE } from './vie.js';
+import { saisonSelonTemps } from './ville.js';
 
 export const saisonDuJour = () => ['Hiver', 'Hiver', 'Printemps', 'Printemps', 'Printemps', 'Été', 'Été', 'Été', 'Automne', 'Automne', 'Automne', 'Hiver'][new Date().getMonth()];
 const NOMBRE = 3;
 
-export function proposer({ objets, tenues, vie, decalage = 0 }) {
-  const saison = saisonDuJour();
+export function proposer({ objets, tenues, vie, decalage = 0, temps = null }) {
+  const saison = temps ? saisonSelonTemps(temps) : saisonDuJour();   // le temps qu'il fait vraiment passe avant le calendrier
   const deSaison = (x) => !x.saisons?.length || x.saisons.includes(saison);
   const dispo = (o) => o && PRESENTE.includes(o.statut) && (o.type !== 'Vêtement' || lingeDe(o) === 'Propre') && deSaison(o);
   const parId = new Map(objets.map((o) => [o.id, o]));

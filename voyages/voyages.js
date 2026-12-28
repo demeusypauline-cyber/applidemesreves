@@ -38,12 +38,13 @@ export async function afficherVoyages(conteneur, svg) {
         ${total ? `<span class="vg-jauge" aria-hidden="true"><i style="inline-size:${Math.min(100, (jour / total) * 100)}%"></i></span><span>Jour ${jour} sur ${total}</span>` : ''}</button>`;
     };
     if (!onglet) onglet = de('avenir').length ? 'avenir' : de('envie').length ? 'envie' : de('fait').length ? 'fait' : 'avenir';   // au départ : le premier onglet qui a des voyages
-    const ONGLETS = [['avenir', 'À venir', de('avenir').length], ['envie', 'J’aimerais bien', de('envie').length], ['fait', 'Déjà faits', de('fait').length]];
+    const ONGLETS = [['avenir', 'À venir', de('avenir').length], ['envie', 'J’aimerais bien', de('envie').length], ['fait', 'Déjà faits', de('fait').length], ['pays', 'Pays', null]];
     const vide = { avenir: 'Aucun voyage prévu.', envie: 'Aucune envie de voyage pour l’instant.', fait: 'Aucun voyage fait.' }[onglet];
+    if (onglet === 'pays') { conteneur.innerHTML = `<div class="panneau vg"><div class="lo-defile"><div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}${n === null ? '' : `<small>${n}</small>`}</button>`).join('')}</div></div><div id="vg-pays-zone"></div></div>`; montrerChoisie(conteneur); return (await import('./carte.js')).afficherPays(conteneur.querySelector('#vg-pays-zone'), svg); }
     const liste1 = de(onglet);
     conteneur.innerHTML = `<div class="panneau vg">
       ${de('cours').map(grand).join('')}
-      <div class="lo-defile"><div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}<small>${n}</small></button>`).join('')}</div></div>
+      <div class="lo-defile"><div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}${n === null ? '' : `<small>${n}</small>`}</button>`).join('')}</div></div>
       ${liste1.length ? `<ul class="vg-liste">${liste1.map((v) => carte(v, onglet)).join('')}</ul>` : ''}
       ${liste1.length || (onglet === 'avenir' && de('cours').length) ? '' : `<p class="vide">${vide}</p>`}
       <button type="button" class="gr-plus" id="vg-ajouter" aria-label="Nouveau voyage">${svg('plus')}</button></div>`;
@@ -88,6 +89,7 @@ export async function afficherVoyages(conteneur, svg) {
       <label class="gr-champ">Destination<input name="destination" required autocomplete="off" value="${echapper(v.destination)}"></label>
       <div class="gr-deux"><label class="gr-champ">Départ<input type="date" name="debut" value="${v.debut ?? ''}"></label><label class="gr-champ">Retour<input type="date" name="fin" value="${v.fin ?? ''}"></label></div>
       <label class="gr-champ">Budget (€)<input name="budget" inputmode="decimal" autocomplete="off" value="${v.budget ?? ''}"></label>
+      <div class="gr-deux"><label class="gr-champ">Monnaie sur place<input name="monnaie" autocomplete="off" maxlength="6" autocapitalize="characters" placeholder="¥" value="${echapper(v.monnaie ?? '')}"></label><label class="gr-champ">Pour 1 €<input name="taux" inputmode="decimal" autocomplete="off" value="${v.taux ? String(v.taux).replace('.', ',') : ''}"></label></div>
       <fieldset class="gr-groupe"><legend>Activités prévues</legend><div class="gr-puces">${ACTIVITES.map((a) => `<label class="gr-puce"><input type="checkbox" name="activite" value="${a}" ${(v.activites ?? []).includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
       <fieldset class="gr-groupe"><legend>Sur place</legend><div class="gr-puces">${SUR_PLACE.map(([k, nom]) => `<label class="gr-puce"><input type="checkbox" name="sur" value="${k}" ${v.surPlace?.[k] ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
       <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(v.notes ?? '')}</textarea></label>
@@ -97,7 +99,7 @@ export async function afficherVoyages(conteneur, svg) {
       ev.preventDefault();
       const b = Number(String(f.budget.value).replace(',', '.'));
       await enregistrer({ ...v, destination: f.destination.value.trim(), debut: f.debut.value || null, fin: f.fin.value || null, budget: f.budget.value !== '' && b >= 0 ? b : null,
-        notes: f.notes.value.trim(), activites: [...f.querySelectorAll('[name=activite]:checked')].map((x) => x.value), surPlace: Object.fromEntries(SUR_PLACE.map(([k]) => [k, !!f.querySelector(`[name=sur][value=${k}]:checked`)])) });
+        monnaie: f.monnaie.value.trim() || null, taux: Number(f.taux.value.replace(',', '.')) > 0 ? Number(f.taux.value.replace(',', '.')) : null, notes: f.notes.value.trim(), activites: [...f.querySelectorAll('[name=activite]:checked')].map((x) => x.value), surPlace: Object.fromEntries(SUR_PLACE.map(([k]) => [k, !!f.querySelector(`[name=sur][value=${k}]:checked`)])) });
       dlg.close(); dessiner();
     });
     dlg.querySelector('#vg-supprimer')?.addEventListener('click', async () => {

@@ -1650,7 +1650,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .fi-ligne svg { inline-size: 22px; block-size: 22px; flex: none; color: var(--framboise); } .fi-ligne > span { flex: 1; min-inline-size: 0; display: grid; } .fi-ligne small, .fi-env small { color: var(--texte-2); font-weight: 400; }
 .fi-pastille { font-style: normal; font-weight: 700; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: var(--framboise); color: #FFF; }
 .fi-env { display: grid; gap: 8px; } .fi-env-t { display: flex; align-items: center; gap: 8px; } .fi-env-t svg { inline-size: 20px; block-size: 20px; color: var(--framboise); } .fi-env-t small { margin-inline-start: auto; }
-.fi-piste { display: block; block-size: 10px; border-radius: 999px; background: #D9D4D4; overflow: hidden; } .fi-rempli { display: block; block-size: 100%; border-radius: 999px; background: var(--framboise); transition: inline-size 500ms ease; } .fi-rempli.fi-depasse { background: var(--wine); }
+.fi-piste { display: block; block-size: 10px; border-radius: 999px; background: var(--blush); overflow: hidden; } .fi-rempli { display: block; block-size: 100%; border-radius: 999px; background: var(--framboise); transition: inline-size 500ms ease; } .fi-rempli.fi-depasse { background: var(--wine); }
 .fi-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .fi-carte { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--trait); border-radius: 20px; background: var(--surface); }
 .fi-anneau { inline-size: 72px; block-size: 72px; flex: none; } .fi-carte-t { flex: 1; min-inline-size: 0; display: grid; } .fi-carte-t small { color: var(--texte-2); }
@@ -2642,3 +2642,13 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 @media (prefers-reduced-motion: reduce) { .ca-battu .ca-trophee { animation: none; } }
 .sa-score .sa-barres li { grid-template-columns: 5.2rem minmax(0, 1fr) 3rem; }
 @media (max-width: 500px) { .sa-score-corps { grid-template-columns: 5.2rem minmax(0, 1fr); gap: 14px; } .sa-score .ob-anneau { inline-size: 5.2rem; block-size: 5.2rem; } .sa-score .sa-barres li { grid-template-columns: 4.6rem minmax(0, 1fr) 2.8rem; gap: 8px; } }
+/* Garde-robe : temps du jour, barres par mois ; Voyages : carte, poignée ; Beauté : routine guidée */
+.gr-temps { inline-size: auto !important; display: inline-flex; gap: 4px; align-items: center; padding-inline: 8px; margin-inline-end: auto; } .gr-temps b { font-size: .95rem; }
+.gr-mois-barres li small { font-size: .7rem; line-height: 1; margin-block-start: 6px; } .pf-legende { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; margin: 12px 0 0; padding: 0; font-size: .85rem; } .pf-legende li { display: flex; align-items: center; gap: 6px; }
+.vg-monde { display: grid; gap: 16px; } .vg-monde > svg { inline-size: 100%; block-size: auto; } .vg-monde > svg path { fill: var(--blush); stroke: var(--creme); stroke-width: .7; } .vg-monde > svg path.vg-vu { fill: var(--framboise); } .vg-monde [data-pays] { cursor: pointer; }
+.vg-nb-pays { font: 800 3rem/1 var(--police); } .vg-nb-pays small { font-size: 1.1rem; } .vg-pays-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; } .vg-pays-liste li { display: flex; align-items: center; font-weight: 600; } .vg-pays-liste button { inline-size: 36px; block-size: 36px; }
+.vg-poids { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 12px; font-weight: 700; } .vg-poids svg { inline-size: 18px; block-size: 18px; } .vg-poignee { touch-action: none; cursor: grab; } .vg-pris { position: relative; z-index: 5; } .vg-cible { outline: 2px solid var(--framboise); outline-offset: 6px; border-radius: 12px; } .vg-monnaie { font-weight: 800; }
+.bt-guide-photo { inline-size: min(60vw, 14rem); aspect-ratio: 1; margin-inline: auto; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--blush); } .bt-guide-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; } .bt-guide-photo svg { inline-size: 5rem; block-size: 5rem; } .bt-pose { font-size: clamp(3rem, 16vw, 5rem); } #bt-dlg-guide { touch-action: pan-y; }
+.bt-cout { margin: 0; }
+.vg-monde { margin-block-start: 20px; }
+.pf-familles { --pf-boise: #000; } :root[data-theme="sombre"] .pf-familles { --pf-boise: #fff; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .pf-familles { --pf-boise: #fff; } }
