@@ -48,16 +48,18 @@ export const ouvrir = async (o) => {
   if (o.nature !== 'chiffre') return o;
   try { return JSON.parse(await dechiffrerSynchro(o.c, phrase())); } catch { return null; }   // mauvaise clé : on ignore
 };
+// Une requête qui ne répond plus (téléphone endormi au milieu) est abandonnée : sinon elle bloquerait toutes les synchros suivantes.
+const requetes = new Set();
+async function requete(url, options, duree, libre) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), duree); if (!libre) requetes.add(c);
+  try { const r = await fetch(url, { ...options, signal: c.signal }); if (!r.ok) throw new Error('Drive a répondu ' + r.status); return verifier(await r.json()); } finally { clearTimeout(t); requetes.delete(c); }
+}
 async function envoyer(url, corps) {
   // texte simple : pas de requête préalable du navigateur, comme pour Méthode des J
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...corps, cle: cleSecrete() }) });
-  if (!r.ok) throw new Error('Drive a répondu ' + r.status);
-  return verifier(await r.json());
+  return requete(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...corps, cle: cleSecrete() }) }, 120000, corps.action === 'apercu');
 }
 async function demander(url, params) {
-  const r = await fetch(url + (url.includes('?') ? '&' : '?') + new URLSearchParams({ ...params, cle: cleSecrete() }));
-  if (!r.ok) throw new Error('Drive a répondu ' + r.status);
-  return verifier(await r.json());
+  return requete(url + (url.includes('?') ? '&' : '?') + new URLSearchParams({ ...params, cle: cleSecrete() }), {}, 45000);
 }
 const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrète refusée'); if (j?.erreur === 'script') throw new Error('Script Drive : ' + j.detail); return j; };
 
@@ -87,16 +89,29 @@ export async function completerLecture(lu, lien, { photo = !lu.data, prix = !lu.
 
 // photo annoncée par la fiche mais introuvable, ici comme sur Drive
 export const photoAbsente = (id) => !!JSON.parse(lire(CLE_ABSENTES) || '{}')[id];
-let enCours = null;
+let enCours = null, debut = 0;
+// Mes changements : « faits » compte ceux de cet appareil, « partis » ceux que Drive a reçus
+let faits = 0, partis = 0, confies = 0, dernierEtat = null;
 export function synchroniser() {
-  enCours ??= faire().finally(() => { enCours = null; });
+  if (enCours) return enCours;
+  const vus = faits; debut = Date.now();
+  enCours = faire(vus).finally(() => { enCours = null; if (faits > vus) plusTard(200); });   // changé pendant la synchro : ça repart aussitôt
   return enCours;
 }
+// Ce que le service worker a envoyé à la fermeture de l'appli : { jours: { id: modifie }, mdj }
+const envoisFaits = () => new Promise((ok) => {
+  const r = indexedDB.open('reves-envois', 1); r.onupgradeneeded = () => r.result.createObjectStore('faits'); r.onerror = () => ok({});
+  r.onsuccess = () => { const db = r.result, s = db.transaction('faits').objectStore('faits'), a = s.get('jours'), b = s.get('mdj'); s.transaction.oncomplete = () => { db.close(); ok({ jours: a.result, mdj: b.result }); }; s.transaction.onabort = () => { db.close(); ok({}); }; };
+}).catch(() => ({}));
 
-async function faire() {
+async function faire(vus) {
   const url = adresse();
   if (!url || !navigator.onLine) return { etat: url ? 'hors-ligne' : 'sans-adresse' };
-  const serveur = new Map(((await demander(url, { action: 'etat' })).objets ?? []).map((o) => [o.id, o]));
+  // rien de neuf sur Drive : le script répond « inchangé » au lieu de tout renvoyer (un script plus ancien renvoie tout)
+  if (dernierEtat?.url !== url) dernierEtat = null;
+  const rep = await demander(url, { action: 'etat', ...(dernierEtat?.version ? { depuis: dernierEtat.version } : {}) });
+  if (!rep.inchange || !dernierEtat) dernierEtat = { url, version: rep.version ?? null, objets: new Map((rep.objets ?? []).map((o) => [o.id, o])) };
+  const serveur = dernierEtat.objets, photosLa = new Map([...serveur.values()].map((o) => [o.id, o.photoMaj ?? 0]));   // les photos que Drive avait au départ
   const locaux = new Map((await tousLesObjets()).map((o) => [o.id, o]));
   // une photo est sur l'appareil mais sa fiche ne le dit pas (importée, ou effacée par une version sans photo) : on la remet sur la fiche
   let recus = 0;
@@ -106,7 +121,8 @@ async function faire() {
     const n = { ...o, photoMaj: Date.now(), modifie: (o.modifie ?? 0) + 1 };
     await ecrireObjet(n); locaux.set(id, n); recus++;
   }
-  const base = JSON.parse(lire(CLE_BASE) || '{}');
+  const base = JSON.parse(lire(CLE_BASE) || '{}'), jours = (await envoisFaits()).jours ?? {};
+  for (const id in jours) if (jours[id] > (base[id] ?? 0)) base[id] = jours[id];
   for (const c of serveur.values()) {
     const o = c.nature === 'chiffre' || PAR_JOUR.has(c.nature) ? await ouvrir(c) : null, l = o && locaux.get(o.id);
     if (!l || (o !== c && serveur.has(o.id)) || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id] || Math.min(l.modifie ?? 0, o.modifie ?? 0) < REPRISE) continue;
@@ -115,9 +131,15 @@ async function faire() {
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
   const aEnvoyer = [...locaux.values()].filter((o) => { const d = serveur.get(o.id); return !d || (o.modifie ?? 0) > (d.modifie ?? 0); });
   // la fiche n'annonce sa photo qu'une fois la photo arrivée sur Drive : un envoi coupé est repris à la synchro suivante
-  const photoDistante = (o) => serveur.get(o.id)?.photoMaj ?? 0;
+  const photoDistante = (o) => photosLa.get(o.id) ?? 0;
   const sansAnnonce = (o) => { if (o.supprime || (o.photoMaj ?? 0) <= photoDistante(o)) return o; const c = { ...o }; if (photoDistante(o)) c.photoMaj = photoDistante(o); else delete c.photoMaj; return c; };
-  const commun = aEnvoyer.length ? (await envoyer(url, { action: 'objets', objets: aEnvoyer.map(sansAnnonce) })).objets : [...serveur.values()];
+  const deposer = async (objets) => {
+    const r = await envoyer(url, { action: 'objets', objets, bref: true }), avant = dernierEtat?.version;
+    for (const o of r.objets ?? objets) serveur.set(o.id, o);
+    if (dernierEtat?.objets === serveur) dernierEtat.version = r.version && r.avant === avant ? r.version : null;   // quelqu'un d'autre a écrit entre-temps : je relirai tout
+  };
+  if (aEnvoyer.length) await deposer(aEnvoyer.map(sansAnnonce));
+  const commun = [...serveur.values()];
   const ouverts = (await Promise.all(commun.map(ouvrir))).filter((o) => o && valider(o));   // une fiche mal formée venue de Drive est ignorée
   const aRecevoir = new Set();
   for (const o of ouverts) {
@@ -131,6 +153,7 @@ async function faire() {
   }
   for (const o of ouverts) if (PAR_JOUR.has(o.nature)) base[o.id] = locaux.get(o.id)?.modifie ?? o.modifie;
   garder(CLE_BASE, JSON.stringify(base));
+  if (recus) { window.dispatchEvent(new Event('gr-synchronise')); recus = 0; }   // l'écran se met à jour tout de suite, sans attendre les photos
   // 2. photos : la plus récente des deux l'emporte. Une photo qui échoue n'arrête pas les autres ; elle est retentée à la synchro suivante.
   let erreur = null, rates = 0, arrivees = [];
   const annoncer = async () => {   // les fiches dont la photo vient d'arriver sur Drive
@@ -141,11 +164,13 @@ async function faire() {
       const n = { ...o, modifie: (o.modifie ?? 0) + 1 }; await ecrireObjet(n); lot.push(n);
     }
     arrivees = [];
-    if (lot.length) await envoyer(url, { action: 'objets', objets: lot });
+    if (lot.length) await deposer(lot);
   };
   const absentes = JSON.parse(lire(CLE_ABSENTES) || '{}');   // photos introuvables sur Drive : redemandées au plus une fois par jour
+  const aPrendre = []; let coupe = false;
   for (const o of locaux.values()) {
     if (rates >= 3) break;
+    if (faits > vus) { coupe = true; break; }   // je viens de changer quelque chose : ça passe avant les photos
     const ici = o.photoMaj ?? 0, labas = photoDistante(o);
     try {
       if (o.supprime) { if (ici > labas) await envoyer(url, { action: 'photo', id: o.id, data: null }); continue; }
@@ -157,17 +182,29 @@ async function faire() {
         if (!r?.ok) throw new Error('Photo refusée');
         arrivees.push({ id: o.id, photoMaj: ici }); if (arrivees.length >= 5) await annoncer();
       } else if (labas && !(Date.now() - (absentes[o.id] ?? 0) < 864e5)) {
-        const r = await demander(url, { action: 'photo', id: o.id });
-        if (r.data) { await ecrirePhoto(o.id, depuisBase64(r.data)); delete absentes[o.id]; recus++; }
-        else absentes[o.id] = Date.now();   // rien là-bas : on n'efface jamais une photo d'ici
+        aPrendre.push(o.id); continue;
       }
       rates = 0;
     } catch (e) { erreur = e; rates++; }
   }
   try { await annoncer(); } catch (e) { erreur = e; }
+  // les photos à recevoir arrivent quatre par quatre
+  let manques = 0;
+  const prendre = async () => {
+    while (aPrendre.length && manques < 3) {
+      if (faits > vus) { coupe = true; return; }
+      const id = aPrendre.shift();
+      try {
+        const r = await demander(url, { action: 'photo', id });
+        if (r.data) { await ecrirePhoto(id, depuisBase64(r.data)); delete absentes[id]; recus++; }
+        else absentes[id] = Date.now();   // rien là-bas : on n'efface jamais une photo d'ici
+      } catch (e) { erreur = e; manques++; }
+    }
+  };
+  await Promise.all([prendre(), prendre(), prendre(), prendre()]);
   garder(CLE_ABSENTES, Object.keys(absentes).length ? JSON.stringify(absentes) : '');
   // 3. une seule fois : les photos des photos de produits, déposées dans le dossier Drive sans passer par l'appli
-  if (!lire(CLE_PHOTOS_NOTION)) {
+  if (!lire(CLE_PHOTOS_NOTION) && !coupe) {
     for (const o of await tousLesObjets()) {
       if (!o.id.startsWith('beaute-notion-') || o.supprime || await lirePhoto(o.id)) continue;
       const r = await demander(url, { action: 'photo', id: o.id });
@@ -176,23 +213,43 @@ async function faire() {
     garder(CLE_PHOTOS_NOTION, '1');
   }
   if (erreur) { if (recus) window.dispatchEvent(new Event('gr-synchronise')); throw erreur; }
+  if (!coupe) partis = Math.max(partis, vus);
   garder(CLE_DERNIERE, String(Date.now()));
   if (recus) window.dispatchEvent(new Event('gr-synchronise'));
   window.dispatchEvent(new Event('gr-synchro-faite'));
   return { etat: 'ok', envoyes: aEnvoyer.length, recus };
 }
 
-// Synchronisation automatique : au démarrage, au retour d'Internet ou dans l'appli, et 3 s après un changement.
-let minuteur = null;
-const plusTard = () => { clearTimeout(minuteur); minuteur = setTimeout(() => synchroniser().catch(() => {}), 3000); };
+// Synchronisation automatique : tout de suite à l'ouverture et au retour dans l'appli, une seconde après un changement, et à la fermeture.
+let minuteur = null, echecs = 0;
+const lancer = () => synchroniser().then(() => { echecs = 0; }, () => { if (echecs++ < 4) plusTard(2000 * 3 ** (echecs - 1)); });   // raté : 2 s, 6 s, 18 s, 54 s
+function plusTard(delai = 1000) { clearTimeout(minuteur); minuteur = setTimeout(lancer, delai); }
+// L'appli se ferme ou passe derrière : la page peut s'arrêter d'un instant à l'autre. Le service worker, lui, continue : il envoie ce qui n'est pas encore parti.
+const MDJ = 'mes-exercices-v1';
+function confier() {
+  const url = adresse(); if (!url || !navigator.onLine) return;
+  const n = (k) => Number(lire(k)) || 0, commun = n(MDJ + '-sync-commun'), maj = n(MDJ + '-modif'), mdj = commun && maj > commun ? { maj, depuis: commun, texte: lire(MDJ) } : null;
+  if (partis >= faits && !mdj) return;
+  if (confies === faits + '/' + maj) return; confies = faits + '/' + maj;
+  const sw = navigator.serviceWorker?.controller;
+  if (sw) sw.postMessage({ type: 'envoyer-avant-fermeture', url, cle: cleSecrete(), base: JSON.parse(lire(CLE_BASE) || '{}'), mdj }); else lancer();
+}
+// Méthode des J envoyée à la fermeture : son repère avance, pour qu'elle ne refasse pas une fusion avec elle-même
+async function suivreMdj() { const { mdj } = await envoisFaits(); if (mdj && mdj > (Number(lire(MDJ + '-sync-commun')) || 0) && mdj <= (Number(lire(MDJ + '-modif')) || 0)) garder(MDJ + '-sync-commun', String(mdj)); }
 // Les écouteurs ne sont posés qu'une fois, même si l'adresse change plusieurs fois.
 let demarree = false;
 export function demarrerSynchroAuto() {
-  if (demarree) return plusTard();
+  if (demarree) return lancer();
   demarree = true;
-  window.addEventListener('gr-modifie', plusTard);
-  window.addEventListener('online', plusTard);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') plusTard(); });
-  setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) plusTard(); }, 60000);   // appli laissée ouverte : on va chercher ce que l'autre appareil a changé
-  plusTard();
+  window.addEventListener('gr-modifie', () => { faits++; if (document.visibilityState === 'hidden') confier(); else plusTard(); });
+  window.addEventListener('online', () => { echecs = 0; lancer(); });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') return confier();
+    echecs = 0; if (enCours && Date.now() - debut > 20000) { requetes.forEach((c) => c.abort()); await enCours.catch(() => {}); }   // restée bloquée pendant le sommeil du téléphone
+    await suivreMdj(); lancer();
+  });
+  window.addEventListener('pagehide', confier);
+  let tour = 0;   // appli laissée ouverte : ce que l'autre appareil a changé arrive en 20 s (60 s avec un ancien script, qui renvoie tout à chaque fois)
+  setInterval(() => { if (++tour % 3 && !dernierEtat?.version) return; if (document.visibilityState === 'visible' && navigator.onLine) lancer(); }, 20000);
+  suivreMdj().catch(() => {}); return lancer();
 }

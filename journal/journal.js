@@ -75,6 +75,7 @@ export async function afficherJournal(conteneur, svg) {
   zone.addEventListener('input', saisie);
   ecran.querySelectorAll('.jo-lumiere').forEach((x) => { x.addEventListener('input', saisie); x.addEventListener('blur', garder); });
   zone.addEventListener('blur', garder);
+  document.addEventListener('visibilitychange', function partir() { if (!zone.isConnected) return document.removeEventListener('visibilitychange', partir); if (document.hidden && minuteur) garder(); });   // appli fermée en pleine phrase
 
   // ajoute à la suite de ce que j'ai déjà écrit, le curseur prêt à continuer
   const ajouter = (texte, place = texte.length) => { const avant = zone.value.trimEnd(); zone.value = (avant ? avant + '\n\n' : '') + texte; const p = (avant ? avant.length + 2 : 0) + place; zone.focus(); zone.setSelectionRange(p, p); saisie(); };

@@ -831,7 +831,7 @@ function programmerFinalisationSommeil() {
 programmerFinalisationSommeil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 // synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
-try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()); } catch { /* ignoré */ }
+try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()).then(() => { if (!$('#mdj').contentWindow?.MDJ_SYNCHRO) demanderBudget(); }); } catch { /* ignoré */ }
 // Partage vers l'appli : une page web envoyée depuis le navigateur ; je choisis où la ranger (wishlist, livre, film…)
 {
   const q = new URLSearchParams(location.search);

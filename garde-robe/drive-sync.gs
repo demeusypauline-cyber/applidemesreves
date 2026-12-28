@@ -69,10 +69,13 @@ function lireObjets_(d) {
   const f = fichier_(d, 'objets.json');
   return f ? JSON.parse(f.getBlob().getDataAsString()) : [];
 }
+// Numéro de version des fiches : un appareil déjà à jour reçoit une réponse de quelques lettres au lieu de tout
+function version_() { return PropertiesService.getScriptProperties().getProperty('VERSION') || ''; }
 function ecrireObjets_(d, objets) {
   const texte = JSON.stringify(objets);
   const f = fichier_(d, 'objets.json');
   if (f) f.setContent(texte); else d.createFile('objets.json', texte, 'application/json');
+  PropertiesService.getScriptProperties().setProperty('VERSION', String(new Date().getTime()) + '-' + Math.floor(Math.random() * 1000));
 }
 // objet par objet, la version modifiée le plus récemment l'emporte
 function fusion_(a, b) {
@@ -120,7 +123,9 @@ function lire_(e) {
     }
     return json_(liste.sort(function (a, b) { return b.ts - a.ts; }));
   }
-  return json_({ objets: lireObjets_(d) });
+  const version = version_();   // lue avant les fiches : au pire, l'appareil relit une fois de trop
+  if (version && e.parameter.depuis === version) return json_({ inchange: true, version: version });
+  return json_({ objets: lireObjets_(d), version: version });
 }
 
 // ---- Aperçu d'un lien (Wishlist) : titre, prix et photo de la page, lus par ton script (le navigateur n'a pas le droit de les lire) ----
@@ -249,9 +254,9 @@ function doPost(e) {
     if (!cleValide_(q.cle)) return refus_();
     if (q.action === 'objets') {
       sauvegarder_(d);
-      const objets = fusion_(lireObjets_(d), q.objets || []);
+      const avant = version_(), objets = fusion_(lireObjets_(d), q.objets || []);
       ecrireObjets_(d, objets);
-      return json_({ objets: objets });
+      return json_(q.bref ? { ok: true, avant: avant, version: version_() } : { objets: objets });
     }
     if (q.action === 'purger') {   // retire une ancienne copie en clair seulement si sa copie chiffrée existe déjà, au moins aussi récente
       const paires = q.paires || [], tous = lireObjets_(d), parId = {};
