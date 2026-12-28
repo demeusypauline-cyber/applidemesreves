@@ -176,7 +176,7 @@ async function dessinerRaccourcis() {
     const { tousLesObjets } = await import('./garde-robe/donnees.js');
     const tous = (await tousLesObjets()).filter((o) => !o.supprime);
     const [hb, ma] = await Promise.all([import('./habitudes/habitudes.js'), import('./maison/maison.js')]);
-    const faitsDuJour = tous.find((o) => o.id === 'hab-' + aujourd)?.faits ?? {};
+    const faitsDuJour = (await import('./habitudes/auto.js')).joursComplets(tous).get(aujourd) ?? {};   // celles qui se cochent toutes seules comprises
     const restantes = tous.filter((o) => o.nature === 'habitude' && (faitsDuJour[o.id] ?? 0) < hb.cible(o) && !hb.estRepos(o, aujourd)).length;
     if (restantes) actions.push({ id: 'habitudes', titre: 'Habitudes', detail: `${restantes} à faire`, icone: 'flamme' });
     const dues = tous.filter((o) => o.nature === 'tache-maison' && ma.joursRestants(o, aujourd) <= 0).length;

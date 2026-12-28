@@ -2,12 +2,13 @@
 // Natures (rangées avec les objets de la garde-robe ; chiffrées avant l'envoi vers Drive, jamais dans la recherche) :
 //   « depense » {montant, categorie, date, note} · « enveloppe » {id « env-<catégorie> », categorie, prevu} · « abonnement » {nom, montant, periodicite mois|an, jour, mois}
 //   « epargne » {nom, objectif, verse, date (facultative)} · « finance-reglage » {id « finance-reglage », revenu, masquer}
-import { echapper, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, informer, annulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { droite } from '../sante/statistiques.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses } from './liens.js';
 
-export const CATEGORIES = [['Courses', 'boutique'], ['Sorties', 'lieu'], ['Transport', 'avion'], ['Santé', 'sante'], ['Beauté', 'beaute'], ['Vêtements', 'garderobe'], ['Loisirs', 'loisir'], ['Autre', 'etoile']];
+export const CATEGORIES = [['Courses', 'boutique'], ['Sorties', 'lieu'], ['Transport', 'avion'], ['Santé', 'sante'], ['Beauté', 'beaute'], ['Vêtements', 'garderobe'], ['Loisirs', 'loisir'], ['Maison', 'foyer'], ['Cadeaux', 'cadeau'], ['Voyages', 'valise'], ['Autre', 'etoile']];
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const auj = () => iso(new Date());
 const nombre = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -32,7 +33,8 @@ export const resteAVivre = (revenu, depenses, abonnements, date) => nombre(reven
 async function charger() {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime);
   const par = (n) => tous.filter((o) => o.nature === n);
-  return { depenses: par('depense'), enveloppes: par('enveloppe'), abonnements: par('abonnement'), epargnes: par('epargne'), reglage: tous.find((o) => o.id === 'finance-reglage') ?? { id: 'finance-reglage', nature: 'finance-reglage', revenu: 0, masquer: false } };
+  const depenses = par('depense');
+  return { depenses, toutes: toutesLesDepenses(depenses, achatsDesSpheres(tous)), ventes: ventesDesSpheres(tous), enveloppes: par('enveloppe'), abonnements: par('abonnement'), epargnes: par('epargne'), reglage: tous.find((o) => o.id === 'finance-reglage') ?? { id: 'finance-reglage', nature: 'finance-reglage', revenu: 0, masquer: false } };
 }
 
 const choixCategorie = (svg, courante) => `<fieldset class="gr-groupe"><legend>Catégorie</legend><div class="gr-puces">${CATEGORIES.map(([c, i]) => `<label class="gr-puce" title="${c}"><input type="radio" name="categorie" value="${c}"${c === courante ? ' checked' : ''}><span>${svg(i)} ${c}</span></label>`).join('')}</div></fieldset>`;
@@ -42,8 +44,8 @@ const vide = (svg, texte, bouton) => `<div class="gr-vide"><button type="button"
 // ---------- Budget ----------
 export async function afficherBudget(conteneur, svg) {
   const dessiner = async () => {
-    const { depenses, enveloppes, abonnements, reglage } = await charger(), date = auj(), mois = date.slice(0, 7), m = reglage.masquer;
-    const duMoisListe = duMois(depenses, mois), reste = resteAVivre(reglage.revenu, depenses, abonnements, date);
+    const { toutes: depenses, ventes, enveloppes, abonnements, reglage } = await charger(), date = auj(), mois = date.slice(0, 7), m = reglage.masquer, vendu = totalDepenses(duMois(ventes, mois));   // les achats et les ventes des autres sphères comptent aussi
+    const duMoisListe = duMois(depenses, mois), reste = resteAVivre(nombre(reglage.revenu) + vendu, depenses, abonnements, date);
     const lignes = CATEGORIES.map(([c, i]) => {
       const prevu = nombre(enveloppes.find((e) => e.categorie === c)?.prevu), dep = totalDepenses(duMoisListe.filter((d) => d.categorie === c));
       if (!prevu && !dep) return '';
@@ -54,7 +56,7 @@ export async function afficherBudget(conteneur, svg) {
     const pts = mois6.map((x, i) => [20 + i * (L - 40) / (mois6.length - 1), H - bas - (maxi ? (x.total / maxi) * (H - bas - 14) : 0)]);
     const nomMois = (k) => new Date(k + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short' });
     const courbe = m || mois6.filter((x) => x.total > 0).length < 2 ? '' : `<section class="fi-courbe"><svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Dépenses des six derniers mois">${droite(pts, L, H, 'sa-l1', H - bas)}${mois6.map((x, i) => `<text class="sa-axe" x="${pts[i][0].toFixed(1)}" y="${H - 4}">${nomMois(x.mois)}</text>`).join('')}</svg></section>`;
-    conteneur.innerHTML = `<div class="gr fi"><section class="fi-reste"><p>Reste à vivre</p><b class="${reste < 0 ? 'fi-negatif' : ''}">${euros(reste, m)}</b>
+    conteneur.innerHTML = `<div class="gr fi"><section class="fi-reste"><p>Reste à vivre</p><b class="${reste < 0 ? 'fi-negatif' : ''}">${euros(reste, m)}</b>${vendu ? `<small><a href="#/garde-robe/vente">+ ${euros(vendu, m)} de ventes</a></small>` : ''}
       <div class="fi-outils"><button type="button" class="gr-icone gr-icone-discrete" id="fi-revenu" aria-label="Mon revenu mensuel">${svg('crayon')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-masquer" aria-pressed="${m}" aria-label="Masquer les montants">${svg('filtre')}</button></div></section>
       ${courbe}
       <ul class="fi-liste" id="fi-env">${lignes || ''}</ul>${lignes ? '' : `<div class="gr-vide"><button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ma première dépense</span></button></div>`}
@@ -72,10 +74,11 @@ export async function afficherBudget(conteneur, svg) {
 // ---------- Dépenses ----------
 export async function afficherDepenses(conteneur, svg) {
   const dessiner = async () => {
-    const { depenses, reglage } = await charger(), m = reglage.masquer;
-    const tri = [...depenses].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
+    const { depenses, toutes, reglage } = await charger(), m = reglage.masquer;
+    const tri = [...toutes].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
     const jours = [...new Set(tri.map((d) => d.date))];
-    conteneur.innerHTML = `<div class="gr fi">${tri.length ? jours.map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => `<li><button type="button" class="fi-ligne" data-dep="${d.id}">${svg(CATEGORIES.find((c) => c[0] === d.categorie)?.[1] ?? 'etoile')}<span>${echapper(d.note || d.categorie)}</span><b>${euros(nombre(d.montant), m)}</b></button></li>`).join('')}</ul></section>`).join('') : vide(svg, 'Ma première dépense')}
+    conteneur.innerHTML = `<div class="gr fi">${tri.length ? jours.map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => d.lie ? `<li><a class="fi-ligne" href="#/${d.lien}">${svg(CATEGORIES.find((c) => c[0] === d.categorie)?.[1] ?? 'etoile')}<span>${echapper(d.note || d.categorie)}</span><b>${euros(d.montant, m)}</b></a></li>` : `<li><button type="button" class="fi-ligne" data-dep="${d.id}">${svg(CATEGORIES.find((c) => c[0] === d.categorie)?.[1] ?? 'etoile')}<span>${echapper(d.note || d.categorie)}</span><b>${euros(nombre(d.montant), m)}</b></button></li>`).join('')}</ul></section>`).join('') : vide(svg, 'Ma première dépense')}
+      <div class="gr-actions"><span></span><span></span><label class="gr-icone gr-icone-discrete" aria-label="Importer un relevé de banque (.csv)" title="Importer un relevé de banque (.csv)">${svg('importer')}<input type="file" accept=".csv,text/csv" id="fi-releve" hidden></label></div>
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une dépense">${svg('plus')}</button></div>`;
     const ouvrir = (d) => fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${champMontant(d?.montant)}${choixCategorie(svg, d?.categorie ?? 'Courses')}
       <label class="gr-champ">Date<input name="date" type="date" required value="${d?.date ?? auj()}"></label><label class="gr-champ">Note<input name="note" autocomplete="off" value="${echapper(d?.note ?? '')}"></label>`, {
@@ -84,6 +87,14 @@ export async function afficherDepenses(conteneur, svg) {
         await enregistrerObjet({ ...(d ?? { id: nouvelId(), nature: 'depense', cree: Date.now() }), montant, categorie: f.categorie.value, date: f.date.value, note: f.note.value.trim(), modifie: Date.now() }); },
       supprimer: () => supprimerAnnulable(d, 'Dépense', svg) });
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
+    conteneur.querySelector('#fi-releve').onchange = async (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      const c = await import('./csv.js'), lues = c.lireReleve(await c.lireFichier(f)), neuves = c.nouvellesDepenses(lues, toutes);
+      if (!neuves.length) return informer(lues.length ? 'Tout est déjà là' : 'Aucune dépense lue dans ce fichier');
+      const t = Date.now(), fiches = neuves.map((d, i) => ({ ...d, id: nouvelId(), nature: 'depense', cree: t + i, modifie: t }));
+      for (const d of fiches.slice(1)) await ecrireObjet(d); await enregistrerObjet(fiches[0]); await dessiner();
+      annulable(`${fiches.length} dépense${fiches.length > 1 ? 's' : ''} ajoutée${fiches.length > 1 ? 's' : ''}`, svg, async () => { for (const d of fiches) await supprimerObjet(d.id); dessiner(); });
+    };
     conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrir(depenses.find((d) => d.id === b.dataset.dep)); });
   };
   await dessiner();

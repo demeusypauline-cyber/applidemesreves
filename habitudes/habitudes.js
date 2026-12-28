@@ -1,9 +1,11 @@
 // Sphère Habitudes : cocher ses petites actions du jour, voir sa régularité (séries) et ses stats.
 // Données (natures rangées avec les objets de la garde-robe : synchro Drive et sauvegarde communes) :
 //   « habitude »      : id, nom, moment (matin | journee | soir), cible (1 = case à cocher, plus = compteur), repos (jours de la semaine 0 = dimanche), debut (AAAA-MM-JJ)
+//     auto (facultatif) : d'où elle se coche toute seule (sport | routine | journal | reviser | coucher), avant (heure du coucher à tenir)
 //   « habitude-jour » : id « hab-AAAA-MM-JJ », date, faits { idHabitude: nombre }
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
+import { SOURCES, joursComplets } from './auto.js';
 
 export const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
@@ -48,8 +50,7 @@ export const lundiDe = (d) => { const j = new Date(d + 'T12:00:00').getDay(); re
 async function charger() {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime);
   const habitudes = tous.filter((o) => o.nature === 'habitude').sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
-  const jours = new Map(tous.filter((o) => o.nature === 'habitude-jour').map((o) => [o.date, o.faits ?? {}]));
-  return { habitudes, jours };
+  return { habitudes, jours: joursComplets(tous) };
 }
 async function ecrireFait(date, id, n) {
   const objets = (await tousLesObjets()).find((o) => o.id === 'hab-' + date && !o.supprime);
@@ -99,16 +100,20 @@ function ouvrirHabitude(svg, habitude, apres) {
     <div class="gr-entete"><h1 id="hb-titre">${habitude ? 'Habitude' : 'Nouvelle habitude'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(h.nom)}" placeholder="Boire de l’eau"></label>
     <fieldset class="gr-groupe"><legend>Moment</legend><div class="gr-puces">${MOMENTS.map(([id, nom]) => `<label class="gr-puce"><input type="radio" name="moment" value="${id}"${(h.moment ?? 'journee') === id ? ' checked' : ''}><span>${nom}</span></label>`).join('')}</div></fieldset>
-    <label class="gr-champ">Fois par jour<input name="cible" type="number" inputmode="numeric" min="1" max="20" step="1" value="${cible(h)}"></label>
+    <fieldset class="gr-groupe"><legend>Coché par</legend><div class="gr-puces">${SOURCES.map(([id, nom]) => `<label class="gr-puce"><input type="radio" name="auto" value="${id}"${(h.auto ?? '') === id ? ' checked' : ''}><span>${nom}</span></label>`).join('')}</div></fieldset>
+    <label class="gr-champ" id="hb-avant">Au lit avant<input name="avant" type="time" value="${h.avant ?? '23:30'}"></label>
+    <label class="gr-champ" id="hb-fois">Fois par jour<input name="cible" type="number" inputmode="numeric" min="1" max="20" step="1" value="${cible(h)}"></label>
     <fieldset class="gr-groupe"><legend>Jours de repos</legend><div class="gr-puces">${[1, 2, 3, 4, 5, 6, 0].map((j) => `<label class="gr-puce" title="${NOMS_JOURS[j]}"><input type="checkbox" name="repos" value="${j}"${(h.repos ?? []).includes(j) ? ' checked' : ''}><span>${JOURS[j]}</span></label>`).join('')}</div></fieldset>
     <div class="gr-actions">${habitude ? `<button type="button" class="gr-icone gr-icone-discrete" id="hb-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
+  const selonSource = () => { form.querySelector('#hb-avant').hidden = form.auto.value !== 'coucher'; form.querySelector('#hb-fois').hidden = !!form.auto.value; };
+  form.addEventListener('change', selonSource); selonSource();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nom = form.nom.value.trim(); if (!nom) return;
     const repos = [...form.querySelectorAll('[name=repos]:checked')].map((x) => Number(x.value));
-    await enregistrerObjet({ ...h, nom, moment: form.moment.value, cible: Math.min(20, Math.max(1, Number(form.cible.value) || 1)), repos, modifie: Date.now() });
+    await enregistrerObjet({ ...h, nom, moment: form.moment.value, cible: form.auto.value ? 1 : Math.min(20, Math.max(1, Number(form.cible.value) || 1)), auto: form.auto.value, avant: form.auto.value === 'coucher' ? form.avant.value || '23:30' : '', repos, modifie: Date.now() });
     dlg.close(); apres();
   });
   dlg.querySelector('#hb-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(h, h.nom, svg); apres(); });

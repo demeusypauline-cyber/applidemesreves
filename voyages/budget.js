@@ -1,6 +1,6 @@
 // Voyages › Budget : les postes de dépense du voyage, le total face au budget prévu. Saisie manuelle.
-// Données : voyage.postes = [{id, nom, montant}] · voyage.budget = prévu (€)
-import { echapper, voyages, enregistrer, nouvelId, vide } from './commun.js';
+// Données : voyage.postes = [{id, nom, montant, date}] (la date le range dans les dépenses du mois de Finances) · voyage.budget = prévu (€)
+import { echapper, voyages, enregistrer, nouvelId, vide, aujourdhui } from './commun.js';
 
 const nombre = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 export const totalPostes = (v) => (v.postes ?? []).reduce((t, p) => t + nombre(p.montant), 0);
@@ -17,7 +17,7 @@ export async function afficherBudgetVoyage(conteneur, svg, { voyageId }) {
       <form class="vg-ajout" id="vg-poste"><label class="sr" for="vg-pn">Poste</label><input id="vg-pn" name="nom" autocomplete="off" placeholder="Transport, logement…" required><label class="sr" for="vg-pm">Montant</label><input id="vg-pm" name="montant" inputmode="decimal" autocomplete="off" placeholder="€" required><button type="submit" class="gr-rond" aria-label="Ajouter le poste">${svg('plus')}</button></form></div>`;
     conteneur.querySelector('#vg-poste').onsubmit = async (e) => {
       e.preventDefault(); const nom = e.target.nom.value.trim(), montant = nombre(e.target.montant.value); if (!nom || !montant) return;
-      await enregistrer({ ...v, postes: [...postes, { id: nouvelId(), nom, montant }] }); dessiner();
+      await enregistrer({ ...v, postes: [...postes, { id: nouvelId(), nom, montant, date: aujourdhui() }] }); dessiner();
     };
     conteneur.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = async () => { await enregistrer({ ...v, postes: postes.filter((p) => p.id !== b.dataset.retirer) }); dessiner(); }; });
   }

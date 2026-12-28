@@ -3,8 +3,9 @@
 // Ensuite je note où j'en suis ; l'appli compare à ce que je devrais avoir atteint aujourd'hui (progression régulière
 // du départ à la date limite) et dit si je suis en avance ou en retard.
 // Rangés avec les objets de la garde-robe (nature « objectif ») : synchronisation Drive et sauvegarde communes.
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { actualiserSuivis, objectifsEnPause, sourcesPossibles, enTexte, depuisTexte } from './auto.js';
 import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite } from './taches.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -63,11 +64,13 @@ export function miniGrille(o, n) {
 }
 
 export async function afficherObjectifs(conteneur, svg) {
+  await actualiserSuivis().catch(() => {});
   let objectifs = await objectifsVisibles(), taches = await tachesVisibles();
   conteneur.innerHTML = `
     <div class="gr ob">
       <div id="ob-jour" class="ob-jour-zone"></div>
       <section class="gr-tuiles" id="ob-resume"></section>
+      <div id="ob-revue"></div>
       <div id="ob-liste" class="ob-liste"></div>
       <button type="button" class="gr-plus ob-plus" id="ob-ajouter" aria-label="Nouvel objectif">${svg('plus')}</button>
     </div>`;
@@ -98,6 +101,9 @@ export async function afficherObjectifs(conteneur, svg) {
       tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--rose-doux)', 'suivi'),
       tuile('Atteints', objectifs.filter((o) => o.statut === 'Atteint').length, 'var(--framboise-profond)', 'afaire'),
     ].join('') : '';
+    const pause = objectifsEnPause(objectifs, taches, aujourdhui());
+    ecran.querySelector('#ob-revue').innerHTML = pause.length ? `<div class="gr-titre-groupe"><h2>En pause</h2><span>${pause.length}</span></div><ul class="hb-liste ob-revue">${pause.map((o) => `<li class="hb-ligne"><button type="button" class="hb-nom ob-revue-nom" data-revoir="${o.id}">${echapper(o.intitule)}</button>
+      <button type="button" class="gr-icone gr-icone-discrete" data-revue="continuer" data-de="${o.id}" aria-label="Je continue : ${echapper(o.intitule)}" title="Je continue">${svg('lecture')}</button><button type="button" class="gr-icone gr-icone-discrete" data-revue="reporter" data-de="${o.id}" aria-label="Reporter d’un mois : ${echapper(o.intitule)}" title="Reporter d’un mois">${svg('planning')}</button><button type="button" class="gr-icone gr-icone-discrete" data-revue="abandonner" data-de="${o.id}" aria-label="Abandonner : ${echapper(o.intitule)}" title="Abandonner">${svg('fermer')}</button></li>`).join('')}</ul>` : '';
     ecran.querySelector('#ob-liste').innerHTML = !objectifs.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Mon premier objectif</span></button></div>`
       : `${enCours.length ? `<ul class="ob-cartes">${enCours.map(carte).join('')}</ul>` : ''}
@@ -105,7 +111,14 @@ export async function afficherObjectifs(conteneur, svg) {
   }
 
   const recharger = async () => { [objectifs, taches] = await Promise.all([objectifsVisibles(), tachesVisibles()]); dessiner(); };
-  ecran.addEventListener('click', (e) => {
+  ecran.addEventListener('click', async (e) => {
+    const rv = e.target.closest('[data-revue]');
+    if (rv) {
+      const o = objectifs.find((x) => x.id === rv.dataset.de), geste = rv.dataset.revue, mois = new Date((o.echeance > aujourdhui() ? o.echeance : aujourdhui()) + 'T12:00:00'); mois.setMonth(mois.getMonth() + 1);
+      await enregistrerObjet({ ...o, revu: aujourdhui(), ...(geste === 'reporter' ? { echeance: iso(mois) } : geste === 'abandonner' ? { statut: 'Abandonné' } : {}), modifie: Date.now() }); await recharger();
+      return annulable(geste === 'reporter' ? `Reporté au ${dateCourte(iso(mois))}` : geste === 'abandonner' ? 'Objectif abandonné' : 'Je continue', svg, async () => { await enregistrerObjet({ ...o, modifie: Date.now() }); recharger(); });
+    }
+    const nom = e.target.closest('[data-revoir]'); if (nom) return ouvrirObjectif(svg, objectifs.find((o) => o.id === nom.dataset.revoir), recharger);
     if (e.target.closest('#ob-ajouter, [data-ajouter]')) return ouvrirSmart(svg, null, recharger);
     const c = e.target.closest('.ob-carte'); if (c) ouvrirObjectif(svg, objectifs.find((o) => o.id === c.dataset.id), recharger);
   });
@@ -119,7 +132,7 @@ export async function afficherObjectifs(conteneur, svg) {
 // Formuler un objectif (nouveau ou modifié) : les cinq lettres SMART s'allument quand leur partie est remplie ;
 // « Enregistrer » reste grisé tant que les cinq ne le sont pas.
 export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
-  const tous = await objectifsVisibles();
+  const [tous, objets] = await Promise.all([objectifsVisibles(), tousLesObjets()]);
   const dlg = preparerFenetre('ob-dlg-smart');
   const nouveau = !objectif;
   const parent = depuis.parentId ? tous.find((x) => x.id === depuis.parentId) : null;
@@ -139,7 +152,8 @@ export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
         <label class="gr-champ">Départ<input name="depart" type="number" inputmode="decimal" step="any" required value="${v(o.depart)}"></label>
         <label class="gr-champ">Cible<input name="cible" type="number" inputmode="decimal" step="any" required value="${v(o.cible)}"></label>
         <label class="gr-champ">Unité<input name="unite" required autocomplete="off" value="${v(o.unite)}"></label>
-      </div></fieldset>
+      </div>
+      <label class="gr-champ">Suivi par<select name="suit"><option value="">Moi</option>${sourcesPossibles(objets).map(([k, n]) => `<option value="${k}" ${enTexte(o.suit) === k ? 'selected' : ''}>${echapper(n)}</option>`).join('')}</select></label></fieldset>
     <fieldset class="gr-groupe ob-partie" data-partie="A"><legend><i>A</i>Atteignable</legend>
       <label class="gr-champ">Comment j'y arrive<textarea name="atteignable" rows="2" required>${v(o.atteignable)}</textarea></label></fieldset>
     <fieldset class="gr-groupe ob-partie" data-partie="R"><legend><i>R</i>Réaliste</legend>
@@ -176,8 +190,8 @@ export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
     const t = (k) => d.get(k).trim();
     const fiche = { ...o, intitule: t('intitule'), specifique: t('specifique'), depart: Number(d.get('depart')), cible: Number(d.get('cible')), unite: t('unite'),
       atteignable: t('atteignable'), realiste: t('realiste'), debut: d.get('debut'), echeance: d.get('echeance'),
-      parentId: d.get('parentId') || undefined, actuel: o.actuel ?? Number(d.get('depart')), cree: o.cree ?? Date.now(), modifie: Date.now() };
-    await enregistrerObjet(fiche); dlg.close(); apres(fiche);
+      parentId: d.get('parentId') || undefined, actuel: o.actuel ?? Number(d.get('depart')), suit: depuisTexte(d.get('suit')), cree: o.cree ?? Date.now(), modifie: Date.now() };
+    await enregistrerObjet(fiche); await actualiserSuivis(); dlg.close(); apres(fiche);
   });
   verifier();
   dlg.showModal();
@@ -212,7 +226,7 @@ async function ouvrirObjectif(svg, o, apres) {
       <ul class="ob-mini">${mesTaches.map((t) => `<li><button type="button" class="ob-mini-ligne" data-tache="${t.id}"><b>${echapper(t.nom)}</b><span>${etatTache(t)}</span><small>${echapper(phrase(t))}</small></button></li>`).join('')}</ul>
       <button type="button" class="gr-pilule gr-pilule-claire" id="ob-ajouter-tache">${svg('plus')}<span>Tâche</span></button>
       ${!mesTaches.length && o.statut === 'En cours' && !enfants.length && a.restants > 0 ? `<button type="button" class="gr-pilule" id="ob-proposer">${svg('eclair')}<span>Proposer une tâche</span></button>` : ''}</section>
-    ${o.statut === 'En cours' && !enfants.length ? `<div class="ob-noter"><label class="gr-champ">Où j’en suis<input name="valeur" type="number" inputmode="decimal" step="any" value="${o.actuel ?? o.depart}"></label>
+    ${o.statut === 'En cours' && !enfants.length && !o.suit ? `<div class="ob-noter"><label class="gr-champ">Où j’en suis<input name="valeur" type="number" inputmode="decimal" step="any" value="${o.actuel ?? o.depart}"></label>
       <button type="button" class="gr-pilule" id="ob-noter">Noter</button></div>` : ''}
     ${o.historique?.length ? `<ul class="ob-historique">${[...o.historique].reverse().slice(0, 10).map((h) => `<li><span>${dateCourte(h.date)}</span><b>${nombre(h.valeur)} ${echapper(o.unite)}</b></li>`).join('')}</ul>` : ''}
     <dl class="ob-rappel">${[['S', o.specifique], ['A', o.atteignable], ['R', o.realiste]].map(([l, t]) => `<div><dt>${l}</dt><dd>${echapper(t)}</dd></div>`).join('')}</dl>
