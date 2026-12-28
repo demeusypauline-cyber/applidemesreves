@@ -28,7 +28,7 @@ const tous = (p) => p.evaluate(async () => {
 
   // Livres
   await p.goto(ADRESSE + '#/cinematheque/livres'); await p.reload(); await p.waitForSelector('#lo-ajouter', { state: 'attached' });
-  ok((await p.$$eval('#onglets .onglet', (l) => l.map((e) => e.innerText.trim()))).join() === 'Livres,Webtoons,Films,Séries,Animés', 'Onglets : Livres, Webtoons, Films, Séries, Animés (plus de Hobbies)');
+  ok((await p.$$eval('#onglets .onglet', (l) => l.map((e) => e.innerText.trim()))).join() === 'Livres,Webtoons,Films,Séries,Animés,Suivi', 'Onglets : Livres, Webtoons, Films, Séries, Animés, Suivi (plus de Hobbies)');
   const ajouter = async (champs, statut) => {
     await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]');
     for (const [k, v] of Object.entries(champs)) await p.fill(`#lo-dlg [name=${k}]`, v);

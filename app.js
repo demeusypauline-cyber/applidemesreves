@@ -59,6 +59,7 @@ export const spheres = [
     { id: 'films', nom: 'Films', icone: 'film', vue: 'films' },
     { id: 'series', nom: 'Séries', icone: 'serie', vue: 'series' },
     { id: 'animes', nom: 'Animés', icone: 'anime', vue: 'animes' },
+    { id: 'suivi', nom: 'Suivi', icone: 'stats', vue: 'cine-suivi' },
   ] },
   { id: 'voyages', nom: 'Voyages', icone: 'avion', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'liste', nom: 'Voyages', icone: 'avion', vue: 'voyages' },
@@ -189,6 +190,9 @@ async function dessinerRaccourcis() {
     if (soif) actions.push({ id: 'plantes', titre: 'Plantes', detail: `${soif} à arroser`, icone: 'larme' });
     const { joursARendre, texteRendu, livresSepares, GENRES } = await import('./loisir/collection.js');   // livres empruntés à rendre : alerte à 3 jours ou moins
     const aRendre = tous.filter((o) => o.nature === 'livre').flatMap((o) => livresSepares(o, GENRES.livres)).map((o) => ({ o, n: joursARendre(o, aujourd) })).filter((x) => x.n !== null && x.n <= 3).sort((a, b) => a.n - b.n);
+    const { sorties, pageDuTitre } = await import('./loisir/suivi.js');   // un film, une série, un livre que j'attends sort aujourd'hui
+    for (const o of sorties(tous.filter((x) => ['film', 'livre', 'webtoon'].includes(x.nature)), aujourd).filter((x) => x.sortie === aujourd).slice(0, 2)) actions.unshift({ id: 'sortie', page: `#/cinematheque/${pageDuTitre(o)}`, titre: o.titre, detail: 'Sort aujourd’hui', icone: 'ticket' });
+    for (const m of tous.filter((x) => x.nature === 'memo' && x.rappel && x.rappel <= aujourd).sort((a, b) => a.rappel.localeCompare(b.rappel)).slice(0, 3)) actions.unshift({ id: 'memo', page: '#/journal/memos', titre: m.titre || String(m.texte ?? '').replace(/[☐☑]\s*/g, '').split('\n')[0].slice(0, 40) || 'Mémo', detail: 'Rappel', icone: 'epingle', alerte: true });
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (!section.isConnected) return;
@@ -196,7 +200,7 @@ async function dessinerRaccourcis() {
   for (const x of actions) { x.titre = sur(x.titre); x.detail = x.detail && sur(x.detail); }
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
     ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
-    : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
+    : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}"${x.page ? ` data-page="${x.page}"` : ''} aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
   if (g && !g.querySelector('.tire, .arrive')) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
@@ -319,7 +323,7 @@ async function changerSommeil(course) {   // course : fin du mouvement du curseu
 })();
 $('#liste-raccourcis').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-raccourci]'); if (!b) return;
-  const id = b.dataset.raccourci;
+  const id = b.dataset.raccourci; if (b.dataset.page) { location.hash = b.dataset.page; return; }
   if (id === 'tenue') {
     const { ouvrirTenueDuJour } = await import('./garde-robe/tenue-du-jour.js');
     await ouvrirTenueDuJour(svg);
@@ -445,6 +449,7 @@ const VUES = {
   'objectifs': (c) => import('./objectifs/objectifs.js').then((m) => m.afficherObjectifs(c, svg)),
   'suivi': (c) => import('./objectifs/suivi.js').then((m) => m.afficherSuivi(c, svg)),
   // Cinémathèque : livres, films, séries et animés (même écran de collection)
+  'cine-suivi': (c) => import('./loisir/suivi.js').then((m) => m.afficherSuivi(c, svg)),
   'livres': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'livres')),
   'films': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Film')),
   'series': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Série')),

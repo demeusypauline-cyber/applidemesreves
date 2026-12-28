@@ -34,6 +34,7 @@ export async function transformer(idee, vers, svg, apres) {
   else if (vers === 'tache') { await enregistrerObjet({ id: nouvelId(), nature: 'tache-maison', nom: titre, piece: '', tous: 7, debut: jourLocal(), cree: Date.now(), modifie: Date.now() }); location.hash = '#/maison/menage'; }
   else if (vers === 'film' || vers === 'serie') { await enregistrerObjet({ id: nouvelId(), nature: 'film', titre, type: vers === 'film' ? 'Film' : 'Série', statut: 'À voir', cree: Date.now(), modifie: Date.now() }); location.hash = vers === 'film' ? '#/cinematheque/films' : '#/cinematheque/series'; }
   else if (vers === 'livre') { await enregistrerObjet({ id: nouvelId(), nature: 'livre', titre, statut: 'À lire', cree: Date.now(), modifie: Date.now() }); location.hash = '#/cinematheque/livres'; }
+  else if (vers === 'idee') { await enregistrerObjet({ id: nouvelId(), nature: 'idee', titre, texte: idee.texte ?? '', etiquette: 'Autre', cree: Date.now(), modifie: Date.now() }); location.hash = '#/inspiration/idees'; }
   else if (vers === 'courses') { const { ajouterArticles } = await import('../maison/cuisine.js'); await ajouterArticles([titre.toLowerCase()]); location.hash = '#/maison/courses'; }
   else if (vers === 'objectif') { const { ouvrirSmart } = await import('../objectifs/objectifs.js'); await ouvrirSmart(svg, null, apres, { intitule: titre }); }
 }

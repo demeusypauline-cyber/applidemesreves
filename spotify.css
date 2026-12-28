@@ -549,3 +549,24 @@
   & dialog.gr-fenetre .sp-guide-boutons .sp-gros:not(#s) { inline-size: 96px !important; block-size: 96px !important; min-block-size: 96px !important; } & dialog.gr-fenetre .sp-guide-boutons .sp-gros:not(#s) svg { inline-size: 44px !important; block-size: 44px !important; }
   & .sp-guide .fi-piste:not(#s) { background: var(--sp-carte) !important; }
 }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & :is(.ci-piste):not(#s) { stroke: var(--sp-carte) !important; } & .ci-arc:not(#s) { stroke: var(--sp-choix) !important; } & .ci-notes i:not(#s) { background: var(--sp-carte) !important; } & .ci-notes em:not(#s) { background: var(--sp-choix) !important; }
+  & #sphere .lo-tri [aria-pressed="true"]:not(#s) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; } & #sphere .lo-tri [aria-pressed="true"]:not(#s) svg { color: inherit !important; stroke: currentColor !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & #sphere .gr-stat.jo-memo[data-teinte]:not(.sa-carte, #s, #t) { background: var(--m) !important; } & #sphere .jo-memo[data-teinte]:not(#s) * { color: var(--mt) !important; }
+  & #sphere .jo-humeur:not(#s) svg { color: var(--sp-choix) !important; stroke: currentColor !important; }
+  & #sphere .ci-reprendre .gr-icone-ronde:not(#s) svg { color: var(--sp-sur) !important; stroke: currentColor !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & #sphere .jo-memo .jo-ouvrir-memo:not(#s) { padding: 0 !important; } & #sphere .jo-memo[data-teinte] .jo-vu:not(#s, #t) svg { color: var(--mt) !important; stroke: var(--mt) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & .vie-an i:not([style*="--c"], #s) { background: var(--sp-carte) !important; } & .vie-an i[data-e="vecue"]:not([style*="--c"], #s) { background: #EF92C1 !important; }
+  & .ob-b[data-p="1"] .ob-b-nom:not(#s)::before { background: var(--sp-choix) !important; } & dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & .ob-jalons:not(#s) { background: #F8D8E6; overflow: hidden; } & .ob-jalons i:not(#s) { background: var(--sp-choix) !important; } & dialog .ob-jalons u:not(#s) { background: #fff !important; } & dialog .ob-carte:not(#s) .ob-jalons em { background: var(--sp-encre) !important; }
+  &[data-theme="sombre"] dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
+  & .ob-etat[data-etat="En avance"]:not(#s, #t) { color: #000 !important; }
+}

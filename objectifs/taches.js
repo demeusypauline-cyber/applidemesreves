@@ -53,6 +53,12 @@ export function phrase(t) {
 // Situation d'une tâche pour un jour :
 //   etat « visible » (à faire aujourd'hui), « fait » (fait aujourd'hui) ou « cache » (pas faisable aujourd'hui, avec la raison)
 //   niveau « derniere » (dernière chance), « aujourdhui » ou « attendre » ; manque = ce qu'il reste à faire sur la période
+// Priorité d'une tâche : 1 = haute, 0 = normale, -1 = basse
+export const PRIORITES = [[1, 'Haute'], [0, 'Normale'], [-1, 'Basse']];
+// Reporter : la tâche revient demain (ou à la date donnée) ; si je l'ai notée entre-temps, le report ne compte plus
+export const reporter = (t, jour, n = 1) => ({ ...t, reporteAu: plus(jour, n), modifie: Date.now() });
+// Jalons d'un objectif : les quarts atteints (0 à 4) pour une part faite
+export const jalon = (part) => Math.min(4, Math.floor(part * 4 + 1e-9));
 export function situation(t, jour) {
   const p = periodeDu(t, jour), par = ecartJours(p.debut, p.fin) + 1;
   const faitAuj = valeurDu(t, jour) > 0;
@@ -60,6 +66,7 @@ export function situation(t, jour) {
   if (t.periode === 'glissante' && dernierFait(t, jour) === jour) return { ...base, etat: 'fait', fait: t.cible, manque: 0, raison: 'fait aujourd’hui' };
   const fait = t.periode === 'glissante' ? 0 : sommeEntre(t, p.debut, jour), manque = Math.max(0, t.cible - fait);
   if (manque === 0) return { ...base, etat: faitAuj ? 'fait' : 'cache', fait, manque, raison: faitAuj ? 'fait aujourd’hui' : 'fait pour cette période' };
+  if (t.reporteAu > jour && !faitAuj) return { ...base, etat: 'cache', fait, manque, raison: 'reporté' };
   if (t.ecart > 0 && sommeEntre(t, plus(jour, -t.ecart), plus(jour, -1)) > 0) return { ...base, etat: 'cache', fait, manque, raison: t.ecart === 1 ? 'fait hier, un jour de pause' : 'pause après la dernière fois' };
   // jours précis : la tâche n'est faisable que ces jours-là, et seuls ces jours-là comptent dans le temps qu'il reste
   const permis = (d) => jourPermis(t, d);

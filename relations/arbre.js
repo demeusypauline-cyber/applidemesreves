@@ -115,6 +115,7 @@ export async function afficherArbre(conteneur, svg) {
       <section class="re-bloc"><h2>${svg('contacts')}Mes amis</h2>
         ${branches.length ? branches.join('') : '<p class="vide">Pas encore d’amis.</p>'}</section>`;
     const defile = ecran.querySelector('.re-arbre-defile');
+    zoomer(defile);
     if (moi) centrer(ecran, pos, moi.id); else if (defile) {   // sans « Moi » : l'arbre s'ouvre là où il y a le plus de monde
       const l = [...pos.values()], xs = l.map((p) => p.x), w = defile.clientWidth, vus = (g) => { const v = l.filter((p) => p.x - 40 >= g && p.x + 40 <= g + w); return 100 * new Set(v.map((p) => p.y)).size + v.length; };
       defile.scrollLeft = xs.map((x) => x - 44).sort((g, h) => vus(h) - vus(g) || g - h)[0] ?? 0;
@@ -124,4 +125,27 @@ export async function afficherArbre(conteneur, svg) {
   ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, recharger); });
   window.addEventListener('gr-synchronise', function s() { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', s); recharger(); });
   await dessiner();
+}
+
+// Zoom : deux doigts (ou Ctrl + molette, ou + et - au clavier) ; deux touchers rapides : tout l'arbre, puis taille normale. Le point visé reste sous les doigts. À la souris, on glisse pour se déplacer.
+export function zoomer(d) {
+  const t = d?.querySelector('.re-arbre-toile'); if (!t || d.dataset.zoom) return; d.dataset.zoom = '1'; d.tabIndex = 0; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Arbre : deux doigts pour zoomer');
+  let z = 1; const doigts = new Map(), large = t.offsetWidth, borne = (x) => Math.min(2.5, Math.max(Math.min(1, d.clientWidth / large), x));
+  const mettre = (n, x, y) => { n = borne(n); const r = d.getBoundingClientRect(), cx = x - r.left, cy = y - r.top, px = (d.scrollLeft + cx) / z, py = (d.scrollTop + cy) / z; z = n; t.style.zoom = z; d.scrollLeft = px * z - cx; d.scrollTop = py * z - cy; };
+  const milieu = () => { const [a, b] = [...doigts.values()]; return { e: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  let pince = null, souris = null, bouge = false, dernier = 0;
+  d.addEventListener('pointerdown', (e) => { bouge = false; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size === 2) pince = { ...milieu(), z }; else if (e.pointerType === 'mouse' && !e.button) souris = { x: e.clientX, y: e.clientY, l: d.scrollLeft, h: d.scrollTop }; });
+  d.addEventListener('pointermove', (e) => {
+    if (!doigts.has(e.pointerId)) return; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pince && doigts.size === 2) { const m = milieu(); bouge = true; mettre(pince.z * m.e / pince.e, m.x, m.y); }
+    else if (souris && Math.hypot(e.clientX - souris.x, e.clientY - souris.y) > 5) { bouge = true; d.scrollLeft = souris.l - (e.clientX - souris.x); d.scrollTop = souris.h - (e.clientY - souris.y); }
+  });
+  const fin = (e) => { doigts.delete(e.pointerId); if (doigts.size < 2) pince = null; souris = null; };
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) d.addEventListener(n, fin);
+  d.addEventListener('click', (e) => {
+    if (bouge) { e.stopPropagation(); e.preventDefault(); bouge = false; return; }   // je viens de zoomer ou de déplacer : pas une ouverture de fiche
+    if (e.target.closest('button')) return; const n = Date.now(); if (n - dernier < 350) { mettre(z < 1 ? 1 : borne(0) < 1 ? borne(0) : 1.8, e.clientX, e.clientY); dernier = 0; } else dernier = n;
+  }, true);
+  d.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); mettre(z * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX, e.clientY); }, { passive: false });
+  d.addEventListener('keydown', (e) => { const f = { '+': 1.2, '=': 1.2, '-': 0.83 }[e.key]; if (!f) return; e.preventDefault(); const r = d.getBoundingClientRect(); mettre(z * f, r.left + r.width / 2, r.top + r.height / 2); });
 }

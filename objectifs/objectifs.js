@@ -6,7 +6,8 @@
 import { echapper, preparerFenetre, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { actualiserSuivis, objectifsEnPause, sourcesPossibles, enTexte, depuisTexte } from './auto.js';
-import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite } from './taches.js';
+import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, PRIORITES, reporter, jalon } from './taches.js';
+import { feter } from '../garde-robe/fete.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
@@ -213,7 +214,7 @@ async function ouvrirObjectif(svg, o, apres) {
     ${chemin.length ? `<p class="ob-chemin">${chemin.map((c) => `<button type="button" class="ob-lien" data-ouvrir="${c.id}">${echapper(c.intitule)}</button>`).join(' › ')}</p>` : ''}
     <div class="gr-stat ob-carte ob-carte-fixe" data-etat="${a.etat}">
       <span class="ob-tete"><b>${nombre(o.actuel ?? o.depart)} / ${nombre(o.cible)} ${echapper(o.unite)}</b><span class="gr-etiquette ob-etat" data-etat="${a.etat}">${a.etat}</span></span>
-      <span class="ob-barre"><i style="inline-size:${a.fait * 100}%"></i>${o.statut === 'En cours' ? `<em style="inset-inline-start:${a.attendu * 100}%"></em>` : ''}</span>
+      <span class="ob-barre ob-jalons" data-jalon="${jalon(a.fait)}"><i style="inline-size:${a.fait * 100}%"></i>${[25, 50, 75].map((x) => `<u style="inset-inline-start:${x}%"${a.fait * 100 >= x ? ' data-ok' : ''}></u>`).join('')}${o.statut === 'En cours' ? `<em style="inset-inline-start:${a.attendu * 100}%"></em>` : ''}</span>
       <span class="ob-chiffres"><span>${Math.round(a.fait * 100)} %</span><span>${dateCourte(o.echeance)}</span></span>
       ${miniGrille(o, 35)}
       ${(() => { const f = previsionFin(o, undefined, a.fait); return f ? `<span class="ob-prevision" data-retard="${f > o.echeance}" title="Date d’arrivée à ce rythme">${svg('planning')} ${dateCourte(f)}</span>` : ''; })()}
@@ -249,7 +250,8 @@ async function ouvrirObjectif(svg, o, apres) {
     const val = Number(dlg.querySelector('[name=valeur]').value);
     const historique = [...(o.historique ?? []).filter((h) => h.date !== aujourdhui()), { date: aujourdhui(), valeur: val }];
     const atteint = (o.cible - o.depart) * (val - o.depart) > 0 && Math.abs(val - o.depart) >= Math.abs(o.cible - o.depart);
-    garder({ actuel: val, historique, ...(atteint ? { statut: 'Atteint', atteintLe: aujourdhui() } : {}) });
+    const passe = jalon(Math.max(0, Math.min(1, (val - o.depart) / (o.cible - o.depart)))) > jalon(a.fait);
+    garder({ actuel: val, historique, ...(atteint ? { statut: 'Atteint', atteintLe: aujourdhui() } : {}) }).then(() => { if (passe) setTimeout(() => feter(document.querySelector(`.ob-carte[data-id="${CSS.escape(o.id)}"] svg`)), 150); });   // un quart de plus
   });
   dlg.querySelector('#ob-statut').addEventListener('change', (e) => garder({ statut: e.target.value }));
   dlg.querySelector('#ob-modifier').addEventListener('click', () => { dlg.close(); ouvrirSmart(svg, o, apres); });
@@ -282,14 +284,15 @@ export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
     </fieldset>
     ${objectif.cible > objectif.depart ? `<label class="gr-puce ob-pause"><input type="checkbox" name="alimente" ${t.alimente ? 'checked' : ''}><span>Fait avancer l’objectif (${echapper(objectif.unite)})</span></label>` : ''}
     <label class="gr-puce ob-pause"><input type="checkbox" name="ecart" ${t.ecart > 0 ? 'checked' : ''}><span>Jamais 2 jours d’affilée</span></label>
+    <fieldset class="gr-groupe"><legend>Priorité</legend><div class="gr-puces">${PRIORITES.map(([k, n]) => `<label class="gr-puce"><input type="radio" name="priorite" value="${k}" ${(t.priorite ?? 0) === k ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
     <p class="ob-phrase" id="ob-phrase" aria-live="polite"></p>
-    <div class="gr-actions">${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-supprimer-tache" aria-label="Supprimer">${svg('corbeille')}</button>`}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div>
+    <div class="gr-actions">${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-supprimer-tache" aria-label="Supprimer">${svg('corbeille')}</button>`}${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-reporter" aria-label="Reporter à demain" title="Reporter à demain">${svg('suivant')}</button>`}<button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div>
   </form>`;
   const form = dlg.querySelector('form');
   const lire = () => {
     const d = new FormData(form), type = d.get('type'), cible = Number(d.get('cible')) || 0;
     return { ...t, nom: d.get('nom').trim(), type, cible: type === 'minuteur' ? Math.round(cible * 60) : cible, unite: type === 'compteur' ? d.get('unite').trim() : '', periode: d.get('periode'),
-      jours: Math.max(1, Number(d.get('jours')) || 1), ecart: d.get('ecart') ? 1 : 0, alimente: !!d.get('alimente'), joursSemaine: d.getAll('joursSemaine').map(Number).sort((a, b) => a - b), joursMode: d.get('joursMode') === 'sauf' ? 'sauf' : 'seulement' };
+      jours: Math.max(1, Number(d.get('jours')) || 1), priorite: Number(d.get('priorite')) || 0, ecart: d.get('ecart') ? 1 : 0, alimente: !!d.get('alimente'), joursSemaine: d.getAll('joursSemaine').map(Number).sort((a, b) => a - b), joursMode: d.get('joursMode') === 'sauf' ? 'sauf' : 'seulement' };
   };
   const majForme = () => {
     const x = lire();
@@ -303,6 +306,7 @@ export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
     e.preventDefault(); const x = lire(); if (!x.nom || !(x.cible > 0)) return;
     await enregistrerObjet({ ...x, cree: t.cree ?? Date.now(), modifie: Date.now() }); dlg.close(); apres();
   });
+  dlg.querySelector('#ob-reporter')?.addEventListener('click', async () => { await enregistrerObjet(reporter(t, aujourdhui())); dlg.close(); apres(); });
   dlg.querySelector('#ob-supprimer-tache')?.addEventListener('click', async () => { await supprimerObjet(t.id); dlg.close(); apres(); });
   majForme();
   dlg.showModal();

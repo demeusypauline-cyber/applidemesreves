@@ -319,7 +319,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
   let liens = [];
   const apresLien = async () => { contacts = await contactsVisibles(); await dessiner(); apres?.(); };
 
-  let wl = { html: '', gerer: () => false };
+  let wl = { html: '', gerer: () => false, idees: [] };
   async function dessiner() {
     const p = prochainAnniversaire(c), age = ageActuel(c), r = retard(c);
     const a = c.anniversaire;
@@ -335,6 +335,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     ].join('');
     // idées classées par envie (0 à 3 étoiles, touchées pour changer), puis les cadeaux déjà offerts
     wl = await (await import('./envies.js')).wishlistDeContact(svg, c);
+    const { htmlBudget } = await import('./budget.js');
     const cadeaux = (c.cadeaux ?? []).map((x, i) => ({ ...x, i }));
     const idees = cadeaux.filter((x) => !x.offert).sort((a, b) => (b.etoiles ?? 0) - (a.etoiles ?? 0));
     const offerts = cadeaux.filter((x) => x.offert);
@@ -345,7 +346,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     liens = await liensVisibles();
     const { cadeaux: lireCadeaux, dateCadeau } = await import('./cadeaux.js'), echanges = await lireCadeaux();
     // famille (arbre autour de la personne), amis, dates importantes
-    const { htmlArbre, parentsDe, lienParents, centrer } = await import('./arbre.js');
+    const { htmlArbre, parentsDe, lienParents, centrer, zoomer } = await import('./arbre.js');
     const { evenements } = await import('./dates.js');
     const pl = parentsDe(c.id, lienParents(liens, contacts));
     const arbre = pl.length ? await htmlArbre(contacts, pl, c.id, svg) : null;
@@ -356,6 +357,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     // badminton : les matchs joués avec cette personne et contre elle (le nom du match est relié à la fiche comme partout)
     const { partenaires, adversaires } = await import('../sport/classement.js'), matchs = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'seance' && o.type === 'Match');
     const jeu = [['Ensemble', partenaires(matchs)], ['Face à face', adversaires(matchs)]].map(([nom, l]) => { const x = l.filter((y) => trouverContact(contacts, y.nom)?.id === c.id); return { nom, joues: x.reduce((t, y) => t + y.joues, 0), gagnes: x.reduce((t, y) => t + y.gagnes, 0) }; }).filter((x) => x.joues);
+    const ensemble = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'film' && (o.avec ?? []).includes(c.id)).sort((x, y) => (y.fin ?? '').localeCompare(x.fin ?? ''));
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>
@@ -376,6 +378,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
       ${arbre ? `<section class="re-bloc re-famille"><h2>${svg('relations')}Famille</h2>${arbre.html}</section>` : ''}
       ${amis.length ? `<section class="re-bloc re-amis"><h2>${svg('contacts')}Amis</h2><ul class="re-arbre-liste">${(await Promise.all(amis.map(async (x) => `<li><button type="button" class="re-arbre-ami${x.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${x.id}">${x.figurant ? '' : await avatar(x)}<span>${echapper(x.prenom || nomComplet(x))}</span></button></li>`))).join('')}</ul></section>` : ''}
       ${jeu.length ? `<section class="re-bloc re-jeu"><h2>${svg('badminton')}Badminton</h2><ul class="re-arbre-liste">${jeu.map((x) => `<li>${x.nom} <small>${x.joues} match${x.joues > 1 ? 's' : ''}, ${x.gagnes} gagné${x.gagnes > 1 ? 's' : ''}</small></li>`).join('')}</ul></section>` : ''}
+      ${ensemble.length ? `<section class="re-bloc re-vus"><h2>${svg('film')}Vus ensemble</h2><ul class="re-arbre-liste">${ensemble.map((x) => `<li>${echapper(x.titre)}${x.fin ? ` <small>${dateCourte(x.fin)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       ${[['M’a offert', echanges.recus], ['Je lui ai offert', echanges.offerts]].map(([nom, l]) => [nom, l.filter((x) => x.personne === c.id)]).filter(([, l]) => l.length).map(([nom, l]) => `<section class="re-bloc re-offerts"><h2>${svg('cadeau')}${nom}</h2><ul class="re-arbre-liste">${l.map((x) => `<li>${echapper(x.titre)}${x.date ? ` <small>${dateCadeau(x.date)}</small>` : ''}</li>`).join('')}</ul></section>`).join('')}
       <section class="re-bloc re-dates"><h2>${svg('cadeau')}Dates importantes</h2>${dates.length ? `<ul class="ca-dates">${dates.map((d) => `<li><time datetime="${d.date}"><b>${Number(d.date.slice(8))}</b>${MOIS_COURTS[Number(d.date.slice(5, 7)) - 1]}</time><span><b>${echapper(d.nom)}</b><small>${dansTexte(d.dans)}${d.annees ? ` · ${d.annees} ans` : ''}</small></span>${d.id ? `<button type="button" class="gr-icone gr-icone-discrete" data-retirer-date="${d.id}" aria-label="Retirer ${echapper(d.nom)}">${svg('fermer')}</button>` : ''}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-rond" id="re-nouvelle-date" aria-label="Ajouter une date importante">${svg('plus')}</button></section>
@@ -386,10 +389,12 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
         ${(c.historique ?? []).length > 1 ? `<ul class="re-frise" aria-label="Derniers échanges">${[...c.historique].slice(-6).reverse().map((d) => `<li>${dateCourte(d)}</li>`).join('')}</ul>` : ''}
         <button type="button" class="gr-pilule" id="re-contacte">${svg('coche')}<span>Contacté aujourd’hui</span></button></section>
       ${wl.html}
+      ${htmlBudget(svg, c, wl.idees, aujourdhui())}
       <section class="re-bloc"><h2>${svg('crayon')}Notes</h2>
         <form class="re-ajout" id="re-form-note"><label class="gr-champ"><span class="sr">Nouvelle note</span><input name="texte" autocomplete="off" placeholder="Ce qu’il ou elle m’a dit…"></label><button type="submit" class="gr-rond" aria-label="Ajouter la note">${svg('plus')}</button></form>
         ${notes.length ? `<ul class="re-notes">${notes.map((n) => `<li><small>${dateCourte(n.date)}</small><p>${lier(n.texte, contacts)}</p><button type="button" class="gr-icone gr-icone-discrete" data-retirer-note="${echapper(n.id)}" aria-label="Retirer la note">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}</section>
     </div>`;
+    zoomer(dlg.querySelector('.re-arbre-defile'));
   }
   dlg.onclick = async (e) => {
     if (wl.gerer(e)) return;
@@ -406,7 +411,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const rn = e.target.closest('[data-retirer-note]'); if (rn) { return garder({ notes: (c.notes ?? []).filter((n) => n.id !== rn.dataset.retirerNote) }); }
     const l = e.target.closest('.re-lien[data-ouvrir], .re-arbre-pers[data-ouvrir], .re-arbre-ami[data-ouvrir]'); if (l) { const autre = contacts.find((x) => x.id === l.dataset.ouvrir); if (autre) { c = autre; await dessiner(); } }
   };
-  dlg.onchange = (e) => { if (e.target.id === 're-couleur') return noter({ couleur: e.target.value.trim() }); if (e.target.dataset.manger) return noter({ [e.target.dataset.manger]: e.target.value.trim() }); const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
+  dlg.onchange = (e) => { if (e.target.dataset.budget) return garder({ budgets: { ...(c.budgets ?? {}), [e.target.dataset.budget]: Number(e.target.value) || null } }); if (e.target.id === 're-couleur') return noter({ couleur: e.target.value.trim() }); if (e.target.dataset.manger) return noter({ [e.target.dataset.manger]: e.target.value.trim() }); const o = e.target.closest('[data-offert]'); if (o) garder({ cadeaux: (c.cadeaux ?? []).map((x, i) => (i === Number(o.dataset.offert) ? { ...x, offert: o.checked } : x)) }); };
   dlg.onsubmit = (e) => {
     e.preventDefault();
     if (e.target.id === 're-form-moment') { const m = momentDe(e.target); if (m) garder({ moments: [...(c.moments ?? []), m] }); return; }

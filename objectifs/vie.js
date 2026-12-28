@@ -100,7 +100,7 @@ export async function afficherVie(conteneur, svg) {
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--wine)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Restantes</h2><b>${(total - vecues).toLocaleString('fr-FR')}</b><span>jusqu’à ${g.annees} ans</span></div>
       </section>
       <section class="gr-stat vie-carte">
-        <div class="vie-tete"><h2>Ma vie en semaines</h2><button type="button" class="gr-rond" id="vie-ajouter" aria-label="Ajouter une période ou un évènement">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" id="vie-reglages" aria-label="Réglages de la grille">${svg('crayon')}</button></div>
+        <div class="vie-tete"><h2>Ma vie en semaines</h2><button type="button" class="gr-rond" id="vie-ajouter" aria-label="Ajouter une période ou un évènement">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" id="vie-annee" aria-label="Mon année jour par jour" title="Mon année">${svg('planning')}</button><button type="button" class="gr-icone gr-icone-discrete" id="vie-image" aria-label="Enregistrer en image" title="Enregistrer en image">${svg('exporter')}</button><button type="button" class="gr-icone gr-icone-discrete" id="vie-reglages" aria-label="Réglages de la grille">${svg('crayon')}</button></div>
         <div class="vie-types" role="group" aria-label="Colorier">${g.types.map((t) => `<button type="button" class="gr-puce" data-type="${t.id}" aria-pressed="${type === t.id}"><i class="cy-pastille" style="background:${t.teinte}"></i>${echapper(t.nom)}${parType.get(t.id) ? `<small>${duree(parType.get(t.id))}</small>` : ''}</button>`).join('')}
           <button type="button" class="gr-puce" data-type="evenement" aria-pressed="${type === 'evenement'}">${svg('epingle')}Évènement</button>
           <button type="button" class="gr-puce" data-type="effacer" aria-pressed="${type === 'effacer'}">${svg('corbeille')}<span class="sr">Effacer</span></button></div>
@@ -148,11 +148,45 @@ export async function afficherVie(conteneur, svg) {
       if (evenement) g.evenements = [...g.evenements, evenement]; else g.periodes = [...g.periodes, ...periodes];
       await garder(); dessiner();
     });
+    if (e.target.closest('#vie-annee')) return ouvrirAnnee(svg, g);
+    if (e.target.closest('#vie-image')) return enImage(ecran.querySelector('#vie-grille'));
     if (e.target.closest('#vie-reglages')) ouvrirReglages(svg, g, async (n) => { g = n; await garder(); dessiner(); });
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); g = await lireGrille(); dessiner(); };
   window.addEventListener('gr-synchronise', rafraichir);
   dessiner();
+}
+
+// Une année, jour par jour : une ligne par mois, un carré par jour, dans la couleur de son type.
+const MOIS_COURTS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+export function joursDeLAnnee(g, an) {
+  return Array.from({ length: 12 }, (_, m) => Array.from({ length: new Date(an, m + 1, 0).getDate() }, (_, j) => { const d = `${an}-${String(m + 1).padStart(2, '0')}-${String(j + 1).padStart(2, '0')}`; return { d, type: majoritaire(joursParType(g.periodes, d, d)), ev: g.evenements.filter((x) => x.date === d).map((x) => x.nom) }; }));
+}
+function ouvrirAnnee(svg, g) {
+  const auj = aujourdhui(), a0 = Number(g.naissance.slice(0, 4)), teintes = new Map(g.types.map((t) => [t.id, t.teinte])); let an = Number(auj.slice(0, 4));
+  const d = preparerFenetre('vie-dlg-annee'); d.setAttribute('aria-labelledby', 'vie-titre-annee');
+  const dessiner = () => {
+    const mois = joursDeLAnnee(g, an), evs = mois.flat().filter((x) => x.ev.length), n = new Map(); for (const x of mois.flat()) if (x.type && x.d <= auj) n.set(x.type, (n.get(x.type) ?? 0) + 1);
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="vie-titre-annee">${an}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete an-avant" data-an="-1" aria-label="Année précédente" ${an > a0 ? '' : 'disabled'}>${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete an-apres" data-an="1" aria-label="Année suivante" ${an < a0 + g.annees ? '' : 'disabled'}>${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+      <div class="vie-an" role="img" aria-label="${an}, jour par jour">${mois.map((l, m) => `<b>${MOIS_COURTS[m]}</b><div>${l.map((x) => `<i data-j="${x.d}"${x.d < auj ? ' data-e="vecue"' : x.d === auj ? ' data-e="maintenant"' : ''}${x.ev.length ? ' data-ev' : ''}${x.type ? ` style="--c:${teintes.get(x.type)}"` : ''}></i>`).join('')}</div>`).join('')}</div>
+      ${n.size ? `<ul class="pf-legende">${[...n].sort((x, y) => y[1] - x[1]).map(([k, v]) => `<li><i class="gr-pastille" style="--c:${teintes.get(k)}"></i>${echapper(g.types.find((t) => t.id === k)?.nom ?? '')} <small>${v} j</small></li>`).join('')}</ul>` : ''}
+      ${evs.length ? `<ul class="ca-dates">${evs.map((x) => `<li><time datetime="${x.d}"><b>${Number(x.d.slice(8))}</b>${new Date(x.d + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'short' })}</time><span><b>${echapper(x.ev.join(', '))}</b></span></li>`).join('')}</ul>` : ''}</div>`;
+  };
+  d.onclick = (e) => { const b = e.target.closest('[data-an]'); if (b) { an += Number(b.dataset.an); dessiner(); d.querySelector(`[data-an="${b.dataset.an}"]:not(:disabled)`)?.focus(); } };
+  dessiner(); d.showModal();
+}
+// La grille en image PNG, telle qu'elle est à l'écran (mêmes couleurs), prête à imprimer ou à garder
+async function enImage(grille) {
+  const lignes = [...grille.querySelectorAll('.vie-ligne')], C = 20, E = 4, M = 60, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = M * 2 + 52 * (C + E); c.height = M * 2 + lignes.length * (C + E);
+  const fond = getComputedStyle(document.querySelector('#sphere')).backgroundColor, encre = getComputedStyle(grille).color;
+  x.fillStyle = /rgba\(.*, 0\)/.test(fond) ? (getComputedStyle(document.documentElement).getPropertyValue('--sp-page').trim() || '#FFFFFF') : fond; x.fillRect(0, 0, c.width, c.height);
+  x.font = '600 18px sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'right';
+  lignes.forEach((l, i) => {
+    if (l.dataset.age) { x.fillStyle = encre; x.fillText(l.dataset.age, M - 10, M + i * (C + E) + C / 2); }
+    [...l.children].forEach((e, s) => { if (e.tagName !== 'I') return; const px = M + s * (C + E), py = M + i * (C + E); x.fillStyle = getComputedStyle(e).backgroundColor; x.beginPath(); x.roundRect(px, py, C, C, 4); x.fill(); if ('ev' in e.dataset) { x.strokeStyle = encre; x.lineWidth = 3; x.stroke(); } });
+  });
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); (await import('../garde-robe/impression.js')).telecharger('ma-vie-en-semaines.png', blob, 'image/png');
 }
 
 // Réglages : date de naissance, nombre d'années, types de temps (nom, teinte ; ajouter, retirer)

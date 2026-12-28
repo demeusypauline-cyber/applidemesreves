@@ -47,6 +47,7 @@ export async function afficherExplorer(conteneur, svg) {
   dessiner();
 }
 
+const VERS = [['film', 'film', 'Film'], ['serie', 'serie', 'Série'], ['livre', 'livre', 'Livre'], ['voyage', 'avion', 'Voyage'], ['idee', 'idee', 'Inspiration'], ['objectif', 'cible', 'Objectif']];
 function ouvrirSujet(svg, sujet, apres, categorie = null) {
   const dlg = preparerFenetre('ex-dlg-sujet');
   const s = sujet ?? { id: nouvelId(), nature: 'sujet', titre: '', categorie: categorie ?? 'Autre', note: '', explore: false, cree: Date.now() };
@@ -57,6 +58,7 @@ function ouvrirSujet(svg, sujet, apres, categorie = null) {
     <fieldset class="gr-groupe"><legend>Catégorie</legend><div class="gr-puces">${CATEGORIES.map((c) => `<label class="gr-puce"><input type="radio" name="categorie" value="${c}" ${s.categorie === c ? 'checked' : ''}>${c}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Par où commencer, pourquoi ça m’intéresse">${echapper(s.note ?? '')}</textarea></label>
     <label class="gr-puce ex-case"><input type="checkbox" name="explore" ${s.explore ? 'checked' : ''}>Exploré</label>
+    ${sujet ? `<fieldset class="gr-groupe in-transformer"><legend>En faire…</legend><div class="gr-puces">${VERS.map(([k, ic, nom]) => `<button type="button" class="gr-puce" data-transformer="${k}">${svg(ic)}<span>${nom}</span></button>`).join('')}</div></fieldset>` : ''}
     <div class="gr-actions">${sujet ? `<button type="button" class="gr-icone gr-icone-discrete" id="ex-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
@@ -65,6 +67,12 @@ function ouvrirSujet(svg, sujet, apres, categorie = null) {
     const titre = form.titre.value.trim(); if (!titre) return;
     await enregistrerObjet({ ...s, titre, categorie: form.categorie.value || 'Autre', note: form.note.value.trim(), explore: form.explore.checked, modifie: Date.now() });
     dlg.close(); apres();
+  });
+  form.addEventListener('click', async (e) => {   // le sujet devient une fiche ailleurs, et passe dans « Explorés »
+    const b = e.target.closest('[data-transformer]'); if (!b) return;
+    const { transformer } = await import('../inspiration/inspiration.js');
+    await enregistrerObjet({ ...s, explore: true, modifie: Date.now() }); dlg.close(); await apres();
+    await transformer({ titre: s.titre, texte: s.note }, b.dataset.transformer, svg, apres);
   });
   dlg.querySelector('#ex-supprimer')?.addEventListener('click', async () => {
     dlg.close(); await supprimerAnnulable(s, 'Sujet', svg); apres();

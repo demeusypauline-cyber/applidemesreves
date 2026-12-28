@@ -320,7 +320,7 @@ export async function wishlistDeContact(svg, c) {
     const b = e.target.closest('[data-wl-ouvrir]'); if (!b) return false;
     b.closest('dialog')?.close(); location.hash = `#/relations/wishlist/${encodeURIComponent(c.id)}`; return true;
   };
-  return { html, gerer };
+  return { html, gerer, idees: tous.filter((o) => !o.supprime && o.nature === 'envie-idee' && siennes.has(o.liste)) };
 }
 
 // « Colle un lien » : l'idée se crée toute seule (titre, prix, photo lus sur la page, si le script Drive est à jour).

@@ -7,6 +7,8 @@
 // Ce que j'écris reste sur l'appareil et dans mon Drive : rien dans le dépôt GitHub.
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { visage, HUMEURS } from '../sante/sommeil.js';
+import { questionDuJour, lireQuestions, ouvrirQuestions, modele, ouvrirExport } from './aides.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
@@ -23,11 +25,14 @@ export function souvenirs(pages, auj) {
 }
 export async function afficherJournal(conteneur, svg) {
   const auj = aujourdhui();
-  let pages = await visibles('page-journal');
+  let pages = await visibles('page-journal'), questions = await lireQuestions();
+  const humeurs = new Map((await visibles('sante-jour')).filter((x) => x.humeur).map((x) => [x.date, x.humeur]));   // lecture seule : elle se note dans Santé
+  const humeur = (d) => (humeurs.has(d) ? `<span class="jo-humeur" role="img" aria-label="Humeur : ${HUMEURS[humeurs.get(d) - 1]}" title="${HUMEURS[humeurs.get(d) - 1]}">${visage(humeurs.get(d))}</span>` : '');
   const id = 'page-' + auj;
   let page = pages.find((p) => p.id === id) ?? { id, nature: 'page-journal', date: auj, texte: '', cree: Date.now() };
   conteneur.innerHTML = `<div class="gr jo"><section class="gr-tuiles" id="jo-resume"></section>
-    <section class="jo-page"><h2>${dateLongue(auj)}</h2>
+    <section class="jo-page"><div class="jo-page-tete"><h2>${dateLongue(auj)}</h2>${humeur(auj)}<button type="button" class="gr-icone gr-icone-discrete" data-modele="gratitude" aria-label="Modèle gratitude" title="Gratitude">${svg('coeur')}</button><button type="button" class="gr-icone gr-icone-discrete" data-modele="semaine" aria-label="Modèle bilan de semaine" title="Bilan de semaine">${svg('planning')}</button></div>
+      <div class="jo-question"><button type="button" id="jo-question"></button><button type="button" class="gr-icone gr-icone-discrete" id="jo-questions" aria-label="Changer mes questions" title="Changer mes questions">${svg('crayon')}</button></div>
       <label class="gr-champ"><span class="sr">Ma page du jour</span><textarea id="jo-aujourdhui" rows="8" placeholder="Ce que j’ai vécu, pensé, ressenti aujourd’hui">${echapper(page.texte)}</textarea></label>
       <fieldset class="jo-lumieres"><legend>${svg('etoile')}<span class="sr">Trois lumières du jour</span></legend>${[0, 1, 2].map((i) => `<input class="jo-lumiere" data-i="${i}" autocomplete="off" maxlength="140" aria-label="Lumière ${i + 1}" value="${echapper(page.lumieres?.[i] ?? '')}">`).join('')}</fieldset>
       <p class="jo-etat" id="jo-etat" aria-live="polite"></p></section>
@@ -49,8 +54,9 @@ export async function afficherJournal(conteneur, svg) {
     const sv = souvenirs(pages, auj);
     ecran.querySelector('#jo-souvenirs').innerHTML = sv.length ? `<section class="gr-stat jo-souvenirs"><div class="gr-titre-groupe"><h2>${svg('journal')}<span class="sr">À cette date</span></h2></div><ul>${sv.map((p) => `<li><button type="button" class="lo-ouvrir" data-page="${p.id}"><b>${p.date.slice(0, 4)}</b><span>${echapper(debut(p.texte || (p.lumieres ?? []).filter(Boolean).join(' · '), 120))}</span></button></li>`).join('')}</ul></section>` : '';
     const anciennes = ecrites.filter((p) => p.date !== auj).sort((a, b) => b.date.localeCompare(a.date));
-    ecran.querySelector('#jo-pages').innerHTML = anciennes.length ? `<h2 class="jo-titre">Mes pages <small>${anciennes.length}</small></h2>
-      <ul class="lo-cartes">${anciennes.map((p) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-page="${p.id}"><span class="lo-texte"><b>${echapper(dateCourte(p.date))}</b><small>${echapper(debut(p.texte))}</small></span></button></li>`).join('')}</ul>` : '';
+    ecran.querySelector('#jo-pages').innerHTML = anciennes.length ? `<h2 class="jo-titre">Mes pages <small>${anciennes.length}</small><button type="button" class="gr-icone gr-icone-discrete" id="jo-exporter" aria-label="Exporter une période" title="Exporter une période">${svg('exporter')}</button></h2>
+      <ul class="lo-cartes">${anciennes.map((p) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-page="${p.id}"><span class="lo-texte"><b>${echapper(dateCourte(p.date))}</b><small>${echapper(debut(p.texte))}</small></span></button>${humeur(p.date)}</li>`).join('')}</ul>` : '';
+    ecran.querySelector('#jo-question').textContent = questionDuJour(questions, auj); ecran.querySelector('.jo-question').toggleAttribute('data-vide', !questions.length);
   }
 
   // enregistrement au fil de la frappe
@@ -70,7 +76,13 @@ export async function afficherJournal(conteneur, svg) {
   ecran.querySelectorAll('.jo-lumiere').forEach((x) => { x.addEventListener('input', saisie); x.addEventListener('blur', garder); });
   zone.addEventListener('blur', garder);
 
-  ecran.addEventListener('click', (e) => {
+  // ajoute à la suite de ce que j'ai déjà écrit, le curseur prêt à continuer
+  const ajouter = (texte, place = texte.length) => { const avant = zone.value.trimEnd(); zone.value = (avant ? avant + '\n\n' : '') + texte; const p = (avant ? avant.length + 2 : 0) + place; zone.focus(); zone.setSelectionRange(p, p); saisie(); };
+  ecran.addEventListener('click', async (e) => {
+    if (e.target.closest('#jo-question')) return ajouter(questionDuJour(questions, auj) + '\n');
+    if (e.target.closest('#jo-questions')) return ouvrirQuestions(svg, questions, async () => { questions = await lireQuestions(); dessiner(); });
+    if (e.target.closest('#jo-exporter')) { await garder(); return ouvrirExport(svg, pages, auj); }
+    const mo = e.target.closest('[data-modele]'); if (mo) { const t = modele(mo.dataset.modele, await tousLesObjets(), auj); return ajouter(t, mo.dataset.modele === 'gratitude' ? t.indexOf('• ') + 2 : t.indexOf('bien :') + 7); }
     const b = e.target.closest('[data-page]'); if (!b) return;
     ouvrirPage(svg, pages.find((p) => p.id === b.dataset.page), async () => { pages = await visibles('page-journal'); dessiner(); });
   });
@@ -95,14 +107,18 @@ function ouvrirPage(svg, page, apres) {
 export async function afficherMemos(conteneur, svg) {
   let memos = await visibles('memo');
   let cherche = '';
-  conteneur.innerHTML = `<div class="gr jo"><div id="jo-outils"></div><div id="jo-memos"></div>
+  conteneur.innerHTML = `<div class="gr jo"><form class="jo-ajout jo-rapide" id="jo-rapide" hidden><label class="gr-champ"><span class="sr">Mémo rapide</span><input name="texte" autocomplete="off" placeholder="Mémo" enterkeyhint="done"></label><button type="submit" class="gr-rond" aria-label="Ajouter ce mémo">${svg('coche')}</button></form><div id="jo-outils"></div><div id="jo-memos"></div>
     <button type="button" class="gr-plus" id="jo-nouveau-memo" aria-label="Nouveau mémo">${svg('plus')}</button></div>`;
   const ecran = conteneur.querySelector('.jo');
-  const carte = (m) => `<li class="gr-stat jo-memo${m.epingle ? ' jo-epingle' : ''}"><button type="button" class="jo-ouvrir-memo" data-memo="${m.id}">
+  const auj = aujourdhui();
+  const carte = (m) => { const l = String(m.texte ?? '').split('\n').map((t, i) => ({ t, i })), cases = l.filter((x) => CASE.test(x.t)), libre = l.filter((x) => !CASE.test(x.t)).map((x) => x.t).join('\n').trim(), du = m.rappel && m.rappel <= auj;
+    return `<li class="gr-stat jo-memo${m.epingle ? ' jo-epingle' : ''}"${m.teinte ? ` data-teinte="${m.teinte}"` : ''}><button type="button" class="jo-ouvrir-memo" data-memo="${m.id}"${m.titre || libre ? '' : ' aria-label="Mémo"'}>
       ${m.epingle ? `<span class="jo-punaise" aria-label="Épinglé">${svg('epingle')}</span>` : ''}
-      ${m.titre ? `<b>${echapper(m.titre)}</b>` : ''}<span class="jo-memo-texte">${paragraphes(debut(m.texte, 280))}</span>
-      <small>${echapper(dateCourte(iso(m.modifie ?? m.cree)))}</small></button></li>`;
+      ${m.titre ? `<b>${echapper(m.titre)}</b>` : ''}${libre ? `<span class="jo-memo-texte">${paragraphes(debut(libre, 280))}</span>` : ''}${m.rappel || !cases.length ? `<small>${m.rappel ? svg('cloche') : ''}${echapper(dateCourte(m.rappel || iso(m.modifie ?? m.cree)))}</small>` : ''}</button>
+      ${cases.length ? `<ul class="jo-cases">${cases.map((x) => `<li><button type="button" data-case="${x.i}" data-de="${m.id}" role="checkbox" aria-checked="${x.t.startsWith('☑')}"><i>${svg('coche')}</i><span>${echapper(x.t.replace(CASE, ''))}</span></button></li>`).join('')}</ul>` : ''}
+      ${du ? `<button type="button" class="gr-icone gr-icone-discrete jo-vu" data-vu="${m.id}" aria-label="Rappel vu : ${echapper(m.titre || 'mémo')}" title="Rappel vu">${svg('coche')}</button>` : ''}</li>`; };
   function dessiner() {
+    ecran.querySelector('#jo-rapide').hidden = !memos.length;
     ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-recherche re-recherche"><span class="sr">Chercher</span>${svg('recherche')}<input type="search" id="jo-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
     dessinerListe();
   }
@@ -116,13 +132,22 @@ export async function afficherMemos(conteneur, svg) {
   }
   const recharger = async () => { if (!ecran.isConnected) return; memos = await visibles('memo'); dessiner(); };
   ecran.addEventListener('input', (e) => { if (e.target.id === 'jo-chercher') { cherche = e.target.value; dessinerListe(); } });
+  ecran.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'jo-rapide') return; e.preventDefault(); const texte = e.target.texte.value.trim(); if (!texte) return;
+    e.target.reset(); await enregistrerObjet({ id: nouvelId(), nature: 'memo', titre: '', texte, epingle: false, cree: Date.now(), modifie: Date.now() }); await recharger(); ecran.querySelector('#jo-rapide input').focus();
+  });
+  const changer = async (id, f) => { const m = memos.find((x) => x.id === id); if (m) { await enregistrerObjet({ ...m, ...f(m) }); await recharger(); } };   // la date du mémo ne bouge pas : il reste à sa place
   ecran.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-case]'); if (c) return changer(c.dataset.de, (m) => ({ texte: m.texte.split('\n').map((t, i) => (i === Number(c.dataset.case) ? (t.startsWith('☑') ? '☐' : '☑') + t.slice(1) : t)).join('\n'), modifie: (m.modifie ?? m.cree) + 1 }));
+    const v = e.target.closest('[data-vu]'); if (v) return changer(v.dataset.vu, (m) => ({ rappel: null, modifie: Date.now() }));
     if (e.target.closest('#jo-nouveau-memo, [data-ajouter]')) return ouvrirMemo(svg, null, recharger);
     const m = e.target.closest('[data-memo]'); if (m) ouvrirMemo(svg, memos.find((x) => x.id === m.dataset.memo), recharger);
   });
   dessiner();
 }
 
+const CASE = /^[☐☑]\s?/;
+const TEINTES_MEMO = [['', 'Aucune'], ['blush', 'Blush'], ['rose', 'Rose doux'], ['beurre', 'Jaune beurre'], ['framboise', 'Framboise'], ['wine', 'Wine']];
 function ouvrirMemo(svg, memo, apres) {
   const dlg = preparerFenetre('jo-dlg-memo');
   const m = memo ?? { id: nouvelId(), nature: 'memo', titre: '', texte: '', epingle: false, cree: Date.now() };
@@ -134,16 +159,26 @@ function ouvrirMemo(svg, memo, apres) {
       <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" autocomplete="off" value="${echapper(m.titre ?? '')}"></label>
     <label class="gr-champ"><span class="sr">Texte</span><textarea name="texte" rows="8" placeholder="Mon mémo">${echapper(m.texte ?? '')}</textarea></label>
+    <div class="jo-memo-options"><button type="button" class="gr-icone gr-icone-discrete" id="jo-cases" aria-label="Cases à cocher" title="Cases à cocher">${svg('afaire')}</button>
+      <div class="jo-teintes" role="radiogroup" aria-label="Couleur">${TEINTES_MEMO.map(([k, n]) => `<label title="${n}" data-teinte="${k}"><input type="radio" name="teinte" value="${k}" ${(m.teinte ?? '') === k ? 'checked' : ''}><span class="sr">${n}</span></label>`).join('')}</div></div>
+    <label class="gr-champ">Me le rappeler le<input name="rappel" type="date" value="${m.rappel ?? ''}"></label>
     <div class="gr-actions">${memo ? `<button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-memo" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   const bouton = dlg.querySelector('#jo-epingler');
+  // cases : la ligne du curseur devient une case (ou redevient du texte) ; Entrée continue la liste
+  const zone = form.texte, ligneDe = (p) => { const a = zone.value.lastIndexOf('\n', p - 1) + 1, b = zone.value.indexOf('\n', p); return [a, b < 0 ? zone.value.length : b]; };
+  dlg.querySelector('#jo-cases').addEventListener('click', () => { const [a, b] = ligneDe(zone.selectionStart), t = zone.value.slice(a, b); zone.setRangeText(CASE.test(t) ? t.replace(CASE, '') : '☐ ' + t, a, b, 'end'); zone.focus(); });
+  zone.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return; const [a, b] = ligneDe(zone.selectionStart), t = zone.value.slice(a, b); if (!CASE.test(t)) return;
+    e.preventDefault(); if (!t.replace(CASE, '').trim()) zone.setRangeText('', a, b, 'end'); else zone.setRangeText('\n☐ ', zone.selectionStart, zone.selectionEnd, 'end');
+  });
   bouton.addEventListener('click', () => { epingle = !epingle; bouton.setAttribute('aria-pressed', String(epingle)); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const titre = form.titre.value.trim(), texte = form.texte.value.trim();
     if (!titre && !texte) return;
-    await enregistrerObjet({ ...m, titre, texte, epingle, modifie: Date.now() }); dlg.close(); apres();
+    await enregistrerObjet({ ...m, titre, texte, epingle, teinte: form.teinte.value || null, rappel: form.rappel.value || null, modifie: Date.now() }); dlg.close(); apres();
   });
   dlg.querySelector('#jo-supprimer-memo')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(m, 'Mémo', svg); apres(); });
   dlg.showModal();
