@@ -3,7 +3,7 @@
 const AU_DRESSING = ['Dressing', 'À rajuster'];
 import { palettesDe, NOMS_PALETTES } from './palettes.js';
 import { TEINTES_SAISON, TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe } from './listes.js';
-import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres } from './commun.js';
+import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres, plat } from './commun.js';
 import { objetsVisibles, lirePhoto, tenuesVisibles, journalVisible } from './donnees.js';
 import { proposer } from './propositions.js';
 import { lireVie } from './vie.js';
@@ -23,8 +23,8 @@ function correspond(objet, filtres, recherche, capsules = []) {
   // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
   if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), palettes: palettesDe(objet), capsules: capsulesDe(capsules, objet.id), linge: objet.type === 'Vêtement' ? lingeDe(objet) : null }, filtres)) return false;
   if (recherche) {
-    const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ').toLowerCase();
-    if (!texte.includes(recherche.toLowerCase())) return false;
+    const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ');
+    if (!plat(texte).includes(plat(recherche))) return false;
   }
   return true;
 }

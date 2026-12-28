@@ -3,7 +3,7 @@
 import { echapper, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { champPhoto, poserPhotos } from '../garde-robe/champ-photo.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const auj = () => iso(new Date());
@@ -46,8 +46,8 @@ export async function afficherMenage(conteneur, svg) {
     conteneur.querySelectorAll('#ma-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     const toutes = await charger('tache-maison');
     conteneur.querySelectorAll('[data-modifier]').forEach((b) => { b.onclick = () => ouvrir(toutes.find((x) => x.id === b.dataset.modifier)); });
-    conteneur.querySelectorAll('[data-fait]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.fait); b.setAttribute('aria-pressed', 'true'); if (navigator.vibrate) navigator.vibrate(15); await ecrireObjet({ ...t, derniere: auj(), reporte: null, modifie: Date.now() }); setTimeout(dessiner, 350); annulable(`Fait : ${t.nom}`, svg, async () => { await ecrireObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
-    conteneur.querySelectorAll('[data-reporter]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.reporter); await ecrireObjet({ ...t, reporte: plus(auj(), 1), modifie: Date.now() }); await dessiner(); annulable(`Demain : ${t.nom}`, svg, async () => { await ecrireObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
+    conteneur.querySelectorAll('[data-fait]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.fait); b.setAttribute('aria-pressed', 'true'); if (navigator.vibrate) navigator.vibrate(15); await enregistrerObjet({ ...t, derniere: auj(), reporte: null, modifie: Date.now() }); setTimeout(dessiner, 350); annulable(`Fait : ${t.nom}`, svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
+    conteneur.querySelectorAll('[data-reporter]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.reporter); await enregistrerObjet({ ...t, reporte: plus(auj(), 1), modifie: Date.now() }); await dessiner(); annulable(`Demain : ${t.nom}`, svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
   };
   await dessiner();
 }
@@ -67,7 +67,7 @@ export async function afficherPlantes(conteneur, svg) {
       const photo = champPhoto(document.querySelector('#ma-dlg-plante [data-champ-photo]'), o, svg, 'feuille'); };
     conteneur.querySelectorAll('#ma-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-modifier]').forEach((b) => { b.onclick = () => ouvrir(toutes.find((x) => x.id === b.dataset.modifier)); });
-    conteneur.querySelectorAll('[data-arroser]').forEach((b) => { b.onclick = async () => { const p = toutes.find((x) => x.id === b.dataset.arroser); await ecrireObjet({ ...p, dernier: auj(), modifie: Date.now() }); if (navigator.vibrate) navigator.vibrate(10); await dessiner(); annulable(`Arrosé : ${p.nom}`, svg, async () => { await ecrireObjet({ ...p, modifie: Date.now() }); dessiner(); }); }; });
+    conteneur.querySelectorAll('[data-arroser]').forEach((b) => { b.onclick = async () => { const p = toutes.find((x) => x.id === b.dataset.arroser); await enregistrerObjet({ ...p, dernier: auj(), modifie: Date.now() }); if (navigator.vibrate) navigator.vibrate(10); await dessiner(); annulable(`Arrosé : ${p.nom}`, svg, async () => { await enregistrerObjet({ ...p, modifie: Date.now() }); dessiner(); }); }; });
   };
   await dessiner();
 }

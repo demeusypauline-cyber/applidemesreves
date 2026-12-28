@@ -7,7 +7,7 @@
 // Pour réaliser le temps qui passe : semaines vécues, restantes, et le temps passé par type.
 // Un seul enregistrement « vie-grille » (nature « vie ») rangé avec les objets de la garde-robe : synchronisation
 // Drive et sauvegarde communes. Ma date de naissance se saisit dans l'appli et n'est écrite nulle part ailleurs.
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 import { teinte } from './projets.js';
@@ -60,6 +60,7 @@ export async function afficherVie(conteneur, svg) {
   conteneur.innerHTML = `<div class="gr vie"></div>`;
   const ecran = conteneur.querySelector('.gr');
   const garder = async () => { g = { ...g, cree: g.cree ?? Date.now(), modifie: Date.now() }; await enregistrerObjet(g); };
+  const garderAnnulable = async (texte, avant) => { await garder(); dessiner(); annulable(texte, svg, async () => { g = { ...g, ...avant }; await garder(); if (ecran.isConnected) dessiner(); }); };
 
   function dessiner() {
     if (!g.naissance) {
@@ -125,6 +126,7 @@ export async function afficherVie(conteneur, svg) {
     if (!premier) { premier = debut; return dessiner(); }
     const [a, b] = premier <= debut ? [premier, debut] : [debut, premier];
     const [an, s] = caseDe(g.naissance, b), fin = finCase(g.naissance, an, s);
+    const avant = { periodes: g.periodes };
     if (type === 'effacer') {
       // retire la plage de toutes les périodes (coupe celles qui débordent)
       g.periodes = g.periodes.flatMap((p) => {
@@ -132,7 +134,7 @@ export async function afficherVie(conteneur, svg) {
         return [p.debut < a && { ...p, id: nouvelId(), fin: plus(a, -1) }, p.fin > fin && { ...p, id: nouvelId(), debut: plus(fin, 1) }].filter(Boolean);
       });
     } else g.periodes = [...g.periodes, { id: nouvelId(), type, debut: a, fin }];
-    premier = null; await garder(); dessiner();
+    premier = null; await garderAnnulable(type === 'effacer' ? 'Semaines effacées' : 'Semaines coloriées', avant);
   }
 
   ecran.addEventListener('submit', async (e) => {
@@ -142,15 +144,15 @@ export async function afficherVie(conteneur, svg) {
   ecran.addEventListener('click', async (e) => {
     const c = e.target.closest('.vie-grille i[data-d]'); if (c) return toucher(c.dataset.d);
     const t = e.target.closest('[data-type]'); if (t) { type = type === t.dataset.type ? null : t.dataset.type; premier = null; return dessiner(); }
-    const re = e.target.closest('[data-retirer-ev]'); if (re) { g.evenements = g.evenements.filter((x) => x.id !== re.dataset.retirerEv); await garder(); return dessiner(); }
-    const r = e.target.closest('[data-retirer]'); if (r) { g.periodes = g.periodes.filter((p) => p.id !== r.dataset.retirer); await garder(); return dessiner(); }
+    const re = e.target.closest('[data-retirer-ev]'); if (re) { const avant = { evenements: g.evenements }; g.evenements = g.evenements.filter((x) => x.id !== re.dataset.retirerEv); return garderAnnulable('Évènement retiré', avant); }
+    const r = e.target.closest('[data-retirer]'); if (r) { const avant = { periodes: g.periodes }; g.periodes = g.periodes.filter((p) => p.id !== r.dataset.retirer); return garderAnnulable('Période retirée', avant); }
     if (e.target.closest('#vie-ajouter')) return ouvrirAjout(svg, g, async ({ periodes, evenement }) => {
       if (evenement) g.evenements = [...g.evenements, evenement]; else g.periodes = [...g.periodes, ...periodes];
       await garder(); dessiner();
     });
     if (e.target.closest('#vie-annee')) return ouvrirAnnee(svg, g);
     if (e.target.closest('#vie-image')) return enImage(ecran.querySelector('#vie-grille'));
-    if (e.target.closest('#vie-reglages')) ouvrirReglages(svg, g, async (n) => { g = n; await garder(); dessiner(); });
+    if (e.target.closest('#vie-reglages')) ouvrirReglages(svg, g, async (n) => { const avant = g; g = n; if (n.types.length < avant.types.length) return garderAnnulable('Type retiré', { types: avant.types, periodes: avant.periodes }); await garder(); dessiner(); });
   });
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); g = await lireGrille(); dessiner(); };
   window.addEventListener('gr-synchronise', rafraichir);
@@ -265,7 +267,7 @@ function ouvrirAjout(svg, g, apres) {
   };
   dlg.onsubmit = (e) => {
     e.preventDefault();
-    const erreur = (m) => { dlg.querySelector('.vie-erreur').textContent = m; };
+    const erreur = (m) => { dlg.querySelector('.vie-erreur').textContent = m; if (f.du.value || f.au.value || f.nom.value.trim()) f.dataset.refus = '1'; };
     if (evenement()) {
       const nom = f.nom.value.trim(); if (!nom || !f.date.value) return erreur('Indique quoi et la date.');
       dlg.close(); return apres({ evenement: { id: nouvelId(), nom, date: f.date.value } });

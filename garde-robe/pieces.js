@@ -1,5 +1,5 @@
 // Garde-robe — pièces du dressing partagées par Tenues et Journal : photos, mosaïque, choix des pièces.
-import { echapper, preparerFenetre } from './commun.js';
+import { echapper, preparerFenetre, plat } from './commun.js';
 import { role, ENVIES } from './listes.js';
 import { lirePhoto } from './donnees.js';
 
@@ -47,8 +47,8 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
     </form>`;
   const compter = () => { dlgPieces.querySelector('#gr-compte').textContent = `${choisies.size} choisie${choisies.size > 1 ? 's' : ''}`; };
   async function dessiner(filtre = '') {
-    const f = filtre.toLowerCase();
-    const liste = possibles.filter((o) => !f || [o.intitule, o.marque, o.categorie, ...(o.couleurs ?? [])].join(' ').toLowerCase().includes(f));
+    const f = plat(filtre);
+    const liste = possibles.filter((o) => !f || plat([o.intitule, o.marque, o.categorie, ...(o.couleurs ?? [])].join(' ')).includes(f));
     const cartes = await Promise.all(liste.map(async (o) => {
       const u = await photo(o.id);
       return `<li><label class="gr-carte gr-carte-choix"><input type="checkbox" value="${o.id}" ${choisies.has(o.id) ? 'checked' : ''}>

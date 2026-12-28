@@ -177,7 +177,6 @@ export async function ouvrirNuit(svg, dateInitiale, apres) {
     <fieldset class="gr-groupe so-siestes"><legend>Autres sommeils du jour</legend><div id="so-siestes">${(nuit.siestes ?? []).map((x, i) => ligneSieste(x, i)).join('')}</div><button type="button" class="gr-icone gr-icone-discrete" id="so-ajouter-sieste" aria-label="Ajouter une sieste">${svg('plus')}</button></fieldset>
     <div class="so-humeurs so-forme" role="group" aria-label="Ma forme">${FORMES.map((h, i) => `<button type="button" class="so-humeur" data-forme="${i + 1}" aria-pressed="${nuit.forme === i + 1}" title="${h}" aria-label="${h}">${batterie(i + 1)}</button>`).join('')}</div><p class="gr-message" id="so-erreur"></p><div class="gr-actions"><span></span><button type="button" class="gr-rond" id="so-sauver" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const ef = dlg.querySelector('#so-edition');
-  dlg.querySelector('[data-fermer]').addEventListener('click', () => dlg.close());
   let forme = nuit.forme ?? null;   // la forme du jour se note avec le sommeil ; un second toucher l'efface
   dlg.querySelectorAll('[data-forme]').forEach((b) => b.addEventListener('click', () => {
     const v = Number(b.dataset.forme); forme = forme === v ? null : v;

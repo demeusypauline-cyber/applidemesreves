@@ -2,8 +2,8 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
-import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable, plat } from '../garde-robe/commun.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 import { barresMois, douzeMois } from '../garde-robe/stats.js';
 import { usages, coutParUsage } from './guide.js';
@@ -53,9 +53,9 @@ export async function afficherInventaire(conteneur, svg, rayon) {
 
   async function dessiner() {
     const grille = ecran.querySelector('#bt-grille');
-    const f = recherche.toLowerCase();
+    const f = plat(recherche);
     ecran.querySelectorAll('[data-lieu]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lieu === lieu)));
-    const liste = produits.filter((o) => !lieu || (o.lieu ?? 'Chez moi') === lieu).filter((o) => !f || [o.nom, o.marque, o.type, o.teinte, o.notes, ...(o.actifs ?? [])].join(' ').toLowerCase().includes(f))
+    const liste = produits.filter((o) => !lieu || (o.lieu ?? 'Chez moi') === lieu).filter((o) => !f || plat([o.nom, o.marque, o.type, o.teinte, o.notes, ...(o.actifs ?? [])].join(' ')).includes(f))
       .sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '', 'fr'));
     if (!produits.length) { grille.innerHTML = `<li class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ajouter</span></button></li>`; return; }
     if (!liste.length) { grille.innerHTML = `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat.</span></li>`; return; }
@@ -168,7 +168,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     const bouton = e.currentTarget; if (bouton.dataset.fait) return; bouton.dataset.fait = '1';
     const nom = [o.nom, o.marque].filter(Boolean).join(' · ');
     const dejaLa = (await tousLesObjets()).some((x) => x.nature === 'article' && !x.supprime && !x.coche && x.nom === nom);
-    if (!dejaLa) await ecrireObjet({ id: nouvelId(), nature: 'article', nom, coche: false, cree: Date.now(), modifie: Date.now() });
+    if (!dejaLa) await enregistrerObjet({ id: nouvelId(), nature: 'article', nom, coche: false, cree: Date.now(), modifie: Date.now() });
     bouton.setAttribute('aria-pressed', 'true'); bouton.innerHTML = svg('coche');
   });
   dlg.querySelector('#bt-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(o, o.nom || 'Produit', svg); apres(); });
@@ -192,7 +192,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     if (fiche.etat === 'Fini' && !nouveau && (o.etat ?? 'En cours') !== 'Fini') {
       const tous = (await tousLesObjets()).filter((x) => !x.supprime), nom = [fiche.nom, fiche.marque].filter(Boolean).join(' · '), meme = (a, b) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
       if (tous.some((x) => x.id !== fiche.id && x.nature === 'beaute' && x.etat !== 'Fini' && meme(x.nom, fiche.nom) && meme(x.marque, fiche.marque)) || tous.some((x) => x.nature === 'article' && !x.coche && meme(x.nom, nom))) return;
-      const id = nouvelId(), t = Date.now(); await ecrireObjet({ id, nature: 'article', nom, coche: false, cree: t, modifie: t });
+      const id = nouvelId(), t = Date.now(); await enregistrerObjet({ id, nature: 'article', nom, coche: false, cree: t, modifie: t });
       annulable('Ajouté aux courses', svg, () => supprimerObjet(id));
     }
   });

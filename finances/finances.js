@@ -5,7 +5,7 @@
 import { echapper, supprimerAnnulable, informer, annulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { droite } from '../sante/statistiques.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements } from './liens.js';
 import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois } from './comptes.js';
 import { choixPersonne, personneChoisie, ouvrirDette, rembourser } from './dettes.js';
@@ -74,14 +74,14 @@ export async function afficherBudget(conteneur, svg) {
         ${neuf || !la.length ? '' : `<ul class="fi-liste">${[...la].sort((x, y) => y.date.localeCompare(x.date)).map((d) => `<li class="fi-ligne"><span>${echapper(d.note || cats.nom(c))}<small>${new Date(d.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}${d.sous ? ' · ' + echapper(cats.nomSous(c, d.sous)) : ''}</small></span><b>${euros(nombre(d.montant), m)}</b></li>`).join('')}</ul>`}`, {
         apres: dessiner, enregistrer: async (f) => { const cat = neuf ? f.categorie.value : c, t = Date.now();
           for (const [s, v] of [['', f.montant.value], ...[...f.querySelectorAll('[data-sous]')].map((x) => [x.dataset.sous, x.value])]) { const avant = enveloppes.find((e) => e.categorie === cat && (e.sous || '') === s); if (nombre(v) === nombre(avant?.prevu)) continue;
-            await ecrireObjet({ id: 'env-' + cat + (s ? '/' + s : ''), nature: 'enveloppe', categorie: cat, sous: s, prevu: nombre(v), cree: avant?.cree ?? t, modifie: t }); } } });
+            await enregistrerObjet({ id: 'env-' + cat + (s ? '/' + s : ''), nature: 'enveloppe', categorie: cat, sous: s, prevu: nombre(v), cree: avant?.cree ?? t, modifie: t }); } } });
       if (neuf) document.querySelector('#fi-dlg-env [name=categorie]').onchange = (e) => { document.getElementById('fi-dlg-env').close(); ouvrirEnv(e.target.value, true); };
     };
     conteneur.querySelector('#fi-cats').onclick = () => ouvrirCategories(svg, dessiner);
     conteneur.querySelector('#fi-budget').onclick = () => ouvrirEnv(cats.liste[0]?.cle ?? 'Courses', true);
     conteneur.querySelectorAll('[data-env]').forEach((b) => { b.onclick = () => ouvrirEnv(b.dataset.env); });
-    conteneur.querySelector('#fi-masquer').onclick = async () => { await ecrireObjet({ ...reglage, masquer: !m, modifie: Date.now() }); dessiner(); };
-    conteneur.querySelector('#fi-revenu').onclick = () => fenetre(svg, 'fi-dlg-revenu', 'Revenu du mois', champMontant(reglage.revenu || '', 'Revenu mensuel'), { apres: dessiner, enregistrer: async (f) => { await ecrireObjet({ ...reglage, revenu: nombre(f.montant.value), modifie: Date.now() }); } });
+    conteneur.querySelector('#fi-masquer').onclick = async () => { await enregistrerObjet({ ...reglage, masquer: !m, modifie: Date.now() }); dessiner(); };
+    conteneur.querySelector('#fi-revenu').onclick = () => fenetre(svg, 'fi-dlg-revenu', 'Revenu du mois', champMontant(reglage.revenu || '', 'Revenu mensuel'), { apres: dessiner, enregistrer: async (f) => { await enregistrerObjet({ ...reglage, revenu: nombre(f.montant.value), modifie: Date.now() }); } });
   };
   await dessiner();
 }
@@ -128,7 +128,7 @@ export async function afficherDepenses(conteneur, svg) {
       const c = await import('./csv.js'), lues = c.lireReleve(await c.lireFichier(f)), neuves = c.nouvellesDepenses(lues, toutes);
       if (!neuves.length) return informer(lues.length ? 'Tout est déjà là' : 'Aucune dépense lue dans ce fichier');
       const t = Date.now(), fiches = neuves.map((d) => { const v = cats.regles[plat(d.note)]; return v ? { ...d, categorie: couper(v)[0], sous: couper(v)[1] } : d; }).map((d, i) => ({ ...d, id: nouvelId(), nature: 'depense', cree: t + i, modifie: t }));
-      for (const d of fiches.slice(1)) await ecrireObjet(d); await enregistrerObjet(fiches[0]); await dessiner();
+      for (const d of fiches.slice(1)) await enregistrerObjet(d); await enregistrerObjet(fiches[0]); await dessiner();
       annulable(`${fiches.length} dépense${fiches.length > 1 ? 's' : ''} ajoutée${fiches.length > 1 ? 's' : ''}`, svg, async () => { for (const d of fiches) await supprimerObjet(d.id); dessiner(); });
     };
     conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrir(depenses.find((d) => d.id === b.dataset.dep)); });

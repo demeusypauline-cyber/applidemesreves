@@ -1,7 +1,7 @@
 // Garde-robe › Stats › Marques (carte en bas de Stats, pas d'onglet) : mes avis sur les marques (Recommandée, En essai, 4 ou 5 étoiles) et ce que j'ai de chacune.
 import { TYPES, STATUTS_MARQUE } from './listes.js';
-import { echapper, puces, preparerFenetre } from './commun.js';
-import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, ecrireObjet, supprimerObjet } from './donnees.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
+import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, supprimerObjet } from './donnees.js';
 
 const simplifier = (nom) => nom.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const idMarque = (nom) => 'marque-' + simplifier(nom);
@@ -71,7 +71,7 @@ export async function afficherMarques(conteneur, svg) {
         </div>
       </form>`;
     dlg.querySelector('#gr-supprimer-marque')?.addEventListener('click', async () => {
-      await supprimerObjet(f.id); fiches = await marquesVisibles(); dlg.close(); dessiner();
+      dlg.close(); await supprimerAnnulable(f, f.nom, svg); fiches = await marquesVisibles(); dessiner();
     });
     dlg.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -82,7 +82,7 @@ export async function afficherMarques(conteneur, svg) {
       // renommer : la fiche change d'id et mes objets suivent le nouveau nom
       if (!nouvelle && f.id && f.id !== fiche.id) {
         if (ligne.fiche) await supprimerObjet(f.id);
-        for (const o of ligne.pieces) await ecrireObjet({ ...o, marque: nom, modifie: Date.now() });
+        for (const o of ligne.pieces) await enregistrerObjet({ ...o, marque: nom, modifie: Date.now() });
       }
       await enregistrerObjet(fiche);
       [objets, fiches] = await Promise.all([objetsVisibles(), marquesVisibles()]);

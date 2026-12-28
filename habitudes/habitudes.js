@@ -4,7 +4,7 @@
 //     auto (facultatif) : d'où elle se coche toute seule (sport | routine | journal | reviser | coucher), avant (heure du coucher à tenir)
 //   « habitude-jour » : id « hab-AAAA-MM-JJ », date, faits { idHabitude: nombre }
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { SOURCES, joursComplets } from './auto.js';
 
 export const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -61,7 +61,7 @@ async function ecrireFait(date, id, n) {
   const objets = (await tousLesObjets()).find((o) => o.id === 'hab-' + date && !o.supprime);
   const faits = { ...(objets?.faits ?? {}), [id]: n };
   const heures = { ...(objets?.heures ?? {}) }; if (n > 0 && date === aujourdhui()) heures[id] = new Date().getHours(); else if (!n) delete heures[id];   // pour connaître ma meilleure heure
-  await ecrireObjet({ ...(objets ?? { id: 'hab-' + date, nature: 'habitude-jour', date, cree: Date.now() }), faits, heures, modifie: Date.now() });
+  await enregistrerObjet({ ...(objets ?? { id: 'hab-' + date, nature: 'habitude-jour', date, cree: Date.now() }), faits, heures, modifie: Date.now() });
 }
 
 // ---------- Aujourd'hui ----------

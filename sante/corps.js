@@ -2,7 +2,7 @@
 // (id « corps-AAAA-MM-JJ », nature « corps »), rangée avec les objets de la garde-robe : synchronisation Drive
 // et sauvegarde communes. Rien n'est envoyé ailleurs. Pas de bouton Enregistrer : la date est toujours celle
 // d'aujourd'hui et chaque changement s'enregistre tout seul ; le journal permet de corriger une ancienne entrée.
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -49,7 +49,7 @@ export async function afficherLigneCorps(zone, svg, apres) {
 // Journal des pesées : toutes les entrées, modifiables (date, poids) ou supprimables
 export async function ouvrirJournal(svg, redessiner, apres) {
   const dlg = preparerFenetre('co-dlg-journal');
-  dlg._ctx = { redessiner, apres };   // les écouteurs ne sont posés qu'une fois : ils lisent toujours le contexte le plus récent
+  dlg._ctx = { redessiner, apres, svg };   // les écouteurs ne sont posés qu'une fois : ils lisent toujours le contexte le plus récent
   const dessiner = async () => {
     const toutes = await lireCorps(), tailleProfil = profilCorps(toutes).taille, jours = toutes.filter((o) => o.id !== 'corps-profil' && o.poids).sort((a, b) => (a.date < b.date ? 1 : -1));
     dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1>Mes pesées</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -65,7 +65,7 @@ function brancher(dlg, dessiner) {
     const li = e.target.closest('li[data-id]'); if (!li) return;
     const tous = await lireCorps(), j = tous.find((o) => o.id === li.dataset.id); if (!j) return;
     const date = li.querySelector('input[type=date]').value, poids = kilos(li.querySelector('.co-kg').value), taille = centimetres(li.querySelector('.co-cm').value);
-    if (!date || !poids) return;
+    if (!date || !poids) { li.querySelector('input[type=date]').value = j.date; li.querySelector('.co-kg').value = fr(j.poids); return; }   // illisible : l'ancienne valeur revient
     if (date !== j.date) {
       if (tous.some((o) => o.id === 'corps-' + date)) { li.querySelector('input[type=date]').value = j.date; return; }
       await supprimerObjet(j.id);
@@ -75,8 +75,8 @@ function brancher(dlg, dessiner) {
   });
   dlg.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-suppr]'); if (!b) return;
-    const { redessiner, apres } = dlg._ctx;
-    await supprimerObjet(b.closest('li').dataset.id); await dessiner(); await apres?.(); await redessiner?.();
+    const { redessiner, apres, svg } = dlg._ctx, id = b.closest('li').dataset.id, j = (await lireCorps()).find((o) => o.id === id), montrer = async () => { if (dlg.open) await dessiner(); await apres?.(); await redessiner?.(); };
+    await supprimerObjet(id); await montrer(); if (j) annulable('Pesée supprimée', svg, async () => { await enregistrerObjet({ ...j, modifie: Date.now() }); await montrer(); });
   });
 }
 

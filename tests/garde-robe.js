@@ -251,6 +251,10 @@ const DRESSING = [
   ok(enHaut.titre === 'Choisis' && ['x-33'].every((id) => enHaut.ids.includes(id)) && enHaut.ids.length === enHaut.ids.filter((id) => id).length, `Tenue du jour : les habits choisis passent en haut (${enHaut.titre} : ${enHaut.ids.join(', ')})`);
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
   ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
+  { const avant = (await tous(p)).filter((o) => o.nature === 'port').length;
+    await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.fill('#gr-dlg-jour [name=date]', '2020-01-02'); await p.evaluate(() => document.querySelector('#gr-dlg-jour').close());
+    await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.waitForTimeout(200); await p.click('#gr-dlg-jour [data-fermer]'); await p.waitForTimeout(300);
+    ok((await tous(p)).filter((o) => o.nature === 'port').length === avant, 'Tenue du jour : ouvrir puis fermer ne note rien'); }
   // plusieurs tenues le même jour : cours, sport, pyjama
   await p.goto(ADRESSE + '#/garde-robe'); await p.waitForSelector('#gr-tenue-du-jour'); await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions');
   await p.click('#gr-occasions [data-occasion="Sport"]'); await p.waitForTimeout(300);

@@ -63,10 +63,13 @@ function derouler(svg, programme, exos, apres) {
   const terminer = () => {
     const minutes = Math.max(1, Math.round((Date.now() - debut) / 6e4)); arreter(); if (navigator.vibrate) navigator.vibrate(30);
     dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="sp-dlg-seance-t">Séance finie</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-      <label class="gr-champ">Durée (min)<input name="duree" type="number" min="1" max="999" inputmode="numeric" value="${minutes}"></label>${champIntensite(3)}<div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+      <label class="gr-champ">Durée (min)<input name="duree" type="number" min="1" max="999" inputmode="numeric" value="${minutes}"></label>${champIntensite(3)}<div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" data-jeter aria-label="Ne pas garder">${svg('corbeille')}</button><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     const f = dlg.querySelector('form'); f.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ id: nouvelId(), nature: 'seance-sport', sport: 'sport-calisthenie', date: iso(new Date()), duree: Number(f.duree.value) || minutes, intensite: Number(f.intensite.value) || null, note: programme.nom, programme: programme.id, cree: Date.now(), modifie: Date.now() }); dlg.close(); informer('Séance enregistrée'); apres(); });
   };
-  dlg.onclick = (e) => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (navigator.vibrate) navigator.vibrate(10); if (g === 'partir') return minuteur(l[i].valeur, () => { i++; repos(); }); arreter(); if (g === 'passer') return exercice(); i++; repos(); };
-  dlg.addEventListener('close', () => { arreter(); veille?.release().catch(() => {}); dlg.onclick = null; }, { once: true });
+  // arrêtée en route : ce qui est fait se garde quand même
+  const enRoute = (e) => { if (!e.target.closest('[data-fermer]') || !i || !dlg.querySelector('.sp-guide')) return; e.stopImmediatePropagation(); terminer(); };
+  dlg.addEventListener('click', enRoute, true);
+  dlg.onclick = (e) => { if (e.target.closest('[data-jeter]')) return dlg.close(); const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (navigator.vibrate) navigator.vibrate(10); if (g === 'partir') return minuteur(l[i].valeur, () => { i++; repos(); }); arreter(); if (g === 'passer') return exercice(); i++; repos(); };
+  dlg.addEventListener('close', () => { arreter(); veille?.release().catch(() => {}); dlg.onclick = null; dlg.removeEventListener('click', enRoute, true); }, { once: true });
   exercice(); dlg.showModal();
 }

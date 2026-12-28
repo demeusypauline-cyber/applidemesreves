@@ -2,8 +2,8 @@
 // L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
 import { TEINTES_SAISON, SAISONS, STATUTS_TENUE, ENVIES, statutTenue, estAccessoire, estCollant, ROLES, role, TYPE_DE } from './listes.js';
 import { saisonDuJour } from './propositions.js';
-import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres } from './commun.js';
-import { objetsVisibles, tenuesVisibles, enregistrerObjet, supprimerObjet, nouvelId } from './donnees.js';
+import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres, plat, supprimerAnnulable } from './commun.js';
+import { objetsVisibles, tenuesVisibles, enregistrerObjet, nouvelId } from './donnees.js';
 import { lireVie, dateCourte, PRESENTE } from './vie.js';
 import { creerSemainier } from './semainier.js';
 import { journalVisible } from './donnees.js';
@@ -65,7 +65,7 @@ export async function afficherTenues(conteneur, svg) {
   async function dessinerGrille() {
     const grille = dlgListe.querySelector('#gr-grille');
     if (!grille?.isConnected) return;
-    const liste = tenues.filter((t) => passeFiltres({ ...t, statut: statutTenue(piecesDe(t)) }, filtres) && (!recherche || (t.intitule ?? '').toLowerCase().includes(recherche.toLowerCase())))
+    const liste = tenues.filter((t) => passeFiltres({ ...t, statut: statutTenue(piecesDe(t)) }, filtres) && (!recherche || plat(t.intitule).includes(plat(recherche))))
       .sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0));
     if (!tenues.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Aucune tenue pour l’instant.</p></li>`;
@@ -182,7 +182,7 @@ export async function afficherTenues(conteneur, svg) {
     form.querySelector('#gr-mes-tenues').addEventListener('click', ouvrirListe);
     form.querySelector('#gr-nouvelle')?.addEventListener('click', () => composer());
     form.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
-      await supprimerObjet(t.id); tenues = tenues.filter((x) => x.id !== t.id);
+      await supprimerAnnulable(t, t.intitule || 'Tenue', svg); tenues = tenues.filter((x) => x.id !== t.id);
       composer();
     });
     form.addEventListener('submit', async (e) => {
@@ -208,7 +208,7 @@ export async function afficherTenues(conteneur, svg) {
     const html = await semainier(await journalVisible(), parId);
     if (cible.isConnected) cible.innerHTML = html;
   }
-  window.addEventListener('gr-modifie', () => { if (!ecran.isConnected) return; clearTimeout(montrerSemainier.t); montrerSemainier.t = setTimeout(montrerSemainier, 200); });
+  window.addEventListener('gr-modifie', function suivre() { if (!ecran.isConnected) return window.removeEventListener('gr-modifie', suivre); clearTimeout(montrerSemainier.t); montrerSemainier.t = setTimeout(montrerSemainier, 200); });
 
   // ---------- filtres ----------
   function ouvrirFiltres() {

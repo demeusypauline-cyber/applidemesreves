@@ -37,7 +37,7 @@ async function toucherTache(t, objectifs) {   // renvoie vrai si un jalon de l'o
   if (situation(t, aujourdhui()).manque > 0 && situation(nouvelle, aujourdhui()).manque === 0) fete = true;
   const objectif = objectifs.find((o) => o.id === t.objectifId);
   if (t.alimente && objectif && objectif.cible > objectif.depart) {
-    const delta = (nouvelle.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0) - (t.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0);
+    const delta = (nouvelle.journal.find((e) => e.date === aujourdhui())?.valeur ?? 0) - ((t.journal ?? []).find((e) => e.date === aujourdhui())?.valeur ?? 0);
     const val = Math.round(((objectif.actuel ?? objectif.depart) + apport(delta, t, objectif.unite)) * 100) / 100;
     const historique = [...(objectif.historique ?? []).filter((h) => h.date !== aujourdhui()), { date: aujourdhui(), valeur: val }];
     const atteint = val >= objectif.cible;
@@ -56,11 +56,15 @@ export async function afficherJour(zone, svg, { apres = () => {} } = {}) {
   zone.addEventListener('click', async (e) => {
     const b = e.target.closest('.ob-b'); if (!b) return;
     if (tire) { tire = false; return; }   // je viens de la faire glisser : ce n'est pas un toucher
-    const id = b.dataset.tache, fete = await toucherTache(taches.find((t) => t.id === id), objectifs); await recharger(); apres();
+    const id = b.dataset.tache, t = taches.find((x) => x.id === id); if (!t || enCours) return;
+    const parent = objectifs.find((o) => o.id === t.objectifId), demarre = t.type === 'minuteur' && !t.chrono; let fete;
+    enCours = true; try { fete = await toucherTache(t, objectifs); await recharger(); } finally { enCours = false; } apres();
+    // un toucher de trop se rattrape : la tâche et son objectif reviennent comme avant
+    if (!demarre) annulable(`Noté : ${t.nom}`, svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); if (t.alimente && parent) await enregistrerObjet({ ...parent, modifie: Date.now() }); await recharger(); apres(); });
     if (fete) feter(zone.querySelector(`[data-tache="${CSS.escape(id)}"] svg`));
   });
   // glisser une bulle vers la droite : reportée à demain (ou touche « r » au clavier)
-  let tire = false, doigt = null;
+  let tire = false, doigt = null, enCours = false;
   const remettre = async (id) => { const t = taches.find((x) => x.id === id); if (!t || t.chrono || situation(t, aujourdhui()).etat !== 'visible') return; await enregistrerObjet(reporter(t, aujourdhui())); await recharger(); apres();
     annulable(`${t.nom} : demain`, svg, async () => { const u = { ...t, modifie: Date.now() }; delete u.reporteAu; await enregistrerObjet(u); await recharger(); apres(); }); };
   zone.addEventListener('pointerdown', (e) => { tire = false; const b = e.target.closest('.ob-jour:not(.ob-fait) .ob-b:not([data-chrono])'); doigt = b && !e.button ? { b, x: e.clientX, y: e.clientY, id: e.pointerId } : null; });

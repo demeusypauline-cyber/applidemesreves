@@ -3,7 +3,7 @@
 // Ensuite je note où j'en suis ; l'appli compare à ce que je devrais avoir atteint aujourd'hui (progression régulière
 // du départ à la date limite) et dit si je suis en avance ou en retard.
 // Rangés avec les objets de la garde-robe (nature « objectif ») : synchronisation Drive et sauvegarde communes.
-import { echapper, preparerFenetre, annulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, annulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { actualiserSuivis, objectifsEnPause, sourcesPossibles, enTexte, depuisTexte } from './auto.js';
 import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, PRIORITES, reporter, jalon } from './taches.js';
@@ -186,7 +186,8 @@ export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
   };
   form.addEventListener('input', verifier);
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); verifier(); if (dlg.querySelector('#ob-enregistrer').disabled) return;
+    e.preventDefault(); verifier();
+    if (dlg.querySelector('#ob-enregistrer').disabled) { form.dataset.refus = '1'; informer(!remplie.T() ? 'La date limite vient après le début' : !remplie.M() ? 'La cible est différente du départ' : 'Il manque une partie'); return; }
     const d = new FormData(form);
     const t = (k) => d.get(k).trim();
     const fiche = { ...o, intitule: t('intitule'), specifique: t('specifique'), depart: Number(d.get('depart')), cible: Number(d.get('cible')), unite: t('unite'),
@@ -246,16 +247,19 @@ async function ouvrirObjectif(svg, o, apres) {
     if (e.target.closest('#ob-proposer')) return ouvrirTache(svg, o, null, rouvrir, tacheConseillee(o, aujourdhui()));
     if (e.target.closest('#ob-ajouter-sous')) { dlg.close(); ouvrirSmart(svg, null, apres, { parentId: o.id }); }
   });
-  dlg.querySelector('#ob-noter')?.addEventListener('click', () => {
-    const val = Number(dlg.querySelector('[name=valeur]').value);
+  const noterValeur = () => {
+    const champ = dlg.querySelector('[name=valeur]'), val = Number(champ.value); if (champ.value.trim() === '' || !Number.isFinite(val)) return;
     const historique = [...(o.historique ?? []).filter((h) => h.date !== aujourdhui()), { date: aujourdhui(), valeur: val }];
     const atteint = (o.cible - o.depart) * (val - o.depart) > 0 && Math.abs(val - o.depart) >= Math.abs(o.cible - o.depart);
     const passe = jalon(Math.max(0, Math.min(1, (val - o.depart) / (o.cible - o.depart)))) > jalon(a.fait);
     garder({ actuel: val, historique, ...(atteint ? { statut: 'Atteint', atteintLe: aujourdhui() } : {}) }).then(() => { if (passe) setTimeout(() => feter(document.querySelector(`.ob-carte[data-id="${CSS.escape(o.id)}"] svg`)), 150); });   // un quart de plus
-  });
+  };
+  dlg.querySelector('#ob-noter')?.addEventListener('click', noterValeur);
+  dlg.querySelector('[data-fermer]').addEventListener('click', () => { const c = dlg.querySelector('[name=valeur]'); if (c && Number(c.value) !== (o.actuel ?? o.depart)) noterValeur(); });   // une valeur tapée n'est pas perdue
   dlg.querySelector('#ob-statut').addEventListener('change', (e) => garder({ statut: e.target.value }));
   dlg.querySelector('#ob-modifier').addEventListener('click', () => { dlg.close(); ouvrirSmart(svg, o, apres); });
-  dlg.querySelector('#ob-supprimer').addEventListener('click', async () => { for (const e of enfants) await enregistrerObjet({ ...e, parentId: o.parentId, modifie: Date.now() }); for (const t of mesTaches) await supprimerObjet(t.id); await supprimerObjet(o.id); dlg.close(); apres(); });
+  dlg.querySelector('#ob-supprimer').addEventListener('click', async () => { for (const e of enfants) await enregistrerObjet({ ...e, parentId: o.parentId, modifie: Date.now() }); for (const t of mesTaches) await supprimerObjet(t.id); await supprimerObjet(o.id); dlg.close(); await apres();
+    annulable('Objectif supprimé', svg, async () => { for (const x of [o, ...mesTaches, ...enfants]) await enregistrerObjet({ ...x, modifie: Date.now() }); apres(); }); });
   dlg.showModal();
 }
 
@@ -307,7 +311,7 @@ export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
     await enregistrerObjet({ ...x, cree: t.cree ?? Date.now(), modifie: Date.now() }); dlg.close(); apres();
   });
   dlg.querySelector('#ob-reporter')?.addEventListener('click', async () => { await enregistrerObjet(reporter(t, aujourdhui())); dlg.close(); apres(); });
-  dlg.querySelector('#ob-supprimer-tache')?.addEventListener('click', async () => { await supprimerObjet(t.id); dlg.close(); apres(); });
+  dlg.querySelector('#ob-supprimer-tache')?.addEventListener('click', async () => { await supprimerObjet(t.id); dlg.close(); await apres(); annulable('Tâche supprimée', svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); window.dispatchEvent(new Event('gr-synchronise')); }); });
   majForme();
   dlg.showModal();
   if (nouvelle) form.nom.focus();

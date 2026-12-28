@@ -3,7 +3,7 @@
 // L'adresse dit où je suis (#/inspiration/tableaux/<id>) : la flèche retour ramène aux tableaux.
 import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, lirePhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, lirePhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
 import { poserPhotos } from '../garde-robe/champ-photo.js';
 import { COULEURS, nuancesRangees } from '../garde-robe/listes.js';
 
@@ -39,7 +39,7 @@ export async function afficherTableaux(conteneur, svg) {
     supprimer: async () => {   // le tableau et ses éléments partent ensemble, et reviennent ensemble
       const l = [p, ...(await charger()).elements.filter((e) => e.planche === p.id)], photos = await Promise.all(l.map((o) => lirePhoto(o.id).catch(() => null)));
       location.hash = '#/inspiration/tableaux'; for (const o of l) await supprimerObjet(o.id);
-      annulable('Tableau supprimé', svg, async () => { for (const [i, o] of l.entries()) { if (photos[i]) await enregistrerPhoto(o.id, photos[i]); await ecrireObjet({ ...o, ...(photos[i] ? { photoMaj: Date.now() } : {}), modifie: Date.now() }); } window.dispatchEvent(new CustomEvent('gr-synchronise')); });
+      annulable('Tableau supprimé', svg, async () => { for (const [i, o] of l.entries()) { if (photos[i]) await enregistrerPhoto(o.id, photos[i]); await enregistrerObjet({ ...o, ...(photos[i] ? { photoMaj: Date.now() } : {}), modifie: Date.now() }); } window.dispatchEvent(new CustomEvent('gr-synchronise')); });
     },
     enregistrer: async (f) => { const titre = f.titre.value.trim(); if (!titre) return false; const o = { ...(p ?? { id: nouvelId(), nature: 'planche', cree: Date.now() }), titre, modifie: Date.now() }; await enregistrerObjet(o); if (!p) setTimeout(() => { location.hash = '#/inspiration/tableaux/' + encodeURIComponent(o.id); }); } });
 

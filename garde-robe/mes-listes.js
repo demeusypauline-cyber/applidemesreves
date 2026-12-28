@@ -1,5 +1,5 @@
 // Paramètres › Garde-robe › Mes listes : catégories, occasions, règles de shopping et réglages chiffrés, modifiables ici.
-import { echapper } from './commun.js';
+import { annulable, echapper } from './commun.js';
 import { listesActuelles, TYPES_CATEGORIE } from './listes.js';
 import { chargerReglages, enregistrerReglages, compterUsage, renommerPartout } from './reglages.js';
 
@@ -65,7 +65,8 @@ export async function afficherMesListes(conteneur, svg) {
         const n = await compterUsage(champ(liste), t[i].nom);
         if (n) return dire(`« ${t[i].nom} » sert encore à ${n} ${liste === 'categories' ? (n > 1 ? 'pièces' : 'pièce') : (n > 1 ? 'pièces ou tenues' : 'pièce ou tenue')} : change-les d’abord.`);
       }
-      t.splice(i, 1); return sauver();
+      const [retire] = t.splice(i, 1); await sauver();
+      return annulable(`${retire.nom ?? 'Règle'} : retiré`, svg, () => { tableau(liste).splice(i, 0, retire); sauver(); });
     }
   });
   conteneur.addEventListener('change', async (e) => {

@@ -5,7 +5,7 @@
 // et pour les matchs, gagnés / perdus.
 // Rangées avec les objets de la garde-robe (nature « seance ») : synchronisation Drive et sauvegarde communes.
 // L'objectif est dans l'enregistrement « sport-reglages ».
-import { echapper, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, informer, plat } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { calculer } from './classement.js';
 
@@ -77,6 +77,8 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
     if (e.target.closest('#sp-ajouter, [data-ajouter]')) return ouvrirSeance(svg, null, recharger, matchs ? 'Match' : 'Entraînement');
     const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirSeance(svg, seances.find((s) => s.id === o.dataset.ouvrir), recharger);
   });
+  const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); if (!document.querySelector('dialog[open]')) recharger(); };
+  window.addEventListener('gr-synchronise', surSynchro);
   dessiner();
 }
 
@@ -140,7 +142,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
   const sugg = (champ) => {
     const ul = champ.parentElement.querySelector('.sp-sugg'), q = champ.value.trim().toLocaleLowerCase('fr');
     const autres = new Set([...form.querySelectorAll('[data-joueur]')].filter((c) => c !== champ).map((c) => c.value.trim().toLocaleLowerCase('fr')).filter(Boolean));
-    const l = listeJoueurs.filter((n) => !autres.has(n.toLocaleLowerCase('fr')) && n.toLocaleLowerCase('fr').includes(q) && n.toLocaleLowerCase('fr') !== q).slice(0, 6);
+    const l = listeJoueurs.filter((n) => !autres.has(n.toLocaleLowerCase('fr')) && plat(n).includes(plat(q)) && n.toLocaleLowerCase('fr') !== q).slice(0, 6);
     ul.innerHTML = l.map((n) => `<li><button type="button" data-choisir="${echapper(n)}">${echapper(n)}</button></li>`).join('') + (q && !listeJoueurs.some((n) => n.toLocaleLowerCase('fr') === q) ? `<li><button type="button" data-choisir="${echapper(champ.value.trim())}" class="sp-sugg-nouveau">${svg('plus')}<span>${echapper(champ.value.trim())}</span></button></li>` : '');
     ul.hidden = !ul.children.length;
   };

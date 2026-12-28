@@ -4,7 +4,7 @@
 // (« Fini » pour ce qui est en cours, « +1 épisode » pour une série en cours).
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
-import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
@@ -459,11 +459,11 @@ export function ouvrirElement(svg, genre, element, apres) {
   };
   // la loupe ouvre la liste : on tape pour filtrer, Entrée ajoute une étiquette qui n'existe pas encore
   const filtrer = (c, q) => {
-    const m = q.trim().toLowerCase(), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === m);
+    const m = plat(q.trim()), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === q.trim().toLowerCase());
     c.querySelector('[data-creer]')?.remove();
     if (m && !existe) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lo-creer'; b.dataset.creer = ''; b.innerHTML = `${svg('plus')}<span></span>`; b.lastElementChild.textContent = q.trim(); c.append(b); }   // un genre ou une étiquette qui n'existe pas encore : un toucher l'ajoute
-    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.closest('.lo-offert') || !!m) && !(m && l.textContent.toLowerCase().includes(m)) && !l.querySelector('input:checked'); }); return; }
-    c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); });   // étiquettes : suggestions dès 2 lettres
+    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.closest('.lo-offert') || !!m) && !(m && plat(l.textContent).includes(m)) && !l.querySelector('input:checked'); }); return; }
+    c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && plat(l.textContent).includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
   const brancherChoix = (c) => {
     const champ = c.querySelector('[data-cherche]') ?? c.closest('fieldset')?.querySelector('[data-cherche]');

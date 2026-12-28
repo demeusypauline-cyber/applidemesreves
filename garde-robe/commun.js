@@ -56,6 +56,9 @@ export function preparerFenetre(id) {
   return d;
 }
 
+// Texte à plat pour chercher : sans accents ni majuscules (« creme » trouve « Crème »)
+export const plat = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 // Filtres gardés sur l'appareil
 export function lireFiltres(cle, defaut) {
   try { return JSON.parse(localStorage.getItem(cle)) ?? structuredClone(defaut); } catch { return structuredClone(defaut); }
@@ -92,7 +95,7 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
     const { supprime, ...reste } = objet; const maintenant = Date.now();
     await ecrireObjet({ ...reste, modifie: maintenant, ...(photo ? { photoMaj: maintenant } : {}) });   // sans photo, la fiche n'en annonce pas
     if (photo) await ecrirePhoto(objet.id, photo);
-    window.dispatchEvent(new Event('gr-synchronise'));
+    window.dispatchEvent(new Event('gr-modifie')); window.dispatchEvent(new Event('gr-synchronise'));
   });
 }
 

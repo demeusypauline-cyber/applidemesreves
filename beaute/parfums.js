@@ -2,7 +2,7 @@
 // la tenue et les occasions où je le porte. « Mes odeurs » montre les notes que j'aime le plus (moyenne des notes
 // des parfums qui les contiennent) pour retrouver les odeurs exactes que j'aime.
 // Les parfums sont des objets « beaute » du rayon « Parfum » : même base, même synchronisation que le reste.
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { TEINTES_SAISON } from '../garde-robe/listes.js';
 import { RAYONS } from './inventaire.js';
@@ -87,8 +87,8 @@ export async function afficherParfums(conteneur, svg) {
     const fam = compterFamilles(parfums.filter((p) => ongletDe(p) !== 'essayes').map(toutesLesNotes)), portes = parfums.filter((p) => p.portes?.length).sort((a, b) => b.portes.length - a.portes.length).slice(0, 8), maxP = portes[0]?.portes.length ?? 1;
     const familles = (fam.length ? `<section class="gr-stat pf-familles"><h2>Familles</h2><div class="gr-anneau-zoom"><div class="gr-anneau-vue">${anneauSimple(fam.map((x) => ({ ...x, hex: TEINTES_FAMILLE[x.nom] })), fam.reduce((t, x) => t + x.n, 0), 'notes', 'Familles olfactives')}</div></div><ul class="pf-legende">${fam.map((x) => `<li><i class="gr-pastille" style="--c:${TEINTES_FAMILLE[x.nom]}"></i>${x.nom}</li>`).join('')}</ul></section>` : '') + (portes.length ? `<section class="gr-stat"><h2>Les plus portés</h2><ul class="sa-barres">${portes.map((p) => `<li><span>${echapper(p.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((p.portes.length / maxP) * 100)}%"></i></span><b>${p.portes.length}</b></li>`).join('')}</ul></section>` : '');
     ecran.querySelector('#pf-odeurs').innerHTML = familles + (haut || bas ? `<div class="gr-stat pf-odeurs">${haut}${bas}</div>` : '<p class="gr-vide">Note l’odeur de tes parfums pour voir quels ingrédients tu aimes.</p>');
-    const f = recherche.trim().toLowerCase();
-    const liste = parfums.filter((p) => ongletDe(p) === onglet).filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => (t ?? '').toLowerCase().includes(f)))
+    const f = plat(recherche.trim());
+    const liste = parfums.filter((p) => ongletDe(p) === onglet).filter((p) => !f || [p.nom, p.marque, ...toutesLesNotes(p)].some((t) => plat(t).includes(f)))
       .sort((a, b) => (b.note ?? 0) - (a.note ?? 0) || (b.cree ?? 0) - (a.cree ?? 0));
     ecran.querySelector('#lo-liste').innerHTML = liste.length ? `<ul class="lo-cartes">${liste.map((p) => {
       const sous = [p.marque, p.type].filter(Boolean).join(' · ');
@@ -165,7 +165,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
   form.querySelectorAll('.pf-niveau .lo-choix').forEach((c) => {
     const champ = c.querySelector('[data-cherche]'), cle = c.closest('.pf-niveau').dataset.niveau;
     // suggestions : seulement à partir de 2 lettres ; ce qui est déjà choisi reste affiché
-    const filtrer = (q) => { const m = q.trim().toLowerCase(); c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && l.textContent.toLowerCase().includes(m)); }); };
+    const filtrer = (q) => { const m = plat(q.trim()); c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && plat(l.textContent).includes(m)); }); };
     const fermer = () => { champ.value = ''; filtrer(''); c.classList.remove('ouvert'); };
     filtrer('');
     champ.addEventListener('input', () => { filtrer(champ.value); c.classList.add('ouvert'); });

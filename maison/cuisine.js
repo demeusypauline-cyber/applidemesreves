@@ -3,7 +3,7 @@
 //   « courses-reglage » (id fixe) {rayons (mon ordre), prix {article: dernier prix}, fois {article: nombre d'ajouts}}
 import { echapper, supprimerAnnulable, annulable, preparerFenetre } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champPhoto, poserPhotos } from '../garde-robe/champ-photo.js';
 import { auj, plus, charger, vide } from './maison.js';
 
@@ -43,10 +43,10 @@ export const totalEstime = (articles) => Math.round(articles.filter((a) => !a.co
 
 const REGLAGE = 'courses-reglage';
 const lireReglage = async () => (await charger(REGLAGE))[0] ?? { id: REGLAGE, nature: REGLAGE, cree: Date.now() };
-const ecrireReglage = async (m) => { const r = await lireReglage(); await ecrireObjet({ ...r, ...m, modifie: Date.now() }); };
+const ecrireReglage = async (m) => { const r = await lireReglage(); await enregistrerObjet({ ...r, ...m, modifie: Date.now() }); };
 export async function ajouterArticles(noms, magasin = '') {
   const r = await lireReglage(), fois = { ...(r.fois ?? {}) }, t = Date.now();
-  for (const [i, nom] of noms.entries()) { const b = base(nom); fois[b] = (fois[b] ?? 0) + 1; await ecrireObjet({ id: nouvelId(), nature: 'article', nom, coche: false, prix: r.prix?.[b] ?? null, magasin, cree: t + i, modifie: t }); }
+  for (const [i, nom] of noms.entries()) { const b = base(nom); fois[b] = (fois[b] ?? 0) + 1; await enregistrerObjet({ id: nouvelId(), nature: 'article', nom, coche: false, prix: r.prix?.[b] ?? null, magasin, cree: t + i, modifie: t }); }
   await ecrireReglage({ fois });
 }
 
@@ -68,7 +68,7 @@ export async function afficherCourses(conteneur, svg) {
     conteneur.querySelector('#ma-form').onsubmit = async (e) => { e.preventDefault(); const v = e.target.nom.value; if (v.trim()) { await ajouter(v); } };
     conteneur.querySelectorAll('[data-rapide]').forEach((b) => { b.onclick = () => ajouter(b.dataset.rapide); });
     conteneur.querySelectorAll('[data-magasin]').forEach((b) => { b.onclick = () => { magasinVu = magasinVu === b.dataset.magasin ? '' : b.dataset.magasin; dessiner(); }; });
-    conteneur.querySelectorAll('[data-coche]').forEach((b) => { b.onclick = async () => { const a = tous.find((x) => x.id === b.dataset.coche); if (navigator.vibrate) navigator.vibrate(10); await ecrireObjet({ ...a, coche: !a.coche, modifie: Date.now() }); dessiner(); }; });
+    conteneur.querySelectorAll('[data-coche]').forEach((b) => { b.onclick = async () => { const a = tous.find((x) => x.id === b.dataset.coche); if (navigator.vibrate) navigator.vibrate(10); await enregistrerObjet({ ...a, coche: !a.coche, modifie: Date.now() }); dessiner(); }; });
     conteneur.querySelectorAll('[data-article]').forEach((b) => { b.onclick = () => { const a = tous.find((x) => x.id === b.dataset.article);
       fenetre(svg, 'ma-dlg-article', 'Article', `<label class="gr-champ">Article<input name="nom" required autocomplete="off" value="${echapper(a.nom)}"></label><label class="gr-champ">Prix (€)<input name="prix" inputmode="decimal" autocomplete="off" value="${a.prix ? String(a.prix).replace('.', ',') : ''}"></label>
         <label class="gr-champ">Magasin<input name="magasin" autocomplete="off" value="${echapper(a.magasin ?? '')}"></label>`, { existant: true, apres: dessiner, supprimer: () => supprimerAnnulable(a, a.nom, svg),
@@ -76,7 +76,7 @@ export async function afficherCourses(conteneur, svg) {
           const r = await lireReglage(), l = { ...(r.prix ?? {}) }; if (prix) l[base(nom)] = prix; else delete l[base(nom)]; await ecrireReglage({ prix: l }); } }); }; });
     conteneur.querySelector('#ma-vider')?.addEventListener('click', async () => {
       const pris = articles.filter((x) => x.coche); if (!pris.length) return; for (const a of pris) await supprimerObjet(a.id); await dessiner();
-      annulable(`${pris.length} article${pris.length > 1 ? 's' : ''} retiré${pris.length > 1 ? 's' : ''}`, svg, async () => { for (const a of pris) await ecrireObjet({ ...a, modifie: Date.now() }); dessiner(); });
+      annulable(`${pris.length} article${pris.length > 1 ? 's' : ''} retiré${pris.length > 1 ? 's' : ''}`, svg, async () => { for (const a of pris) await enregistrerObjet({ ...a, modifie: Date.now() }); dessiner(); });
     });
     conteneur.querySelector('#ma-rayons')?.addEventListener('click', () => ouvrirRayons(svg, dessiner));
     conteneur.querySelector('#ma-copier')?.addEventListener('click', async () => {

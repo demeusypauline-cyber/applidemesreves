@@ -214,7 +214,7 @@ export async function afficherEnvies(conteneur, svg) {
   ecran.addEventListener('toggle', (e) => { if (e.target.matches('.ev-evite')) eviteOuvert = e.target.open; }, true);
   ecran.addEventListener('click', async (e) => {
     if (e.target.closest('[data-fermer]')) { try { sessionStorage.setItem('reves-contact-ouvrir', QUI); } catch { /* non gardé */ } location.hash = '#/relations/contacts'; return; }
-    const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; await supprimerObjet(re.dataset.retirerEvite); return recharger(); }
+    const re = e.target.closest('[data-retirer-evite]'); if (re) { eviteOuvert = true; const o = (await tousLesObjets()).find((x) => x.id === re.dataset.retirerEvite); if (o) await supprimerAnnulable(o, o.texte || 'À éviter', svg); return recharger(); }
     if (e.target.closest('[data-grouper]')) { choix = choix ? null : new Set(); return dessiner(); }
     if (choix) {   // je groupe : toucher une carte la choisit, ✓ demande quoi en faire
       const c = e.target.closest('[data-idee]'); if (c) { e.preventDefault(); const k = c.dataset.idee; if (!choix.delete(k)) choix.add(k); c.setAttribute('aria-pressed', choix.has(k)); return; }
@@ -444,7 +444,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
   const fini = async () => { miniatures.clear(); await dessiner(); if (!pageEnvies) apres?.(); };
   dlg.onclick = async (e) => {
     if (e.target.closest('[data-fermer]')) { dlg.close(); return apres?.(); }
-    const r = e.target.closest('[data-retirer-inspi]'); if (r) { await supprimerObjet(r.dataset.retirerInspi); return dessiner(); }
+    const r = e.target.closest('[data-retirer-inspi]'); if (r) { const o = (await tousLesObjets()).find((x) => x.id === r.dataset.retirerInspi); if (o) await supprimerAnnulable(o, 'Photo', svg); return dessiner(); }
     if (e.target.closest('[data-modifier-planche]')) return ouvrirIdee(svg, g, liste, fini);
     if (e.target.closest('[data-ajouter-objet]')) return ouvrirIdee(svg, null, liste, fini, { genre: 'precis', parent: g.id });
     const o = e.target.closest('[data-idee]'); if (o) return ouvrirIdee(svg, (await tousLesObjets()).find((x) => x.id === o.dataset.idee), liste, fini);

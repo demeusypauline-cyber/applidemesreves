@@ -1,6 +1,6 @@
 // Garde-robe › Wishlist : toutes mes envies, vêtements ou non (statut Shopping ou Rupture), comparées à mes règles de shopping (« M - Règles de shopping »).
 // Puces par type (Vêtement, Tech, Maison…) dès qu'il y en a plusieurs.
-import { echapper, montrerChoisie, preparerFenetre } from './commun.js';
+import { annulable, echapper, montrerChoisie, preparerFenetre } from './commun.js';
 import { objetsVisibles, journalVisible, enregistrerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
@@ -100,7 +100,7 @@ export async function afficherWishlist(conteneur, svg) {
       e.preventDefault();
       // le prix payé devient le prix de la pièce (stats, coût par utilisation) ; le prix affiché en boutique est gardé s'il diffère
       const v = e.target.prixPaye.value; const paye = v === '' ? o.prix ?? null : Number(v);
-      changer({ statut: 'Dressing', achete: Date.now(), dateAchat: aujourdhui(), prix: paye, ...(o.prix != null && paye !== o.prix ? { prixAffiche: o.prix } : {}) });
+      changer({ statut: 'Dressing', achete: Date.now(), dateAchat: aujourdhui(), prix: paye, ...(o.prix != null && paye !== o.prix ? { prixAffiche: o.prix } : {}) }).then(() => annulable(`${o.intitule} : acheté`, svg, async () => { await enregistrerObjet({ ...o, modifie: Date.now() }); objets = await objetsVisibles(); if (ecran.isConnected) dessiner(); }));
     });
     dlg.querySelector('#gr-rupture').addEventListener('click', () => changer({ statut: o.statut === 'Rupture' ? 'Shopping' : 'Rupture' }));
     dlg.querySelector('#gr-modifier').addEventListener('click', () => { dlg.close(); fiche(o); });

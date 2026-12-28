@@ -2,7 +2,7 @@
 // le temps d'aujourd'hui et de la semaine (lundi à dimanche), et du temps ajouté à la main si j'ai oublié le chrono.
 // Chaque projet est un objet de nature « projet » rangé avec les objets de la garde-robe (synchronisation Drive et
 // sauvegarde communes) : { nom, teinte, archive, sessions: [{ id, debut, fin }] (en ms), enCours: ms ou null }.
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 // Palette stricte (framboise, rose doux, jaune beurre, wine, blush) ; les anciennes teintes sont reprises
@@ -119,7 +119,7 @@ function ouvrirProjet(svg, projet, apres, genre) {
       await garder(); dessiner(); return;
     }
     const r = e.target.closest('[data-retirer-session]');
-    if (r) { lire(); p.sessions = p.sessions.filter((s) => s.id !== r.dataset.retirerSession); await garder(); dessiner(); return; }
+    if (r) { lire(); const avant = p.sessions; p.sessions = p.sessions.filter((s) => s.id !== r.dataset.retirerSession); await garder(); dessiner(); annulable('Temps retiré', svg, async () => { p.sessions = avant; await garder(); if (dlg.open) { lire(); dessiner(); } }); return; }
     if (e.target.closest('#pj-archiver')) { lire(); p.archive = !p.archive; if (p.archive && p.enCours) { p.sessions.push({ id: nouvelId(), debut: p.enCours, fin: Date.now() }); p.enCours = null; } dlg.close(); await garder(); return; }
     if (e.target.closest('#pj-supprimer')) { dlg.close(); const { supprimerAnnulable } = await import('../garde-robe/commun.js'); await supprimerAnnulable(p, p.nom, svg); await apres(); }
   };

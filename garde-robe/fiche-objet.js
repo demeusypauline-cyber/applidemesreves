@@ -1,8 +1,8 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
 import { ajouterCategorie } from './reglages.js';
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, nuancesRangees } from './listes.js';
-import { echapper, puces, preparerFenetre } from './commun.js';
-import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
 import { lireVie, dateCourte } from './vie.js';
 import { ajouterCouleur } from './couleurs.js';
 import { htmlMatieres, brancherMatieres, lireMatieres } from './matieres.js';
@@ -134,7 +134,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
   });
   dlgObjet.querySelector('#gr-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrerPhoto(''); });
   dlgObjet.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
-    await supprimerObjet(o.id); dlgObjet.close(); supprime(o.id);
+    dlgObjet.close(); await supprimerAnnulable(o, o.intitule || 'Objet', svg); supprime(o.id);
   });
   dlgObjet.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();

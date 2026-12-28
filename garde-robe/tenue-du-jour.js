@@ -3,7 +3,7 @@
 // (ceux que je mets presque tous les jours : chaussures, manteau…) sont en tête et déjà cochés pour un nouveau jour.
 // Le + de l'en-tête ajoute un vêtement au dressing, coché aussitôt.
 import { CATEGORIES, LINGE, lingeDe } from './listes.js';
-import { echapper, preparerFenetre, supprimerAnnulable } from './commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, plat } from './commun.js';
 import { objetsVisibles, tenuesVisibles, journalVisible, enregistrerObjet, supprimerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
@@ -55,10 +55,10 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
 
   const compter = () => { dlg.querySelector('#gr-compte-jour').textContent = choix.size ? `${choix.size} choisi${choix.size > 1 ? 's' : ''}` : ''; };
   async function dessiner() {
-    const f = recherche.toLowerCase();
+    const f = plat(recherche);
     // le linge au lavage n'est pas proposé (sauf s'il est déjà coché)
     const possibles = objets.filter((o) => (AU_DRESSING.includes(o.statut) && !(o.type === 'Vêtement' && lingeDe(o) === 'Au lavage')) || choix.has(o.id))
-      .filter((o) => !f || [o.intitule, o.marque, o.categorie, ...(o.couleurs ?? [])].join(' ').toLowerCase().includes(f))
+      .filter((o) => !f || plat([o.intitule, o.marque, o.categorie, ...(o.couleurs ?? [])].join(' ')).includes(f))
       .sort((a, b) => rang(a) - rang(b) || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
     const carte = async (o) => {
       const u = await photo(o.id);
@@ -137,8 +137,13 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     const jour = parDate.get(cle(form.date.value, occ)); dlg.close();
     if (jour) await supprimerAnnulable(jour, 'Tenue', svg);
   });
+  // la croix sans avoir rien touché ne note pas une tenue
+  let touche = !!(tenue || pieces);
+  for (const g of ['change', 'click']) form.addEventListener(g, (e) => { if (!e.target.closest('[data-fermer]')) touche = true; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!e.submitter && !touche) return dlg.close();
+    if (!e.submitter && !choix.size && !form.tenue.value && !parDate.has(cle(form.date.value, occ))) return dlg.close();
     const date = form.date.value;
     const ancien = parDate.get(cle(date, occ));
     const ordre = objets.filter((o) => choix.has(o.id)).sort((a, b) => rang(a) - rang(b)).map((o) => o.id);

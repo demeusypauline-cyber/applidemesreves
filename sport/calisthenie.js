@@ -1,7 +1,7 @@
 // Sport › Calisthénie (débutante) : une carte par exercice, avec mes stats datées.
 // Le niveau affiché est celui de mon dernier test ; plus il date, plus la jauge de fraîcheur baisse,
 // jusqu'à « à retester ». Rangé avec les objets de la garde-robe (nature « exo-sport ») : synchronisation et sauvegarde communes.
-import { echapper, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
+import { annulable, echapper, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { droite } from '../sante/statistiques.js';
 
@@ -98,8 +98,8 @@ export async function afficherCalisthenie(conteneur, svg) {
         if (Number.isFinite(avant) && v > avant) { dlg.classList.add('ca-battu'); setTimeout(() => dlg.classList.remove('ca-battu'), 700); if (navigator.vibrate) navigator.vibrate([20, 60, 20]); informer(`Nouveau record : ${v}`); }
       });
       dlg.querySelectorAll('[data-retirer]').forEach((b) => b.addEventListener('click', async () => {
-        e = { ...e, essais: e.essais.filter((x) => x.id !== b.dataset.retirer), modifie: Date.now() };
-        await enregistrerObjet(e); exos = exos.map((x) => (x.id === e.id ? e : x)); dessiner(); remplir();
+        const essais = e.essais, garder = async (l) => { e = { ...e, essais: l, modifie: Date.now() }; await enregistrerObjet(e); exos = exos.map((x) => (x.id === e.id ? e : x)); dessiner(); if (dlg.open) remplir(); };
+        await garder(essais.filter((x) => x.id !== b.dataset.retirer)); annulable('Test retiré', svg, () => garder(essais));
       }));
       dlg.querySelector('#ca-supprimer')?.addEventListener('click', async () => {
         const copie = { ...e }; await enregistrerObjet({ ...e, supprime: true, modifie: Date.now() }); exos = exos.filter((x) => x.id !== e.id); dessiner(); dlg.close();
@@ -132,5 +132,7 @@ export async function afficherCalisthenie(conteneur, svg) {
     if (ev.target.closest('#ca-seances')) return import('./seance.js').then((m) => m.ouvrirProgrammes(svg, exos, () => {}));
     if (ev.target.closest('#ca-ajouter')) ouvrirAjout();
   });
+  const surSynchro = async () => { if (!liste.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); if (document.querySelector('dialog[open]')) return; exos = await lireExercices(); dessiner(); };
+  window.addEventListener('gr-synchronise', surSynchro);
   dessiner();
 }
