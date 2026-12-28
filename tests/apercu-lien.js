@@ -11,5 +11,10 @@ r = lire('<meta property="og:title" content="Sac"><meta property="og:image" cont
 ok(r.titre === 'Sac' && r.prix === 1299 && r.image === 'https://x.exemple/s.jpg', 'Sans fiche produit : les balises de partage');
 r = lire('<title>Article de blog</title>' + ld({ '@type': 'Product', name: 'Null', image: 'https://x.exemple/n.jpg', offers: { price: 'null' } }));
 ok(r.prix === null, 'Prix absent : rien d’inventé');
+// comme chez Intimissimi : un retour à la ligne dans la fiche produit, et le menu qui montre d'autres articles avant
+const menu = '<meta itemprop="price" content="69.9"><h1>Top</h1><span itemprop="price" content="36.90">36,90 €</span>';
+r = lire('<script type="application/ld+json">{"@type":"ProductGroup","name":"Top","description":"une\nligne","hasVariant":[{"@type":"Product","image":"not_available","offers":{"price":"36.9"}}]}</script><meta property="og:image" content="/t.jpg">' + menu);
+ok(r.prix === 36.9 && r.prixSur && r.image === 'https://boutique.exemple/t.jpg', 'Fiche produit avec un retour à la ligne : bon prix, pas celui du menu');
+r = lire(menu); ok(r.prix === 36.9 && !r.prixSur, 'Sans fiche produit : le prix après le titre, noté comme pas sûr');
 ok(c.nombre_('1,299.00') === 1299 && c.nombre_('1.299,00 €') === 1299 && c.nombre_('49.9') === 49.9, 'Prix écrits à la française ou à l’anglaise');
 console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);

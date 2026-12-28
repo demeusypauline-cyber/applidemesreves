@@ -5,7 +5,7 @@
 import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
-import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
+import { apercuLien, completerLecture, enClair } from '../garde-robe/synchro.js';
 import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe, sphereDe, sansBoutique } from './lier.js';
 import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './cadeaux.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
@@ -328,6 +328,7 @@ const nombre = (x) => { const n = Number(String(x ?? '').replace(',', '.')); ret
 const relire = async (id) => (await tousLesObjets()).find((o) => o.id === id && !o.supprime);
 const photoLue = (r) => reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 700);
 async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // lu : page déjà lue par le favori Chrome
+  titre = enClair(titre); if (lu?.titre) lu = { ...lu, titre: enClair(lu.titre) };
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
   if (deja) {   // déjà là : le favori complète ce qui manque et remet à jour le prix et la photo qu'il avait prise lui-même (jamais une photo choisie par moi)
@@ -386,7 +387,7 @@ async function verifierPrix(fini) {
       const o = await relire(x.id); if (!o || o.liens?.[0] !== x.liens[0]) continue;
       const prix = !r.devise || r.devise === 'EUR' ? nombre(r.prix) : null, maj = { prixVerifie: Date.now() };
       if (prix && !o.prix) { maj.prix = prix; change = true; }   // prix jamais reçu : je le complète
-      else if (prix && prix !== o.prix) { const avant = Math.max(o.prixAvant ?? 0, o.prix); maj.prix = prix; maj.prixAvant = prix < avant ? avant : null; change = true; }
+      else if (prix && r.prixSur && prix !== o.prix) { const avant = Math.max(o.prixAvant ?? 0, o.prix); maj.prix = prix; maj.prixAvant = prix < avant ? avant : null; change = true; }
       await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
     }
     if (change) fini();

@@ -2376,7 +2376,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ev-vignette { position: relative; }
 
 /* Wishlist : vision board (inspis) et catégories */
-.ev-mosaique { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--blush); }
+.ev-mosaique { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 2px; background: var(--blush); }
 .ev-mosaique img { inline-size: 100%; block-size: 100%; object-fit: cover; min-block-size: 0; }
 .ev-mosaique svg { display: none; }
 .ev-mosaique img:only-child { grid-column: 1 / -1; grid-row: 1 / -1; }
@@ -2610,3 +2610,6 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .ev-choix .ev-vignette[aria-pressed="true"] .ev-photo { box-shadow: 0 0 0 4px var(--framboise) !important; }
 #ev-dlg-selection.gr-fenetre { block-size: fit-content !important; } #ev-dlg-selection .gr-form { padding-block-end: 20px; } #ev-dlg-selection .gr-form > .gr-pilule { justify-self: center; }
 #ev-dlg-sphere .pa-lieu[aria-pressed="true"] { background: var(--framboise) !important; color: #fff !important; } #ev-dlg-sphere .pa-lieu[aria-pressed="true"] :is(svg, span) { color: #fff !important; stroke: #fff; } #ev-dlg-sphere .pa-lieu[aria-pressed="true"] span { stroke: none; }
+/* photo en hauteur : la rangée garde la taille du cadre, sinon la photo se cale en haut et se coupe en bas.
+   Les portraits de contacts restent calés en haut (le visage). */
+:is(.gr-photo, .ev-photo:not(.ev-mosaique), .lo-couv):has(> img) { grid-template-rows: minmax(0, 1fr); }

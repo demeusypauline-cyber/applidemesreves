@@ -202,6 +202,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // baisse de prix : relue une fois par jour, ancien prix barré
   reponse = { titre: 'Robe partagée', prix: 60, devise: 'EUR' };
   await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, prixVerifie: 1 }); }, robe[0].id);
+  await p.reload(); for (let k = 0; k < 40 && (await tous(p)).find((x) => x.id === robe[0].id).prixVerifie === 1; k++) await p.waitForTimeout(150);
+  { const o = (await tous(p)).find((x) => x.id === robe[0].id); ok(o.prix === 80 && o.prixVerifie > 1, 'Prix douteux : il ne remplace jamais celui que j’ai déjà'); }
+  reponse = { titre: 'Robe partagée', prix: 60, prixSur: true, devise: 'EUR' };
+  await p.evaluate(async (id) => { const d = await import('./garde-robe/donnees.js'); const o = (await d.tousLesObjets()).find((x) => x.id === id); await d.enregistrerObjet({ ...o, prixVerifie: 1 }); }, robe[0].id);
   await p.reload(); await p.waitForFunction(() => /80 €\s*60 €\s*−25 %/.test(document.querySelector('#ev-liste')?.innerText ?? ''));
   robe = (await tous(p)).find((x) => x.id === robe[0].id); ok(robe.prix === 60 && robe.prixAvant === 80, 'Baisse de prix : ancien prix barré et −25 %');
   // une idée qui a déjà sa photo mais pas de prix (ou déjà essayée avec l'ancien script) reçoit son prix toute seule

@@ -148,7 +148,7 @@ function produitJsonLd_(html) {
   const blocs = html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || [];
   for (let i = 0; i < blocs.length; i++) {
     const m = blocs[i].match(/>([\s\S]*)<\/script>/i); if (!m) continue;
-    let j; try { j = JSON.parse(m[1]); } catch (e) { continue; }
+    let j; try { j = JSON.parse(m[1].replace(/[\x00-\x1f]/g, ' ')); } catch (e) { continue; }
     const file = [j];
     while (file.length) {
       const x = file.shift();
@@ -186,7 +186,8 @@ function nombre_(t) {
 function image_(x) {
   const variante = [].concat((x && x.hasVariant) || []).filter(function (v) { return v && v.image; })[0];   // certaines boutiques ne mettent la photo que sur les couleurs
   const i = [].concat((x && x.image) || (variante && variante.image) || [])[0];
-  return !i ? '' : typeof i === 'string' ? i : (i.url || i.contentUrl || '');
+  const u = !i ? '' : typeof i === 'string' ? i : (i.url || i.contentUrl || '');
+  return /[.\/]/.test(u) ? u : '';   // « not_available » n'est pas une photo
 }
 // Parfums : le passage de la page qui parle des notes de tête, de cœur et de fond ; l'appli le range ensuite
 function passageParfum_(html) {
@@ -202,7 +203,9 @@ function passageParfum_(html) {
 }
 function lireApercu_(html, adresse) {
   const produit = produitJsonLd_(html), offre = produit ? prixOffre_(produit) : null;
-  const prix = (offre && offre.prix) || nombre_(meta_(html, ['product:sale_price:amount', 'product:price:amount', 'og:price:amount', 'price']));
+  const sur = (offre && offre.prix) || nombre_(meta_(html, ['product:sale_price:amount', 'product:price:amount', 'og:price:amount']));
+  const h1 = html.search(/<h1[\s>]/i);   // sinon le premier prix après le titre : avant, c'est souvent un article du menu
+  const prix = sur || (h1 > -1 && nombre_((html.slice(h1).match(/itemprop=["']price["'][^>]*content=["']([^"']+)/i) || [])[1])) || nombre_(meta_(html, ['price']));
   const devise = (offre && offre.devise) || meta_(html, ['product:sale_price:currency', 'product:price:currency', 'og:price:currency', 'priceCurrency']);
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   let image = meta_(html, ['og:image', 'og:image:url', 'twitter:image', 'image']);
@@ -210,6 +213,7 @@ function lireApercu_(html, adresse) {
   return {
     titre: texte_((produit && produit.name) || meta_(html, ['og:title', 'twitter:title']) || (t ? t[1] : '')),
     prix: prix,
+    prixSur: !!sur,   // écrit par la boutique pour cet article : l'appli peut remplacer un ancien prix
     devise: devise,
     marque: texte_(produit && produit.brand && (produit.brand.name || (typeof produit.brand === 'string' ? produit.brand : ''))),
     parfum: passageParfum_(html),

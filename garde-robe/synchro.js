@@ -62,6 +62,8 @@ async function demander(url, params) {
 const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrète refusée'); if (j?.erreur === 'script') throw new Error('Script Drive : ' + j.detail); return j; };
 
 // Aperçu d'un lien (Wishlist) : titre, prix et photo de la page, lus par mon script Drive. Le lien ne passe par aucun autre service.
+// « ultra-l&eacute;ger » → « ultra-léger » : certaines boutiques codent les accents de leurs titres
+export const enClair = (t) => /&#?\w+;/.test(t ?? '') ? new DOMParser().parseFromString(t, 'text/html').body.textContent : t;
 export async function apercuLien(lien, options = {}) {
   const url = adresse();
   if (!url) throw new Error('Il faut d’abord la synchronisation Drive');
@@ -72,7 +74,8 @@ export async function apercuLien(lien, options = {}) {
   if (r.erreur === 'lien') throw new Error('Ce lien n’est pas valide');
   if (r.erreur === 'page') throw new Error([401, 403, 429, 503].includes(Number(r.code)) ? 'Cette boutique bloque la lecture automatique' : `La page répond ${r.code}`);
   if (r.erreur) throw new Error('Le script Drive n’a pas pu lire ce lien');
-  return r;
+  if (!r.prixSur && /^https?:\/\/([^/]+\.)?(intimissimi|calzedonia|tezenis|falconeri)\./i.test(lien)) r = { ...r, prix: null };   // ces boutiques mettent des articles du menu avant le vrai prix
+  return r.titre ? { ...r, titre: enClair(r.titre) } : r;
 }
 
 // Page lue par le favori Chrome : s'il manque la photo ou le prix, le script Drive essaie à son tour. Ce que le favori a trouvé est toujours gardé.
