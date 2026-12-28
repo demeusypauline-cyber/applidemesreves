@@ -83,7 +83,8 @@ async function creerTitre(lieu, lien, titrePartage, lu) {
 // Page déjà lue par le favori Chrome. L'adresse peut venir de n'importe où : je ne garde que du texte court, un prix et une image JPEG, et rien n'est ajouté sans mon choix.
 export function choisirFavori(svg, f) {
   let lien = ''; try { const u = new URL(String(f.lien)); for (const k of [...u.searchParams.keys()]) if (/^(utm_|gclid|fbclid|srsltid|gad_|gbraid|wbraid)/.test(k)) u.searchParams.delete(k); u.hash = ''; lien = u.href.replace(/,/g, '%2C'); } catch { /* pas une adresse */ }
-  const photo = String(f.photo ?? '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/)?.[1] ?? '', titre = String(f.titre ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const photo = String(f.photo ?? '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/)?.[1] ?? '', brut = document.createElement('textarea'); brut.innerHTML = String(f.titre ?? '');   // « l&eacute;ger » → « léger »
+  const titre = brut.value.replace(/\s+/g, ' ').trim().slice(0, 200);
   let prix = String(f.prix ?? '').replace(/[^\d.,]/g, ''); if (/,.*\./.test(prix)) prix = prix.replace(/,/g, ''); else if (/\..*,/.test(prix)) prix = prix.replace(/\./g, '');
   choisirPartage(svg, lien, titre, { titre, prix, ...(photo && photo.length < 4e5 ? { data: photo, type: 'image/jpeg' } : {}) });
 }

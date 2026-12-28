@@ -330,15 +330,16 @@ const photoLue = (r) => reduirePhoto(new File([Uint8Array.from(atob(r.data), (c)
 async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // lu : page déjà lue par le favori Chrome
   const lien = liensDe(texte)[0]; if (!lien) { dire('Colle une adresse qui commence par https://'); return null; }
   const deja = (await tousLesObjets()).find((o) => !o.supprime && o.nature === 'envie-idee' && o.liste === liste.id && (o.liens ?? []).includes(lien));
-  if (deja) {   // déjà là : le favori complète seulement ce qui manque
+  if (deja) {   // déjà là : le favori complète ce qui manque et remet à jour le prix et la photo qu'il avait prise lui-même (jamais une photo choisie par moi)
     const sansPhoto = !deja.photoMaj && !deja.photoUrl;
     if (lu && ((sansPhoto && !lu.data) || (!deja.prix && !nombre(lu.prix)))) { dire('Je cherche ce qui manque…'); lu = await completerLecture(lu, lien, { photo: sansPhoto && !lu.data, prix: !deja.prix && !nombre(lu.prix) }); }
     const la = await relire(deja.id); if (!la) return deja.id;
     const maj = {}, trouve = [];
-    if (lu?.data && !la.photoMaj && !la.photoUrl) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
-    if (nombre(lu?.prix) && !la.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
+    const parFavori = la.photoMaj && la.photoMaj - la.cree < 60000;   // photo arrivée dans la minute de l'ajout
+    if (lu?.data && !la.photoUrl && (!la.photoMaj || parFavori)) { await enregistrerPhoto(deja.id, await photoLue(lu)); maj.photoMaj = Date.now(); trouve.push('photo'); }
+    if (nombre(lu?.prix) && nombre(lu.prix) !== la.prix) { maj.prix = nombre(lu.prix); maj.prixVerifie = Date.now(); trouve.push('prix'); }
     if (trouve.length) await enregistrerObjet({ ...la, ...maj, modifie: Date.now() });
-    dire(trouve.length ? `Complété (${trouve.join(', ')}) : ${deja.titre}` : `Déjà dans la wishlist : ${deja.titre}`); return deja.id;
+    dire(trouve.length ? `Mis à jour (${trouve.join(', ')}) : ${deja.titre}` : `Déjà dans la wishlist : ${deja.titre}`); return deja.id;
   }
   const t = Date.now(), provisoire = titre.trim() || domaine(lien);
   const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: provisoire, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
