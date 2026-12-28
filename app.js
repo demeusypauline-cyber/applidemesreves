@@ -4,6 +4,8 @@
 
 import { icones } from './icones.js';
 import './liste-deroulante.js';
+import { appliquerLecture, groupesRanges, lireSpheres } from './garde-robe/appareil.js';
+appliquerLecture();   // taille du texte, animations, contraste, vibrations
 
 // Une fenêtre (pop-up) ne se ferme que par sa croix (ou ses boutons Enregistrer, Supprimer…) : ni Échap, ni retour, ni toucher à côté (Pauline, 6 décembre 2026)
 // Retour du téléphone répété : le navigateur ferme quand même la fenêtre ; je passe alors par le ×, qui enregistre.
@@ -165,7 +167,7 @@ async function dessinerRaccourcis() {
     const ports = await journalVisible();
     if (!ports.some((x) => x.date === aujourd)) actions.push({ id: 'tenue', titre: 'Tenue du jour', icone: 'garderobe' });
   } catch { /* une donnée indisponible ne bloque pas l'accueil */ }
-  let jours = [], cycle = null;
+  let jours = [], cycle = null, ecritAuj = true;
   try {
     const { joursCycle, calculer } = await import('./beaute/cycle.js');
     jours = await joursCycle(); cycle = calculer(jours, aujourd);
@@ -177,6 +179,7 @@ async function dessinerRaccourcis() {
   try {   // habitudes restantes, ménage du jour, plantes à arroser
     const { tousLesObjets } = await import('./garde-robe/donnees.js');
     const tous = (await tousLesObjets()).filter((o) => !o.supprime);
+    ecritAuj = tous.some((o) => o.nature === 'page-journal' && o.date === aujourd && (o.texte?.trim() || (o.lumieres ?? []).some((x) => x?.trim())));
     const [hb, ma] = await Promise.all([import('./habitudes/habitudes.js'), import('./maison/maison.js')]);
     const faitsDuJour = (await import('./habitudes/auto.js')).joursComplets(tous).get(aujourd) ?? {};   // celles qui se cochent toutes seules comprises
     const restantes = tous.filter((o) => o.nature === 'habitude' && (faitsDuJour[o.id] ?? 0) < hb.cible(o) && !hb.estRepos(o, aujourd)).length;
@@ -195,7 +198,10 @@ async function dessinerRaccourcis() {
     for (const m of tous.filter((x) => x.nature === 'memo' && x.rappel && x.rappel <= aujourd).sort((a, b) => a.rappel.localeCompare(b.rappel)).slice(0, 3)) actions.unshift({ id: 'memo', page: '#/journal/memos', titre: m.titre || String(m.texte ?? '').replace(/[☐☑]\s*/g, '').split('\n')[0].slice(0, 40) || 'Mémo', detail: 'Rappel', icone: 'epingle', alerte: true });
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
+  if (h >= 21 && !ecritAuj) actions.push({ id: 'soir-journal', page: '#/journal/pages', titre: 'Ma journée', detail: 'À écrire', icone: 'journal' });
   if (!section.isConnected) return;
+  const { muettes } = lireSpheres(), DE = { matin: 'beaute', soir: 'beaute', tenue: 'garde-robe', cycle: 'sante', habitudes: 'habitudes', menage: 'maison', plantes: 'maison', anniversaire: 'relations', sortie: 'cinematheque', 'livre-rendre': 'cinematheque', memo: 'journal', 'soir-journal': 'journal' };   // rappels coupés dans Paramètres › Sphères
+  if (muettes.length) for (let i = actions.length - 1; i >= 0; i--) if (muettes.includes(DE[actions[i].id])) actions.splice(i, 1);
   const sur = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // titres et prénoms écrits par moi
   for (const x of actions) { x.titre = sur(x.titre); x.detail = x.detail && sur(x.detail); }
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
@@ -350,10 +356,7 @@ function dessinerAccueil() {
   $('#bouton-recherche').onclick = () => import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres));
   // une tuile par sphère, comme une icône d'application : l'icône seule (le nom reste en info-bulle et pour la lecture d'écran)
   // sphères réunies en groupes repliables (l'état replié est gardé) ; une sphère hors groupe va dans « Autres »
-  const GROUPES = [['Moi', ['sante', 'garde-robe', 'beaute', 'sport', 'journal']], ['Mes projets', ['objectifs', 'habitudes', 'methode-des-j']], ['Mon quotidien', ['maison', 'finances', 'voyages']], ['Mes envies', ['relations', 'cinematheque', 'inspiration']]];
-  const visibles = spheres.filter((s) => !s.cache), places = new Set(GROUPES.flatMap((g) => g[1]));
-  const groupes = GROUPES.map(([nom, ids]) => [nom, ids.map((id) => visibles.find((s) => s.id === id)).filter(Boolean)]);
-  const autres = visibles.filter((s) => !places.has(s.id)); if (autres.length) groupes.push(['Autres', autres]);
+  const { masquees } = lireSpheres(), groupes = groupesRanges(spheres).map(([nom, l]) => [nom, l.filter((x) => !masquees.includes(x.id))]);
   let replies = []; try { replies = JSON.parse(localStorage.getItem('reves-accueil-replies') ?? '[]'); } catch { /* ignoré */ }
   let rang = 0;
   $('#zones').innerHTML = groupes.filter(([, l]) => l.length).map(([nom, liste], g) => `
@@ -558,7 +561,7 @@ function dessinerParametresSynchro(c) {
     lien.href = URL.createObjectURL(await exporter($('#gr-mdp').value));
     lien.download = `appli-de-mes-reves-${new Date().toISOString().slice(0, 10)}.json`;
     lien.click();
-    $('#gr-message').textContent = 'Sauvegarde téléchargée.';
+    $('#gr-message').textContent = 'Sauvegarde téléchargée.'; (await import('./garde-robe/appareil.js')).noterSauvegarde();
   });
   // Importer : on ajoute toujours à la garde-robe (fusion, le plus récent l'emporte) ; jamais de remplacement
   $('#gr-importer').addEventListener('change', async (e) => {
@@ -598,10 +601,15 @@ function dessinerParametres(ancre) {
     ${zone('apparence', 'Apparence', `<div class="choix" role="radiogroup" aria-label="Thème">
       ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
     </div>`)}
+    ${zone('lecture', 'Lecture', '<div id="param-le"></div>')}
+    ${zone('spheres', 'Sphères', '<div id="param-sp"></div>')}
     ${zone('synchro', 'Synchronisation et sauvegarde', '<div id="param-sy"></div>')}
     ${zone('garde-robe', 'Garde-robe', '<div id="param-gr"><div id="gr-mes-listes"></div></div>')}
-    ${zone('methode-des-j', 'Méthode des J', `<a class="param-ligne" href="#/parametres/methode-des-j"><span>Planning, niveaux, apparence et règles</span></a>`)}
+    ${zone('methode-des-j', 'Méthode des J', `<a class="param-inter" href="#/parametres/methode-des-j">${svg('planning')}<span>Planning, niveaux et règles</span></a>`)}
+    ${zone('donnees', 'Données', '<div id="param-do"></div>')}
+    ${zone('version', 'Version', '<div id="param-ve"></div>')}
   </div>`;
+  import('./garde-robe/appareil.js').then((m) => { m.afficherLecture($('#param-le'), svg); m.afficherSpheres($('#param-sp'), svg, spheres, () => { dessinerAccueil(); dessinerRaccourcis(); }); m.afficherDonnees($('#param-do'), svg, spheres); m.afficherVersion($('#param-ve'), svg); });
   $('#contenu').querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
     appliquerTheme(b.dataset.themeChoix);
     $('#contenu').querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
@@ -854,4 +862,6 @@ if ('serviceWorker' in navigator) {
 import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() => {});   // rappel de coucher (si je l'ai activé)
 
 // l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
-{ let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18].includes(h)) dessinerRaccourcis(); } }, 60000); }
+{ let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18, 21].includes(h)) dessinerRaccourcis(); } }, 60000); }
+// « / » : la recherche globale s'ouvre au clavier, sauf pendant que j'écris
+document.addEventListener('keydown', (e) => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return; e.preventDefault(); import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres)); });

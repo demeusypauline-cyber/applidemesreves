@@ -48,6 +48,12 @@ export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id
 export const clesPhotos = () => operation('photos', 'readonly', (s) => s.getAllKeys());
 export const ecrirePhoto = (id, blob) => operation('photos', 'readwrite', (s) => s.put(blob, id));
 export const enregistrerPhoto = ecrirePhoto;
+// Photos qui n'appartiennent plus à rien : leur clé n'est écrite dans aucune fiche vivante
+export async function photosOrphelines() {
+  const [cles, l] = await Promise.all([clesPhotos(), vivants()]), ids = new Set(l.map((o) => o.id)), tout = cles.some((k) => !ids.has(k)) ? JSON.stringify(l) : '';
+  return cles.filter((k) => !ids.has(k) && !tout.includes(String(k)));
+}
+export async function oublierPhotos(cles) { for (const k of cles) await operation('photos', 'readwrite', (s) => s.delete(k)); }
 // Supprimer laisse une trace datée : l'autre appareil supprimera l'objet à la prochaine synchronisation.
 export async function supprimerObjet(id) {
   const maintenant = Date.now();

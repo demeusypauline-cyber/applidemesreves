@@ -570,3 +570,13 @@
   &[data-theme="sombre"] dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
   & .ob-etat[data-etat="En avance"]:not(#s, #t) { color: #000 !important; }
 }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & .param-tailles button:not(#s) { background: var(--sp-carte); color: var(--sp-encre); } & .param-tailles [aria-checked="true"]:not(#s) { background: var(--sp-choix); color: var(--sp-sur); }
+  & .param-inter i:not(#s) { background: var(--sp-carte); } & .param-inter i:not(#s)::after { background: var(--sp-encre); } & .param-inter[aria-checked="true"] i:not(#s) { background: var(--sp-choix); } & .param-inter[aria-checked="true"] i:not(#s)::after { background: var(--sp-sur); }
+  & .param-tiree:not(#s) { background: var(--sp-voile); }
+  /* contraste renforcé : plus aucun texte adouci, des contours plus épais */
+  &[data-contraste="oui"] { --sp-doux: var(--sp-encre); }
+  &[data-contraste="oui"] :is(small, .sr-doux, dt, .onglet, ::placeholder):not(#s) { opacity: 1 !important; }
+  &[data-contraste="oui"] #sphere :is(input, textarea, select, .gr-puce, .gr-tuile, .gr-stat, .lo-carte):not([type="radio"], [type="checkbox"], #s, #t) { outline: 2px solid var(--sp-encre); outline-offset: -2px; }
+  &[data-contraste="oui"] #accueil .zone:not(#s) { outline: 2px solid var(--sp-encre); outline-offset: -2px; } &[data-contraste="oui"] :focus-visible:not(#s) { outline: 4px solid var(--sp-choix) !important; outline-offset: 2px !important; }
+}

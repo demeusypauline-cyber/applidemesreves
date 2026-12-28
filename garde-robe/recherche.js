@@ -28,6 +28,8 @@ const routeDe = (o) => {
     case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
     case 'epargne': return ['#/finances/epargne', 'Épargne'];
     case 'planche': return ['#/inspiration/tableaux/' + encodeURIComponent(o.id), 'Tableaux'];
+    case 'capsule': return ['#/garde-robe/tenues', 'Capsules'];
+    case 'programme-sport': return ['#/sport/sports', 'Programmes'];
     case 'sport-perso': return ['#/sport/sports/' + encodeURIComponent(o.id), 'Sport'];
     case 'idee': return ['#/inspiration/idees', 'Idées'];
     case 'citation': return ['#/inspiration/citations', 'Citations'];
@@ -40,6 +42,10 @@ const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? o.texte?.slic
 const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
 const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Mes 5 dernières recherches, sur l'appareil seulement
+const CLE = 'reves-recherches', dernieres = () => { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]'); return Array.isArray(l) ? l.slice(0, 5).map(String) : []; } catch { return []; } };
+const noter = (t) => { if (t.length < 2) return; try { localStorage.setItem(CLE, JSON.stringify([t, ...dernieres().filter((x) => sans(x) !== sans(t))].slice(0, 5))); } catch { /* non gardé */ } };
+
 export async function ouvrirRecherche(svg, spheres) {
   const d = preparerFenetre('gr-recherche-globale');
   d.innerHTML = `<form method="dialog" class="gr-form">
@@ -51,7 +57,7 @@ export async function ouvrirRecherche(svg, spheres) {
   const liste = d.querySelector('#rg-liste'), champ = d.querySelector('#rg-champ');
   const dessiner = () => {
     const q = sans(champ.value.trim());
-    if (!q) { liste.innerHTML = ''; return; }
+    if (!q) { liste.innerHTML = dernieres().map((t) => `<li><button type="button" class="rg-ligne rg-avant" data-encore="${echapper(t)}">${svg('repetition')}<b>${echapper(t)}</b></button></li>`).join(''); return; }
     const a = portes.filter((p) => sans(p.nom).includes(q)).slice(0, 5);
     const b = objets.filter((x) => x.t.includes(q)).slice(0, 25).map((x) => ({ nom: nomDe(x.o) || '(sans nom)', lien: x.r[0], genre: x.r[1] }));
     const tout = [...a, ...b];
@@ -59,6 +65,7 @@ export async function ouvrirRecherche(svg, spheres) {
   };
   champ.addEventListener('input', dessiner);
   d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
-  liste.addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });
+  liste.addEventListener('click', (e) => { const x = e.target.closest('[data-encore]'); if (x) { champ.value = x.dataset.encore; dessiner(); champ.focus(); return; } if (e.target.closest('a')) { noter(champ.value.trim()); d.close(); } });
+  dessiner();
   d.showModal(); champ.focus();
 }
