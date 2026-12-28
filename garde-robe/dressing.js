@@ -118,7 +118,7 @@ export async function afficherDressing(conteneur, svg) {
     // filtres actifs en puces (un toucher les retire)
     const actifs = Object.entries(filtres).flatMap(([cle, vals]) => (vals ?? []).map((v) => [cle, v]));
     conteneur.querySelector('#gr-nb-filtres').textContent = actifs.length || '';
-    conteneur.querySelector('#gr-actifs').innerHTML = actifs.map(([cle, v]) =>
+    conteneur.querySelector('#gr-actifs').innerHTML = (actifs.length || recherche ? `<b class="gr-nb-trouves" role="status">${liste.length}<span class="sr"> résultat${liste.length > 1 ? 's' : ''}</span></b>` : '') + actifs.map(([cle, v]) =>
       `<button type="button" class="gr-actif" data-cle="${cle}" data-valeur="${echapper(v)}"${cle === 'saisons' && TEINTES_SAISON[v] ? ` data-teinte style="--teinte:${TEINTES_SAISON[v]}"` : ''} aria-label="Retirer le filtre ${echapper(v)}">${echapper(v)}<span aria-hidden="true">×</span></button>`).join('');
   }
 

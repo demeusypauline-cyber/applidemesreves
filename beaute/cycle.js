@@ -76,7 +76,8 @@ export function calculer(jours, fin = aujourdhui()) {
   const tousCycles = periodes.slice(1).map((p, i) => ({ n: ecart(periodes[i].debut, p.debut), d: p.debut })).filter((x) => x.n >= 15 && x.n <= 60), cyclesOk = tousCycles.slice(-6);
   const finies = (enDebut ? periodes.slice(0, -1) : periodes).filter((p) => p.fin !== p.debut).map((p) => ({ n: reel(p), d: p.debut })), reglesOk = finies.slice(-6);
   const exact = (l) => (l.length ? l.reduce((a, x) => a + x.n, 0) / l.length : null);
-  return { tousCycles, toutesRegles: finies, cyclesOk, reglesOk, cycleExact: exact(cyclesOk), dureeExact: exact(reglesOk), periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours || enDebut, prochainesRegles, retard, prochaineOvulation, connus: longueurs.length };
+  const perdu = !!derniere && !enCours && !enDebut && ecart(derniere.debut, fin) > cycle + 60;   // plus de 60 jours de retard : la prévision n'a plus de sens
+  return { perdu, tousCycles, toutesRegles: finies, cyclesOk, reglesOk, cycleExact: exact(cyclesOk), dureeExact: exact(reglesOk), periodes, cycle, duree, etat, jourDuCycle: dernier ? ecart(dernier, fin) + 1 : null, enCours: !!enCours || enDebut, prochainesRegles, retard, prochaineOvulation, connus: longueurs.length };
 }
 
 export async function afficherCycle(conteneur, svg) {
@@ -135,7 +136,7 @@ export async function afficherCycle(conteneur, svg) {
     const moitie = (d, m) => { const per = c.periodes.find((q) => d >= q.debut && d <= q.fin); if (!per || !m) return ''; if (per.debut === per.fin) return m; if (d === per.debut) return m === 'soir' ? 'soir' : ''; if (d === per.fin) return m === 'matin' ? 'matin' : ''; return ''; };
     const dans = (d) => { const n = ecart(auj, d); return n < 0 ? `Retard de ${-n} j` : n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} j`; };
     ecran.querySelector('#cy-resume').innerHTML = c.periodes.length ? [
-      tuile(c.enCours ? 'Règles' : 'Prochaines règles', c.enCours ? `Jour ${c.jourDuCycle}` : c.prochainesRegles ? dans(c.prochainesRegles) : '—', c.enCours ? '' : c.prochainesRegles ? dateCourte(c.prochainesRegles) : '', 'jour'),
+      tuile(c.enCours ? 'Règles' : 'Prochaines règles', c.enCours ? `Jour ${c.jourDuCycle}` : c.perdu ? 'À recalculer' : c.prochainesRegles ? dans(c.prochainesRegles) : '—', c.enCours ? '' : c.perdu ? 'Dernières : ' + dateCourte(c.periodes.at(-1).debut) : c.prochainesRegles ? dateCourte(c.prochainesRegles) : '', 'jour'),
       tuile('Ovulation', c.prochaineOvulation ? dans(c.prochaineOvulation) : '—', c.prochaineOvulation ? dateCourte(c.prochaineOvulation) : '', 'cible'),
     ].join('') : '';
     const [a, m] = mois.split('-').map(Number);

@@ -136,12 +136,19 @@ export function versementMensuel(e, date) {
   const [y, m] = date.split('-').map(Number), [y2, m2] = e.date.split('-').map(Number);
   return reste / Math.max(1, (y2 - y) * 12 + (m2 - m));
 }
+// Mois d'arrivée à mon rythme : la moyenne de mes versements depuis le premier ; null sans versement noté sur au moins un mois
+export function arrivee(e, date) {
+  const v = (e.versements ?? []).filter((x) => x.date <= date && nombre(x.montant) > 0), reste = nombre(e.objectif) - nombre(e.verse); if (!v.length || !(reste > 0)) return null;
+  const debut = v.map((x) => x.date).sort()[0], jours = Math.round((new Date(date + 'T12:00:00') - new Date(debut + 'T12:00:00')) / 864e5); if (jours < 28) return null;
+  const n = Math.ceil(reste / (v.reduce((t, x) => t + nombre(x.montant), 0) / (jours / 30.44 + 1))); if (n > 600) return null;
+  const [y, m] = date.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 export const progression = (e) => { const o = nombre(e.objectif); return o > 0 ? Math.min(1, nombre(e.verse) / o) : 0; };
 export async function afficherEpargne(conteneur, svg) {
   const dessiner = async () => {
     const { epargnes, reglage } = await charger(), m = reglage.masquer;
     const anneau = (p) => { const r = 34, c = 2 * Math.PI * r; return `<svg viewBox="0 0 80 80" class="fi-anneau" aria-hidden="true"><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--blush)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--framboise)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${Math.round(p * 100)}%</text></svg>`; };
-    conteneur.innerHTML = `<div class="gr fi">${epargnes.length ? `<ul class="fi-cartes">${epargnes.map((e) => `<li class="fi-carte">${anneau(progression(e))}<span class="fi-carte-t"><b>${echapper(e.nom)}</b><small>${euros(nombre(e.verse), m)} sur ${euros(nombre(e.objectif), m)}</small>${versementMensuel(e, auj()) !== null ? `<small class="fi-mensuel">${euros(versementMensuel(e, auj()), m)} par mois</small>` : ''}</span>
+    conteneur.innerHTML = `<div class="gr fi">${epargnes.length ? `<ul class="fi-cartes">${epargnes.map((e) => `<li class="fi-carte">${anneau(progression(e))}<span class="fi-carte-t"><b>${echapper(e.nom)}</b><small>${euros(nombre(e.verse), m)} sur ${euros(nombre(e.objectif), m)}</small>${versementMensuel(e, auj()) !== null ? `<small class="fi-mensuel">${euros(versementMensuel(e, auj()), m)} par mois</small>` : ''}${arrivee(e, auj()) ? `<small>À ce rythme : ${new Date(arrivee(e, auj()) + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</small>` : ''}</span>
         <button type="button" class="gr-rond" data-verser="${e.id}" aria-label="Verser sur ${echapper(e.nom)}">${svg('plus')}</button><button type="button" class="gr-icone gr-icone-discrete" data-epargne="${e.id}" aria-label="Modifier ${echapper(e.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>` : vide(svg, 'Mon premier objectif')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter un objectif">${svg('plus')}</button></div>`;
     const ouvrir = (e) => fenetre(svg, 'fi-dlg-ep', e ? 'Objectif' : 'Nouvel objectif', `<label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(e?.nom ?? '')}"></label>${champMontant(e?.objectif, 'Objectif')}<label class="gr-champ">Déjà mis de côté<input name="verse" inputmode="decimal" autocomplete="off" value="${e?.verse ?? ''}"></label><label class="gr-champ">Date voulue (facultatif)<input name="date" type="date" value="${e?.date ?? ''}"></label>`, {
@@ -152,7 +159,7 @@ export async function afficherEpargne(conteneur, svg) {
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-epargne]').forEach((b) => { b.onclick = () => ouvrir(epargnes.find((x) => x.id === b.dataset.epargne)); });
     conteneur.querySelectorAll('[data-verser]').forEach((b) => { b.onclick = () => { const e = epargnes.find((x) => x.id === b.dataset.verser);
-      fenetre(svg, 'fi-dlg-verse', 'Verser', champMontant('', 'Montant versé'), { apres: dessiner, enregistrer: async (f) => { const v = nombre(f.montant.value); if (!(v > 0)) return false; await enregistrerObjet({ ...e, verse: nombre(e.verse) + v, modifie: Date.now() }); } }); }; });
+      fenetre(svg, 'fi-dlg-verse', 'Verser', champMontant('', 'Montant versé'), { apres: dessiner, enregistrer: async (f) => { const v = nombre(f.montant.value); if (!(v > 0)) return false; await enregistrerObjet({ ...e, verse: nombre(e.verse) + v, versements: [...(e.versements ?? []), { date: auj(), montant: v }], modifie: Date.now() }); } }); }; });
   };
   await dessiner();
 }

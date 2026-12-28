@@ -1,0 +1,30 @@
+// Petits points du cahier : cycle à recalculer, compteur de résultats, arrivée d'une épargne, meilleure heure, série, humeur du voyage, bilan du soir. Données inventées.
+const { chromium, devices } = require('playwright');
+const ADRESSE = 'http://localhost:8765/'; let echecs = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
+const jour = (n) => { const d = new Date(Date.UTC(2026, 9, 15 + n)); return d.toISOString().slice(0, 10); };   // aujourd'hui = 15 octobre 2026
+(async () => {
+  const b = await chromium.launch(), erreurs = [], p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await p.clock.setFixedTime(new Date('2026-10-15T21:30:00')); await p.goto(ADRESSE + '#/sante'); await p.waitForTimeout(400);
+  const semer = (l) => p.evaluate(async (l) => { const d = await import('./garde-robe/donnees.js'), t = Date.now(); for (const o of l) await d.ecrireObjet({ cree: t, modifie: t, ...o }); }, l);
+  const aller = async (r, s) => { await p.goto(ADRESSE + r); await p.reload(); await p.waitForSelector(s); await p.waitForTimeout(300); };
+  await semer([...[-130, -129, -128, -102, -101, -100].map((n) => ({ id: 'cyc' + n, nature: 'cycle', date: jour(n), regles: true })).map((x) => ({ ...x, date: x.date })),
+    { id: 'v1', intitule: 'Haut A', type: 'Vêtement', categorie: 'Haut', saisons: ['Été'], couleurs: [], statut: 'Dressing' },
+    { id: 'e1', nature: 'epargne', nom: 'Vélo', objectif: 600, verse: 300, versements: [{ date: jour(-61), montant: 100 }, { date: jour(-30), montant: 100 }, { date: jour(0), montant: 100 }] },
+    { id: 'h1', nature: 'habitude', nom: 'Boire', debut: jour(-10) }, ...[-1, -2, -3, -4].map((n) => ({ id: 'hab-' + jour(n), nature: 'habitude-jour', date: jour(n), faits: { h1: 1 }, heures: { h1: 8 } })),
+    { id: 'voy', nature: 'voyage', destination: 'Ville test', debut: jour(-2), fin: jour(2), journal: {} }, { id: 'nuit-' + jour(-1), nature: 'sante-jour', date: jour(-1), humeur: 5 }]);
+  const c = await p.evaluate(async () => { const f = await import('./finances/finances.js'), y = await import('./beaute/cycle.js'); const e = (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === 'e1');
+    return { a: f.arrivee(e, '2026-10-15'), sans: f.arrivee({ objectif: 5, verse: 1 }, '2026-10-15'), r: y.calculer([{ date: '2026-07-07', regles: true }, { date: '2026-06-09', regles: true }], '2026-10-15').retard }; });
+  ok(c.a === '2027-02' && c.sans === null, 'Épargne : mois d’arrivée à mon rythme');
+  await aller('#/finances/epargne', '.fi-carte'); ok((await p.innerText('.fi-carte')).includes('février 2027'), 'Arrivée affichée'); await p.click('[data-verser=e1]'); await p.fill('[name=montant]', '50'); await p.click('#fi-dlg-verse [type=submit]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === 'e1').versements.length === 4), 'Chaque versement est daté');
+  await aller('#/sante/cycle', '#cy-resume'); const t = await p.innerText('#cy-resume'); ok(c.r <= 60 || t.includes('À recalculer'), 'Règles en retard de plus de 60 jours : à recalculer (' + t.split('\n').slice(0, 3).join(' ') + ')');
+  await aller('#/garde-robe/dressing', '#gr-grille'); await p.fill('.gr-recherche input', 'haut'); await p.waitForTimeout(400); ok((await p.innerText('#gr-actifs')).trim().startsWith('1'), 'Dressing : nombre de résultats');
+  await aller('#/habitudes/aujourdhui', '[data-coche]'); await p.click('[data-coche]'); await p.waitForTimeout(300); await aller('#/habitudes/stats', '.hb-heures'); ok((await p.innerText('.hb')).includes('8 h'), 'Ma meilleure heure');
+  await aller('#/', '.jour-serie'); ok((await p.innerText('.jour-serie')).trim() === '5', 'Série du quotidien'); ok(!!(await p.waitForSelector('[data-raccourci=soir-journal]')), 'Après 21 h : ma journée à écrire');
+  await p.clock.setFixedTime(new Date('2026-10-18T10:00:00')); await aller('#/', '.jour-serie'); ok((await p.getAttribute('.jour-serie', 'title')) === 'En pause', 'Série en pause, jamais remise à zéro d’un coup'); ok(!(await p.$('[data-raccourci=soir-journal]')), 'Le matin : pas de bilan du soir');
+  await aller('#/voyages/liste', '.vg'); await p.evaluate(async () => { const m = await import('./voyages/journal.js'), d = document.createElement('div'); d.id = 'z-test'; document.querySelector('#contenu').append(d); await m.afficherJournal(d, () => '', { voyageId: 'voy' }); }); ok(await p.$('#z-test .jo-humeur') !== null, 'Voyage : mon humeur du jour, à l’écran seulement');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement'); ok(!erreurs.length, 'Aucune erreur ' + erreurs.join(' | '));
+  await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
+})().catch((e) => { console.log('ÉCHEC ' + e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

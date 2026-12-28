@@ -179,6 +179,7 @@ async function dessinerRaccourcis() {
   try {   // habitudes restantes, ménage du jour, plantes à arroser
     const { tousLesObjets } = await import('./garde-robe/donnees.js');
     const tous = (await tousLesObjets()).filter((o) => !o.supprime);
+    dessinerSerie(tous, aujourd);
     ecritAuj = tous.some((o) => o.nature === 'page-journal' && o.date === aujourd && (o.texte?.trim() || (o.lumieres ?? []).some((x) => x?.trim())));
     const [hb, ma] = await Promise.all([import('./habitudes/habitudes.js'), import('./maison/maison.js')]);
     const faitsDuJour = (await import('./habitudes/auto.js')).joursComplets(tous).get(aujourd) ?? {};   // celles qui se cochent toutes seules comprises
@@ -379,6 +380,23 @@ function dessinerAccueil() {
   };
 }
 
+// Ma série : les jours d'affilée où j'ai noté quelque chose (habitude, page, tenue, routine, séance, tâche). Jamais punitive : après un jour manqué elle est en pause pendant une semaine, puis disparaît.
+function serieDuQuotidien(objets, auj) {
+  const jours = new Set(), avant = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - n); return x.toISOString().slice(0, 10); };
+  for (const o of objets) {
+    if (o.supprime) continue;
+    if (o.date && (o.nature === 'habitude-jour' ? Object.values(o.faits ?? {}).some((n) => n > 0) : o.nature === 'page-journal' ? o.texte?.trim() || (o.lumieres ?? []).some(Boolean) : o.nature === 'beaute-jour' ? o.faits?.length : ['port', 'seance', 'seance-sport'].includes(o.nature))) jours.add(o.date);
+    if (o.nature === 'tache') for (const x of o.journal ?? []) if (x.date) jours.add(x.date);
+  }
+  let k = 0; while (k < 8 && !jours.has(avant(auj, k))) k++;
+  if (k > 7) return { n: 0, pause: false };
+  let n = 0; while (jours.has(avant(auj, k + n))) n++;
+  return { n, pause: k > 1 };
+}
+function dessinerSerie(objets, auj) {
+  const { n, pause } = serieDuQuotidien(objets, auj), h = $('#jour-titre'); h.querySelector('.jour-serie')?.remove(); if (n < 3) return;
+  h.insertAdjacentHTML('beforeend', `<span class="jour-serie" role="img" aria-label="${pause ? `Série de ${n} jours en pause` : `${n} jours d’affilée`}" title="${pause ? 'En pause' : 'Jours d’affilée'}">${svg(pause ? 'pause' : 'flamme')}${n}</span>`);
+}
 // Mes derniers écrans : ceux que j'ouvre le plus et le plus récemment arrivent tout seuls en haut de l'accueil (la note d'un écran baisse de moitié chaque semaine)
 const CLE_RECENTS = 'reves-recents', SEMAINE = 6048e5;
 const lireRecents = () => { try { return JSON.parse(localStorage.getItem(CLE_RECENTS) ?? '{}') ?? {}; } catch { return {}; } };

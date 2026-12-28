@@ -2,6 +2,9 @@
 // Pas de photos ici : elles restent dans ma galerie.
 import { echapper, voyages, enregistrer, aujourdhui, dateLongue, dateCourte, plus, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide } from './commun.js';
 
+import { visage, HUMEURS } from '../sante/sommeil.js';
+import { tousLesObjets } from '../garde-robe/donnees.js';
+
 // Le carnet complet d'un voyage : pour chaque jour, ce qui était prévu et ce que j'ai écrit
 export function carnetHtml(v) {
   const jours = nbJours(v) ? Array.from({ length: nbJours(v) }, (_, i) => plus(v.debut, i)) : Object.keys(v.journal ?? {}).sort();
@@ -22,10 +25,11 @@ export async function afficherJournal(conteneur, svg, { voyageId = null } = {}) 
     if (!liste.length) { conteneur.innerHTML = vide('Ajoute d’abord un voyage dans l’onglet Voyages.'); return; }
     const v = liste.find((x) => x.id === choix) ?? (voyageId ? null : liste[0]); if (!v) { conteneur.innerHTML = vide('Voyage introuvable.'); return; } choix = v.id;
     const auj = aujourdhui();
+    const humeurs = new Map((await tousLesObjets()).filter((o) => o.nature === 'sante-jour' && !o.supprime && o.humeur).map((o) => [o.date, o.humeur]));   // montrée ici seulement : le carnet téléchargé peut être partagé, il ne contient rien de Santé
     const jours = nbJours(v) ? Array.from({ length: nbJours(v) }, (_, i) => plus(v.debut, i)).filter((d) => d <= auj) : [];
     conteneur.innerHTML = `<div class="panneau vg">${voyageId ? '' : choixVoyage(liste, v)}
       <div class="gr-actions"><span></span><button type="button" class="gr-pilule" id="vg-telecharger">${svg('exporter')}<span>Télécharger le carnet</span></button></div>
-      ${jours.length ? jours.slice().reverse().map((d) => `<label class="gr-champ vg-jour-j">${echapper(dateLongue(d))}<textarea rows="3" data-jour="${d}" placeholder="Ce que j’ai fait aujourd’hui">${echapper(v.journal?.[d] ?? '')}</textarea></label>`).join('')
+      ${jours.length ? jours.slice().reverse().map((d) => `<label class="gr-champ vg-jour-j"><span class="vg-jour-t">${echapper(dateLongue(d))}${humeurs.has(d) ? `<i class="jo-humeur" role="img" aria-label="Humeur : ${HUMEURS[humeurs.get(d) - 1]}">${visage(humeurs.get(d))}</i>` : ''}</span><textarea rows="3" data-jour="${d}" placeholder="Ce que j’ai fait aujourd’hui">${echapper(v.journal?.[d] ?? '')}</textarea></label>`).join('')
         : '<p class="vide">Le journal s’ouvre dès le premier jour du voyage (dates à fixer dans l’onglet Voyages).</p>'}</div>`;
   }
   const actuel = async () => (await voyages()).find((x) => x.id === choix);

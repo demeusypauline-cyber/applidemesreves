@@ -44,18 +44,24 @@ export function tauxSemaine(habitudes, jours, lundi, auj) {
   }
   return attendus ? faits / attendus : null;
 }
+// Combien d'habitudes cochées à chaque heure de la journée (les heures gardées au moment où je coche)
+export function heuresDe(objets) {
+  const l = Array(24).fill(0); for (const o of objets) if (o.nature === 'habitude-jour' && !o.supprime) for (const h of Object.values(o.heures ?? {})) if (h >= 0 && h < 24) l[h]++;
+  return l;
+}
 export const lundiDe = (d) => { const j = new Date(d + 'T12:00:00').getDay(); return decaler(d, -((j + 6) % 7)); };
 
 // ---------- accès ----------
 async function charger() {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime);
   const habitudes = tous.filter((o) => o.nature === 'habitude').sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
-  return { habitudes, jours: joursComplets(tous) };
+  return { habitudes, jours: joursComplets(tous), heures: heuresDe(tous) };
 }
 async function ecrireFait(date, id, n) {
   const objets = (await tousLesObjets()).find((o) => o.id === 'hab-' + date && !o.supprime);
   const faits = { ...(objets?.faits ?? {}), [id]: n };
-  await ecrireObjet({ ...(objets ?? { id: 'hab-' + date, nature: 'habitude-jour', date, cree: Date.now() }), faits, modifie: Date.now() });
+  const heures = { ...(objets?.heures ?? {}) }; if (n > 0) heures[id] = new Date().getHours(); else delete heures[id];   // pour connaître ma meilleure heure
+  await ecrireObjet({ ...(objets ?? { id: 'hab-' + date, nature: 'habitude-jour', date, cree: Date.now() }), faits, heures, modifie: Date.now() });
 }
 
 // ---------- Aujourd'hui ----------
@@ -151,12 +157,13 @@ export function tauxParJour(habitudes, jours, auj, n = 12) {
   return attendus.map((a, k) => (a ? faits[k] / a : null));
 }
 export async function afficherHabitudesStats(conteneur, svg) {
-  const { habitudes, jours } = await charger(), auj = aujourdhui();
+  const { habitudes, jours, heures } = await charger(), auj = aujourdhui();
   if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide"><a class="gr-pilule" href="#/habitudes/aujourdhui">${svg('plus')}<span>Ma première habitude</span></a></div></div>`; return; }
   const semaines = [];
   for (let i = 7; i >= 0; i--) { const l = decaler(lundiDe(auj), -7 * i); semaines.push([l, tauxSemaine(habitudes, jours, l, auj)]); }
   conteneur.innerHTML = `<div class="gr hb"><h2 class="hb-titre-graphe">Réussite par semaine</h2>
     <div class="hb-barres" role="img" aria-label="Taux de réussite des 8 dernières semaines">${semaines.map(([l, t]) => `<div class="hb-barre"><span class="hb-valeur">${t == null ? '' : Math.round(t * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${t == null ? 0 : Math.round(t * 100)}%"></span></span><small>${new Date(l + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>`).join('')}</div>
     <h2 class="hb-titre-graphe">${svg('jour')}<span class="sr">Réussite selon le jour de la semaine</span></h2>
-    <div class="hb-barres" role="img" aria-label="Réussite selon le jour de la semaine">${(() => { const t = tauxParJour(habitudes, jours, auj), connus = t.filter((x) => x !== null), faible = connus.length > 1 ? t.indexOf(Math.min(...connus)) : -1; return t.map((x, k) => `<div class="hb-barre${k === faible ? ' hb-faible' : ''}"><span class="hb-valeur">${x == null ? '' : Math.round(x * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${x == null ? 0 : Math.round(x * 100)}%"></span></span><small>${['L', 'M', 'M', 'J', 'V', 'S', 'D'][k]}</small></div>`).join(''); })()}</div></div>`;
+    <div class="hb-barres" role="img" aria-label="Réussite selon le jour de la semaine">${(() => { const t = tauxParJour(habitudes, jours, auj), connus = t.filter((x) => x !== null), faible = connus.length > 1 ? t.indexOf(Math.min(...connus)) : -1; return t.map((x, k) => `<div class="hb-barre${k === faible ? ' hb-faible' : ''}"><span class="hb-valeur">${x == null ? '' : Math.round(x * 100) + ' %'}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${x == null ? 0 : Math.round(x * 100)}%"></span></span><small>${['L', 'M', 'M', 'J', 'V', 'S', 'D'][k]}</small></div>`).join(''); })()}</div>${(() => { const n = heures.reduce((x, y) => x + y, 0); if (n < 5) return ''; const max = Math.max(...heures), k = heures.indexOf(max), a = heures.findIndex(Boolean), z = 23 - [...heures].reverse().findIndex(Boolean);   // l'heure à laquelle je coche le plus
+      return `<h2 class="hb-titre-graphe">${svg('reveil')}<span>${k} h</span><span class="sr">, ma meilleure heure</span></h2><div class="hb-barres hb-heures" role="img" aria-label="Habitudes cochées par heure, surtout à ${k} heures">${heures.slice(a, z + 1).map((x, i) => `<div class="hb-barre${a + i === k ? ' hb-forte' : ''}"><span class="hb-valeur">${x || ''}</span><span class="hb-piste"><span class="hb-rempli" style="block-size:${Math.round(x / max * 100)}%"></span></span><small>${(a + i) % (z - a > 9 ? 3 : 1) ? '' : a + i}</small></div>`).join('')}</div>`; })()}</div>`;
 }

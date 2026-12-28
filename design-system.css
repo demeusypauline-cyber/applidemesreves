@@ -2695,3 +2695,8 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .rg-avant { inline-size: 100%; border: 0; justify-content: flex-start; gap: 10px; font: inherit; cursor: pointer; } .rg-avant svg { flex: none; inline-size: 20px; block-size: 20px; }
 [data-mouvement="non"] :is(*, *::before, *::after) { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 a.param-inter { text-decoration: none; } .param-faits dt { white-space: nowrap; }
+.gr-nb-trouves { align-self: center; font-size: 1.1rem; margin-inline-end: 4px; } .hb-heures .hb-barre { min-inline-size: 0; }
+#jour-titre { display: flex; align-items: center; gap: 12px; } .jour-serie { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; font-size: 1rem; } .jour-serie svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; }
+.vg-jour-t { display: flex; align-items: center; justify-content: space-between; min-block-size: 40px; }
+.hb-heures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .hb-titre-graphe:has(> svg) { display: flex; align-items: center; gap: 8px; }
+.hb-barres:not(.hb-heures) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .hb-barre :is(.hb-valeur, small) { min-block-size: 1.3em; }
