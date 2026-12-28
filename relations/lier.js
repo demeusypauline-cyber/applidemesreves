@@ -102,17 +102,17 @@ export async function suivreAchats() {
   }
   return fait;
 }
-// Acheté sans sphère choisie : je demande où le ranger. Rend la sphère, '' avec ✓ (acheté, rangé nulle part), ou null avec × (annulé : rien ne change).
-export function choisirSphere(svg, titre, bloc = null) {   // bloc : champ montré au-dessus (offert par)
+// Acheté : qui me l'a offert et quand (bloc) et, si l'idée n'est liée à rien, où la ranger. ✓ valide : rend la sphère touchée, ou '' (aucune) ; × annule : rend null.
+export function demanderAchat(svg, titre, bloc, avecSphere) {
   return new Promise((ok) => {
-    const d = preparerFenetre('ev-dlg-sphere'); let choix = null; d.setAttribute('aria-labelledby', 'ev-titre-sphere');
-    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-sphere">Ranger dans</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Annuler : ${echapper(titre)} n’est pas acheté">${svg('fermer')}</button></div>
-      <div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, s]) => `<button type="button" class="pa-lieu" data-sphere="${k}">${svg(s.icone)}<span>${s.nom}</span></button>`).join('')}</div>
-      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-sans-sphere aria-label="Acheté, sans le ranger">${svg('coche')}</button></div></div>`;
-    if (bloc) d.querySelector('.ev-spheres').before(bloc);
-    d.querySelector('.ev-spheres').addEventListener('click', (e) => { const b = e.target.closest('[data-sphere]'); if (b) { choix = b.dataset.sphere; d.close(); } });
-    d.querySelector('[data-sans-sphere]').addEventListener('click', () => { choix = ''; d.close(); });
-    d.addEventListener('close', () => ok(choix), { once: true });
+    const d = preparerFenetre('ev-dlg-sphere'); let choix = '', valide = false; d.setAttribute('aria-labelledby', 'ev-titre-sphere');
+    d.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="ev-titre-sphere">Acheté</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Annuler : ${echapper(titre)} n’est pas acheté">${svg('fermer')}</button></div>
+      ${avecSphere ? `<fieldset class="gr-groupe"><legend>Ranger dans</legend><div class="pa-lieux ev-spheres">${Object.entries(SPHERES).map(([k, s]) => `<button type="button" class="pa-lieu" data-sphere="${k}" aria-pressed="false">${svg(s.icone)}<span>${s.nom}</span></button>`).join('')}</div></fieldset>` : ''}
+      <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-valider aria-label="Enregistrer l’achat">${svg('coche')}</button></div></div>`;   // pas un formulaire : la croix d'un formulaire enregistre, ici elle annule
+    const form = d.firstElementChild; form.querySelector('.gr-entete').after(bloc);
+    form.querySelector('.ev-spheres')?.addEventListener('click', (e) => { const b = e.target.closest('[data-sphere]'); if (!b) return; choix = choix === b.dataset.sphere ? '' : b.dataset.sphere; form.querySelectorAll('[data-sphere]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.sphere === choix)); });
+    form.querySelector('[data-valider]').addEventListener('click', () => { valide = true; d.close(); });
+    d.addEventListener('close', () => ok(valide ? choix : null), { once: true });
     d.showModal();
   });
 }

@@ -6,7 +6,7 @@ import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../gar
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
 import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
-import { SPHERES, lierIdee, suivreAchats, choisirSphere, categorieDe } from './lier.js';
+import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe } from './lier.js';
 import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './cadeaux.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages, ajouterCategorie } from '../garde-robe/reglages.js';
@@ -283,7 +283,7 @@ export async function afficherEnvies(conteneur, svg) {
 // La fiche liée (habit, livre) dit aussi de qui elle vient.
 async function direDonneur(i) {
   const o = ['habit', 'livre', 'maison'].includes(i.sphere) && i.lie ? await relire(i.lie) : null; if (!o) return;
-  await enregistrerObjet({ ...o, offertParId: i.offertParId ?? null, offertPar: i.offertPar ?? '', ...(['habit', 'maison'].includes(i.sphere) && i.offertParId && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: i.sphere === 'maison' ? (o.modifie ?? 0) + 1 : Date.now() });   // maison : la fiche reste « intacte », pour qu'« annuler » l'enlève
+  await enregistrerObjet({ ...o, offertParId: i.offertParId ?? null, offertPar: i.offertPar ?? '', ...(['habit', 'maison'].includes(i.sphere) && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: i.sphere === 'maison' ? (o.modifie ?? 0) + 1 : Date.now() });   // maison : la fiche reste « intacte », pour qu'« annuler » l'enlève
 }
 // Le rond « acheté » : coché = Acheté ; décoché = le statut d'avant (à défaut : souhaité pour moi, idée pour les autres)
 async function marquerAchete(i, achete, svg) {
@@ -295,16 +295,18 @@ async function changerAchat(i, achete, svg) {
   const st = achete ? 'achete' : (i.avant && i.avant !== 'achete' ? i.avant : defaut);
   // la question d'abord : tant que je n'ai pas répondu, rien n'est enregistré ; × annule tout
   let choisie = null;
-  if (aMoi && achete && !i.sphere) {
-    const bloc = champContact(await contactsVisibles(), null, 'Offert par'), sphere = await choisirSphere(svg, i.titre, bloc); if (sphere === null) return false;
+  if (aMoi && achete) {
+    const bloc = document.createElement('div'); bloc.className = 'gr-deux ev-qui-quand'; bloc.append(champContact(await contactsVisibles(), i.offertParId, 'Offert par'));
+    bloc.insertAdjacentHTML('beforeend', `<label class="gr-champ">Date<input name="offertLe" type="date" value="${aujourdhui()}"></label>`);
+    const sphere = await demanderAchat(svg, i.titre, bloc, !SPHERES[i.sphere]); if (sphere === null) return false;
     const choix = bloc.querySelector('[name=contact]'), c = await contactDe((choix.conclure?.(), choix.value));   // un nom écrit mais pas touché compte aussi
-    choisie = { ...(c ? { offertParId: c.id, offertPar: nomComplet(c) } : {}), ...(sphere ? { sphere, ...(sphere === 'habit' ? { categorie: categorieDe(i.titre) } : {}) } : {}) };
+    choisie = { offertLe: bloc.querySelector('[name=offertLe]').value || aujourdhui(), offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : null, ...(sphere ? { sphere, ...(sphere === 'habit' ? { categorie: categorieDe(i.titre) } : {}) } : {}) };
   }
   let n = { ...((await relire(i.id)) ?? i), statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : { offertParId: null, offertPar: null }), ...choisie, modifie: Date.now() };
   await enregistrerObjet(n);
   if (!aMoi) return true;
   n = await lierIdee(n, achete, i, acheteAvant);
-  if ((n.offertParId ?? null) !== (i.offertParId ?? null)) await direDonneur(n);
+  if ((n.offertParId ?? null) !== (i.offertParId ?? null) || (achete && n.offertLe !== aujourdhui())) await direDonneur(n);
   return true;
 }
 

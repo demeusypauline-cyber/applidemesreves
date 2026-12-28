@@ -25,7 +25,7 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   const wishlist = async () => { await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee]'); };
   const lier = async (id, sphere) => { await p.click(`[data-idee="${id}"]`); await p.waitForSelector('#ev-dlg-idee[open]'); await p.click(`#ev-sphere .gr-puce:has([value="${sphere}"])`); };
   const valider = async () => { await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]')); await p.waitForTimeout(500); };
-  const cocher = async (id) => { await p.$eval(`[data-pris="${id}"]`, (e) => e.click()); await p.waitForTimeout(500); };
+  const cocher = async (id, attendre = false) => { await p.$eval(`[data-pris="${id}"]`, (e) => e.click()); await p.waitForTimeout(500); if (!attendre) { await p.click('#ev-dlg-sphere [data-valider]'); await p.waitForTimeout(500); } };
 
   const annuler = async () => { await p.click('#gr-toast button'); await p.waitForTimeout(500); };   // acheté : la carte n'est plus là, le message permet de revenir en arrière
 
@@ -66,11 +66,11 @@ const liste = '<ul><li><b>Notes de t&ecirc;te</b> : <span>Poire, poivre rose</sp
   await wishlist(); await cocher('i2'); o = await fiche('i2'); ok(o.statut === 'Dressing' && o.dateAchat, 'Habit acheté : il est au Dressing');
 
   // acheté sans sphère : je choisis
-  await cocher('i5'); await p.waitForSelector('#ev-dlg-sphere[open]'); await p.click('[data-sphere="maquillage"]'); await p.waitForTimeout(500); o = await fiche('i5');
+  await cocher('i5', true); await p.click('.ev-spheres [data-sphere="maquillage"]'); await p.click('#ev-dlg-sphere [data-valider]'); await p.waitForTimeout(500); o = await fiche('i5');
   ok(o?.rayon === 'Maquillage' && o.etat === 'En cours', 'Acheté sans sphère : l’appli demande où le ranger');
   await annuler(); ok(!(await fiche('i5')) && !(await un((x) => x.rayon === 'Maquillage')), 'Annulé aussitôt : la fiche créée par erreur part');
-  await cocher('i3'); await p.waitForSelector('#ev-dlg-sphere[open]'); await p.click('#ev-dlg-sphere [data-fermer]'); await p.waitForTimeout(400); ok((await idee('i3')).statut === 'souhaite' && !(await p.$('#gr-toast button')) && await p.isVisible('[data-idee="i3"]') && !(await p.isChecked('[data-pris="i3"]')), 'Croix : annulé, rien n’est acheté et le rond est vide');
-  await cocher('i3'); await p.waitForSelector('#ev-dlg-sphere[open]'); await p.click('[data-sans-sphere]'); await p.waitForTimeout(400);
+  await cocher('i3', true); await p.click('#ev-dlg-sphere [data-fermer]'); await p.waitForTimeout(400); ok((await idee('i3')).statut === 'souhaite' && !(await p.$('#gr-toast button')) && await p.isVisible('[data-idee="i3"]') && !(await p.isChecked('[data-pris="i3"]')), 'Croix : annulé, rien n’est acheté et le rond est vide');
+  await cocher('i3', true); await p.click('#ev-dlg-sphere [data-valider]'); await p.waitForTimeout(400);
   ok((await idee('i3')).statut === 'achete' && !(await idee('i3')).lie, 'Fermé par × : acheté, rangé nulle part');
   // changer d'avis : la fiche jamais touchée part, une fiche notée reste
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), l = await d.tousLesObjets(), i = l.find((x) => x.id === 'i1'); await d.ecrireObjet({ ...l.find((x) => x.id === i.lie), etat: 'Essayé' }); await d.ecrireObjet({ ...i, statut: 'souhaite', offert: false }); }); await wishlist();   // racheter : elle revient dans la wishlist
