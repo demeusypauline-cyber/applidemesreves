@@ -431,3 +431,6 @@
 :is(#s #s #s, :root)[data-style="spotify"] .re-statut svg { stroke: var(--sp-encre) !important; stroke-width: 1px !important; }
 /* message « annuler » : la flèche se voit, dans une fenêtre comme sur la page */
 :is(#s #s #s, :root)[data-style="spotify"] #gr-toast .gr-icone svg:not(#s) { color: #fff !important; stroke: #fff !important; }
+/* listes : le nom est toujours de la couleur du texte, le détail en plus doux */
+:is(#s #s #s, :root)[data-style="spotify"] #sphere :is(.vg-carte .vg-texte b, .hb-nom):not(#s) { color: var(--sp-encre) !important; font-weight: 500 !important; font-size: 1rem !important; }
+:is(#s #s #s, :root)[data-style="spotify"] #sphere .hb-nom small:not(#s) { color: var(--sp-doux) !important; font-weight: 400 !important; }
