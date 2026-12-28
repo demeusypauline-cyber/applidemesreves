@@ -2700,3 +2700,5 @@ a.param-inter { text-decoration: none; } .param-faits dt { white-space: nowrap; 
 .vg-jour-t { display: flex; align-items: center; justify-content: space-between; min-block-size: 40px; }
 .hb-heures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .hb-titre-graphe:has(> svg) { display: flex; align-items: center; gap: 8px; }
 .hb-barres:not(.hb-heures) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .hb-barre :is(.hb-valeur, small) { min-block-size: 1.3em; }
+.sv-avec { display: grid; gap: 8px; margin-block: 12px 20px; }
+.sv-pola :is(img, i) { background: var(--blush); } .sv-pola img:not([src]) { color: transparent; }

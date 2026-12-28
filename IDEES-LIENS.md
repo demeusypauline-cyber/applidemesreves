@@ -25,3 +25,6 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Relations ↔ Finances : budget cadeaux par personne et par occasion ; Relations ↔ Journal : souvenirs avec une personne ; Relations ↔ Sport : partenaires de badminton = contacts.
 - Cinémathèque ↔ Journal : humeur du jour et film vu ; Cinémathèque ↔ Relations : « vu avec » ; Livres ↔ Finances : achats de livres.
 - Inspiration ↔ Tableaux photos : planches d'ambiance (reste à faire) ; idée → wishlist Garde-robe (à ajouter).
+
+## Point au 28 décembre 2026 (nuit)
+Faits : Finances ↔ Garde-robe, Beauté, Maison, Voyages, Cadeaux, Livres achetés depuis la wishlist ; Objectifs ↔ Habitudes, Épargne, Voyages ; Habitudes ↔ Santé, Sport, Beauté, Journal ; Santé ↔ Sport, Beauté (peau et nuits) ; Repas ↔ Courses avec total estimé ; Voyages ↔ Garde-robe (capsule, valise) et Maison (plantes) ; Cinémathèque ↔ Relations (« vu avec ») ; Relations ↔ Journal (souvenirs avec une personne) ; Relations ↔ Finances (budget cadeaux) ; Inspiration ↔ toutes ; À explorer ↔ Cinémathèque, Voyages, Inspiration, Objectifs.

@@ -529,3 +529,18 @@ Si un lot échoue deux fois : l'isoler, noter le blocage dans PROMPT.md (section
 **Livraison**
 - [ ] PROMPT.md à jour (consignes durables uniquement) ; version du service worker générée ; un commit par lot ; poussé sur la branche de travail.
 - [ ] Liste finale des écarts connus remise à Pauline (chacun avec sa raison), s'il en reste.
+
+### État au 28 décembre 2026 (vérifié en navigateur simulé, téléphone et tablette, clair et sombre)
+
+**Fait** : toutes les sphères de l'accueil et leurs liens (Finances, Maison, Habitudes, Inspiration compris) ; Paramètres P2 à P5 (données, rappels par sphère, vibrations, lecture, ordre et masquage) ; recherche `/` et cinq dernières recherches ; série discrète ; bilan après 21 h. 57 tests, `crawl.js` aux trois tailles dans les deux thèmes, gestes au hasard.
+
+**Remplacé par une décision de Pauline** (ne pas refaire sans demande) : phrase secrète, verrouillage et chiffrement de la santé ; sphère Bien-être ; onglets Hobbies et Cadeaux ; étiquettes du Journal ; épinglés à la main (mes derniers écrans se choisissent tout seuls) ; un produit fini va dans les courses ; contacts en page.
+
+**Écarts connus**
+- Tablette : pas de vue liste + détail côte à côte ; les fiches gardent la fenêtre de taille unique.
+- Graphiques : texte alternatif, mais pas de bouton ouvrant la table des données.
+- Un seul style de fenêtre à l'écran, mais deux fonctions dans le code (`preparerFenetre`, `fenetre`).
+- Pas de retour par balayage depuis le bord ajouté par l'appli : celui du téléphone sert.
+- Rappel de coucher : notification locale seulement ; un vrai rappel appli fermée demande un serveur.
+- Méthode des J : la taille du texte et le contraste de Paramètres › Lecture ne s'y appliquent pas (cadre séparé, calculs non touchés).
+- Rien n'a été vérifié sur les vrais appareils (Safari, Android, installation, vibrations).

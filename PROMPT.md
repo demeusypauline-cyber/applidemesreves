@@ -401,3 +401,13 @@ Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le gra
 - Les tests créent leurs propres données inventées (`film-test-*`, `beaute-test-*`, `sujet-test-*`).
 - `tests/donnees-perso.js` : interdit le retour des fonctions de reprise ; mes mots à bannir restent hors dépôt (variable `MOTS_INTERDITS` séparée par « ; », ou fichier `~/.mots-interdits-reves`).
 - Reste à faire : migrer les teintes hors palette de `tests/palette-stricte.js`, réduire les `!important`, F3 fenêtre unique, F6 schéma, Repas, Tableaux d'inspiration.
+
+## 28 décembre 2026 (nuit) : appli complétée
+- Paramètres : `garde-robe/appareil.js` (à ne pas confondre avec `garde-robe/reglages.js`, réglages du dressing). Clés locales : `reves-lecture`, `reves-spheres`, `reves-derniere-sauvegarde`, `reves-recherches`. Ajouter une sphère : la mettre dans `spheres` (app.js) ; l'ajouter à `GROUPES` et à `NATURES` (appareil.js), sinon elle va dans « Autres » et ne peut pas être effacée.
+- Effacer une sphère : nom à écrire, sauvegarde complète téléchargée juste avant, puis traces de suppression (donc sur tous les appareils).
+- `navigator.vibrate` passe par le réglage « Vibrations » ; animations en JavaScript : tester `sansMouvement()` (`garde-robe/fete.js`).
+- Cinémathèque › Suivi : `loisir/suivi.js` ; budget cadeaux : `relations/budget.js` ; questions, modèles et export du Journal : `journal/aides.js`.
+- Tâches : `priorite` (1, 0, -1) et `reporteAu` (la tâche se cache jusqu'à cette date). Mémos : lignes « ☐ » / « ☑ », `rappel`, `teinte`. Films et souvenirs : `avec` = identifiants de contacts.
+- Humeur (Santé) montrée en lecture seule dans Journal et Voyages ; jamais dans un fichier fait pour être partagé (carnet de voyage).
+- Tests lancés par six au plus à la fois : au-delà, ils se gênent et échouent sans raison.
+- Écarts connus : fin de `CAHIER-DES-CHARGES.md`.

@@ -145,15 +145,20 @@ export async function afficherSouvenirs(conteneur, svg) {
   afficher();
 }
 
-function ouvrirJour(svg, date, liste, pageJournal, photo, apres) {
+async function ouvrirJour(svg, date, liste, pageJournal, photo, apres) {
   if (!liste.length && !pageJournal) return;
+  const gens = (await visibles('contact')).map((c) => ({ id: c.id, nom: [c.prenom, c.nom].filter(Boolean).join(' ') })).filter((c) => c.nom).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), nomDe = new Map(gens.map((c) => [c.id, c.nom]));
+  const avec = (s) => (s.avec ?? []).filter((id) => nomDe.has(id)).map((id) => `<button type="button" class="gr-puce" data-sans="${id}" data-de="${s.id}" aria-label="Retirer ${echapper(nomDe.get(id))}">${echapper(nomDe.get(id))}${svg('fermer')}</button>`).join('');
   const dlg = preparerFenetre('sv-dlg-jour');
   dlg.setAttribute('aria-labelledby', 'sv-titre-jour');
   dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="sv-titre-jour">${new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</h1><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     ${liste.map((s) => `<figure class="sv-grand"><span class="sv-pola sv-pola-grand"><img data-souvenir="${s.id}" alt="${echapper(s.titre)}"></span><figcaption><b>${echapper(s.titre)}</b><small>${echapper(s.liste ?? '')}</small></figcaption>
-      <button type="button" class="gr-icone gr-icone-discrete" data-suppr="${s.id}" aria-label="Retirer ce souvenir">${svg('corbeille')}</button></figure>`).join('')}
+      <button type="button" class="gr-icone gr-icone-discrete" data-suppr="${s.id}" aria-label="Retirer ce souvenir">${svg('corbeille')}</button></figure>${gens.length ? `<div class="sv-avec"><label class="gr-champ">Avec<select data-avec="${s.id}" data-recherche><option value=""></option>${gens.map((c) => `<option value="${c.id}">${echapper(c.nom)}</option>`).join('')}</select></label><div class="gr-puces" data-gens="${s.id}">${avec(s)}</div></div>` : ''}`).join('')}
     ${pageJournal ? `<section class="sv-journal"><h2>${svg('journal')}<span class="sr">Journal</span></h2>${(pageJournal.texte ?? '').trim().split(/\n{2,}/).map((p) => `<p>${echapper(p).replace(/\n/g, '<br>')}</p>`).join('')}${(pageJournal.lumieres ?? []).filter((x) => x?.trim()).map((x) => `<p>${svg('etoile')} ${echapper(x)}</p>`).join('')}</section>` : ''}</div>`;
   dlg.querySelectorAll('img[data-souvenir]').forEach((im) => photo(liste.find((x) => x.id === im.dataset.souvenir)).then((u) => { if (u) im.src = u; }));
-  dlg.onclick = async (e) => { const b = e.target.closest('[data-suppr]'); if (!b) return; dlg.close(); await supprimerAnnulable(liste.find((x) => x.id === b.dataset.suppr), 'Souvenir', svg); apres(); };
+  // les personnes de ce souvenir : on les retrouve sur leur fiche contact
+  const changer = async (id, f) => { const s = liste.find((x) => x.id === id); s.avec = f(s.avec ?? []); s.modifie = Date.now(); await enregistrerObjet(s); dlg.querySelector(`[data-gens="${CSS.escape(id)}"]`).innerHTML = avec(s); };
+  dlg.onchange = (e) => { const x = e.target.closest('[data-avec]'); if (!x?.value) return; const v = x.value; changer(x.dataset.avec, (l) => [...new Set([...l, v])]); x.value = ''; };
+  dlg.onclick = async (e) => { const r = e.target.closest('[data-sans]'); if (r) return changer(r.dataset.de, (l) => l.filter((x) => x !== r.dataset.sans)); const b = e.target.closest('[data-suppr]'); if (!b) return; dlg.close(); await supprimerAnnulable(liste.find((x) => x.id === b.dataset.suppr), 'Souvenir', svg); apres(); };
   dlg.showModal();
 }
