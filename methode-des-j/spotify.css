@@ -88,3 +88,13 @@ html.integre #search::-webkit-search-cancel-button { -webkit-appearance: none; a
   & :is(#v-today, #v-exam) .niv { background: var(--sp-voile) !important; color: var(--sp-encre) !important; }
   & .pmg i:is(.l0, :not([class])) { background: var(--sp-voile) !important; }
 }
+:is(#s #s #s, html).integre {
+  /* fenêtres : comme dans le reste de l'appli (champs pleins, pastilles sans contour, × simple) */
+  & dialog .xbtn:not(#s) { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--sp-encre) !important; border-radius: 50% !important; }
+  & dialog :is(.row, .pen):is(button):not(#s) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; }
+  & dialog .row:is(button) :is(small, .muted, span) { color: inherit !important; }
+  & dialog .chip:not(#s) { box-shadow: none !important; }
+  & dialog :is(.ld-bouton, textarea, select, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])):not(.ld-natif, #s) { background-color: var(--sp-voile) !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important; }
+  & dialog label { color: var(--sp-encre) !important; font-weight: 700; }
+  & dialog :is(input, textarea, select, .ld-bouton) { font-weight: 400; }
+}

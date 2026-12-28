@@ -361,3 +361,8 @@
 }
 
 :is(#s #s #s, :root)[data-style="spotify"] #sphere .sa-agenda h1 { color: var(--sp-encre) !important; }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* vignettes des listes sans photo : comme les cartes */
+  & :is(#sphere, dialog.gr-fenetre) .gr-ligne .gr-photo:not(:has(img)) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
+  & :is(#sphere, dialog.gr-fenetre) .gr-ligne .gr-photo:not(:has(img)) svg { color: var(--sp-choix) !important; stroke: var(--sp-choix) !important; }
+}
