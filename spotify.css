@@ -535,3 +535,9 @@
   & .ma-vignette:not(#s), & .in-case:not([style*="background"], #s), & .in-apercu:not(#s) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
   & .ma-prix:not(#s) { color: var(--sp-encre) !important; }
 }
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & :is(.ca-trophee, .sp-surcharge, .sp-chiffre):not(#s) { color: var(--sp-choix) !important; }
+  & .sa-zone:not(#s) { fill: var(--sp-carte) !important; }
+  & .sa-score .ob-arc:not(#s) { stroke: var(--sp-choix) !important; } & .sa-score text:not(#s) { fill: var(--sp-encre) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] { & #sa-stats .sa-svg .sa-ligne.sa-l1:not(#s) { stroke: var(--sp-choix) !important; } & .ca-progression .sa-ligne.sa-l1:not(#s) { stroke: var(--sp-choix) !important; } }

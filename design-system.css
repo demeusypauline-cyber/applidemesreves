@@ -2627,3 +2627,18 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .in-grande { min-block-size: 16rem; border-radius: 12px; overflow: hidden; } .in-grande img { display: block; inline-size: 100%; max-block-size: 28rem; object-fit: contain; }
 .in-case:focus-visible, .in-nuance:focus-visible, .ma-article:focus-visible, .ma-recette:focus-visible { box-shadow: 0 0 0 2px var(--framboise); }
 .ma-outils { display: flex !important; justify-content: space-between; } .ma-cuisine > .gr-segments { margin-block-end: 16px; }
+/* Santé : score de la nuit, nuage, zone de poids, impression */
+.sa-score-corps { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 20px; align-items: center; } .sa-score .ob-anneau { inline-size: 7rem; block-size: 7rem; } .sa-score .sa-barres { margin: 0; }
+.sa-nuage { fill: var(--rose-doux); } .sa-zone { fill: var(--blush); } .sa-minmax { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sa-minmax li { display: grid; } .sa-minmax b { font-size: 1.25rem; }
+#gr-impression { display: none; }
+@media print { html.imprime, html.imprime body { background: #fff !important; } html.imprime body > :not(#gr-impression) { display: none !important; } html.imprime #gr-impression { display: block; color: #000; font: 10pt/1.4 sans-serif; padding: 0; }
+  #gr-impression h1 { font-size: 18pt; margin: 0 0 6pt; } #gr-impression h2 { font-size: 13pt; margin: 14pt 0 4pt; break-after: avoid; } #gr-impression table { inline-size: 100%; border-collapse: collapse; } #gr-impression :is(th, td) { text-align: start; padding: 3pt 5pt; border-block-end: 1px solid #000; } #gr-impression tr, #gr-impression article { break-inside: avoid; } #gr-impression img { max-inline-size: 100%; } }
+/* Sport : séance guidée, records, charge */
+.sp-guide { text-align: center; display: grid; gap: 20px; align-content: start; } .sp-guide-sous { margin: 0; font-weight: 700; } .sp-chiffre { font: 800 clamp(5rem, 30vw, 9rem)/1 var(--police); font-variant-numeric: tabular-nums; color: var(--framboise); } .sp-guide-boutons { display: flex; justify-content: center; gap: 24px; align-items: center; } .sp-guide-boutons .sp-gros { inline-size: 96px; block-size: 96px; } .sp-gros svg { inline-size: 44px; block-size: 44px; }
+.sp-prog-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-block-end: 20px; align-items: center; } .sp-prog-ligne > b { min-inline-size: 0; } .sp-prog-ligne > button { justify-self: end; }
+.ca-trophee { display: inline-grid; color: var(--framboise); } .ca-trophee svg { inline-size: 20px; block-size: 20px; } .ca-seances { margin-block-end: 16px; } .sp-surcharge { display: inline-grid; margin-inline-start: 8px; vertical-align: middle; color: var(--framboise); } .sp-surcharge svg { inline-size: 22px; block-size: 22px; }
+.sp-courbe { margin-block: 20px; } .sp-courbe h2 { margin: 0 0 8px; } .sp-cl-identite { cursor: pointer; }
+@keyframes ca-battu { 40% { transform: scale(1.35); } } .ca-battu .ca-trophee { animation: ca-battu 500ms cubic-bezier(.34,1.56,.64,1); }
+@media (prefers-reduced-motion: reduce) { .ca-battu .ca-trophee { animation: none; } }
+.sa-score .sa-barres li { grid-template-columns: 5.2rem minmax(0, 1fr) 3rem; }
+@media (max-width: 500px) { .sa-score-corps { grid-template-columns: 5.2rem minmax(0, 1fr); gap: 14px; } .sa-score .ob-anneau { inline-size: 5.2rem; block-size: 5.2rem; } .sa-score .sa-barres li { grid-template-columns: 4.6rem minmax(0, 1fr) 2.8rem; gap: 8px; } }

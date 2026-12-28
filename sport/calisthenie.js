@@ -1,8 +1,9 @@
 // Sport › Calisthénie (débutante) : une carte par exercice, avec mes stats datées.
 // Le niveau affiché est celui de mon dernier test ; plus il date, plus la jauge de fraîcheur baisse,
 // jusqu'à « à retester ». Rangé avec les objets de la garde-robe (nature « exo-sport ») : synchronisation et sauvegarde communes.
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { droite } from '../sante/statistiques.js';
 
 const R = 'répétitions', S = 'secondes';
 // [identifiant, nom, famille, unité]
@@ -32,6 +33,15 @@ export const fraicheur = (n) => Math.max(0, Math.round(100 - (n / 84) * 100));
 export const etat = (n) => n < 28 ? 'ok' : n < 56 ? 'attention' : 'retester';
 export const dernierEssai = (e) => [...(e.essais ?? [])].sort((a, b) => b.date.localeCompare(a.date) || (b.cree ?? 0) - (a.cree ?? 0))[0] ?? null;
 
+// Record : mon meilleur test (le plus ancien s'il est égalé) ; un seul test n'est pas encore un record
+export const record = (e) => (e.essais?.length > 1 ? [...e.essais].sort((a, b) => b.valeur - a.valeur || a.date.localeCompare(b.date))[0] : null);
+// Ma progression : un point par test, dans l'ordre des dates
+function progression(e) {
+  const l = [...(e.essais ?? [])].sort((a, b) => a.date.localeCompare(b.date) || (a.cree ?? 0) - (b.cree ?? 0)); if (l.length < 2) return '';
+  const L = 320, H = 110, v = l.map((x) => x.valeur), mn = Math.min(...v), mx = Math.max(...v), pts = l.map((x, i) => [14 + (i / (l.length - 1)) * (L - 28), H - 18 - ((x.valeur - mn) / ((mx - mn) || 1)) * (H - 42)]);
+  return `<svg class="sa-svg ca-progression" viewBox="0 0 ${L} ${H}" role="img" aria-label="Ma progression, de ${v[0]} à ${v.at(-1)}">${droite(pts, L, H, 'sa-l1', H - 18)}${pts.map((p, i) => (i === 0 || i === l.length - 1 || v[i] === mx ? `<text class="sa-val" x="${p[0].toFixed(1)}" y="${(p[1] - 8).toFixed(1)}">${v[i]}</text>` : '')).join('')}</svg>`;
+}
+
 async function lireExercices() {
   const stockes = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'exo-sport');
   const parId = new Map(stockes.map((o) => [o.id, o]));
@@ -42,7 +52,7 @@ async function lireExercices() {
 
 export async function afficherCalisthenie(conteneur, svg) {
   let exos = await lireExercices();
-  conteneur.innerHTML = `<div class="ca-exos"><div id="ca-liste"></div>
+  conteneur.innerHTML = `<div class="ca-exos"><button type="button" class="gr-pilule ca-seances" id="ca-seances">${svg('lecture')}<span>Séances</span></button><div id="ca-liste"></div>
     <button type="button" class="sp-sport-ajouter" id="ca-ajouter">${svg('plus')}<span>Ajouter un exercice</span></button></div>`;
   const liste = conteneur.querySelector('#ca-liste');
 
@@ -50,7 +60,7 @@ export async function afficherCalisthenie(conteneur, svg) {
     const d = dernierEssai(e), n = d ? jours(d.date) : null, u = unite(e.unite);
     return `<button type="button" class="ca-carte${d ? ' ca-' + etat(n) : ''}" data-exo="${e.id}">
       <span class="ca-nom">${echapper(e.nom)}</span>
-      ${d ? `<span class="ca-valeur"><b>${d.valeur}</b>${u ? `<small>${u}</small>` : ''}</span>
+      ${d ? `<span class="ca-valeur"><b>${d.valeur}</b>${u ? `<small>${u}</small>` : ''}${record(e)?.valeur === d.valeur ? `<i class="ca-trophee" role="img" aria-label="Mon record" title="Mon record">${svg('trophee')}</i>` : ''}</span>
         <span class="ca-piste" aria-hidden="true"><i style="inline-size:${fraicheur(n)}%"></i></span>
         <span class="ca-quand">${etat(n) === 'retester' ? `${svg('chrono')} À retester · ` : ''}${ilYa(n)}</span>`
       : `<span class="ca-valeur ca-vide">${svg('plus')}</span><span class="ca-quand">Pas encore testé</span>`}</button>`;
@@ -71,18 +81,21 @@ export async function afficherCalisthenie(conteneur, svg) {
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
         ${d ? `<p class="ca-niveau"><b>${d.valeur}</b>${u() ? ` ${u()}` : ''}<small>${etat(n) === 'retester' ? 'à retester · ' : ''}${ilYa(n)}</small></p>
           <span class="ca-piste" aria-hidden="true"><i style="inline-size:${fraicheur(n)}%"></i></span>` : '<p class="ca-niveau"><small>Pas encore testé</small></p>'}
+        ${progression(e)}
         <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" value="${aujourdhui()}" required></label>
           <label class="gr-champ">${e.unite === S ? 'Secondes' : e.unite === R ? 'Répétitions' : echapper(e.unite)}<input name="valeur" type="number" min="0" step="any" inputmode="decimal" required></label></div>
         <label class="gr-champ"><span class="sr">Note</span><input name="note" autocomplete="off" placeholder="Note (facultatif)"></label>
         <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter ce test</button></div>
         ${essais.length ? `<ul class="co-liste ca-histo">${essais.map((x, i) => { const avant = essais[i + 1]; const diff = avant ? x.valeur - avant.valeur : null;
-          return `<li><span><b>${dateCourte(x.date)}</b>${x.note ? `<small>${echapper(x.note)}</small>` : ''}</span><span class="ca-stat">${x.valeur}${u() ? ` ${u()}` : ''}${diff ? `<small>${diff > 0 ? '+' : ''}${Math.round(diff * 100) / 100}</small>` : ''}</span>
+          return `<li><span><b>${dateCourte(x.date)}</b>${x.note ? `<small>${echapper(x.note)}</small>` : ''}</span>${record(e)?.id === x.id ? `<i class="ca-trophee" role="img" aria-label="Mon record" title="Mon record">${svg('trophee')}</i>` : ''}<span class="ca-stat">${x.valeur}${u() ? ` ${u()}` : ''}${diff ? `<small>${diff > 0 ? '+' : ''}${Math.round(diff * 100) / 100}</small>` : ''}</span>
           <button type="button" class="gr-icone gr-icone-discrete" data-retirer="${x.id}" aria-label="Retirer ce test">${svg('fermer')}</button></li>`; }).join('')}</ul>` : ''}
         ${e.perso ? `<div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="ca-supprimer" aria-label="Supprimer l’exercice">${svg('corbeille')}</button><span></span><span></span></div>` : ''}</form>`;
       dlg.querySelector('form').addEventListener('submit', async (ev) => {
         ev.preventDefault(); const f = ev.target, v = Number(f.valeur.value); if (!f.date.value || !Number.isFinite(v)) return;
+        const avant = Math.max(-Infinity, ...(e.essais ?? []).map((x) => x.valeur));
         e = { ...e, essais: [...(e.essais ?? []), { id: nouvelId(), date: f.date.value, valeur: v, note: f.note.value.trim(), cree: Date.now() }], modifie: Date.now() };
         await enregistrerObjet(e); exos = exos.map((x) => (x.id === e.id ? e : x)); dessiner(); remplir();
+        if (Number.isFinite(avant) && v > avant) { dlg.classList.add('ca-battu'); setTimeout(() => dlg.classList.remove('ca-battu'), 700); if (navigator.vibrate) navigator.vibrate([20, 60, 20]); informer(`Nouveau record : ${v}`); }
       });
       dlg.querySelectorAll('[data-retirer]').forEach((b) => b.addEventListener('click', async () => {
         e = { ...e, essais: e.essais.filter((x) => x.id !== b.dataset.retirer), modifie: Date.now() };
@@ -116,6 +129,7 @@ export async function afficherCalisthenie(conteneur, svg) {
 
   conteneur.addEventListener('click', (ev) => {
     const c = ev.target.closest('[data-exo]'); if (c) return ouvrirExo(c.dataset.exo);
+    if (ev.target.closest('#ca-seances')) return import('./seance.js').then((m) => m.ouvrirProgrammes(svg, exos, () => {}));
     if (ev.target.closest('#ca-ajouter')) ouvrirAjout();
   });
   dessiner();

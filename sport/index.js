@@ -1,8 +1,9 @@
 // Sphère Sport : mes sports et mon activité, puis une page par sport.
-// Badminton (nature « seance ») et Calisthénie (« exo-sport ») ont leur espace ; un sport ajouté (« sport-perso ») a ses séances (« seance-sport » : sport, date, duree, note).
+// Badminton (nature « seance ») et Calisthénie (« exo-sport ») ont leur espace ; un sport ajouté (« sport-perso ») a ses séances (« seance-sport » : sport, date, duree, intensite de 1 à 5, note).
 // L'adresse dit où je suis (#/sport/sports/<sport>) : le retour du téléphone et la flèche ramènent à la liste.
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { champIntensite, INTENSITES } from './seance.js';
 
 const FIXES = [{ id: 'sport-badminton', nom: 'Badminton', icone: 'badminton' }, { id: 'sport-calisthenie', nom: 'Calisthénie', icone: 'gym' }];
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -38,6 +39,15 @@ export function semainesDAffilee(dates, auj) {
   return n;
 }
 
+// Charge d'entraînement par semaine : durée × intensité. Une séance sans intensité compte comme modérée (2) ; sans durée, elle ne compte pas.
+export function charge(objets, auj, n = 12) {
+  const debut = plus(lundi(auj), -7 * (n - 1)), t = Array(n).fill(0);
+  for (const o of objets) if (!o.supprime && ['seance-sport', 'seance'].includes(o.nature) && o.duree > 0 && o.date >= debut && o.date <= auj) t[Math.floor(Math.round((new Date(o.date + 'T12:00:00') - new Date(debut + 'T12:00:00')) / 864e5) / 7)] += o.duree * (o.intensite ?? 2);
+  return t;
+}
+// La charge double par rapport à la moyenne des 4 semaines d'avant (il en faut au moins 2 avec du sport) : mieux vaut ralentir
+export function surcharge(semaines) { const avant = semaines.slice(-5, -1), actives = avant.filter(Boolean); return actives.length >= 2 && semaines.at(-1) > 2 * (avant.reduce((a, b) => a + b, 0) / avant.length); }
+
 const lireSport = () => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } };
 export async function afficherSports(conteneur, svg) {
   let objets = [];
@@ -52,13 +62,15 @@ export async function afficherSports(conteneur, svg) {
     titre(actif ? actif.nom : 'Sport');
     if (actif) return dessinerSport(actif);
     const parSport = joursParSport(objets), tous = new Set([...parSport.values()].flatMap((s) => [...s])), semaines = parSemaine(tous, auj), max = Math.max(1, ...semaines);
-    const mois = [...tous].filter((d) => d.slice(0, 7) === auj.slice(0, 7) && d <= auj).length, suite = semainesDAffilee(tous, auj);
+    const mois = [...tous].filter((d) => d.slice(0, 7) === auj.slice(0, 7) && d <= auj).length, suite = semainesDAffilee(tous, auj), charges = charge(objets, auj), maxC = Math.max(...charges);
+    const barres = (titre, l, mx, mot, plus_ = '') => `<section class="sp-activite"><h2>${titre}${plus_}</h2><ol class="sp-semaines">${l.map((n, i) => `<li style="--h:${Math.round(n / mx * 100)}%"${i === 11 ? ' class="sp-courante"' : ''}><span class="sr">${n} ${mot}${n > 1 ? 's' : ''}</span><b aria-hidden="true">${n || ''}</b><i></i></li>`).join('')}</ol></section>`;
     conteneur.innerHTML = `<div class="gr sp sp-accueil">
       ${tous.size ? `<section class="gr-tuiles"><div class="gr-tuile gr-tuile-teinte" style="--t:var(--framboise)"><h2>Ce mois</h2><b>${mois}</b><span>jour${mois > 1 ? 's' : ''} de sport</span></div>
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><h2>D’affilée</h2><b>${suite}</b><span>semaine${suite > 1 ? 's' : ''}</span></div></section>` : ''}
       <div class="sp-sports">${sports().map((s) => { const d = [...(parSport.get(s.id) ?? [])].filter((x) => x <= auj).sort().at(-1); return `<button type="button" class="sp-sport-carte" data-sport="${echapper(s.id)}">
         <span class="sp-sport-icone">${svg(s.icone || 'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b>${d ? `<small>${quand(d, auj)}</small>` : ''}</span></button>`; }).join('')}</div>
-      ${tous.size ? `<section class="sp-activite"><h2>12 dernières semaines</h2><ol class="sp-semaines">${semaines.map((n, i) => `<li style="--h:${Math.round(n / max * 100)}%"${i === 11 ? ' class="sp-courante"' : ''}><span class="sr">${n} jour${n > 1 ? 's' : ''}</span><b aria-hidden="true">${n || ''}</b><i></i></li>`).join('')}</ol></section>` : ''}
+      ${tous.size ? barres('12 dernières semaines', semaines, max, 'jour') : ''}
+      ${maxC ? barres('Charge', charges, maxC, 'point', surcharge(charges) ? `<i class="sp-surcharge" role="img" aria-label="Ma charge a doublé : je ralentis" title="Ma charge a doublé : je ralentis">${svg('attention')}</i>` : '') : ''}
       <button type="button" class="gr-plus" id="sp-ajouter-sport" aria-label="Ajouter un sport">${svg('plus')}</button></div>`;
   }
 
@@ -88,7 +100,7 @@ export async function afficherSports(conteneur, svg) {
     const l = objets.filter((o) => o.nature === 'seance-sport' && o.sport === s.id).sort((a, b) => b.date.localeCompare(a.date) || (b.cree ?? 0) - (a.cree ?? 0)), duMois = l.filter((x) => x.date.slice(0, 7) === auj.slice(0, 7)), mois = [...new Set(l.map((x) => x.date.slice(0, 7)))];
     conteneur.innerHTML = `<div class="gr sp">${l.length ? `<section class="gr-tuiles"><div class="gr-tuile gr-tuile-teinte" style="--t:var(--framboise)"><h2>Ce mois</h2><b>${duMois.length}</b><span>séance${duMois.length > 1 ? 's' : ''}</span></div>
       <div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><h2>Temps</h2><b>${duree(duMois.reduce((t, x) => t + (x.duree ?? 0), 0)) || '0 h'}</b><span>ce mois</span></div></section>
-      ${mois.map((m) => `<h2 class="sp-mois">${MOIS[m.slice(5) - 1]} ${m.slice(0, 4)}</h2><ul class="lo-cartes">${l.filter((x) => x.date.slice(0, 7) === m).map((x) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-seance="${x.id}"><span class="sp-sport-texte"><b>${jour(x.date)}</b><small>${echapper([duree(x.duree), x.note].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`).join('')}`
+      ${mois.map((m) => `<h2 class="sp-mois">${MOIS[m.slice(5) - 1]} ${m.slice(0, 4)}</h2><ul class="lo-cartes">${l.filter((x) => x.date.slice(0, 7) === m).map((x) => `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-seance="${x.id}"><span class="sp-sport-texte"><b>${jour(x.date)}</b><small>${echapper([duree(x.duree), x.intensite ? INTENSITES[x.intensite - 1] : '', x.note].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`).join('')}`
       : `<div class="gr-vide">${svg(s.icone || 'sport')}<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ma première séance</span></button></div>`}
       <button type="button" class="gr-icone gr-icone-discrete sp-enlever" id="sp-enlever" aria-label="Supprimer ${echapper(s.nom)}">${svg('corbeille')}</button>
       <button type="button" class="gr-plus" id="sp-ajouter-seance" aria-label="Nouvelle séance">${svg('plus')}</button></div>`;
@@ -98,10 +110,11 @@ export async function afficherSports(conteneur, svg) {
     const dlg = preparerFenetre('sp-dlg-perso');
     dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>${echapper(s.nom)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" required max="${auj}" value="${x.date}"></label><label class="gr-champ">Durée (min)<input name="duree" type="number" min="0" max="999" inputmode="numeric" value="${x.duree ?? ''}"></label></div>
+      ${champIntensite(x.intensite)}
       <label class="gr-champ">Note<textarea name="note" rows="3">${echapper(x.note ?? '')}</textarea></label>
       <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" data-supprimer aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     const f = dlg.querySelector('form');
-    f.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ ...x, date: f.date.value, duree: Number(f.duree.value) || null, note: f.note.value.trim(), modifie: Date.now() }); dlg.close(); await redessiner(); });
+    f.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ ...x, date: f.date.value, duree: Number(f.duree.value) || null, intensite: Number(f.intensite.value) || null, note: f.note.value.trim(), modifie: Date.now() }); dlg.close(); await redessiner(); });
     f.querySelector('[data-supprimer]')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(x, 'Séance', svg); await redessiner(); });
     dlg.showModal();
   }

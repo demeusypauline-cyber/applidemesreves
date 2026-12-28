@@ -93,13 +93,13 @@ export function adversaires(matchs) {
 }
 // Barres : la plus longue (le plus de matchs) = 100 % de la piste
 const barres = (l, classe) => { const max = Math.max(1, ...l.map((x) => x.joues)); return `<ul class="sa-barres sp-barres ${classe}">${l.map((x) => `<li><span>${echapper(x.nom)}</span><span class="sa-piste"><i style="inline-size:${Math.round((x.joues / max) * 100)}%"></i></span><b>${x.gagnes}/${x.joues}</b></li>`).join('')}</ul>`; };
-function courbeElo(points) {
+function courbeElo(points, nom = 'Moi') {
   if (points.length < 2) return '';
   const L = 320, H = 130, my = 18, base = H - my;
   const mn = Math.min(...points.map((p) => p.elo)), mx = Math.max(...points.map((p) => p.elo)), pas = mx - mn || 1;
   const pts = points.map((p, i) => [12 + (i / (points.length - 1)) * (L - 24), H - my - ((p.elo - mn) / pas) * (H - 2 * my)]);
   const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
-  return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Mon Elo dans le temps">
+  return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom === 'Moi' ? 'Mon Elo' : 'Elo de ' + echapper(nom)} dans le temps">
     <defs><linearGradient id="sp-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity="1"/><stop offset="1" stop-color="var(--framboise)" stop-opacity=".45"/></linearGradient></defs>
     <text class="sa-axe sa-axe-g" x="10" y="12">${Math.round(mx)}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${Math.round(mn)}</text>
     <path d="${d}L${pts.at(-1)[0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z" fill="url(#sp-degrade)"/><path class="sa-ligne sa-l1" d="${d}"/>
@@ -107,7 +107,8 @@ function courbeElo(points) {
 }
 
 export async function afficherClassement(conteneur, svg) {
-  let matchs = await visible();
+  let matchs = await visible(), joueur = 'Moi', depuis = 0;   // la courbe : quel joueur, sur combien de mois (0 = tout)
+  const estMoi = (n) => String(n).trim().toLocaleLowerCase('fr') === 'moi';
   const dessiner = () => {
     const classement = calculer(matchs);
     // variation de classement : places gagnées ou perdues grâce au dernier match joué
@@ -122,11 +123,17 @@ export async function afficherClassement(conteneur, svg) {
         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('contacts')}</span><h2>Joueurs</h2><b>${classement.length}</b></div>
       </section>
       
-      ${courbeElo(evolutionElo(matchs))}
-      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.variation > 0 ? 'positif' : p.variation < 0 ? 'negatif' : ''}" title="Places gagnées ou perdues au dernier match">${p.variation === null ? '·' : p.variation > 0 ? '↑ ' + p.variation : p.variation < 0 ? '↓ ' + (-p.variation) : '='}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
+      ${(() => { const tout = evolutionElo(matchs, joueur), d = new Date(); d.setMonth(d.getMonth() - depuis); const l = depuis ? tout.filter((x) => x.date >= d.toISOString().slice(0, 10)) : tout, c = courbeElo(l, joueur);
+        return tout.length > 1 ? `<section class="sp-courbe"><h2>${estMoi(joueur) ? 'Moi' : echapper(joueur)}</h2><div class="gr-puces" role="group" aria-label="Période">${[[1, 'Mois'], [6, '6 mois'], [12, 'Année'], [0, 'Tout']].map(([n, t]) => `<button type="button" class="gr-puce" data-depuis="${n}" aria-pressed="${n === depuis}"><span>${t}</span></button>`).join('')}</div>${c || '<p class="sa-vide" role="status">—<span class="sr">Moins de deux matchs sur cette période</span></p>'}</section>` : ''; })()}
+      ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite" role="button" tabindex="0" data-courbe="${echapper(p.nom)}" aria-label="Courbe de ${echapper(p.nom)}"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.variation > 0 ? 'positif' : p.variation < 0 ? 'negatif' : ''}" title="Places gagnées ou perdues au dernier match">${p.variation === null ? '·' : p.variation > 0 ? '↑ ' + p.variation : p.variation < 0 ? '↓ ' + (-p.variation) : '='}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };
   dessiner();
+  conteneur.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-courbe]')) { e.preventDefault(); e.target.click(); } });
+  conteneur.addEventListener('click', (e) => {
+    const d = e.target.closest('[data-depuis]'); if (d) { depuis = Number(d.dataset.depuis); return dessiner(); }
+    const c = e.target.closest('[data-courbe]'); if (c) { joueur = joueur === c.dataset.courbe ? 'Moi' : c.dataset.courbe; dessiner(); conteneur.querySelector('.sp-courbe')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  });
   // renommer un joueur : le nouveau nom remplace l'ancien dans tous les matchs
   conteneur.addEventListener('click', (e) => {
     const b = e.target.closest('[data-renommer]'); if (!b) return;

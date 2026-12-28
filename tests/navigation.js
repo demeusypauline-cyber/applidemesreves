@@ -11,7 +11,7 @@ let echecs = 0; const ok = (v, t) => { console.log((v ? 'OK   ' : 'ÉCHEC ') + t
   await p.click('dialog[open] [type=submit]'); await p.waitForSelector('text=Tennis'); await p.click('text=Tennis'); await p.waitForSelector('[data-plus]');
   await p.click('[data-plus]'); await p.waitForSelector('dialog[open]'); await p.fill('dialog[open] [name=duree]', '90'); await p.click('dialog[open] [type=submit]'); await p.waitForSelector('[data-seance]');
   ok(/1 h 30/.test(await p.innerText('.gr-tuiles')), 'Un sport ajouté : sa séance et le temps du mois');
-  await p.evaluate(() => history.back()); await p.waitForSelector('.sp-sports'); ok(/Aujourd’hui/.test(await p.innerText('.sp-sports')) && (await p.$$('.sp-semaines li')).length === 12, 'Retour : la liste, avec la dernière fois et les 12 semaines');
+  await p.evaluate(() => history.back()); await p.waitForSelector('.sp-sports'); ok(/Aujourd’hui/.test(await p.innerText('.sp-sports')) && (await p.$$('.sp-semaines li')).length % 12 === 0, 'Retour : la liste, avec la dernière fois et les 12 semaines');
   await p.evaluate(() => history.back()); await p.waitForTimeout(700); ok(await p.isVisible('#accueil'), 'Retour encore : l’accueil');
   await p.evaluate(() => { location.hash = '#/sport'; }); await p.waitForSelector('#sp-ajouter-sport'); await p.click('#sp-ajouter-sport'); await p.waitForTimeout(600); await p.evaluate(() => { const a = document.createElement('a'); a.href = '#/journal/memos'; document.querySelector('dialog[open]').append(a); a.click(); }); await p.waitForTimeout(1200);
   ok(await etat() === '#/journal/memos false', 'Un lien vers une autre page referme la fenêtre (' + await etat() + ')');

@@ -13,6 +13,7 @@ const kilos = (v) => nombre(v, 1.5, 300), centimetres = (v) => nombre(v, 30, 250
 const fr = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const dateCourte = (date) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
+const age18 = (n) => !n || Date.now() - new Date(n + 'T12:00:00') >= 18 * 365.25 * 864e5;
 export const imc = (kg, cm) => (kg && cm ? kg / ((cm / 100) ** 2) : null);
 export const lireCorps = async () => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'corps');
 export const profilCorps = (tout) => tout.find((o) => o.id === 'corps-profil') ?? { id: 'corps-profil', nature: 'corps', taille: null };
@@ -89,6 +90,7 @@ export async function ouvrirMesure(svg, apres) {
     <div class="gr-champ" id="co-l-age" hidden><span>Âge</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input name="ans" inputmode="numeric" placeholder="ans" aria-label="Âge en années"><input name="mois" inputmode="numeric" placeholder="mois" aria-label="Mois en plus"></div></div>
     <label class="gr-champ">Poids (kg)<input name="poids" inputmode="decimal" placeholder="kg"></label>
     <label class="gr-champ">Taille (cm)<input name="taille" inputmode="numeric" placeholder="cm"></label>
+    <div class="gr-deux"><label class="gr-champ">Zone visée, de<input name="zoneMin" inputmode="decimal" placeholder="kg" value="${pr.zoneMin ? fr(pr.zoneMin) : ''}"></label><label class="gr-champ">à<input name="zoneMax" inputmode="decimal" placeholder="kg" value="${pr.zoneMax ? fr(pr.zoneMax) : ''}"></label></div>
     <p class="gr-message" id="co-erreur"></p></form>`;
   const f = dlg.querySelector('#co-mesure');
   let par = 'date';   // la date et l'âge disent la même chose : l'un se déduit de l'autre avec la date de naissance
@@ -115,7 +117,10 @@ export async function ouvrirMesure(svg, apres) {
     if (f.poids.value.trim() && !poids) { erreur.textContent = 'Poids entre 1,5 et 300 kg.'; return; }
     if (f.taille.value.trim() && !taille) { erreur.textContent = 'Taille entre 30 et 250 cm, en centimètres.'; return; }
     const t = Date.now(), tous = await lireCorps(), p = profilCorps(tous), du = tous.find((o) => o.id === 'corps-' + date);
-    if ((naissance ?? null) !== (p.naissance ?? null)) await enregistrerObjet({ ...p, naissance, cree: p.cree ?? t, modifie: t });
+    const zoneMin = kilos(f.zoneMin.value), zoneMax = kilos(f.zoneMax.value), plancher = Math.ceil(18.5 * ((taille ?? p.taille ?? [...tout].filter((o) => o.taille >= 100 && o.date).sort((a, b) => b.date.localeCompare(a.date))[0]?.taille ?? 0) / 100) ** 2);   // la zone ne descend pas sous un IMC de 18,5
+    if (!!zoneMin !== !!zoneMax || (zoneMin && zoneMin >= zoneMax)) { erreur.textContent = 'Indique un minimum et un maximum.'; return; }
+    if (zoneMin && zoneMin < plancher && age18(naissance ?? p.naissance)) { erreur.textContent = `La zone commence à ${plancher} kg pour ta taille.`; return; }
+    if ((naissance ?? null) !== (p.naissance ?? null) || zoneMin !== (p.zoneMin ?? null) || zoneMax !== (p.zoneMax ?? null)) await enregistrerObjet({ ...p, naissance, zoneMin, zoneMax, cree: p.cree ?? t, modifie: t });
     if (poids || taille) await enregistrerObjet({ ...(du ?? {}), id: 'corps-' + date, nature: 'corps', date, poids: poids ?? du?.poids ?? null, taille: taille ?? du?.taille ?? null, cree: du?.cree ?? t, modifie: t });
     dlg.close(); await apres?.();
   });

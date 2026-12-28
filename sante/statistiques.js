@@ -276,6 +276,18 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
 }
 
 /* ----- Cycle et corps ----- */
+// moyenne mobile : à chaque pesée, la moyenne de celles des 7 derniers jours
+export const moyenneMobile = (pesees, n = 7) => pesees.map((p) => ({ date: p.date, v: moy(pesees.filter((q) => q.date > plus(p.date, -n) && q.date <= p.date).map((q) => q.poids)) }));
+// Mon poids sur un an : une pesée = un point, la ligne = la moyenne mobile, la bande = la zone que je vise
+function poidsAnnee(pesees, profil, svg) {
+  const l = pesees.filter((p) => p.date > plus(aujourdhui(), -365) && p.date <= aujourdhui()); if (l.length < 2) return '';
+  const L = 320, H = 150, haut = 14, bas = 20, T = (d) => new Date(d + 'T12:00:00').getTime(), t0 = T(l[0].date), t1 = T(l.at(-1).date), v = [...l.map((p) => p.poids), ...(profil.zoneMin ? [profil.zoneMin, profil.zoneMax] : [])], mn = Math.min(...v), mx = Math.max(...v), pas = mx - mn || 1;
+  const X = (d) => 44 + ((T(d) - t0) / ((t1 - t0) || 1)) * (L - 56), Y = (k) => H - bas - ((k - mn) / pas) * (H - bas - haut), p = l.map((x) => x.poids);
+  return carte('Mon poids', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Poids sur un an, de ${fr(Math.min(...p))} à ${fr(Math.max(...p))} kilos">${profil.zoneMin ? `<rect class="sa-zone" x="40" width="${L - 48}" y="${Y(profil.zoneMax).toFixed(1)}" height="${(Y(profil.zoneMin) - Y(profil.zoneMax)).toFixed(1)}" rx="6"/>` : ''}
+    ${[...new Set([mn, mx])].map((k) => `<text class="sa-axe sa-axe-g" x="6" y="${(Y(k) + 4).toFixed(1)}">${fr(k)}</text>`).join('')}${l.map((x) => `<circle class="sa-nuage" cx="${X(x.date).toFixed(1)}" cy="${Y(x.poids).toFixed(1)}" r="3.5"/>`).join('')}
+    <path class="sa-ligne sa-l1" d="${moyenneMobile(l).map((x, i) => `${i ? 'L' : 'M'}${X(x.date).toFixed(1)},${Y(x.v).toFixed(1)}`).join('')}"/><text class="sa-axe sa-axe-g" x="44" y="${H - 4}">${dateCourte(l[0].date)}</text><text class="sa-axe sa-axe-d" x="${L - 8}" y="${H - 4}">${dateCourte(l.at(-1).date)}</text></svg>
+    <ul class="sa-minmax"><li><span>Minimum</span><b>${fr(Math.min(...p))} kg</b></li><li><span>Maximum</span><b>${fr(Math.max(...p))} kg</b></li></ul>`, 'sante', svg);
+}
 // colonnes des 6 dernières valeurs (cycle ou règles) : la valeur au-dessus, le mois dessous, une ligne en pointillé pour la moyenne
 function colonnes(l, moy, couleur = 'var(--framboise)') {
   const v = l.slice(-60), VIS = 7, N = Math.max(v.length, VIS), L = N * 46, larg = v.length < VIS ? L / v.length : 46, H = 150, bas = 22, haut = 22, mx = Math.max(...v.map((x) => x.n), moy || 0, 1), y = (n) => H - bas - (n / mx) * (H - bas - haut);
@@ -318,5 +330,5 @@ export async function htmlCycle(jours, svg, partie = 'tout') {
   const selonAge = naiss && (pesees.length || tailles.length)
     ? `${pesees.length ? carte('Poids selon l’âge', courbe(pesees.filter((p) => age(p.date) >= 0).map((p) => pointAge(p, p.poids)), 'le poids', 'kg'), 'sante', svg) : ''}${tailles.length ? carte('Taille selon l’âge', courbe(tailles.filter((p) => age(p.date) >= 0).map((p) => pointAge(p, p.taille)), 'la taille', 'cm'), 'sante', svg) : ''}` : '';
 
-  return partie === 'poids' ? ((corps + selonAge + sansNaissance) || vide('Note ton poids pour voir ta courbe.')) : partie === 'cycle' ? cycle : cycle + corps;
+  return partie === 'poids' ? ((corps + poidsAnnee(pesees, profilCorps(tout), svg) + selonAge + sansNaissance) || vide('Note ton poids pour voir ta courbe.')) : partie === 'cycle' ? cycle : cycle + corps;
 }
