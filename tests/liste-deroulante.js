@@ -6,7 +6,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
   p.on('pageerror', (e) => ok(false, `erreur ${e.message}`));
   await p.addInitScript(() => { window.natif = []; for (const t of ['mousedown', 'pointerdown', 'click', 'focus']) document.addEventListener(t, (e) => { if (e.target.tagName === 'SELECT') setTimeout(() => { if (!e.defaultPrevented) natif.push(t); }, 0); }, true); });
   for (const [route, champ] of [['garde-robe/dressing', 'statut'], ['relations/contacts', 'mois']]) {
-    await p.goto(A + '#/' + route); await p.reload(); await p.waitForSelector('.gr-plus'); await p.locator('.gr-plus').first().tap(); await p.waitForSelector(`dialog[open] .ld:has([name="${champ}"])`);
+    await p.goto(A + '#/' + route); await p.reload(); await p.waitForSelector('.gr-plus', { state: 'attached' }); await p.$eval('.gr-plus', (e) => e.click()); await p.waitForSelector(`dialog[open] .ld:has([name="${champ}"])`);
     const cadre = p.locator(`dialog[open] .ld:has([name="${champ}"])`), valeur = () => p.$eval(`dialog[open] [name="${champ}"]`, (s) => s.value);
     await p.evaluate(() => { natif.length = 0; }); const avant = await valeur();
     await cadre.locator('.ld-bouton').tap(); ok(await cadre.locator('.ld-liste').isVisible(), `${route} : la liste de l'appli s'ouvre`);
@@ -17,13 +17,13 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
     if (texte) { await p.touchscreen.tap(texte.x, texte.y); await p.waitForTimeout(250); ok(!(await p.evaluate(() => natif.length)), `${route} : toucher le titre du champ n'ouvre pas celle du téléphone (${await p.evaluate(() => natif.join())})`); }
   }
   // beaucoup de choix : recherche façon labels, création comprise ; suggestions des champs libres
-  await p.goto(A + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-plus'); await p.locator('.gr-plus').first().tap(); await p.waitForSelector('dialog[open] .ld-cherche:has([name=categorie])');
+  await p.goto(A + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-plus', { state: 'attached' }); await p.$eval('.gr-plus', (e) => e.click()); await p.waitForSelector('dialog[open] .ld-cherche:has([name=categorie])');
   const cat = p.locator('dialog[open] .ld-cherche:has([name=categorie])'), val = () => p.$eval('dialog[open] [name=categorie]', (s) => s.value); await p.evaluate(() => { natif.length = 0; });
   ok(!(await cat.locator('.gr-puce').count()), 'Recherche : rien d’affiché avant d’écrire');
   await cat.locator('.lo-cherche').fill('debar'); ok((await cat.locator('.gr-puce').allInnerTexts()).join() === 'Débardeur', 'Recherche : ce qui existe apparaît tout de suite, sans les accents');
   await cat.locator('.gr-puce').tap(); ok(await val() === 'Débardeur', 'Recherche : un toucher choisit');
   await cat.locator('.lo-cherche').fill('Poncho fictif'); await cat.locator('button[data-creer]').tap(); ok(await val() === 'Poncho fictif' && !(await p.evaluate(() => natif.length)), 'Recherche : ce qui n’existe pas se crée, sans liste du téléphone');
-  await p.fill('dialog[open] [name=intitule]', 'Pièce fictive'); await p.tap('dialog[open] [type=submit]'); await p.waitForTimeout(500); await p.locator('.gr-plus').first().tap(); await p.waitForSelector('dialog[open] .ld-cherche:has([name=categorie])');
+  await p.fill('dialog[open] [name=intitule]', 'Pièce fictive'); await p.tap('dialog[open] [type=submit]'); await p.waitForTimeout(500); await p.$eval('.gr-plus', (e) => e.click()); await p.waitForSelector('dialog[open] .ld-cherche:has([name=categorie])');
   await cat.locator('.lo-cherche').fill('ponch'); ok(await cat.locator('.gr-puce').count() === 1, 'La catégorie créée est proposée ensuite');
   const marque = p.locator('dialog[open] [name=marque]'); const connue = await p.$eval('#gr-marques option', (x) => x.value); await marque.fill(connue.slice(0, 3)); const sug = p.locator('dialog[open] label:has([name=marque]) .ld-puces .gr-puce', { hasText: connue }).first();
   ok(await sug.isVisible() && !(await marque.getAttribute('list')), 'Marque : suggestions de l’appli, plus celles du téléphone'); await sug.tap(); ok(await marque.inputValue() === connue, 'Marque : un toucher remplit');

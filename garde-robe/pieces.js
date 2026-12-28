@@ -42,7 +42,7 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
       <div class="gr-actions">
         <b class="gr-compte" id="gr-compte"></b>
         <span></span>
-        <button type="submit" class="gr-pilule">Valider</button>
+        <button type="submit" class="gr-rond" aria-label="Valider">${svg('coche')}</button>
       </div>
     </form>`;
   const compter = () => { dlgPieces.querySelector('#gr-compte').textContent = `${choisies.size} choisie${choisies.size > 1 ? 's' : ''}`; };

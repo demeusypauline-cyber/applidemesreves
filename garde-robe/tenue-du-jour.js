@@ -45,7 +45,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-effacer-jour" aria-label="Supprimer" hidden>${svg('corbeille')}</button>
         <b class="gr-compte" id="gr-compte-jour"></b>
         <span></span>
-        <button type="submit" class="gr-pilule">Enregistrer</button>
+        <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button>
       </div>
     </form>`;
   const form = dlg.querySelector('form');

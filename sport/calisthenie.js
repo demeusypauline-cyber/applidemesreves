@@ -105,7 +105,7 @@ export async function afficherCalisthenie(conteneur, svg) {
       <label class="gr-champ">Famille<input name="famille" list="ca-familles" autocomplete="off" required><datalist id="ca-familles">${familles.map((f) => `<option value="${echapper(f)}">`).join('')}</datalist></label>
       <fieldset class="gr-groupe"><legend>Je compte en</legend><div class="gr-puces">
         <label class="gr-puce"><input type="radio" name="unite" value="${R}" checked>Répétitions</label><label class="gr-puce"><input type="radio" name="unite" value="${S}">Secondes</label></div></fieldset>
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter</button></div></form>`;
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = ev.target, nom = f.nom.value.trim(), famille = f.famille.value.trim(); if (!nom || !famille) return;
       const o = { id: 'exo-perso-' + nouvelId(), nature: 'exo-sport', perso: true, nom, famille, unite: f.unite.value, essais: [], modifie: Date.now() };

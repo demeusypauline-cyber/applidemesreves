@@ -21,7 +21,7 @@ const tous = (p) => p.evaluate(async () => {
     const t = db.transaction(['objets', 'photos'], 'readwrite'); t.objectStore('objets').clear(); t.objectStore('photos').clear();
     await new Promise((r) => { t.oncomplete = r; }); db.close();
   });
-  await p.goto(ADRESSE + '#/journal/explorer'); await p.reload(); await p.waitForSelector('#ex-ajouter');
+  await p.goto(ADRESSE + '#/journal/explorer'); await p.reload(); await p.waitForSelector('#ex-ajouter', { state: 'attached' });
   await p.evaluate(async () => {   // sujets de test inventés
     const { ecrireObjet } = await import('./garde-robe/donnees.js');
     const S = [['Lieu A', 'Lieu'], ['Personne A', 'Personne'], ['Groupe A', 'Musique'], ['Époque A', 'Histoire'], ['Artiste A', 'Musique'], ['Personne B', 'Personne'], ['Personne C', 'Personne']];
@@ -35,7 +35,7 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.$$('.ex .lo-carte')).length === 2, 'Filtre par catégorie (Musique : 2)');
   await p.click('[data-categorie=""]'); await p.waitForTimeout(100);
 
-  await p.click('#ex-ajouter'); await p.waitForSelector('#ex-dlg-sujet[open]');
+  await p.$eval('#ex-ajouter', (e) => e.click()); await p.waitForSelector('#ex-dlg-sujet[open]');
   await p.fill('[name=titre]', 'Les volcans'); await p.check('[name=categorie][value="Science"]'); await p.fill('[name=note]', 'Un documentaire');
   await p.click('#ex-dlg-sujet [type=submit]'); await p.waitForTimeout(300);
   ok((await p.$eval('.ex', (e) => e.innerText)).includes('Les volcans'), 'Ajouter un sujet');

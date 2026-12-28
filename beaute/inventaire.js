@@ -130,7 +130,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
       <div class="gr-actions">
         ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="bt-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
         <button type="button" class="gr-icone gr-icone-discrete" id="bt-racheter" aria-label="Ajouter aux courses" ${nouveau ? 'hidden' : ''}>${svg('boutique')}</button>
-        <button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button>
+        <button type="submit" class="gr-rond" value="enregistrer" aria-label="Enregistrer">${svg('coche')}</button>
       </div>
     </form>`;
   const apercu = dlg.querySelector('#bt-apercu');

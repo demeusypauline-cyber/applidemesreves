@@ -91,7 +91,7 @@ export async function afficherVoyages(conteneur, svg) {
       <fieldset class="gr-groupe"><legend>Activités prévues</legend><div class="gr-puces">${ACTIVITES.map((a) => `<label class="gr-puce"><input type="checkbox" name="activite" value="${a}" ${(v.activites ?? []).includes(a) ? 'checked' : ''}>${a}</label>`).join('')}</div></fieldset>
       <fieldset class="gr-groupe"><legend>Sur place</legend><div class="gr-puces">${SUR_PLACE.map(([k, nom]) => `<label class="gr-puce"><input type="checkbox" name="sur" value="${k}" ${v.surPlace?.[k] ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
       <label class="gr-champ">Notes<textarea name="notes" rows="3">${echapper(v.notes ?? '')}</textarea></label>
-      <div class="gr-actions">${existe ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <div class="gr-actions">${existe ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     const f = dlg.querySelector('form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();

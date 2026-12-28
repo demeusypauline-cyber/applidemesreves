@@ -94,7 +94,7 @@ export function ouvrirLien(svg, { lien, depuis, contacts }, apres) {
       <label class="gr-champ">Jusqu’à<input name="fin" autocomplete="off" inputmode="numeric" placeholder="vide = encore" value="${echapper(l.fin ?? '')}"></label></div>
     <label class="gr-champ">Note<input name="note" autocomplete="off" placeholder="Ex. collège, club de badminton" value="${echapper(l.note ?? '')}"></label>
     <div class="gr-actions">${lien ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer-lien" aria-label="Supprimer le lien">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   for (const n of ['debut', 'fin']) form[n].addEventListener('input', () => form[n].setCustomValidity(''));
   form.addEventListener('submit', async (e) => {

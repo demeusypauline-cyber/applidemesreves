@@ -147,7 +147,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     <fieldset class="gr-groupe"><legend>Occasions</legend>${cases('occasion', [...new Set([...OCCASIONS, ...(p.occasions ?? [])])], p.occasions ?? [])}</fieldset>
     <fieldset class="gr-groupe"><legend>Saisons</legend>${cases('saison', SAISONS, p.saisons ?? [], TEINTES_SAISON)}</fieldset>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="pf-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
 
   // notes : on ne voit que ce qui est choisi ; toucher le champ déplie la liste, taper filtre, Entrée ajoute une note qui n'existe pas encore

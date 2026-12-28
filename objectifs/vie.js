@@ -169,7 +169,7 @@ function ouvrirReglages(svg, g, apres) {
         ${types.map((t) => `<div class="vie-edit-type" data-id="${t.id}"><select aria-label="Teinte" class="vie-teinte" style="background:${t.teinte}">${TEINTES.map((c, i) => `<option value="${c}" ${c === t.teinte ? 'selected' : ''}>${NOMS_TEINTES[i]}</option>`).join('')}</select>
           <input class="bt-edit-nom" value="${echapper(t.nom)}" aria-label="Nom" autocomplete="off"><button type="button" class="gr-icone gr-icone-discrete" data-retirer-type aria-label="Retirer">${svg('corbeille')}</button></div>`).join('')}
         <button type="button" class="gr-puce bt-ajout-etape" id="vie-ajout-type">${svg('plus')}<span>Type</span></button></fieldset>
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   };
   const lire = () => { types = types.map((t) => { const b = dlg.querySelector(`.vie-edit-type[data-id="${t.id}"]`); return b ? { ...t, nom: b.querySelector('.bt-edit-nom').value.trim(), teinte: b.querySelector('.vie-teinte').value } : t; }); };
   dlg.onchange = (e) => { if (e.target.classList.contains('vie-teinte')) e.target.style.background = e.target.value; };
@@ -195,7 +195,7 @@ function ouvrirEvenement(svg, debut, naissance, apres) {
     <div class="gr-entete"><h1 id="vie-titre-evenement">Évènement</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Quoi<input name="nom" required autocomplete="off" placeholder="Permis, rencontre…"></label>
     <label class="gr-champ">Date<input type="date" name="date" required value="${debut}" min="${naissance}"></label>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.onsubmit = (e) => {
     e.preventDefault(); const f = dlg.querySelector('form'); const nom = f.nom.value.trim(); if (!nom) return;
     dlg.close(); apres({ id: nouvelId(), nom, date: f.date.value });
@@ -222,7 +222,7 @@ function ouvrirAjout(svg, g, apres) {
       <label class="gr-champ">Date<input type="date" name="date" value="${auj}" min="${g.naissance}"></label>
     </div>
     <p class="vie-erreur" role="alert"></p>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const f = dlg.querySelector('form');
   const evenement = () => f.quoi.value === 'evenement';
   dlg.onchange = (e) => {

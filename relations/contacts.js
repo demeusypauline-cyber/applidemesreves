@@ -203,7 +203,7 @@ function ouvrirGroupe(svg, nom, contacts, apres) {
   dlg.innerHTML = `<form class="gr-form" id="re-groupe-form"><div class="gr-entete"><h1>${nom ? 'Groupe' : 'Nouveau groupe'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom du groupe<input name="nom" autocomplete="off" value="${echapper(nom ?? '')}" placeholder="Club de bad, potes…"></label>
     <fieldset class="gr-groupe"><legend>Personnes</legend><div class="gr-puces re-choix-membres">${[...contacts].sort(triNom).map((c) => `<label class="gr-puce"><input type="checkbox" value="${c.id}" ${membres.has(c.id) ? 'checked' : ''}>${echapper(c.prenom || nomComplet(c))}</label>`).join('')}</div></fieldset>
-    <div class="gr-actions">${nom ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-groupe-suppr" aria-label="Supprimer le groupe">${svg('corbeille')}</button>` : '<span></span>'}<span></span></div></form>`;
+    <div class="gr-actions">${nom ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-groupe-suppr" aria-label="Supprimer le groupe">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const f = dlg.querySelector('form');
   const ecrire = async (nouveau) => {   // nouveau : nom du groupe ('' = supprimé)
     const choisis = new Set([...f.querySelectorAll('input[type=checkbox]:checked')].map((i) => i.value));
@@ -213,6 +213,7 @@ function ouvrirGroupe(svg, nom, contacts, apres) {
     }
   };
   dlg.querySelector('[data-fermer]').addEventListener('click', async () => { await ecrire(f.nom.value.trim()); dlg.close(); await apres?.(); });
+  f.addEventListener('submit', (e) => { e.preventDefault(); dlg.querySelector('[data-fermer]').click(); });
   dlg.querySelector('#re-groupe-suppr')?.addEventListener('click', async () => { await ecrire(''); dlg.close(); await apres?.(); });
   dlg.showModal();
 }
@@ -451,7 +452,7 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     <fieldset class="gr-groupe"><legend>Pour moi, c’est…</legend><div class="re-statuts"><label class="gr-puce"><input type="radio" name="statut" value="" ${!c.statut ? 'checked' : ''}>Aucun</label>${STATUTS.map(([k, nom, col, ico, aide]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${c.statut === k ? 'checked' : ''}><span class="re-statut" style="color:${col}">${svg(ico)}</span><span>${nom}${aide ? `<small>${aide}</small>` : ''}</span></label>`).join('')}</div></fieldset>
     <fieldset class="gr-groupe"><legend>Lui écrire</legend><div class="gr-puces">${RYTHMES.map(([n, nom]) => `<label class="gr-puce"><input type="radio" name="rythme" value="${n}" ${(c.rythme ?? 0) === n ? 'checked' : ''}>${nom}</label>`).join('')}</div></fieldset>
     <div class="gr-actions">${contact ? `<button type="button" class="gr-icone gr-icone-discrete" id="re-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   const apercu = dlg.querySelector('#re-apercu');
   if (c.photo) lirePhoto(c.id).then((b) => { if (b) apercu.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="">`; });

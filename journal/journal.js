@@ -84,7 +84,7 @@ function ouvrirPage(svg, page, apres) {
     <div class="gr-entete"><h1 id="jo-titre-page">${echapper(dateLongue(page.date))}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ"><span class="sr">Ma page</span><textarea name="texte" rows="12">${echapper(page.texte)}</textarea></label>
     <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-page" aria-label="Supprimer la page">${svg('corbeille')}</button><span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   form.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ ...page, texte: form.texte.value, modifie: Date.now() }); dlg.close(); apres(); });
   dlg.querySelector('#jo-supprimer-page').addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(page, 'Page', svg); apres(); });
@@ -135,7 +135,7 @@ function ouvrirMemo(svg, memo, apres) {
     <label class="gr-champ">Titre<input name="titre" autocomplete="off" value="${echapper(m.titre ?? '')}"></label>
     <label class="gr-champ"><span class="sr">Texte</span><textarea name="texte" rows="8" placeholder="Mon mémo">${echapper(m.texte ?? '')}</textarea></label>
     <div class="gr-actions">${memo ? `<button type="button" class="gr-icone gr-icone-discrete" id="jo-supprimer-memo" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   const bouton = dlg.querySelector('#jo-epingler');
   bouton.addEventListener('click', () => { epingle = !epingle; bouton.setAttribute('aria-pressed', String(epingle)); });
@@ -184,7 +184,7 @@ function nommerListe(svg, liste, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="jo-titre-nom">${liste ? 'Renommer' : 'Nouvelle liste'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" required autocomplete="off" placeholder="Ex. Restaurants à tester" value="${echapper(liste?.nom ?? '')}"></label>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

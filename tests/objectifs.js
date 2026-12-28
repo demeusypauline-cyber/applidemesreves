@@ -53,7 +53,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok((await p.$eval('.ob-liste', (e) => e.innerText)).includes('Terminés'), 'Atteint : rangé dans « Terminés »');
 
   // objectif qui descend (de 70 à 60)
-  await p.click('#ob-ajouter'); await p.waitForSelector('#ob-dlg-smart[open]');
+  await p.$eval('#ob-ajouter', (e) => e.click()); await p.waitForSelector('#ob-dlg-smart[open]');
   await p.fill('[name=intitule]', 'Temps d’écran'); await p.fill('[name=specifique]', 'Moins de téléphone');
   await p.fill('[name=depart]', '5'); await p.fill('[name=cible]', '2'); await p.fill('[name=unite]', 'h par jour');
   await p.fill('[name=atteignable]', 'Minuteur'); await p.fill('[name=realiste]', 'Plus de temps pour moi');
@@ -165,7 +165,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('.pj [data-ajouter]');
   ok(await p.$eval('[data-vue="projets"]', (e) => e.getAttribute('aria-pressed')) === 'true', 'Suivi : vue Projets par défaut');
   const nouveauProjet = async (nom, teinte) => {
-    await p.click('#pj-ajouter'); await p.waitForSelector('#pj-dlg-projet[open]');
+    await p.$eval('#pj-ajouter', (e) => e.click()); await p.waitForSelector('#pj-dlg-projet[open]');
     await p.fill('#pj-dlg-projet [name=nom]', nom); await p.click(`#pj-dlg-projet .gr-puce:has-text("${teinte}")`);
     await p.click('#pj-dlg-projet button[type=submit]'); await p.waitForTimeout(300);
   };

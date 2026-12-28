@@ -108,7 +108,7 @@ function ouvrirProjet(svg, projet, apres, genre) {
         ${sessions.length ? `<ul class="vie-periodes pj-sessions">${sessions.map((s) => `<li><span>${new Date(s.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · <b>${duree(s.fin - s.debut)}</b></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-session="${s.id}" aria-label="Retirer">${svg('fermer')}</button></li>`).join('')}</ul>` : ''}` : ''}
       <div class="gr-actions">${projet ? `<button type="button" class="gr-icone gr-icone-discrete" id="pj-supprimer" aria-label="${genre.supprimer}">${svg('corbeille')}</button>
         <button type="button" class="gr-puce" id="pj-archiver">${p.archive ? 'Réactiver' : 'Archiver'}</button>` : '<span></span><span></span>'}
-        <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+        <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   };
   const lire = () => { const f = dlg.querySelector('form'); p.nom = f.nom.value.trim(); p.teinte = f.teinte.value; };
   dlg.onclick = async (e) => {

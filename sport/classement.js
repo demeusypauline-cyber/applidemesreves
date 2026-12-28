@@ -134,7 +134,7 @@ export async function afficherClassement(conteneur, svg) {
     dlg.setAttribute('aria-label', 'Renommer ' + ancien);
     dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Renommer</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <label class="gr-champ"><span class="sr">Nouveau nom</span><input name="nom" required autocomplete="off" autocapitalize="words" value="${echapper(ancien)}"></label>
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const nouveau = ev.target.nom.value.trim(), cle = (x) => String(x).trim().toLocaleLowerCase('fr');

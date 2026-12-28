@@ -134,7 +134,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
       </div></div>
     <label class="gr-champ">Note<textarea name="note" rows="2" placeholder="Ce que j’ai travaillé, ce qui a marché">${echapper(s.note ?? '')}</textarea></label>
     <div class="gr-actions">${seance ? `<button type="button" class="gr-icone gr-icone-discrete" id="sp-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-icone sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+      <button type="submit" class="gr-rond sp-valider" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   // je tape quelques lettres, la liste se réduit ; un nom inconnu devient un nouveau joueur
   const sugg = (champ) => {
@@ -245,7 +245,7 @@ function ouvrirObjectif(svg, reglages, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="sp-titre-objectif">Objectif</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Séances par semaine<input name="n" type="number" min="1" max="14" inputmode="numeric" required value="${reglages.seancesParSemaine ?? 2}"></label>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     await enregistrerObjet({ ...reglages, seancesParSemaine: Number(e.target.n.value) || 2, modifie: Date.now() });

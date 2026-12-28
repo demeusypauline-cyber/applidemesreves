@@ -5,7 +5,9 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 - Gratitude : retirée avec la sphère Bien-être (17 déc. 2026). À reprendre en concept retravaillé, probablement dans Journal (une phrase du jour) ou sur l'accueil. Les données déjà enregistrées (natures `gratitude`, `seance-bien-etre`) restent sur les appareils.
 - Beauté ↔ Santé : cycle et symptômes de peau sur une même frise ; sommeil court → peau plus marquée.
 - Beauté ↔ Finances : coût d'un produit, rythme de rachat (produit fini → à racheter → Courses).
-- Beauté ↔ Maison › Courses : un produit « Fini » ou « Rupture » proposé dans la liste de courses.
+- Beauté ↔ Maison › Courses : un produit passé à « Fini » s'ajoute tout seul aux courses, annulable (fait, 28 déc. 2026).
+- Wishlist ↔ sphères : la sphère se devine à l'ajout par lien quand la boutique ou le titre est sûr (fait, 28 déc. 2026).
+- Relations ↔ Accueil : anniversaires de la semaine dans ma journée (fait, 28 déc. 2026).
 - Sport ↔ Santé : séances de la semaine face à la forme et au sommeil.
 - Sport ↔ Relations : classement des partenaires de badminton relié aux fiches de contacts.
 - Santé ↔ Beauté : humeur et forme par phase du cycle (fait, v352) ; à relier aussi aux symptômes de peau par phase.

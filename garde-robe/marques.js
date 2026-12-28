@@ -67,7 +67,7 @@ export async function afficherMarques(conteneur, svg) {
         <div class="gr-actions">
           ${ligne?.fiche ? `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer-marque" aria-label="Supprimer">${svg('corbeille')}</button>` : ''}
           <span></span>
-          <button type="submit" class="gr-pilule">Enregistrer</button>
+          <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button>
         </div>
       </form>`;
     dlg.querySelector('#gr-supprimer-marque')?.addEventListener('click', async () => {

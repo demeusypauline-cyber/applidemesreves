@@ -356,7 +356,7 @@ function ouvrirSymptome(svg, symptomes, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="bt-titre-symptome">Nouveau symptôme</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" required autocomplete="off" placeholder="Menton · boutons"></label>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="ajouter">Ajouter</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" value="ajouter" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
   dlg.onsubmit = async (e) => {
     e.preventDefault(); const nom = new FormData(dlg.querySelector('form')).get('nom').trim(); if (!nom) return;
     if (symptomes.some((x) => x.nom.toLowerCase() === nom.toLowerCase())) { dlg.close(); return; }
@@ -377,7 +377,7 @@ function ouvrirExtra(svg, produits, FORMES, apres) {
     <div class="gr-entete"><h1 id="bt-titre-extra">Hors routine</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Produit<select name="produit" required data-recherche><option value="">Choisir…</option>${liste.map((p) => `<option value="${p.id}">${echapper([p.nom, p.marque].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
     <fieldset class="gr-groupe" hidden><legend>Moment</legend><div class="gr-puces" role="group">${MOMENTS.map((m, i) => `<label class="gr-puce bt-puce-moment"><input type="radio" name="moment" value="${m}" ${i === 0 ? 'checked' : ''}><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMES[m]}</svg>${m}</span></label>`).join('')}</div></fieldset>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="ajouter">Ajouter</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" value="ajouter" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
   // le moment conseillé du produit est proposé d'office
   dlg.querySelector('[name=produit]').onchange = (e) => {
     const m = liste.find((p) => p.id === e.target.value)?.moments?.[0];
@@ -414,7 +414,7 @@ function ouvrirEditeur(svg, routine, produits, apres) {
         </div>`).join('')}
         <button type="button" class="gr-puce bt-ajout-etape" data-ajouter="${m}">${svg('plus')}<span>Étape</span></button>
       </fieldset>`).join('')}
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button></div>
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" value="enregistrer" aria-label="Enregistrer">${svg('coche')}</button></div>
     </form>`;
   }
   // lit les champs dans les étapes avant de redessiner ou d'enregistrer

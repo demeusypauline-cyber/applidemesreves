@@ -102,7 +102,7 @@ function ouvrirHabitude(svg, habitude, apres) {
     <label class="gr-champ">Fois par jour<input name="cible" type="number" inputmode="numeric" min="1" max="20" step="1" value="${cible(h)}"></label>
     <fieldset class="gr-groupe"><legend>Jours de repos</legend><div class="gr-puces">${[1, 2, 3, 4, 5, 6, 0].map((j) => `<label class="gr-puce" title="${NOMS_JOURS[j]}"><input type="checkbox" name="repos" value="${j}"${(h.repos ?? []).includes(j) ? ' checked' : ''}><span>${JOURS[j]}</span></label>`).join('')}</div></fieldset>
     <div class="gr-actions">${habitude ? `<button type="button" class="gr-icone gr-icone-discrete" id="hb-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

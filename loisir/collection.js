@@ -784,7 +784,7 @@ function ouvrirBut(svg, genre, reglages, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="lo-titre-but">Mon objectif de l’année</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">${genre.finis} cette année<input name="but" type="number" min="1" inputmode="numeric" value="${but}"></label>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   dlg.onsubmit = async (ev) => {
     ev.preventDefault(); const v = Number(dlg.querySelector('[name=but]').value) || null;
     await enregistrerObjet({ ...reglages, [genre.objectif]: v, modifie: Date.now() }); dlg.close(); apres();

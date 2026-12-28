@@ -70,7 +70,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <div class="gr-actions">
         ${nouveau ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`}
         <span></span>
-        <button type="submit" class="gr-pilule" value="enregistrer">Enregistrer</button>
+        <button type="submit" class="gr-rond" value="enregistrer" aria-label="Enregistrer">${svg('coche')}</button>
       </div>
     </form>`;
   dlgObjet.setAttribute('aria-labelledby', 'gr-titre-objet');

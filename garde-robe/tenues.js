@@ -119,7 +119,7 @@ export async function afficherTenues(conteneur, svg) {
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
         <fieldset class="gr-groupe"><legend>Listes</legend>${listesDe(tenues).length || (t.listes ?? []).length ? puces('listes', [...new Set([...listesDe(tenues), ...(t.listes ?? [])])], t.listes ?? []) : ''}
           <label class="gr-champ"><span class="sr">Nouvelle liste</span><input name="nouvelleListe" autocomplete="off" placeholder="Nouvelle liste (ex. Soirées, Fac)"></label></fieldset>
-        <div class="gr-actions"><span></span><button type="submit" class="gr-pilule">Valider</button></div>
+        <div class="gr-actions"><span></span><button type="submit" class="gr-rond" aria-label="Valider">${svg('coche')}</button></div>
       </form>`;
     const form = zone.querySelector('form');
     montrerSemainier();

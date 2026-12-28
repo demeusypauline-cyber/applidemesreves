@@ -22,7 +22,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
     await p.click('[data-grouper]'); await p.click('[data-idee="i2"]'); await p.click('[data-idee="i3"]'); await p.click('[data-idee="i4"]'); await p.click('[data-idee="i4"]');
     ok(await p.$$eval('[data-idee][aria-pressed="true"]', (l) => l.length) === 2 && !(await p.$('dialog[open]')) && !(await p.isVisible('.ev-pris-case')), 'Toucher choisit, retoucher retire, aucune fiche ne s’ouvre');
     if (process.env.S && !n) await p.screenshot({ path: process.env.S + '/g1.png', fullPage: true });
-    await p.click('[data-grouper]'); ok(await plan() === 'i1+i2+i3+i4' && !(await p.$('.ev-choix')), 'Annuler : rien n’est groupé');
+    await p.click('[data-grouper]'); await p.waitForFunction(() => !document.querySelector('.ev-choix')).catch(() => {}); await p.waitForTimeout(150); ok(await plan() === 'i1+i2+i3+i4' && !(await p.$('.ev-choix')), 'Annuler : rien n’est groupé');
     await grouper('i2', 'i3'); ok(await plan() === 'i2+i3 i1+i4' && !(await p.$('dialog[open]')) && !(await p.$('#ev-liste h2')), 'Groupés tout de suite, sans nom ni titre');
     for (const w of n ? [820, 1180, 600] : [412, 360, 390]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(150);
       const m = await p.evaluate(() => { const g = document.querySelector('#ev-liste > .ev-grille'), w = 152, z = getComputedStyle(g), nb = z.gridTemplateColumns.split(' ').length, t = document.querySelector('#sphere').getBoundingClientRect(), x = g.children[0].getBoundingClientRect(), y = g.children[1].getBoundingClientRect(), gauche = x.left - t.left; return { nb, larg: x.width, gauche, entre: y.left - x.right, droite: t.width - gauche - nb * w - (nb - 1) * (y.left - x.right) }; });

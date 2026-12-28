@@ -87,7 +87,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
       <fieldset class="gr-groupe"><legend>Quantité</legend>${puces('mode', [['fixe', 'Fixe'], ['jour', 'Par jour']], o.mode)}</fieldset>
       <div class="gr-deux"><label class="gr-champ">Nombre<input name="n" inputmode="decimal" value="${o.n ?? 1}"></label><label class="gr-champ">En plus<input name="plus" inputmode="numeric" value="${o.plus ?? 0}"></label></div>
       <fieldset class="gr-groupe"><legend>Retiré si fourni sur place</legend>${puces('sans', [['', 'Jamais'], ...SUR_PLACE.filter(([k]) => k !== 'lavelinge')], o.sans ?? '')}</fieldset>
-      <div class="gr-actions">${id ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-retirer" aria-label="Retirer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <div class="gr-actions">${id ? `<button type="button" class="gr-icone gr-icone-discrete" id="vg-retirer" aria-label="Retirer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
     const f = dlg.querySelector('form');
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -111,7 +111,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
       <div class="gr-entete"><h1 id="vg-titre-sugg">Selon le voyage</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       ${l.length ? `<div class="gr-puces vg-sugg">${l.map((x, i) => `<label class="gr-puce"><input type="checkbox" name="sugg" value="${i}" checked><span>${echapper(x.nom)}${x.n > 1 ? ` × ${x.n}` : ''}</span><small>${x.raisons.map(echapper).join(' · ')}</small></label>`).join('')}</div>`
         : `<p class="vide">${v.activites?.length ? 'Rien à ajouter : tout est déjà dans la valise.' : 'Coche des activités dans le voyage (crayon) pour avoir des propositions.'}</p>`}
-      <div class="gr-actions"><span></span><span></span>${l.length ? '<button type="submit" class="gr-pilule">Ajouter</button>' : ''}</div></form>`;
+      <div class="gr-actions"><span></span><span></span>${l.length ? `<button type="submit" class="gr-rond" aria-label="Ajouter">${svg('coche')}</button>` : ''}</div></form>`;
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const pris = new Set([...dlg.querySelectorAll('[name=sugg]:checked')].map((c) => Number(c.value)));
@@ -134,7 +134,7 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
       <div class="gr-entete"><h1 id="vg-titre-depuis">Dressing et trousse</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       ${bloc('Mon dressing', pieces)}${bloc('Ma trousse de voyage', produits)}
       ${pieces.length + produits.length ? '' : '<p class="vide">Rien à ajouter pour l’instant.</p>'}
-      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter</button></div></form>`;
+      <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const ids = new Set([...dlg.querySelectorAll('[name=pris]:checked:not(:disabled)')].map((c) => c.value));

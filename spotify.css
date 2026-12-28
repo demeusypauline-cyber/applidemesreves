@@ -8,11 +8,11 @@
 :is(#s #s #s, :root)[data-style="spotify"] {
   --police: Figtree, Roboto, system-ui, sans-serif; --anneau-blanc: none;
   background: var(--sp-page) !important;
-  & body { background: var(--sp-page) !important; color: var(--sp-encre) !important; }
+  & body { color: var(--sp-encre) !important; }
   & body * { font-family: var(--police) !important; }
 
   /* ---- page ---- */
-  & #sphere { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & #sphere { background: none !important; min-block-size: 100dvh; }   /* le dégradé est sur toute la page (voir body) : pas de bandes sur les côtés des grands écrans */
   & #sphere :is(.contenu, .gr, .lo) { background: none !important; }
   & #sphere iframe { background: none !important; color-scheme: var(--sp-mode, light); }
   & .entete-sphere { background: none !important; border: 0 !important; box-shadow: none !important; }
@@ -149,7 +149,7 @@
   & #sphere :is(.ev-colle > .gr-icone:last-child, #re-importer) { margin-inline-end: -10px !important; }
 
   /* ---- accueil ---- */
-  & body:has(#accueil:not([hidden])) { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & body { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
   & #accueil { background: none !important; }
   & #accueil .marque, & #accueil .accroche { color: var(--sp-encre) !important; }
   & #accueil .bouton-parametres { color: var(--sp-encre) !important; }
@@ -309,3 +309,55 @@
   & #sphere .ma-aujourdhui .ma-nomjour { color: var(--sp-choix) !important; }
   & #sphere .gr-stat.jo-memo:not(.sa-carte, #s) { background: var(--sp-carte) !important; padding: 12px 14px !important; border-radius: 8px !important; }
 }
+
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* agenda : 12 mois sans trou, quelle que soit la largeur */
+  & #sphere .re-an-annee { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  @media (min-width: 600px) { & #sphere .re-an-annee { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 18px !important; } }
+  @media (min-width: 1000px) { & #sphere .re-an-annee { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } }
+  /* boutons de ma journée : une taille fixe, même sur tablette */
+  & #accueil #liste-raccourcis:not([hidden]) { display: grid !important; grid-template-columns: repeat(auto-fill, 60px) !important; gap: 10px !important; justify-content: start; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* fenêtres : le ✓ est toujours au même endroit, en bas à droite ; le × toujours en haut à droite */
+  & dialog.gr-fenetre > .gr-form { min-block-size: 100%; box-sizing: border-box; }
+  & dialog.gr-fenetre > .gr-form > .gr-actions:last-child { margin-block-start: auto !important; justify-content: flex-end; align-items: center; }
+  & dialog.gr-fenetre > .gr-form > .gr-actions:last-child > span:empty { flex: 1; }
+  & dialog.gr-fenetre .gr-actions > :is(.gr-rond, .sp-valider):last-child { flex: none; inline-size: 48px !important; block-size: 48px !important; min-block-size: 48px !important; padding: 0 !important; margin: 0 0 0 auto !important; border-radius: 50% !important; }
+  & dialog.gr-fenetre .gr-actions > .gr-rond:last-child svg { inline-size: 24px !important; block-size: 24px !important; }
+  & dialog.gr-fenetre .gr-rond:disabled { opacity: .35; }
+  & dialog.gr-fenetre .gr-entete { display: flex !important; align-items: center; gap: 8px; }
+  & dialog.gr-fenetre .gr-entete > [data-fermer] { margin-inline-start: auto !important; flex: none; }
+  & dialog.gr-fenetre .gr-entete h1 { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* agenda santé : le visage rempli a des traits noirs ; la batterie et le jour coupé en deux prennent la couleur du texte (invisibles en sombre avant) */
+  & #sphere .sa-bas .sa-mini-s svg, & #sphere .sa-bas .sa-mini-s svg * { stroke: var(--sp-encre) !important; }
+  & #sphere .sa-j[data-p] .sa-n { color: var(--sp-encre) !important; }
+  /* fenêtres : photo vide, tuiles et étiquettes de la couleur des cartes */
+  & dialog.gr-fenetre .gr-photo:not(:has(img)), & dialog.gr-fenetre .gr-apercu:not(:has(img)) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
+  & dialog.gr-fenetre .gr-photo:not(:has(img)) svg, & dialog.gr-fenetre .gr-apercu:not(:has(img)) svg { stroke: var(--sp-choix) !important; }
+  & dialog.gr-fenetre .pa-lieu:not([aria-pressed="true"]) { background: var(--sp-carte) !important; color: var(--sp-encre) !important; border-radius: 12px !important; }
+  & dialog.gr-fenetre .pa-lieu:not([aria-pressed="true"]) :is(svg, span) { color: inherit !important; stroke: currentColor; }
+  & dialog.gr-fenetre .pa-lieu:not([aria-pressed="true"]) span { stroke: none; }
+  & dialog.gr-fenetre .re-choix-membres { max-block-size: none !important; overflow: visible !important; }
+}
+
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & dialog.gr-fenetre :is(.re-portrait, .re-dates time, .re-dates time *, .re-wishlist) { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
+  & dialog.gr-fenetre .re-wishlist * { color: inherit !important; }
+  & dialog.gr-fenetre .re-portrait b { color: inherit !important; }
+  & dialog.gr-fenetre small:not(:is(button, label, time, [aria-pressed]) small) { color: var(--sp-doux) !important; }
+  & dialog.gr-fenetre :is(h2, h3) { font-weight: 700 !important; }
+  & #sphere .param-zone :is(h2, h3) { font-weight: 800 !important; }
+}
+
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* dernières icônes framboise sur bordeaux (sombre) et petits textes pâles */
+  & #sphere :is(.ev-grouper, .cadre-vue .gr-icone:not(.gr-rond, [aria-pressed="true"])) svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; }
+  & #sphere .gr-a-acheter svg { color: var(--sp-choix) !important; stroke: var(--sp-choix) !important; }
+  & #sphere :is(.sa-tuile small, .lo-couverture small) { opacity: 1 !important; }
+}
+
+:is(#s #s #s, :root)[data-style="spotify"] #sphere .sa-agenda h1 { color: var(--sp-encre) !important; }

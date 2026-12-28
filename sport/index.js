@@ -73,7 +73,7 @@ export async function afficherSports(conteneur, svg) {
   });
   function ouvrirAjout() {
     const dlg=preparerFenetre('sp-dlg-ajout-sport');
-    dlg.innerHTML=`<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Ajouter un sport</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Nom du sport<input name="nom" required maxlength="50" placeholder="Ex. Tennis"></label><div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule">Ajouter</button></div></form>`;
+    dlg.innerHTML=`<form method="dialog" class="gr-form"><div class="gr-entete"><h1>Ajouter un sport</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div><label class="gr-champ">Nom du sport<input name="nom" required maxlength="50" placeholder="Ex. Tennis"></label><div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('coche')}</button></div></form>`;
     dlg.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const nom=e.target.nom.value.trim();if(!nom)return;if(sports.some(s=>s.nom.toLocaleLowerCase('fr')===nom.toLocaleLowerCase('fr'))){alert('Ce sport est déjà dans ta liste.');return;}const s={id:nouvelId(),nature:'sport-perso',nom,icone:'sport',cree:Date.now()};await enregistrerObjet(s);sports=await sportsVisibles();sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});dlg.close();dessiner();});
     dlg.showModal();
   }

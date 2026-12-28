@@ -149,7 +149,7 @@ export async function ouvrirSmart(svg, objectif, apres, depuis = {}) {
         <label class="gr-champ">Début<input name="debut" type="date" required value="${v(o.debut)}"></label>
         <label class="gr-champ">Date limite<input name="echeance" type="date" required value="${v(o.echeance)}"></label>
       </div></fieldset>
-    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-pilule" id="ob-enregistrer" disabled>Enregistrer</button></div>
+    <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" id="ob-enregistrer" disabled aria-label="Enregistrer">${svg('coche')}</button></div>
   </form>`;
   const form = dlg.querySelector('form');
   const remplie = {
@@ -269,7 +269,7 @@ export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
     ${objectif.cible > objectif.depart ? `<label class="gr-puce ob-pause"><input type="checkbox" name="alimente" ${t.alimente ? 'checked' : ''}><span>Fait avancer l’objectif (${echapper(objectif.unite)})</span></label>` : ''}
     <label class="gr-puce ob-pause"><input type="checkbox" name="ecart" ${t.ecart > 0 ? 'checked' : ''}><span>Jamais 2 jours d’affilée</span></label>
     <p class="ob-phrase" id="ob-phrase" aria-live="polite"></p>
-    <div class="gr-actions">${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-supprimer-tache" aria-label="Supprimer">${svg('corbeille')}</button>`}<span></span><button type="submit" class="gr-pilule">Enregistrer</button></div>
+    <div class="gr-actions">${nouvelle ? '<span></span>' : `<button type="button" class="gr-icone gr-icone-discrete" id="ob-supprimer-tache" aria-label="Supprimer">${svg('corbeille')}</button>`}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div>
   </form>`;
   const form = dlg.querySelector('form');
   const lire = () => {

@@ -58,7 +58,7 @@ function ouvrirSujet(svg, sujet, apres, categorie = null) {
     <label class="gr-champ">Note<textarea name="note" rows="3" placeholder="Par où commencer, pourquoi ça m’intéresse">${echapper(s.note ?? '')}</textarea></label>
     <label class="gr-puce ex-case"><input type="checkbox" name="explore" ${s.explore ? 'checked' : ''}>Exploré</label>
     <div class="gr-actions">${sujet ? `<button type="button" class="gr-icone gr-icone-discrete" id="ex-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
-      <button type="submit" class="gr-pilule">Enregistrer</button></div></form>`;
+      <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const form = dlg.querySelector('form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
