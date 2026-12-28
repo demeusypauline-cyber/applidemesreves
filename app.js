@@ -94,6 +94,9 @@ export const spheres = [
     { id: 'idees', nom: 'Idées', icone: 'idee', vue: 'inspiration-idees' },
     { id: 'citations', nom: 'Citations', icone: 'citation', vue: 'inspiration-citations' },
   ] },
+  { id: 'annee', nom: 'Mon année', icone: 'etoile', couleur: 'var(--framboise)', cache: true, onglets: [
+    { id: 'bilan', nom: 'Mon année', icone: 'etoile', vue: 'annee' },
+  ] },
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
@@ -377,7 +380,14 @@ function noterEcran({ sphere, onglet }) {
   const r = lireRecents(), k = `${sphere.id}/${onglet.id}`, t = Date.now(); r[k] = { n: (r[k] ? noteEcran(r[k], t) : 0) + 1, t };
   try { localStorage.setItem(CLE_RECENTS, JSON.stringify(r)); } catch { /* non gardé */ }
 }
+// Du 15 décembre au 31 janvier, l'accueil propose ma rétrospective ; le reste de l'année, elle est dans Journal › Souvenirs.
+function dessinerAnnee() {
+  const zone = $('#annee-accueil'), j = dateLocale(), saison = j.slice(5) >= '12-15' || j.slice(5) <= '01-31'; if (!zone) return;
+  const an = j.slice(5) <= '01-31' ? Number(j.slice(0, 4)) - 1 : Number(j.slice(0, 4)); zone.hidden = !saison;
+  zone.innerHTML = saison ? `<a class="annee-carte" href="#/annee/bilan/${an}"><b>${an}</b><span>Mon année</span>${CHEVRON}</a>` : '';
+}
 function dessinerRecents() {
+  dessinerAnnee();
   const zone = $('#recents'), t = Date.now(); if (!zone) return;
   const l = Object.entries(lireRecents()).map(([k, x]) => { const [a, b] = k.split('/'), s = spheres.find((y) => y.id === a), o = s?.onglets.find((y) => y.id === b); return o && { k, s, o, n: noteEcran(x, t) }; }).filter(Boolean).sort((a, b) => b.n - a.n);
   const garde = l.slice(0, l.length >= 6 ? 6 : l.length >= 4 ? 4 : 0); zone.hidden = !garde.length;
@@ -440,6 +450,7 @@ const VUES = {
   'webtoons': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'webtoons')),
   'animes': (c) => import('./loisir/collection.js').then((m) => m.afficherCollection(c, svg, 'films', 'Animé')),
   // Journal : mon bullet journal
+  'annee': (c) => import('./journal/annee.js').then((m) => m.afficherAnnee(c, svg)),
   'journal': (c) => import('./journal/journal.js').then((m) => m.afficherJournal(c, svg)),
   'habitudes-jour': (c) => import('./habitudes/habitudes.js').then((m) => m.afficherHabitudesJour(c, svg)),
   'habitudes-series': (c) => import('./habitudes/habitudes.js').then((m) => m.afficherHabitudesSeries(c, svg)),

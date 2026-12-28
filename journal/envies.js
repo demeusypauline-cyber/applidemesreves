@@ -70,7 +70,7 @@ export async function afficherSouvenirs(conteneur, svg) {
   let souvenirs = await visibles('souvenir'), pages = await visibles('page-journal');
   const urls = new Map();
   conteneur.innerHTML = `<div class="gr jo sv-ecran"><div class="sv-livre" id="sv-livre"></div>
-    <div class="sv-pied"><button type="button" class="gr-icone" data-tourner="-1" aria-label="Page précédente">${svg('monter')}</button><span id="sv-num"></span><button type="button" class="gr-icone" data-tourner="1" aria-label="Page suivante">${svg('monter')}</button></div></div>`;
+    <div class="sv-pied"><button type="button" class="gr-icone" data-tourner="-1" aria-label="Page précédente">${svg('monter')}</button><span id="sv-num"></span><button type="button" class="gr-icone" data-tourner="1" aria-label="Page suivante">${svg('monter')}</button></div><a class="gr-pilule sv-annee" href="#/annee/bilan">${svg('etoile')}<span>Mon année</span></a></div>`;
   const ecran = conteneur.querySelector('.sv-ecran'), livre = ecran.querySelector('#sv-livre');
   const photo = async (s) => { if (urls.has(s.id)) return urls.get(s.id); const b = await lirePhoto(s.id).catch(() => null); const u = b ? URL.createObjectURL(b) : ''; urls.set(s.id, u); return u; };
   const ecrite = (p) => p.texte?.trim() || (p.lumieres ?? []).some((x) => x?.trim());

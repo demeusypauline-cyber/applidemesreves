@@ -434,3 +434,43 @@
 /* listes : le nom est toujours de la couleur du texte, le détail en plus doux */
 :is(#s #s #s, :root)[data-style="spotify"] #sphere :is(.vg-carte .vg-texte b, .hb-nom):not(#s) { color: var(--sp-encre) !important; font-weight: 500 !important; font-size: 1rem !important; }
 :is(#s #s #s, :root)[data-style="spotify"] #sphere .hb-nom small:not(#s) { color: var(--sp-doux) !important; font-weight: 400 !important; }
+/* ---- mon année : de grands blocs de couleur, un chiffre, un classement ---- */
+:is(#s #s #s, :root)[data-style="spotify"] {
+  & #accueil #annee-accueil { margin-block-start: 30px; }
+  & #accueil .annee-carte { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: #D5306D; color: #fff; text-decoration: none; }
+  & #accueil .annee-carte b { font-size: 2.2rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+  & #accueil .annee-carte span { flex: 1; font-size: 1.05rem; font-weight: 700; }
+  & #accueil .annee-carte svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  & #accueil .annee-carte:active { opacity: .7; }
+  & #sphere .an-tete { display: flex; align-items: center; justify-content: space-between; margin-block-end: 14px; }
+  & #sphere .an-tete h2 { margin: 0; font-size: 1.6rem; font-weight: 900; letter-spacing: -.03em; }
+  & #sphere .an-tete .gr-icone:disabled { visibility: hidden; }
+  & #sphere .an-avant svg { rotate: -90deg; } & #sphere .an-apres svg { rotate: 90deg; }
+  & #sphere .an-blocs { columns: 1; column-gap: 14px; }
+  @media (min-width: 700px) { & #sphere .an-blocs { columns: 2; } }
+  @media (min-width: 1100px) { & #sphere .an-blocs { columns: 3; } }
+  & #sphere .an-bloc { --a-fond: #D5306D; --a-encre: #fff; --a-voile: #EF92C1; break-inside: avoid; margin-block-end: 14px; padding: 20px 18px; border-radius: 16px; background: var(--a-fond); color: var(--a-encre); }
+  & #sphere .an-bloc:nth-child(5n + 2) { --a-fond: #F5E8AA; --a-encre: #000; --a-voile: #fff; }
+  & #sphere .an-bloc:nth-child(5n + 3) { --a-fond: #72263D; --a-encre: #fff; --a-voile: #D5306D; }
+  & #sphere .an-bloc:nth-child(5n + 4) { --a-fond: #EF92C1; --a-encre: #000; --a-voile: #F8D8E6; }
+  & #sphere .an-bloc:nth-child(5n + 5) { --a-fond: #F8D8E6; --a-encre: #000; --a-voile: #EF92C1; }
+  & #sphere .an-bloc * { color: var(--a-encre) !important; }
+  & #sphere .an-lien { text-decoration: none; } & #sphere .an-bloc h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+  & #sphere .an-bloc strong { display: block; margin-block-start: 6px; font-size: clamp(3rem, 15vw, 4.2rem); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+  & #sphere .an-bloc p { margin: 6px 0 0; font-size: 1rem; font-weight: 600; }
+  & #sphere .an-bloc :is(ol, ul) { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+  & #sphere .an-bloc li { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+  & #sphere .an-bloc li b { flex: 1; min-inline-size: 0; font-size: .98rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & #sphere .an-bloc small { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  & #sphere .an-bloc small svg { inline-size: 14px; block-size: 14px; fill: currentColor; stroke: none; }
+  & #sphere .an-rang { flex: none; inline-size: 1.4rem; font-size: 1.3rem; font-weight: 900; }
+  & #sphere .an-photo { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; overflow: hidden; border-radius: 6px; background: var(--a-voile); }
+  & #sphere .an-photo svg { inline-size: 22px; block-size: 22px; fill: none; stroke: #000; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & #sphere .an-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  & #sphere .an-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block-start: 18px; }
+  & #sphere .an-photos .an-photo { inline-size: auto; block-size: auto; aspect-ratio: 1; }
+  & #sphere .an-humeurs svg { flex: none; inline-size: 26px; block-size: 26px; } & #sphere .an-humeurs svg :is(circle, path) { stroke: #000 !important; }
+  & #sphere .an-piste { flex: 1; block-size: 8px; border-radius: 4px; } & #sphere .an-piste i { display: block; block-size: 100%; border-radius: 4px; background: var(--a-encre); }
+  & #sphere .an-humeurs small { inline-size: 1.6rem; justify-content: flex-end; }
+  & #sphere .sv-annee { display: flex; inline-size: max-content; margin: 20px auto 0; }
+}
