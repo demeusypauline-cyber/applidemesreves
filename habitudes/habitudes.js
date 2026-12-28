@@ -118,7 +118,7 @@ function ouvrirHabitude(svg, habitude, apres) {
 // ---------- Séries ----------
 export async function afficherHabitudesSeries(conteneur, svg) {
   const { habitudes, jours } = await charger(), auj = aujourdhui();
-  if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute une habitude dans « Aujourd’hui ».</span></div></div>`; return; }
+  if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide"><a class="gr-pilule" href="#/habitudes/aujourdhui">${svg('plus')}<span>Ma première habitude</span></a></div></div>`; return; }
   const lundi = lundiDe(auj), debut = decaler(lundi, -11 * 7);
   const cases = (h) => {
     let s = '';
@@ -147,7 +147,7 @@ export function tauxParJour(habitudes, jours, auj, n = 12) {
 }
 export async function afficherHabitudesStats(conteneur, svg) {
   const { habitudes, jours } = await charger(), auj = aujourdhui();
-  if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute une habitude dans « Aujourd’hui ».</span></div></div>`; return; }
+  if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide"><a class="gr-pilule" href="#/habitudes/aujourdhui">${svg('plus')}<span>Ma première habitude</span></a></div></div>`; return; }
   const semaines = [];
   for (let i = 7; i >= 0; i--) { const l = decaler(lundiDe(auj), -7 * i); semaines.push([l, tauxSemaine(habitudes, jours, l, auj)]); }
   conteneur.innerHTML = `<div class="gr hb"><h2 class="hb-titre-graphe">Réussite par semaine</h2>

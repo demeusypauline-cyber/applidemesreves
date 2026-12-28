@@ -9,7 +9,7 @@ export async function afficherSports(conteneur, svg) {
     sports.unshift({id:'sport-badminton',nom:'Badminton',icone:'badminton',integre:true});
   }
   if (!sports.some(s => s.id === 'sport-calisthenie')) {
-    sports.push({id:'sport-calisthenie',nom:'Calisthénie',icone:'exercice',integre:true});
+    sports.push({id:'sport-calisthenie',nom:'Calisthénie',icone:'gym',integre:true});
   }
   // Conserver l'écran Sport courant après un actualisation (état propre à cet onglet du navigateur).
   const CLE_NAVIGATION = 'reves-sport-navigation';
@@ -33,13 +33,13 @@ export async function afficherSports(conteneur, svg) {
       <div class="sp-sports">${sports.map(s=>`<button type="button" class="sp-sport-carte" data-sport="${s.id}">
         <span class="sp-sport-icone">${svg(s.icone||'sport')}</span><span class="sp-sport-texte"><b>${echapper(s.nom)}</b></span>
       </button>`).join('')}
-      <button type="button" class="sp-sport-ajouter" id="sp-ajouter-sport">${svg('plus')}<span>Ajouter un sport</span></button></div>
+      </div><button type="button" class="gr-plus" id="sp-ajouter-sport" aria-label="Ajouter un sport">${svg('plus')}</button>
     </div>`;
   };
   function dessinerSport(s) {
     if (s.id === 'sport-calisthenie') {
       conteneur.innerHTML = `<div class="sp"><button type="button" class="sp-retour-sports" id="sp-retour">${svg('maison')} Tous mes sports</button>
-        <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('exercice')}</span><div><h2>Calisthénie</h2></div></div><div id="sp-calisthenie"></div></div>`;
+        <div class="sp-badminton-titre"><span class="sp-sport-icone">${svg('gym')}</span><div><h2>Calisthénie</h2></div></div><div id="sp-calisthenie"></div></div>`;
       import('./calisthenie.js').then(m => m.afficherCalisthenie(conteneur.querySelector('#sp-calisthenie'), svg));
       return;
     }

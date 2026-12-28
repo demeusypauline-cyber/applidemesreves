@@ -2,7 +2,7 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
-import { echapper, puces, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 
@@ -150,7 +150,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
   dlg.querySelector('#bt-achats-moins').addEventListener('click', () => majAchats(achats - 1));
   dlg.querySelector('#bt-achats-plus').addEventListener('click', () => majAchats(achats + 1));
   dlg.querySelector('#bt-racheter')?.addEventListener('click', async (e) => {   // un produit à racheter part dans Maison › Courses
-    const bouton = e.currentTarget;
+    const bouton = e.currentTarget; if (bouton.dataset.fait) return; bouton.dataset.fait = '1';
     const nom = [o.nom, o.marque].filter(Boolean).join(' · ');
     const dejaLa = (await tousLesObjets()).some((x) => x.nature === 'article' && !x.supprime && !x.coche && x.nom === nom);
     if (!dejaLa) await ecrireObjet({ id: nouvelId(), nature: 'article', nom, coche: false, cree: Date.now(), modifie: Date.now() });
@@ -173,6 +173,13 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     else if (photo) await enregistrerPhoto(o.id, photo);
     await enregistrerObjet(fiche);
     dlg.close(); apres();
+    // produit fini, sans autre exemplaire : il se note tout seul dans Maison › Courses (annulable)
+    if (fiche.etat === 'Fini' && !nouveau && (o.etat ?? 'En cours') !== 'Fini') {
+      const tous = (await tousLesObjets()).filter((x) => !x.supprime), nom = [fiche.nom, fiche.marque].filter(Boolean).join(' · '), meme = (a, b) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+      if (tous.some((x) => x.id !== fiche.id && x.nature === 'beaute' && x.etat !== 'Fini' && meme(x.nom, fiche.nom) && meme(x.marque, fiche.marque)) || tous.some((x) => x.nature === 'article' && !x.coche && meme(x.nom, nom))) return;
+      const id = nouvelId(), t = Date.now(); await ecrireObjet({ id, nature: 'article', nom, coche: false, cree: t, modifie: t });
+      annulable('Ajouté aux courses', svg, () => supprimerObjet(id));
+    }
   });
   dlg.showModal();
   if (nouveau) dlg.querySelector('[name=nom]').focus();

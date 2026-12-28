@@ -168,7 +168,7 @@ export async function afficherListes(conteneur, svg) {
     ecran.querySelector('#jo-listes').innerHTML = !listes.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première liste</span></button></div>`
       : `<ul class="lo-cartes">${triees.map((l) => { const n = (l.elements ?? []).length, f = (l.elements ?? []).filter((x) => x.fait).length;
-        return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-liste="${l.id}"><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${n ? `${f} / ${n} fait${f > 1 ? 's' : ''}` : 'vide'}</small></span></button></li>`; }).join('')}</ul>`;
+        return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-liste="${l.id}"><span class="lo-icone">${svg('afaire')}</span><span class="lo-texte"><b>${echapper(l.nom)}</b><small>${n ? `${f} / ${n} fait${f > 1 ? 's' : ''}` : 'vide'}</small></span></button></li>`; }).join('')}</ul>`;
   }
   const recharger = async () => { if (!ecran.isConnected) return; listes = await visibles('liste-perso'); dessiner(); };
   ecran.addEventListener('click', (e) => {

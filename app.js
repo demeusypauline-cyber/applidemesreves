@@ -76,20 +76,20 @@ export const spheres = [
   ] },
   { id: 'finances', nom: 'Finances', icone: 'portefeuille', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'budget', nom: 'Budget', icone: 'stats', vue: 'finances-budget' },
-    { id: 'depenses', nom: 'Dépenses', icone: 'boutique', vue: 'finances-depenses' },
-    { id: 'abonnements', nom: 'Abonnements', icone: 'planning', vue: 'finances-abonnements' },
-    { id: 'epargne', nom: 'Épargne', icone: 'cible', vue: 'finances-epargne' },
+    { id: 'depenses', nom: 'Dépenses', icone: 'ticket', vue: 'finances-depenses' },
+    { id: 'abonnements', nom: 'Abonnements', icone: 'repetition', vue: 'finances-abonnements' },
+    { id: 'epargne', nom: 'Épargne', icone: 'tirelire', vue: 'finances-epargne' },
   ] },
   { id: 'maison', nom: 'Maison', icone: 'foyer', couleur: 'var(--blush)', onglets: [
     { id: 'menage', nom: 'Ménage', icone: 'afaire', vue: 'maison-menage' },
-    { id: 'courses', nom: 'Courses', icone: 'boutique', vue: 'maison-courses' },
-    { id: 'repas', nom: 'Repas', icone: 'gateau', vue: 'maison-repas' },
+    { id: 'courses', nom: 'Courses', icone: 'panier', vue: 'maison-courses' },
+    { id: 'repas', nom: 'Repas', icone: 'couverts', vue: 'maison-repas' },
     { id: 'plantes', nom: 'Plantes', icone: 'feuille', vue: 'maison-plantes' },
     { id: 'objets', nom: 'Objets', icone: 'lampe', vue: 'maison-objets' },
   ] },
   { id: 'inspiration', nom: 'Inspiration', icone: 'etoile', couleur: 'var(--wine)', onglets: [
-    { id: 'idees', nom: 'Idées', icone: 'envie', vue: 'inspiration-idees' },
-    { id: 'citations', nom: 'Citations', icone: 'coeur', vue: 'inspiration-citations' },
+    { id: 'idees', nom: 'Idées', icone: 'idee', vue: 'inspiration-idees' },
+    { id: 'citations', nom: 'Citations', icone: 'citation', vue: 'inspiration-citations' },
   ] },
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
@@ -121,6 +121,7 @@ async function dessinerRaccourcis() {
   const section = $('#raccourcis'), liste = $('#liste-raccourcis');
   if (!section || !liste) return;
   const aujourd = dateLocale();
+  $('#bonjour').textContent = new Date().getHours() < 5 || new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'; dessinerRecents();
   $('#jour-titre').textContent = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const actions = [];
   const now = new Date(), h = now.getHours();   // seulement ce qui est utile à l'heure qu'il est
@@ -174,6 +175,9 @@ async function dessinerRaccourcis() {
     if (restantes) actions.push({ id: 'habitudes', titre: 'Habitudes', detail: `${restantes} à faire`, icone: 'flamme' });
     const dues = tous.filter((o) => o.nature === 'tache-maison' && ma.joursRestants(o, aujourd) <= 0).length;
     if (dues) actions.push({ id: 'menage', titre: 'Ménage', detail: `${dues} à faire`, icone: 'afaire' });
+    // anniversaires dans la semaine : le prénom et le nombre de jours, un toucher ouvre l'agenda
+    const { evenements } = await import('./relations/dates.js');
+    for (const { c, e } of tous.filter((o) => o.nature === 'contact').flatMap((c) => evenements(c).map((e) => ({ c, e }))).filter((x) => x.e.anniv && x.e.dans <= 7).sort((a, b) => a.e.dans - b.e.dans).slice(0, 3)) actions.unshift({ id: 'anniversaire', titre: `Anniversaire de ${c.prenom || c.nom}`, detail: e.dans ? (e.dans === 1 ? 'Demain' : `Dans ${e.dans} jours`) : 'Aujourd’hui', icone: 'gateau', alerte: true });
     const soif = tous.filter((o) => o.nature === 'plante' && ma.joursRestants({ ...o, debut: aujourd }, aujourd) <= 0).length;
     if (soif) actions.push({ id: 'plantes', titre: 'Plantes', detail: `${soif} à arroser`, icone: 'larme' });
     const { joursARendre, texteRendu, livresSepares, GENRES } = await import('./loisir/collection.js');   // livres empruntés à rendre : alerte à 3 jours ou moins
@@ -181,6 +185,8 @@ async function dessinerRaccourcis() {
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (!section.isConnected) return;
+  const sur = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // titres et prénoms écrits par moi
+  for (const x of actions) { x.titre = sur(x.titre); x.detail = x.detail && sur(x.detail); }
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
     ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
     : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}" aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
@@ -317,6 +323,8 @@ $('#liste-raccourcis').addEventListener('click', async (e) => {
     location.hash = '#/beaute/routines';
   } else if (id === 'habitudes' || id === 'menage' || id === 'plantes') {
     location.hash = id === 'habitudes' ? '#/habitudes/aujourdhui' : id === 'menage' ? '#/maison/menage' : '#/maison/plantes';
+  } else if (id === 'anniversaire') {
+    location.hash = '#/relations/agenda';
   } else if (id === 'cycle') {
     location.hash = '#/sante/cycle';
   } else if (id === 'livre-rendre') {
@@ -355,6 +363,22 @@ function dessinerAccueil() {
     replies = ferme ? [...replies, b.dataset.nom] : replies.filter((n) => n !== b.dataset.nom);
     try { localStorage.setItem('reves-accueil-replies', JSON.stringify(replies)); } catch { /* ignoré */ }
   };
+}
+
+// Mes derniers écrans : ceux que j'ouvre le plus et le plus récemment arrivent tout seuls en haut de l'accueil (la note d'un écran baisse de moitié chaque semaine)
+const CLE_RECENTS = 'reves-recents', SEMAINE = 6048e5;
+const lireRecents = () => { try { return JSON.parse(localStorage.getItem(CLE_RECENTS) ?? '{}') ?? {}; } catch { return {}; } };
+const noteEcran = (x, t) => x.n * 0.5 ** ((t - x.t) / SEMAINE);
+function noterEcran({ sphere, onglet }) {
+  if (!sphere || !onglet || sphere.cache) return;
+  const r = lireRecents(), k = `${sphere.id}/${onglet.id}`, t = Date.now(); r[k] = { n: (r[k] ? noteEcran(r[k], t) : 0) + 1, t };
+  try { localStorage.setItem(CLE_RECENTS, JSON.stringify(r)); } catch { /* non gardé */ }
+}
+function dessinerRecents() {
+  const zone = $('#recents'), t = Date.now(); if (!zone) return;
+  const l = Object.entries(lireRecents()).map(([k, x]) => { const [a, b] = k.split('/'), s = spheres.find((y) => y.id === a), o = s?.onglets.find((y) => y.id === b); return o && { k, s, o, n: noteEcran(x, t) }; }).filter(Boolean).sort((a, b) => b.n - a.n);
+  const garde = l.slice(0, l.length >= 6 ? 6 : l.length >= 4 ? 4 : 0); zone.hidden = !garde.length;
+  zone.innerHTML = garde.map(({ k, s, o }) => `<a class="recent" href="#/${k}" data-sphere="${s.id}"><i>${svg(s.onglets.length > 1 ? o.icone : s.icone ?? s.id)}</i><b>${s.onglets.length > 1 && !['Stats', 'Journal'].includes(o.nom) ? o.nom : s.nom}</b></a>`).join('');
 }
 
 function dessinerSphere(sphere, onglet) {
@@ -464,7 +488,7 @@ function dessinerParametresGardeRobe(c) {
 function dessinerParametresSynchro(c) {
   c.innerHTML = `
     <div class="panneau">
-      <h2>Synchronisation Drive (toutes les sphères sauf Méthode des J)</h2>
+      <h2>Synchronisation Drive</h2>
       <form class="gr-pile" id="gr-form-synchro">
         <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
         <label class="gr-champ">Clé secrète<input type="password" id="gr-cle" autocomplete="off" spellcheck="false"></label>
@@ -628,6 +652,15 @@ function appliquerStyle() {
   clair.content = choix === 'sombre' ? n : c; sombre.content = choix === 'clair' ? c : n;
 }
 
+// Écran vide, le même partout : la grande icône de l'onglet et un seul bouton. Les écrans disent seulement quoi ajouter ; l'icône est posée ici.
+new MutationObserver(() => {
+  for (const v of document.querySelectorAll('#contenu .gr-vide:not([data-pret])')) {
+    v.dataset.pret = ''; const plus = v.querySelector('.gr-pilule');
+    if (plus && etat.onglet && !v.querySelector('[data-tout]')) plus.insertAdjacentHTML('beforebegin', `<span class="vide-icone">${svg(etat.sphere.onglets.length > 1 ? etat.onglet.icone : etat.sphere.icone ?? etat.sphere.id)}</span>`);
+  }
+}).observe($('#contenu'), { childList: true, subtree: true });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-plus]'); if (b) (b.closest('dialog') ?? $('#contenu')).querySelector('.gr-plus')?.click(); });
+
 function appliquer(nouvel) {
   appliquerStyle();
   const accueil = $('#accueil');
@@ -645,7 +678,7 @@ function appliquer(nouvel) {
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
   if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
-  etat = nouvel;
+  etat = nouvel; noterEcran(nouvel);
 }
 
 function naviguer() {
@@ -715,12 +748,12 @@ window.addEventListener('focus', verifierSommeilAccueil);
 // un autre appareil (téléphone, tablette) a changé le sommeil : le curseur soleil / lune et l'accueil se remettent à jour dès la synchronisation
 window.addEventListener('gr-synchronise', () => { if (document.querySelector('#jour-glisse')) dessinerRaccourcis(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
-// Retour à l'accueil quand l'appli revient après une veille ou un long passage en arrière-plan (plus d'une minute) ; une fenêtre ouverte se ferme d'abord par sa croix, qui enregistre
+// Je retrouve l'écran exact que j'ai quitté. Seulement le lendemain (et après deux heures au moins), l'appli revient à l'accueil ; une fenêtre ouverte se ferme d'abord par sa croix, qui enregistre
 let quitteA = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { quitteA = Date.now(); return; }
   verifierSommeilAccueil();
-  if (quitteA && Date.now() - quitteA > 60000) {
+  if (quitteA && Date.now() - quitteA > 72e5 && new Date(quitteA).toDateString() !== new Date().toDateString()) {
     document.querySelectorAll('dialog[open]').forEach((d) => d.querySelector('[data-fermer]')?.click());
     if (location.hash && location.hash !== '#/' && location.hash !== '#') location.replace('#/');
   }

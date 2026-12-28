@@ -13,7 +13,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     for (const [id, titre] of [['i1', 'Lampe fictive'], ['i2', 'Vase inventé']]) await d.enregistrerObjet({ id, nature: 'envie-idee', liste: 'l', titre, genre: 'precis', liens: ['https://boutique.exemple/' + id], statut: 'souhaite', prix: 25, photoMaj: t, cree: t, modifie: t });
     await d.enregistrerPhoto('i1', im); await d.enregistrerPhoto('i2', im);
   }, PNG);
-  await p.goto(A + '#/maison/objets'); await p.reload(); await p.tap('#ma-ajouter'); await p.waitForSelector('#mo-dlg[open]');
+  await p.goto(A + '#/maison/objets'); await p.reload(); await p.tap('[data-plus]'); await p.waitForSelector('#mo-dlg[open]');
   ok(await p.$$eval('nav.onglets a, nav.onglets button', (l) => l.every((x) => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().right <= innerWidth)), 'Cinq onglets : tout tient au téléphone');
   await p.fill('#mo-dlg [name=nom]', 'Tapis essai'); await p.fill('#mo-dlg .gr-champ:has([name=piece]) input', 'Véranda'); await p.fill('#mo-dlg .gr-champ:has([name=contact]) input', 'Zoé Test'); await p.fill('#mo-dlg [name=prix]', '12,50');
   await p.tap('#mo-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#mo-dlg[open]')); let o = (await maison())[0];

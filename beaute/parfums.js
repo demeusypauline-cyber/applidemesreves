@@ -86,7 +86,7 @@ export async function afficherParfums(conteneur, svg) {
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${p.id}">
         <span class="lo-icone${p.photoMaj ? ' lo-couv' : ''}"${p.photoMaj ? ` data-couv="${p.id}"` : ''}>${svg('beaute')}</span>
         <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
-    }).join('')}</ul>` : `<p class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : 'Mon premier parfum : appuie sur +.'}</p>`;
+    }).join('')}</ul>` : `<div class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier parfum</span></button>`}</div>`;
     chargerPochettes();
   }
   async function chargerPochettes() {

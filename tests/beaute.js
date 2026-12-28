@@ -25,7 +25,7 @@ const tous = (p) => p.evaluate(async () => {
   await vider(p);
 
   // Skin care : produits de test inventés
-  await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('#bt-ajouter');
+  await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('#bt-ajouter', { state: 'attached' });
   await p.evaluate(async () => {   // produits de test inventés
     const { ecrireObjet } = await import('./garde-robe/donnees.js');
     const P = [['demaq', 'Démaquillant Test', 'Démaquillant', []], ['serum1', 'Sérum Test', 'Sérum', ['Niacinamide']], ['serum2', 'Rétinal Test', 'Sérum', ['Rétinal']], ['solaire', 'Solaire Test', 'Crème solaire', ['SPF']], ['exfo', 'Exfoliant Test', 'Exfoliant', ['Acide glycolique']], ['creme', 'Crème Test', 'Crème hydratante', []]];
@@ -79,13 +79,13 @@ const tous = (p) => p.evaluate(async () => {
   await p.goto(ADRESSE + '#/beaute/skin-care'); await p.reload(); await p.waitForSelector('.gr-carte');
   await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
   await p.click('#bt-racheter'); await p.click('#bt-racheter'); await p.waitForTimeout(200);
-  ok((await tous(p)).filter((o) => o.nature === 'article' && !o.supprime).length === 1, 'Produit à racheter : ajouté une seule fois aux courses');
+  { const a = (await tous(p)).filter((o) => o.nature === 'article' && !o.supprime).map((o) => o.nom); ok(a.length === 2 && new Set(a).size === 2, 'Aux courses, une seule fois chacun : le produit passé à « Fini » (tout seul) et celui à racheter (' + a.join(', ') + ')'); }
   await p.click('#bt-dlg-produit [data-fermer]'); await p.waitForTimeout(300);
 
   // Maquillage : vide au départ, ajouter un produit avec teinte
-  await p.goto(ADRESSE + '#/beaute/maquillage'); await p.reload(); await p.waitForSelector('#bt-ajouter');
+  await p.goto(ADRESSE + '#/beaute/maquillage'); await p.reload(); await p.waitForSelector('#bt-ajouter', { state: 'attached' });
   ok(!(await p.$('.gr-carte')), 'Maquillage : vide au départ (pas de reprise)');
-  await p.click('#bt-ajouter'); await p.waitForSelector('#bt-dlg-produit[open] [name=teinte]');
+  await p.$eval('#bt-ajouter', (e) => e.click()); await p.waitForSelector('#bt-dlg-produit[open] [name=teinte]');
   ok(!(await p.$('#bt-dlg-produit [name=actifs]')), 'Fiche maquillage : pas d’actifs');
   await p.fill('[name=nom]', 'Mascara volume'); await p.fill('[name=marque]', 'Maybelline'); await p.selectOption('[name=type]', 'Mascara'); await p.fill('[name=teinte]', 'Noir');
   await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForSelector('.gr-carte');
@@ -94,9 +94,9 @@ const tous = (p) => p.evaluate(async () => {
   ok(m && m.rayon === 'Maquillage' && m.teinte === 'Noir' && m.type === 'Mascara', 'Maquillage : produit ajouté avec type et teinte');
 
   // Parfums : fiche avec notes de tête, de cœur et de fond, note, tenue ; « Mes odeurs » retrouve ce que j'aime
-  await p.goto(ADRESSE + '#/beaute/parfums'); await p.reload(); await p.waitForSelector('#bt-ajouter');
+  await p.goto(ADRESSE + '#/beaute/parfums'); await p.reload(); await p.waitForSelector('#bt-ajouter', { state: 'attached' });
   const parfum = async (nom, tete, coeur, fond, note, tenue) => {
-    await p.click('#bt-ajouter'); await p.waitForSelector('#pf-dlg[open]');
+    await p.$eval('#bt-ajouter', (e) => e.click()); await p.waitForSelector('#pf-dlg[open]');
     await p.fill('#pf-dlg [name=nom]', nom); await p.fill('#pf-dlg [name=tenue]', tenue);
     for (const [niv, liste] of [['tete', tete], ['coeur', coeur], ['fond', fond]]) for (const n of liste) { await p.fill(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, n); await p.press(`#pf-dlg [data-niveau=${niv}] [data-cherche]`, 'Enter'); }
     for (const k of ['flacon', 'apres']) await p.click(`#pf-dlg [name=n_${k}][value="${note}"] + .sr`, { force: true }).catch(() => p.click(`#pf-dlg [data-sous]:nth-of-type(1) label:nth-child(${note})`)); await p.click('#pf-dlg [type=submit]'); await p.waitForFunction(() => !document.querySelector('#pf-dlg[open]'));

@@ -22,7 +22,7 @@ export async function afficherObjets(conteneur, svg) {
     const f = recherche.trim().toLowerCase(), liste = objets.filter((o) => (!piece || o.piece === piece) && (!f || [o.nom, o.piece, o.note].some((t) => (t ?? '').toLowerCase().includes(f))));
     ecran.querySelector('#lo-liste').innerHTML = liste.length ? `<ul class="lo-cartes">${liste.map((o) => { const sous = [o.piece, o.prix ? euros(o.prix) : ''].filter(Boolean).join(' · ');
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${o.id}"><span class="lo-icone${o.photoMaj ? ' lo-couv' : ''}"${o.photoMaj ? ` data-couv="${o.id}"` : ''}>${svg('lampe')}</span>
-        <span class="lo-texte"><b>${echapper(o.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`; }).join('')}</ul>` : `<p class="gr-vide">${objets.length ? 'Aucun objet ne correspond.' : 'Mon premier objet : appuie sur +.'}</p>`;
+        <span class="lo-texte"><b>${echapper(o.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`; }).join('')}</ul>` : `<div class="gr-vide">${objets.length ? 'Aucun objet ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier objet</span></button>`}</div>`;
     for (const s of ecran.querySelectorAll('[data-couv]')) { const b = await lirePhoto(s.dataset.couv).catch(() => null); if (b && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="" loading="lazy">`; }
   }
   const recharger = async () => { await charger(); await dessiner(); };

@@ -17,8 +17,11 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   await p.goto(ADRESSE); await p.waitForTimeout(300);
   await ecrire(p, []); await p.reload(); await p.waitForSelector('#zones .zone');
 
-  ok((await p.$eval('.marque', (e) => e.textContent)).includes('Mes Rêves') && (await p.$eval('#titre-accueil', (e) => e.textContent)).includes('Bienvenue'), 'En-tête « Mes Rêves » et « Bienvenue ! »');
-  ok((await p.$eval('.accroche', (e) => e.textContent)) === 'Organise tes envies, vis tes rêves.', 'Accroche en italique');
+  ok((await p.$eval('.marque', (e) => e.textContent)).includes('Mes Rêves') && (await p.$eval('#titre-accueil', (e) => e.textContent)).match(/^Bon(jour|soir)/), 'En-tête « Mes Rêves » et bonjour ou bonsoir selon l’heure');
+  ok(await p.$eval('#accueil', (e) => { const y = (q) => e.querySelector(q).getBoundingClientRect().top; return y('#titre-accueil') < y('.jours') && y('.jours') < y('#zones'); }) && await p.$eval('#recents', (e) => e.hidden), 'Ma journée juste sous le bonjour, puis les sphères ; pas de raccourcis tant que je n’ai rien ouvert');
+  for (const h of ['garde-robe/dressing', 'maison/courses', 'journal/memos', 'relations/contacts', 'maison/courses']) { await p.goto(ADRESSE + '#/' + h); await p.waitForTimeout(250); }
+  await p.goto(ADRESSE + '#/'); await p.waitForTimeout(400);
+  ok((await p.$$eval('#recents .recent b', (l) => l.map((e) => e.textContent))).join() === 'Courses,Contacts,Mémos,Dressing', 'Mes derniers écrans : les plus ouverts d’abord, posés tout seuls');
   const noms = await p.$$eval('#zones .zone-nom', (z) => z.map((e) => e.textContent.trim()));
   ok(noms.join(',') === 'Santé,Garde-robe,Beauté,Sport,Journal,Objectifs,Habitudes,Méthode des J,Maison,Finances,Voyages,Relations,Cinémathèque,Inspiration', 'Quatorze cartes de sphère, en groupes : ' + noms.join(', '));
   const cols = await p.$eval('#zones .zones', (z) => new Set([...z.children].slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().left))).size);

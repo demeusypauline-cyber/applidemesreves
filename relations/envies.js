@@ -6,7 +6,7 @@ import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../gar
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
 import { apercuLien, completerLecture } from '../garde-robe/synchro.js';
-import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe } from './lier.js';
+import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe, sphereDe, sansBoutique } from './lier.js';
 import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './cadeaux.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages, ajouterCategorie } from '../garde-robe/reglages.js';
@@ -185,7 +185,7 @@ export async function afficherEnvies(conteneur, svg) {
     ecran.classList.toggle('ev-choix', !!choix); const plus = ecran.querySelector('#ev-ajouter'); plus.innerHTML = svg(choix ? 'coche' : 'plus'); if (choix) plus.setAttribute('aria-label', 'Que faire des idées touchées');
     ecran.classList.remove('ev-vue-cadeaux'); ecran.querySelector('#ev-onglets').innerHTML = onglets();
     ecran.querySelector('#ev-liste').innerHTML = `${pastilles(svg)}
-      ${liste.length ? parGroupe(svg, liste, { inspis: vision, tous: idees, sous: () => '' }) : `<p class="gr-vide">${sphereVu ? `Rien dans ${SPHERES[sphereVu].nom}.` : `${personne ? 'Sa' : 'Ma'} première idée : appuie sur +.`}</p>`}
+      ${liste.length ? parGroupe(svg, liste, { inspis: vision, tous: idees, sous: () => '' }) : `<div class="gr-vide">${sphereVu ? `Rien dans ${SPHERES[sphereVu].nom}.` : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>${personne ? 'Sa' : 'Ma'} première idée</span></button>`}</div>`}
       ${genreVu === 'general' || choix ? '' : htmlCadeaux(svg, vus, false)}`;
     if (choix) ecran.querySelectorAll('[data-idee]').forEach((b) => b.setAttribute('aria-pressed', choix.has(b.dataset.idee)));
     if (personne) ecran.querySelector('#ev-zone-evite').innerHTML = `<details class="ev-evite"${eviteOuvert ? ' open' : ''}><summary>${svg('attention')}<span>À éviter</span>${evites.length ? `<small>${evites.length}</small>` : ''}</summary>
@@ -348,9 +348,13 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
     const r = lu ? await completerLecture(lu, lien) : await apercuLien(lien), maj = {};
     if (r.data) { await enregistrerPhoto(i.id, await photoLue(r)); maj.photoMaj = Date.now(); }
     const o = await relire(i.id); if (!o) return i.id;   // supprimée entre-temps : je ne la fais pas revenir
-    if (r.titre && o.titre === provisoire) maj.titre = r.titre.slice(0, 160);
+    if (r.titre && o.titre === provisoire) maj.titre = sansBoutique(r.titre, lien).slice(0, 160);
     if (nombre(r.prix) && !o.prix) { maj.prix = nombre(r.prix); maj.prixVerifie = Date.now(); }
-    await enregistrerObjet({ ...o, ...maj, modifie: Date.now() });
+    const n = { ...o, ...maj, modifie: Date.now() };
+    if (liste.personne === MOI && !o.sphere) {   // la sphère se devine quand c'est sûr (Intimissimi → Habit, « Eau de parfum » → Parfum)
+      n.sphere = sphereDe(n.titre, lien) || null; if (n.sphere === 'habit') { n.categorie = categorieDe(n.titre) || null; if (n.categorie) await ajouterCategorie(n.categorie); }
+    }
+    await enregistrerObjet(n); if (n.sphere && n.sphere !== o.sphere) await lierIdee(n, false, o, false);
     const manque = [!r.data && 'photo', !nombre(r.prix) && 'prix'].filter(Boolean); dire(manque.length ? `Ajouté, sans ${manque.join(' ni ')} : la page ne les donne pas` : 'Ajouté');
   } catch (err) { dire(/boutique bloque/.test(err.message) ? 'Ajouté. Cette boutique bloque la lecture automatique : ouvre l’idée pour mettre la photo et le prix' : `Ajouté, sans photo ni prix : ${err.message}`); }
   return i.id;
@@ -423,7 +427,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="${pageEnvies ? 'Retour' : 'Fermer'}">${iconeRetour(svg)}</button></div>
       <div class="ev-vision">${photos.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('')}
         <label class="ev-ajout-inspi" aria-label="Ajouter des photos d’inspiration">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-planche-fichier" hidden></label></div>
-      ${objets.length ? grille(svg, objets, { inspis: new Map(), tous }) : '<p class="gr-vide">Aucun objet : appuie sur +.</p>'}
+      ${objets.length ? grille(svg, objets, { inspis: new Map(), tous }) : '<div class="gr-vide">'+`<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ajouter</span></button>`+'</div>'}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-ajouter-objet aria-label="Ajouter un objet dans cette planche">${svg('plus')}</button></div></div>`;
     for (const e of dlg.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
     await remplirPhotos(dlg);

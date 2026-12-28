@@ -1961,7 +1961,7 @@
     var dn = list.filter(function (it) { return plIsDone(it, iso); }), tot = 0, fait = 0; list.forEach(function (it) { tot += it.m || 0; if (plIsDone(it, iso)) fait += it.m || 0; });
     var h = el('div', 'card pl-resume'), pc = list.length ? Math.round(dn.length / list.length * 100) : 0;
     h.appendChild(el('h2', '', list.length ? dn.length + ' sur ' + list.length + ' faites · ' + pc + ' %' : 'Journée libre'));
-    var bar = el('div', 'bar'), fl = el('i'); fl.style.width = pc + '%'; bar.appendChild(fl); h.appendChild(bar);
+    if (list.length) { var bar = el('div', 'bar'), fl = el('i'); fl.style.width = pc + '%'; bar.appendChild(fl); h.appendChild(bar); }
     if (list.length) h.appendChild(el('div', 'muted', 'Prévu : ' + fm(tot) + ' · fait : ' + fm(fait) + ' · reste : ' + fm(tot - fait)));
     box.appendChild(h);
     plExams(iso).forEach(function (m) { box.appendChild(plExamBlk(m)); });
@@ -1975,7 +1975,6 @@
     var timed = list.filter(function (it) { return it.h; }), free = list.filter(function (it) { return !it.h; });
     if (timed.length) { var tl = el('div', 'ptl'); timed.forEach(function (it) { var r = el('div', 'ptr'); r.appendChild(el('div', 'pth', it.h)); r.appendChild(plBlock(it, iso)); tl.appendChild(r); }); box.appendChild(tl); }
     if (free.length) { box.appendChild(el('div', 'ptitle', 'Dans la journée')); free.forEach(function (it) { box.appendChild(plBlock(it, iso)); }); }
-    if (!list.length) box.appendChild(el('p', 'muted', 'Rien de prévu. Touche le bouton + pour ajouter une tâche.'));
   }
   function plSem(box) {
     var n = plD0(), mon = n - wd(n), T = TODAY();

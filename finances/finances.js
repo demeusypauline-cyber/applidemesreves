@@ -57,7 +57,7 @@ export async function afficherBudget(conteneur, svg) {
     conteneur.innerHTML = `<div class="gr fi"><section class="fi-reste"><p>Reste à vivre</p><b class="${reste < 0 ? 'fi-negatif' : ''}">${euros(reste, m)}</b>
       <div class="fi-outils"><button type="button" class="gr-icone gr-icone-discrete" id="fi-revenu" aria-label="Mon revenu mensuel">${svg('crayon')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-masquer" aria-pressed="${m}" aria-label="Masquer les montants">${svg('filtre')}</button></div></section>
       ${courbe}
-      <ul class="fi-liste" id="fi-env">${lignes || ''}</ul>${lignes ? '' : `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute une dépense ou un budget par catégorie.</span></div>`}
+      <ul class="fi-liste" id="fi-env">${lignes || ''}</ul>${lignes ? '' : `<div class="gr-vide"><button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ma première dépense</span></button></div>`}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-plus" id="fi-budget" aria-label="Fixer un budget">${svg('plus')}</button></div></div>`;
     const ouvrirEnv = (c) => fenetre(svg, 'fi-dlg-env', 'Budget du mois', `${choixCategorie(svg, c)}${champMontant(enveloppes.find((e) => e.categorie === c)?.prevu, 'Prévu par mois')}`, {
       apres: dessiner, enregistrer: async (f) => { const cat = f.categorie.value; await ecrireObjet({ id: 'env-' + cat, nature: 'enveloppe', categorie: cat, prevu: nombre(f.montant.value), cree: Date.now(), modifie: Date.now() }); } });

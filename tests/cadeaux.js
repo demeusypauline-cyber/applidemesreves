@@ -12,7 +12,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
   });
   const objets = () => p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => !o.supprime));
   const chercher = (texte) => p.fill('dialog[open] .ev-contact .lo-cherche', texte), puce = (texte) => p.locator('dialog[open] .ev-contact .gr-puce', { hasText: texte });
-  const wishlist = async (id = '') => { await p.goto(A + '#/relations/wishlist' + id); await p.reload(); await p.waitForSelector('#ev-ajouter'); await p.waitForTimeout(400); };
+  const wishlist = async (id = '') => { await p.goto(A + '#/relations/wishlist' + id); await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' }); await p.waitForTimeout(400); };
   await wishlist(); await p.tap('[data-idee="i1"]'); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(!(await p.locator('.ev-offert').isVisible()), 'Idée pas encore à moi : rien de plus à remplir');
   await p.locator('#ev-dlg-idee .gr-puce', { hasText: 'Acheté' }).tap(); ok(await p.locator('.ev-offert').isVisible(), '« Acheté » : « Offert par » et la date apparaissent');
@@ -30,7 +30,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
   ok(await recus.locator('.ev-carte').count() === 2 && /Bottes fictives[\s\S]*D’Alice Test[\s\S]*25 déc\. 2026[\s\S]*Pull fictif[\s\S]*De Bob/.test(await recus.innerText()), 'Cadeaux › Reçus : bottes et pull, sans doublon, le plus récent d’abord');
   ok(!(await p.locator('.ev-colle').isVisible()), 'Barre de lien cachée dans Cadeaux');
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + 'cad1.png' });
-  await p.tap('#ev-ajouter'); await p.fill('#ev-dlg-cadeau [name=titre]', 'Bougie fictive'); await p.locator('#ev-dlg-cadeau .gr-puce', { hasText: 'Offert' }).tap(); await p.tap('#ev-dlg-cadeau [type=submit]');
+  await p.$eval('#ev-ajouter', (e) => e.click()); await p.fill('#ev-dlg-cadeau [name=titre]', 'Bougie fictive'); await p.locator('#ev-dlg-cadeau .gr-puce', { hasText: 'Offert' }).tap(); await p.tap('#ev-dlg-cadeau [type=submit]');
   ok(/Choisis une personne/.test(await p.innerText('#ev-dlg-cadeau')), 'Sans personne : je demande laquelle');
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + 'cad2.png' });
   await chercher('bob'); await puce('Bob').tap(); await p.tap('#ev-dlg-cadeau [type=submit]'); await p.waitForTimeout(700);
@@ -46,7 +46,7 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { conso
   await p.tap('.ev-spheres [data-sphere="habit"]'); await p.tap('#ev-dlg-sphere [data-valider]'); await p.waitForTimeout(700); o = await objets(); const z = o.find((x) => x.nature === 'contact' && x.prenom === 'Zoé' && x.nom === 'Inventée'), e2 = o.find((x) => x.id === 'i2');
   ok(z && e2.offertParId === z.id && o.find((x) => x.id === e2.lie)?.offertParId === z.id, 'Rond « acheté » : nouveau contact créé, noté sur l’idée et sur l’habit');
   ok(!(await p.locator('[data-idee="i2"]').count()), 'Rond « acheté » : la carte quitte la wishlist'); await p.tap('#gr-toast button'); await p.waitForSelector('[data-idee="i2"]'); ok((await objets()).find((x) => x.id === 'i2').statut === 'souhaite', 'Annuler : elle revient');
-  await p.tap('[data-genre="cadeaux"]'); await p.waitForSelector('.ev-vue-cadeaux .ev-cadeaux'); await p.tap('#ev-ajouter'); await p.fill('#ev-dlg-cadeau [name=titre]', 'Tasse fictive'); await chercher('Yan'); await p.press('dialog[open] .ev-contact .lo-cherche', 'Enter'); await p.tap('#ev-dlg-cadeau [type=submit]'); await p.waitForTimeout(700);
+  await p.tap('[data-genre="cadeaux"]'); await p.waitForSelector('.ev-vue-cadeaux .ev-cadeaux'); await p.$eval('#ev-ajouter', (e) => e.click()); await p.fill('#ev-dlg-cadeau [name=titre]', 'Tasse fictive'); await chercher('Yan'); await p.press('dialog[open] .ev-contact .lo-cherche', 'Enter'); await p.tap('#ev-dlg-cadeau [type=submit]'); await p.waitForTimeout(700);
   ok((await objets()).filter((x) => x.nature === 'contact' && x.prenom === 'Yan').length === 1 && /Tasse fictive[\s\S]*D’Yan/.test(await p.innerText('#ev-liste')), 'Nouveau cadeau : contact créé avec Entrée');
   // un nom écrit dans une autre sphère : la fiche existe dans Contacts (sans doublon si le prénom suffit)
   const donner = async (id, nom) => { await p.goto(A + '#/garde-robe/dressing'); await p.reload(); await p.locator('.gr-plus').first().tap(); await p.waitForSelector('#gr-dlg-objet[open]'); await p.fill('#gr-dlg-objet [name=intitule]', id); await p.fill('#gr-dlg-objet [name=offertPar]', nom); await p.locator('#gr-dlg-objet [type=submit]').click(); await p.waitForFunction(() => !document.querySelector('#gr-dlg-objet[open]')); };

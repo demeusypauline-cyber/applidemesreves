@@ -185,7 +185,7 @@ export async function afficherTags(conteneur, svg) {
     const sans = contacts.filter((c) => !c.tags?.length);
     const groupe = async (nom, membres) => `<section class="gr-stat re-groupe"><div class="re-groupe-tete"><h2>${echapper(nom)} <small>${membres.length}</small></h2>${nom === 'Sans tag' ? '' : `<button type="button" class="gr-icone gr-icone-discrete" data-groupe="${echapper(nom)}" aria-label="Modifier le groupe ${echapper(nom)}">${svg('crayon')}</button>`}</div>
       <ul class="re-rangee">${(await Promise.all(membres.sort(triNom).map(async (c) => `<li><button type="button" class="re-membre" data-ouvrir="${c.id}">${await avatar(c)}<span>${echapper(c.prenom || nomComplet(c))}</span></button></li>`))).join('')}</ul></section>`;
-    ecran.innerHTML = !contacts.length ? `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute des personnes dans Contacts.</span></div>`
+    ecran.innerHTML = !contacts.length ? `<div class="gr-vide"><a class="gr-pilule" href="#/relations/contacts">${svg('plus')}<span>Ma première personne</span></a></div>`
       : (await Promise.all([...tags.map((t) => groupe(t, contacts.filter((c) => c.tags?.includes(t)))), ...(sans.length ? [groupe('Sans tag', sans)] : [])])).join('');
   }
   ecran.addEventListener('click', (e) => {
@@ -238,7 +238,7 @@ export async function afficherAgenda(conteneur, svg) {
       const cases = [...Array(dec)].map(() => '<i class="re-an-vide"></i>');
       for (let j = 1; j <= nb; j++) { const ev = par.get(`${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`); cases.push(`<i class="${ev ? 're-an-ev' : 're-an-j'}${estAuj(m, j) ? ' re-an-auj' : ''}"></i>`); }
       const total = [...par].filter(([k]) => k.startsWith(String(m).padStart(2, '0') + '-')).reduce((t, [, l]) => t + l.length, 0);
-      return `<button type="button" class="gr-stat re-an-mois" data-mois="${m}" aria-pressed="${moisOuvert === m}"><b>${new Date(annee, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</b><span class="re-an-grille">${cases.join('')}</span><small>${total ? `${total} date${total > 1 ? 's' : ''}` : 'rien'}</small></button>`;
+      return `<button type="button" class="gr-stat re-an-mois" data-mois="${m}" aria-pressed="${moisOuvert === m}"><b>${new Date(annee, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</b><span class="re-an-grille">${cases.join('')}</span><small>${total ? `${total} date${total > 1 ? 's' : ''}` : '&nbsp;'}</small></button>`;
     };
     let detail = '';
     if (moisOuvert) {
@@ -251,7 +251,7 @@ export async function afficherAgenda(conteneur, svg) {
   async function dessiner() {
     if (vue === 'annee') return dessinerAnnee();
     const tous = contacts.flatMap((c) => evenements(c).map((e) => ({ ...e, c }))).filter((e) => e.dans <= 365).sort((x, y) => x.dans - y.dans || nomComplet(x.c).localeCompare(nomComplet(y.c), 'fr'));
-    if (!tous.length) { ecran.innerHTML = `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute des anniversaires et des dates importantes sur les fiches.</span></div>`; return; }
+    if (!tous.length) { ecran.innerHTML = `<div class="gr-vide"><button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ma première date</span></button></div>`; return; }
     const mois = new Map();
     for (const e of tous) { const m = new Date(e.date + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); if (!mois.has(m)) mois.set(m, []); mois.get(m).push(e); }
     ecran.innerHTML = [...mois].map(([m, l]) => `<section class="gr-stat re-groupe"><h2>${echapper(m)} <small>${l.length}</small></h2><ul class="re-agenda-liste">${l.map((e) => {

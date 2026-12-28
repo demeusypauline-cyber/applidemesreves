@@ -100,7 +100,7 @@ export async function afficherArbre(conteneur, svg) {
   conteneur.innerHTML = '<div class="gr re re-arbre" id="re-arbre"></div>';
   const ecran = conteneur.querySelector('#re-arbre');
   async function dessiner() {
-    if (!contacts.length) { ecran.innerHTML = `<div class="gr-vide" role="status">${svg('plus')}<span class="sr">Ajoute des personnes dans Contacts.</span></div>`; return; }
+    if (!contacts.length) { ecran.innerHTML = `<div class="gr-vide"><a class="gr-pilule" href="#/relations/contacts">${svg('plus')}<span>Ma première personne</span></a></div>`; return; }
     const moi = contacts.find((c) => (c.prenom ?? '').trim().toLowerCase() === 'moi');
     const { html, pos } = await htmlArbre(contacts, lienParents(liens, contacts), moi?.id, svg);
     const aPlacer = contacts.filter((c) => !pos.has(c.id) && c.tags?.includes('Famille'));
@@ -114,7 +114,11 @@ export async function afficherArbre(conteneur, svg) {
         ${aPlacer.length ? `<h3>À placer</h3><ul class="re-arbre-liste">${(await Promise.all(aPlacer.map(puce))).join('')}</ul>` : ''}</section>
       <section class="re-bloc"><h2>${svg('contacts')}Mes amis</h2>
         ${branches.length ? branches.join('') : '<p class="vide">Pas encore d’amis.</p>'}</section>`;
-    if (moi) centrer(ecran, pos, moi.id);
+    const defile = ecran.querySelector('.re-arbre-defile');
+    if (moi) centrer(ecran, pos, moi.id); else if (defile) {   // sans « Moi » : l'arbre s'ouvre là où il y a le plus de monde
+      const l = [...pos.values()], xs = l.map((p) => p.x), w = defile.clientWidth, vus = (g) => { const v = l.filter((p) => p.x - 40 >= g && p.x + 40 <= g + w); return 100 * new Set(v.map((p) => p.y)).size + v.length; };
+      defile.scrollLeft = xs.map((x) => x - 44).sort((g, h) => vus(h) - vus(g) || g - h)[0] ?? 0;
+    }
   }
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); liens = await liensVisibles(); await dessiner(); };
   ecran.addEventListener('click', (e) => { const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, recharger); });

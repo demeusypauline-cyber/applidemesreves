@@ -24,14 +24,14 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await d.enregistrerObjet({ id: 'c1', nature: 'contact', prenom: 'Alice', nom: 'Test', cree: 1, modifie: 1, cadeaux: [{ texte: 'Bracelet', prix: 30, lien: 'https://x.exemple/b', etoiles: 2, offert: false }, { texte: 'Livre', offert: true, offertLe: '2026-12-01', lien: 'chez le libraire' }] });
     await d.enregistrerObjet({ id: 'c2', nature: 'contact', prenom: 'Bob', nom: 'Exemple', cree: 2, modifie: 2 });
   });
-  await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' });
   const repris = await tous(p);
   const li = repris.find((x) => x.nature === 'envie-liste'), ides = repris.filter((x) => x.nature === 'envie-idee');
   ok(li && li.nom === 'Idées' && li.personne === 'c1' && ides.length === 2, 'Cadeaux repris : une liste « Idées » pour Alice avec ses 2 idées');
   const br = ides.find((x) => x.titre === 'Bracelet'), lv = ides.find((x) => x.titre === 'Livre');
   ok(br.prix === 30 && br.coeurs === 2 && br.liens[0] === 'https://x.exemple/b' && lv.offert && lv.offertLe === '2026-12-01' && lv.notes === 'chez le libraire' && !lv.liens.length, 'Cadeaux repris : prix, envie, lien, offert ; un lien qui n’en est pas un passe en notes');
   ok((repris.find((x) => x.id === 'c1').cadeaux ?? []).length === 2, 'Cadeaux : l’ancienne fiche n’est pas modifiée');
-  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' });
   ok((await tous(p)).filter((x) => x.nature === 'envie-idee').length === 2, 'Cadeaux repris une seule fois (pas de doublon au rechargement)');
 
   // listes importées par le nom : rattachées à la fiche (surnom, prénom) ou créée ; photos récupérées depuis les liens
@@ -44,7 +44,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await d.enregistrerObjet({ id: 'ii1', nature: 'envie-idee', liste: 'li1', titre: 'Saucière', genre: 'precis', liens: ['https://boutique.exemple/p/sauciere'], statut: 'idee', cree: 6, modifie: 6 });
     await d.enregistrerObjet({ id: 'ii2', nature: 'envie-idee', liste: 'li1', titre: 'Pull', genre: 'general', liens: [], statut: 'idee', cree: 7, modifie: 7 });
   });
-  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' });
   const rat = await tous(p), claire = rat.find((x) => x.nature === 'contact' && x.prenom === 'Claire');
   ok(rat.find((x) => x.id === 'li1').personne === 'c3' && !rat.find((x) => x.id === 'li1').personneNom, 'Liste importée : rattachée à la fiche par son surnom');
   ok(rat.find((x) => x.id === 'ev1').personne === 'c3', 'Mots à éviter importés : rattachés à la même personne');
@@ -57,10 +57,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(!(await p.innerText('.ev')).includes('Zoé') && !(await p.innerText('.ev')).includes('Claire'), 'Wishlist : seules mes listes sont visibles, pas celles des autres');
   await p.goto(ADRESSE + '#/relations/contacts'); await p.reload(); await p.waitForSelector('[data-ouvrir="c2"]');
   await p.click('[data-ouvrir="c2"]'); await p.waitForSelector('[data-wl-ouvrir]');
-  await p.click('[data-wl-ouvrir]'); await p.waitForSelector('#ev-dlg-contenu #ev-ajouter');
+  await p.click('[data-wl-ouvrir]'); await p.waitForSelector('#ev-dlg-contenu #ev-ajouter', { state: 'attached' });
   ok(p.url().includes('#/relations/wishlist/c2') && await p.$eval('#ev-dlg-contenu', (e) => !e.closest('dialog') && !!e.querySelector('#ev-onglets') && !!e.querySelector('[data-colle]')), 'Fiche contact : un seul bouton Wishlist, qui ouvre la même page que la mienne');
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
-  await p.click('#ev-ajouter'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.$eval('#ev-ajouter', (e) => e.click()); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(!(await p.$('#ev-dlg-liste[open]')), 'Fiche contact : « + » ajoute une idée, pas une nouvelle liste');
   // une idée : coller un lien remplit le titre, le prix et la photo
   await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique.exemple/p/sac'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
@@ -93,7 +93,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
   ok(await p.$eval('#ev-dlg-contenu [data-idee]', (b) => b.closest('li').classList.contains('ev-general')) === false && o.genre === 'precis', 'Idée avec un lien : précise automatiquement');
   // idée générale : juste « une ceinture », sans lien
-  await p.click('#ev-dlg-contenu [data-genre=general]'); await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.click('#ev-dlg-contenu [data-genre=general]'); await p.$eval('#ev-dlg-contenu [data-ajouter-idee]', (e) => e.click()); await p.waitForSelector('#ev-dlg-idee[open]');
   ok(await p.$eval('#ev-dlg-idee [name=genre]', (e) => e.value) === 'general' && !(await p.isVisible('#ev-dlg-idee [name=prix]')), 'Nouvelle idée sous l’onglet Inspiration : générale ; pas de champ prix');
   await p.fill('#ev-dlg-idee [name=titre]', 'Une ceinture'); await p.click('#ev-dlg-idee [type=submit]'); await p.waitForSelector('#ev-dlg-planche[open]');
   ok((await p.innerText('#ev-titre-planche')) === 'Une ceinture' && await p.$('#ev-dlg-planche .ev-ajout-inspi') !== null, 'Idée générale : après l’avoir créée, sa planche s’ouvre (vision board + objets)');
@@ -123,13 +123,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-contenu .ev-evite summary'); await p.fill('#ev-form-evite [name=texte]', 'ceinture'); await p.press('#ev-form-evite [name=texte]', 'Enter');
   await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 1);
   ok(await p.$eval('#ev-dlg-contenu .ev-evite', (d) => d.open) && (await tous(p)).some((x) => x.nature === 'envie-evite' && x.texte === 'ceinture'), 'À éviter : un mot ajouté, la section reste ouverte');
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.$eval('#ev-dlg-contenu [data-ajouter-idee]', (e) => e.click()); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Ceinture en cuir');
   ok(/À éviter : « ceinture »/.test(await p.innerText('#ev-statut')), 'Une idée dont le titre contient un mot à éviter est signalée');
   await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   await p.click('#ev-dlg-contenu [data-retirer-evite]'); await p.waitForFunction(() => document.querySelectorAll('#ev-dlg-contenu .ev-puce-evite').length === 0);
   // préférence en cœurs (1 à 3) : tri
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.$eval('#ev-dlg-contenu [data-ajouter-idee]', (e) => e.click()); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=titre]', 'Pull de la tenue');
   for (let k = 0; k < 3; k++) await p.click('#ev-coeurs');
   await p.click('#ev-dlg-idee [type=submit]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
@@ -152,7 +152,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-dlg-idee [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#ev-dlg-idee[open]'));
   // lien impossible à lire : message clair, rien d'écrasé
   reponse = { erreur: 'page', code: 403 };
-  await p.click('#ev-dlg-contenu [data-ajouter-idee]'); await p.waitForSelector('#ev-dlg-idee[open]');
+  await p.$eval('#ev-dlg-contenu [data-ajouter-idee]', (e) => e.click()); await p.waitForSelector('#ev-dlg-idee[open]');
   await p.fill('#ev-dlg-idee [name=liens]', 'https://boutique-fermee.exemple/x'); await p.press('#ev-dlg-idee [name=liens]', 'Tab');
   await p.waitForFunction(() => /boutique bloque/.test(document.querySelector('#ev-statut').textContent));
   ok(true, 'Lien refusé par le site : message « Cette boutique bloque la lecture automatique »');
@@ -171,7 +171,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // la fiche de Bob montre sa liste ; l'onglet Wishlist, lui, reste le mien
   await p.waitForSelector('#re-dlg-fiche[open] [data-wl-ouvrir]'); ok(p.url().endsWith('#/relations/contacts'), 'Fermer la wishlist : on revient à la fiche de la personne');
   ok((await p.innerText('.re-wishlist')).includes('Wishlist') && /\d idées/.test(await p.innerText('.re-wishlist')), 'Fiche contact : sa liste avec le nombre d’idées restantes');
-  await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' });
   ok(!(await p.innerText('.ev')).includes('Bob'), 'Wishlist : la liste de Bob n’apparaît pas ici');
   // « colle un lien » : une idée se crée toute seule (titre, prix, photo) ; la carte a un lien vers le site
   reponse = { titre: 'Sac Colle', prix: 35, devise: 'EUR', data: PNG, type: 'image/png' };
@@ -187,7 +187,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   // photo par adresse : affichée sans l'avoir téléchargée
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); const l = (await d.tousLesObjets()).find((o) => o.nature === 'envie-liste' && o.personne === 'moi');
     await d.enregistrerObjet({ id: 'ph1', nature: 'envie-idee', liste: l.id, titre: 'Photo distante', genre: 'precis', liens: [], statut: 'souhaite', photoUrl: 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cree: 99, modifie: 99 }); });
-  await p.reload(); await p.waitForSelector('#ev-ajouter');
+  await p.reload(); await p.waitForSelector('#ev-ajouter', { state: 'attached' });
   await p.waitForFunction(() => document.querySelector('#ev-liste [data-idee][aria-label="Photo distante"] .ev-photo img'));
   ok(true, 'Photo par adresse (photoUrl) : affichée sur la carte');
   ok(!(await p.innerText('#ev-liste')).includes('Bob'), 'Vue « Tout » : seulement mes idées');

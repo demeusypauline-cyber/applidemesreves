@@ -233,3 +233,79 @@
   & .gr-recherche > input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; inline-size: 24px; block-size: 24px; margin: 0 0 0 8px; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6l-12 12M6 6l12 12'/%3E%3C/svg%3E") center / 20px no-repeat; }
   & :is(.lo-cherche-champ, .lo-nouvelle) > input::-webkit-search-cancel-button { display: none; }
 }
+
+/* ---- finitions (nuit du 28 décembre 2026) ---- */
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* accueil : bonjour, ma journée, mes derniers écrans, puis les sphères */
+  & #accueil .accueil-tete { margin-block-end: 20px !important; }
+  & #accueil .accueil-titre { margin-block-end: 0 !important; }
+  & #accueil #titre-accueil { font-size: clamp(2.1rem, 9vw, 3rem) !important; }
+  & #accueil .jours { margin-block: 22px 0 !important; }
+  & #accueil #recents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block-start: 30px; }
+  & #accueil #recents[hidden] { display: none; }
+  @media (min-width: 700px) { & #accueil #recents { grid-template-columns: repeat(3, minmax(0, 1fr)); } & #accueil #recents:not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  & #accueil .recent { display: flex; align-items: center; gap: 10px; min-inline-size: 0; block-size: 56px; overflow: hidden; border-radius: 6px; background: var(--sp-voile); color: var(--sp-encre); text-decoration: none; }
+  & #accueil .recent i { flex: none; display: grid; place-items: center; inline-size: 56px; block-size: 56px; background: var(--r-fond); color: var(--r-encre); }
+  & #accueil .recent svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & #accueil .recent b { min-inline-size: 0; padding-inline-end: 8px; font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & #accueil .recent { --r-fond: #D5306D; --r-encre: #fff; }
+  & #accueil .recent:nth-child(6n + 2), & #accueil .recent:nth-child(6n + 6) { --r-fond: #F5E8AA; --r-encre: #000; }
+  & #accueil .recent:nth-child(6n + 3) { --r-fond: #EF92C1; --r-encre: #000; }
+  & #accueil .recent:nth-child(6n + 4) { --r-fond: #72263D; --r-encre: #fff; }
+  &[data-theme="sombre"] #accueil .recent:nth-child(6n + 4) { --r-fond: #F8D8E6; --r-encre: #000; }
+  @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) #accueil .recent:nth-child(6n + 4) { --r-fond: #F8D8E6; --r-encre: #000; } }
+  & #accueil .recent:active, & #accueil .zone:active { opacity: .7; }
+  & #accueil #zones { margin-block-start: 30px !important; }
+
+  /* écran vide : une icône, un bouton, rien d'autre */
+  & #sphere .contenu .gr-vide { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-block-size: min(46dvh, 380px); display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 20px; inline-size: 100%; grid-column: 1 / -1; color: var(--sp-encre) !important; font-weight: 600; text-align: center; }
+  & #sphere .contenu .gr-vide p { color: inherit !important; }
+  & #sphere .gr-vide > svg, & #sphere .vide-icone svg { inline-size: 56px !important; block-size: 56px !important; fill: none; stroke: var(--sp-choix) !important; stroke-width: 1.3 !important; stroke-linecap: round; stroke-linejoin: round; }
+  & #sphere .vide-icone { display: grid; }
+  & #sphere .contenu:has(.gr-vide .gr-pilule:is([data-ajouter], [data-plus])) .gr-plus { display: none !important; }   /* un seul bouton « ajouter » */
+
+  /* haut de page : moins de vide, le même départ partout */
+  & #sphere .entete-sphere { margin-block-end: 14px !important; padding-block-end: 0 !important; }
+  & #sphere :is(#jo-outils, #jo-souvenirs):empty { display: none !important; }
+
+  /* agenda des dates : flèches de côté, jours aux couleurs de la page */
+  & #sphere [data-annee="-1"] svg { rotate: -90deg; } & #sphere [data-annee="1"] svg { rotate: 90deg; }
+  & #sphere .re-an-j { background: var(--sp-voile) !important; }
+  & #sphere .re-an-ev { background: var(--sp-choix) !important; }
+  & #sphere .re-an-mois small { color: var(--sp-doux) !important; }
+  & #sphere .re-rangee { align-items: start !important; }
+
+  /* icônes et textes lisibles sur le bordeaux du mode sombre */
+  & #sphere .vg-rond { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
+  & #sphere .vg-rond svg { color: inherit !important; stroke: currentColor !important; }
+  & #sphere .gr-vignette-photo { background: var(--sp-carte) !important; }
+  & #sphere .gr-vignette-photo > span { -webkit-line-clamp: 3 !important; color: var(--sp-encre) !important; padding: 0 8px !important; block-size: auto !important; }
+
+  /* cartes sans photo : la même couleur que les listes, en clair comme en sombre */
+  & #sphere :is(.gr-carte .gr-photo, .ev-photo):not(:has(img)) { background: var(--sp-carte) !important; }
+  & #sphere :is(.gr-carte .gr-photo, .ev-photo):not(:has(img)) svg { color: var(--sp-choix) !important; stroke: var(--sp-choix) !important; }
+  /* la pièce choisie : un anneau net, sans ombre décalée */
+  & #sphere .gr-ecran-tenue .gr-carrousel > li[aria-current="true"] .gr-photo { box-shadow: 0 0 0 3px var(--sp-choix) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* santé : le calendrier est posé sur la page, en sombre comme en clair */
+  & #sphere .sa-agenda { background: none !important; padding: 0 !important; box-shadow: none !important; }
+  & #sphere :is(.gr-carrousel, .gr-compo) .gr-photo:not(:has(img)) { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
+  & #sphere :is(.gr-carrousel, .gr-compo) .gr-photo:not(:has(img)) svg { stroke: var(--sp-choix) !important; color: var(--sp-choix) !important; }
+  & #sphere .sp-sport-carte { min-block-size: 64px; }
+  & #sphere .lo-icone:not(.re-avatar) { flex: none; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* une date commence par une majuscule, pas chaque mot */
+  & #sphere :is(.jo-page h2, .sp-mois, .fi-jour h2) { text-transform: none !important; }
+  & #sphere :is(.jo-page h2, .sp-mois, .fi-jour h2)::first-letter { text-transform: uppercase; }
+  /* mémos : des petites cartes pleines */
+  & #sphere .jo-memo { background: var(--sp-voile) !important; border-radius: 8px !important; padding: 12px 14px !important; }
+  & #sphere .jo-memo * { color: var(--sp-encre) !important; }
+}
+:is(#s #s #s, :root)[data-style="spotify"] {
+  /* agenda santé : un visage rempli garde ses traits noirs, dans les deux modes */
+  & #sphere .sa-bas .so-visage[class*="so-v"], & #sphere .sa-bas .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; }
+  & #sphere .ma-aujourdhui .ma-nomjour { color: var(--sp-choix) !important; }
+  & #sphere .gr-stat.jo-memo:not(.sa-carte, #s) { background: var(--sp-carte) !important; padding: 12px 14px !important; border-radius: 8px !important; }
+}

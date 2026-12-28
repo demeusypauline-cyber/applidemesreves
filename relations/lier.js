@@ -36,6 +36,24 @@ export function categorieDe(titre) {
   const mot = Object.keys(AUTRES_NOMS).find((m) => t.includes(` ${m} `) || t.includes(` ${m}s `) || t.includes(` ${m}x `));
   return mot && CATEGORIES.includes(AUTRES_NOMS[mot]) ? AUTRES_NOMS[mot] : '';
 }
+// La sphère d'une idée ajoutée par lien : seulement si la boutique ou le titre ne laisse pas de doute, sinon aucune (je choisis alors moi-même)
+const PARFUM = /\b(eau de (parfum|toilette|cologne)|extrait de parfum|parfum)\b/, MAQUILLAGE = /\b(mascara|rouge a levres|fond de teint|gloss|eye ?liner|blush|bronzer|highlighter|palette|fard|correcteur|anti ?cernes|crayon (yeux|levres)|poudre)\b/, SOIN = /\b(serum|creme (solaire|hydratante|visage|de jour|de nuit)|nettoyant|demaquillant|exfoliant|gommage|tonique|contour des yeux|spf ?\d*)\b/;
+const BOUTIQUES = [[/(^|\.)(intimissimi|calzedonia|tezenis|zara|hm|mango|bershka|stradivarius|pullandbear|asos|vinted|zalando|shein|uniqlo|jennyfer|undiz|etam|promod|kiabi|besson-chaussures|sezane|na-kd)\./, 'habit'],
+  [/(^|\.)(kikocosmetics|kikomilano|sephora|nocibe|marionnaud|lookfantastic|yves-rocher|typology|beautybay)\./, 'beaute'], [/(^|\.)(babelio|decitre|furet|livredepoche|placedeslibraires)\./, 'livre'], [/(^|\.)(ikea|maisonsdumonde|leroymerlin|hemahome)\./, 'maison']];
+export function sphereDe(titre, lien) {
+  const t = plat(titre); let h = ''; try { h = new URL(lien).hostname; } catch { /* pas d'adresse */ }
+  const boutique = BOUTIQUES.find(([r]) => r.test(h))?.[1] ?? '';
+  if (boutique && boutique !== 'beaute') return boutique;
+  if (PARFUM.test(t) && !/\b(sans|bougie|creme|gel|lait|deodorant)\b/.test(t)) return 'parfum';
+  if (boutique === 'beaute') return MAQUILLAGE.test(t) ? 'maquillage' : SOIN.test(t) ? 'soin' : '';
+  return '';
+}
+// « Robe longue - Rouge | Intimissimi » : le nom de la boutique en fin de titre s'enlève (il est déjà dans le lien)
+export function sansBoutique(titre, lien) {
+  let h = ''; try { h = new URL(lien).hostname.replace(/^www\./, ''); } catch { return titre; }
+  const nom = h.split('.').slice(0, -1).map((x) => x.replace(/[^a-z0-9]/g, '')), m = String(titre).match(/^(.{3,}?)\s*[|–—-]\s*([^|–—-]{2,40})$/), fin = m && plat(m[2]).replace(/ (com|fr|france|paris|officiel)\b/g, '').replace(/ /g, '');
+  return fin && nom.some((x) => x.length > 1 && (x === fin || (fin.length > 3 && x.startsWith(fin)) || fin === x + 'fr')) ? m[1].trim() : titre;
+}
 // fiche créée par le lien et jamais modifiée depuis (l'envoi de la photo ajoute 1 à « modifie »)
 const intacte = (o) => (o.modifie ?? 0) - (o.cree ?? 0) < 10;
 
