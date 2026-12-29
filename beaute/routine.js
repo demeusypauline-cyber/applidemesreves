@@ -2,7 +2,7 @@
 // La routine : un enregistrement « beaute-routine » (étapes : moment, nom, produit lié, jours de la semaine).
 // Le journal : une fiche par date « beaute-jour-AAAA-MM-JJ » (étapes faites + remarque). Tout est rangé avec
 // les objets de la garde-robe (synchronisation Drive et sauvegarde communes).
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 import { produitsVisibles } from './inventaire.js';
@@ -339,7 +339,10 @@ export async function afficherRoutine(conteneur, svg) {
       return garder({ peau }).then(dessiner);
     }
     if (e.target.closest('#bt-ajouter-symptome')) return ouvrirSymptome(svg, symptomes, async (liste) => { symptomes = liste; dessiner(); });
-    const rx = e.target.closest('[data-retirer-extra]'); if (rx) return garder({ extras: (fiche()?.extras ?? []).filter((x) => x.id !== rx.dataset.retirerExtra) }).then(dessiner);
+    const rx = e.target.closest('[data-retirer-extra]'); if (rx) {
+      const l = fiche()?.extras ?? [], parti = l.find((x) => x.id === rx.dataset.retirerExtra), jour = date;
+      return garder({ extras: l.filter((x) => x !== parti) }).then(dessiner).then(() => parti && annulable('Retiré', svg, async () => { if (date !== jour) return; await garder({ extras: [...(fiche()?.extras ?? []), parti] }); dessiner(); }));
+    }
     if (e.target.closest('#bt-ajouter-extra')) return ouvrirExtra(svg, produits, FORMES, async (x) => { await garder({ extras: [...(fiche()?.extras ?? []), x] }); dessiner(); });
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }
     const o = e.target.closest('[data-ouvrir]'); if (o) { date = o.dataset.ouvrir; vue = 'jour'; return dessiner(); }

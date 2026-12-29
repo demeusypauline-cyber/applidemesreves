@@ -54,7 +54,7 @@ const tous = (p) => p.evaluate(async () => {
   ok(da.some((d) => d.nom === 'Notre rencontre' && d.date === '2019-09-03') && await p.$('#re-dlg-date [name=personne]') === null, 'Date importante ajoutée depuis la fiche, sans choisir la personne');
   await p.click('[data-rythme="7"]'); await p.waitForSelector('[data-rythme="7"][aria-pressed=true]');
   ok((await tous(p)).find((x) => x.prenom === 'Alice').rythme === 7 && !(await p.innerText('#re-dlg-fiche')).includes('N’aime pas'), 'Fréquence de contact réglée sur la fiche ; plus de « N’aime pas » en double');
-  await p.fill('#re-couleur', 'vert'); await p.press('#re-couleur', 'Tab'); await p.waitForTimeout(250);
+  await p.fill('#re-couleur', 'vert'); await p.press('#re-couleur', 'Tab'); await p.waitForTimeout(700);
   ok((await tous(p)).find((x) => x.prenom === 'Alice').couleur === 'vert', 'Couleur préférée : enregistrée depuis la fiche');
   if (process.argv[2]) { await p.$eval('.re-perso', (e) => e.scrollIntoView()); await p.screenshot({ path: process.argv[2] }); }
   await p.fill('#re-form-note [name=texte]', 'A vu [[Alice]] au café'); await p.press('#re-form-note [name=texte]', 'Enter'); await p.waitForSelector('.re-notes .re-lien');
@@ -197,6 +197,15 @@ const tous = (p) => p.evaluate(async () => {
     const l = await m.contactsVisibles(); await m.ouvrirFiche(() => '', m.trouverContact(l, 'Zoe Importee'), l); return document.querySelector('.re-jeu')?.innerText.replace(/\s+/g, ' ');
   });
   ok(jeu === 'Badminton Ensemble 1 match, 1 gagné Face à face 1 match, 0 gagné', 'Badminton sur la fiche (' + jeu + ')');
+  // une date sans jour est signalée, puis enregistrée une fois complète ; un groupe supprimé peut revenir
+  await p.goto(ADRESSE + '#/relations/contacts'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.goto(ADRESSE + '#/relations/agenda'); await p.waitForSelector('#re-ajout-date'); await p.waitForTimeout(400);
+  await p.click('#re-ajout-date'); await p.waitForSelector('#re-dlg-date[open]'); await p.fill('#re-dlg-date [name=nom]', 'Remise du prix'); await p.click('#re-dlg-date [type=submit]'); await p.waitForTimeout(200);
+  ok(await p.$('#re-dlg-date[open]') && /Il manque la date/.test(await p.evaluate(() => document.body.innerText)), 'Date importante sans jour : signalée, la fenêtre reste ouverte');
+  await p.evaluate(() => document.querySelector('#re-dlg-date').close());
+  await p.evaluate(async () => { const d = await import('/garde-robe/donnees.js'); await d.ecrireObjet({ id: 'c-grp', nature: 'contact', prenom: 'Alix', nom: 'Test', tags: ['Chorale'], cadeaux: [], notes: [], cree: 1, modifie: 2 }); });
+  await p.goto(ADRESSE + '#/relations/tags'); await p.waitForSelector('[data-groupe="Chorale"]'); await p.click('[data-groupe="Chorale"]'); await p.waitForSelector('#re-dlg-groupe[open]'); await p.click('#re-groupe-suppr'); await p.waitForTimeout(400);
+  const sansGroupe = !(await tous(p)).find((o) => o.id === 'c-grp').tags.length; await p.click('#gr-toast button'); await p.waitForTimeout(400);
+  ok(sansGroupe && (await tous(p)).find((o) => o.id === 'c-grp').tags[0] === 'Chorale' && await p.$('[data-groupe="Chorale"]'), 'Groupe supprimé puis ramené par Annuler');
   ok(!erreurs.length, 'Aucune erreur dans la console ' + erreurs.join(' | '));
   const fev = await p.evaluate(async () => { const m = await import('./relations/contacts.js'), d = await import('./relations/dates.js'); return [m.prochainAnniversaire({ anniversaire: { jour: 29, mois: 2, annee: 2000 } }, '2027-02-10').date, m.prochainAnniversaire({ anniversaire: { jour: 29, mois: 2, annee: 2000 } }, '2027-03-10').date, d.prochaineDate({ date: '2024-02-29' }, '2026-12-01').date].join(); });
   ok(fev === '2027-02-28,2028-02-29,2027-02-28', 'Un 29 février tombe le 28 les autres années (' + fev + ')');

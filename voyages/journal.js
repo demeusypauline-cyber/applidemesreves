@@ -36,8 +36,13 @@ export async function afficherJournal(conteneur, svg, { voyageId = null } = {}) 
   conteneur.addEventListener('change', async (ev) => {
     const t = ev.target;
     if (t.name === 'voyage-actif') { choix = t.value; garderVoyageActif(choix); return dessiner(); }
-    if (t.dataset.jour) { const v = await actuel(); await enregistrer({ ...v, journal: { ...v.journal, [t.dataset.jour]: t.value } }); }
+    if (t.dataset.jour) garderJour(t);
   });
+  // le texte se garde pendant que j'écris, et tout de suite si l'appli passe en arrière-plan en pleine phrase
+  const garderJour = async (t) => { clearTimeout(attente); enCours = null; const v = await actuel(); if (v && (v.journal?.[t.dataset.jour] ?? '') !== t.value) await enregistrer({ ...v, journal: { ...v.journal, [t.dataset.jour]: t.value } }); };
+  let attente = 0, enCours = null;
+  conteneur.addEventListener('input', (ev) => { if (!ev.target.dataset.jour) return; enCours = ev.target; clearTimeout(attente); attente = setTimeout(() => garderJour(ev.target), 1200); });
+  document.addEventListener('visibilitychange', function partir() { if (!conteneur.isConnected) return document.removeEventListener('visibilitychange', partir); if (document.hidden && enCours) garderJour(enCours); });
   conteneur.addEventListener('click', async (ev) => {
     if (!ev.target.closest('#vg-telecharger')) return;
     const v = await actuel();

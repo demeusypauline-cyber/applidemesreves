@@ -5,7 +5,7 @@
 // et un rythme (« lui écrire toutes les semaines ») avec la date du dernier contact.
 // Rangées avec les objets de la garde-robe (nature « contact ») : synchronisation Drive et sauvegarde communes.
 // Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
-import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, annulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, TYPES_PROCHES } from './liens.js';
 
@@ -114,7 +114,6 @@ const tousLesTags = (contacts) => [...new Set(contacts.flatMap((c) => c.tags ?? 
 
 // ---------- Onglet Contacts ----------
 export async function afficherContacts(conteneur, svg) {
-  await joueursDansContacts();
   let contacts = await contactsVisibles();
   let tag = null, cherche = '';
   conteneur.innerHTML = `<div class="gr re"><section class="gr-tuiles" id="re-resume"></section>
@@ -155,6 +154,7 @@ export async function afficherContacts(conteneur, svg) {
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); await dessiner(); };
+  joueursDansContacts().then((n) => { if (n) recharger(); });   // l'écran s'affiche sans attendre
   ecran.addEventListener('input', (e) => { if (e.target.id === 're-chercher') { cherche = e.target.value; dessinerListe(); } });
   ecran.addEventListener('click', (e) => { if (e.target.closest('#re-importer')) ecran.querySelector('#re-fichier').click(); });
   ecran.addEventListener('change', async (e) => {
@@ -219,7 +219,10 @@ function ouvrirGroupe(svg, nom, contacts, apres) {
   };
   dlg.querySelector('[data-fermer]').addEventListener('click', async () => { await ecrire(f.nom.value.trim() || ancien || ''); dlg.close(); await apres?.(); });   // un nom effacé par erreur garde l'ancien
   f.addEventListener('submit', (e) => { e.preventDefault(); dlg.querySelector('[data-fermer]').click(); });
-  dlg.querySelector('#re-groupe-suppr')?.addEventListener('click', async () => { await ecrire(''); dlg.close(); await apres?.(); });
+  dlg.querySelector('#re-groupe-suppr')?.addEventListener('click', async () => {
+    const avant = contacts.filter((c) => c.tags?.includes(ancien)).map((c) => c.id); await ecrire(''); dlg.close(); await apres?.();
+    annulable(`${ancien} supprimé`, svg, async () => { for (const c of await contactsVisibles()) if (avant.includes(c.id) && !c.tags?.includes(ancien)) await enregistrerObjet({ ...c, tags: [...(c.tags ?? []), ancien], modifie: Date.now() }); await apres?.(); });
+  });
   dlg.showModal();
 }
 

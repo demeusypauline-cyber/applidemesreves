@@ -2,7 +2,7 @@
 // Les matchs sont conservés dans la même base IndexedDB que les séances.
 // Chaque équipe (1 ou 2 joueurs) reçoit une variation calculée à partir de la moyenne Elo de ses joueurs.
 // Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (10 % de l'Elo moyen des joueurs du match, soit environ 100 points) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
-import { echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
 
 const INITIAL = 1000;
@@ -145,7 +145,7 @@ export async function afficherClassement(conteneur, svg) {
     dlg.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const nouveau = ev.target.nom.value.trim(), cle = (x) => String(x).trim().toLocaleLowerCase('fr');
-      if (!nouveau || cle(nouveau) === 'moi') return;
+      if (!nouveau) return; if (cle(nouveau) === 'moi') { ev.target.dataset.refus = '1'; return informer('« Moi » est déjà toi'); }
       for (const m of matchs) {
         if (![...(m.equipeA ?? []), ...(m.equipeB ?? [])].some((x) => cle(x) === cle(ancien))) continue;
         const r = (l) => (l ?? []).map((x) => (cle(x) === cle(ancien) ? nouveau : x));

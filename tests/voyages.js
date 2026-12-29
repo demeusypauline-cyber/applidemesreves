@@ -99,6 +99,13 @@ const tous = (p) => p.evaluate(async () => {
   await ouvrirV('Lisbonne'); await p.click('[data-vue="planning"]'); await p.waitForSelector('.vg-jour');
   await p.fill('[data-ajout="2027-03-01"] [name=texte]', 'Visite du château'); await p.fill('[data-ajout="2027-03-01"] [name=heure]', '10:30'); await p.click('[data-ajout="2027-03-01"] button[type=submit]'); await p.waitForTimeout(300);
   ok((await tous(p)).find((o) => o.destination === 'Lisbonne').planning['2027-03-01']?.[0].texte === 'Visite du château', 'Planning : une activité prévue le 1er jour');
+  const lis = async () => (await tous(p)).find((o) => o.destination === 'Lisbonne');
+  await p.click('.vg-item [data-modifier]'); await p.waitForSelector('#vg-dlg-prevu[open]'); await p.fill('#vg-dlg-prevu [name=heure]', '11:15'); await p.fill('#vg-dlg-prevu [name=jour]', '2027-03-02'); await p.click('#vg-dlg-prevu [data-fermer]'); await p.waitForTimeout(300);
+  let pl = (await lis()).planning; ok(!pl['2027-03-01'].length && pl['2027-03-02'][0].heure === '11:15' && pl['2027-03-02'][0].texte === 'Visite du château', 'Planning : changer l’heure et le jour');
+  await p.click('.vg-item [data-modifier]'); await p.waitForSelector('#vg-dlg-prevu[open]'); await p.click('#vg-dlg-prevu [data-retirer]'); await p.waitForTimeout(300); ok(!(await lis()).planning['2027-03-02'].length, 'Planning : retirer');
+  await p.click('#gr-toast button'); await p.waitForTimeout(300); ok((await lis()).planning['2027-03-02'].length === 1, 'Planning : annuler le ramène');
+  await p.click('[data-vue="budget"]'); await p.waitForSelector('#vg-poste'); await p.fill('#vg-pn', 'Train'); await p.fill('#vg-pm', '40'); await p.click('#vg-poste [type=submit]'); await p.waitForSelector('[data-modifier]');
+  await p.click('[data-modifier]'); await p.waitForSelector('#vg-dlg-poste[open]'); await p.fill('#vg-dlg-poste [name=montant]', '45,50'); await p.click('#vg-dlg-poste [data-fermer]'); await p.waitForTimeout(300); ok((await lis()).postes[0].montant === 45.5, 'Budget du voyage : corriger un montant');
   await p.click('[data-vue="carnet"]'); await p.waitForSelector('#vg-telecharger');
   const { carnetHtml } = await p.evaluate(async () => { const m = await import('/voyages/journal.js'); const v = (await (await import('/voyages/commun.js')).voyages()).find((x) => x.destination === 'Lisbonne'); v.journal = { '2027-03-01': 'Très beau <jour>' }; return { carnetHtml: m.carnetHtml(v) }; });
   ok(carnetHtml.includes('Visite du château') && carnetHtml.includes('Très beau &lt;jour&gt;') && carnetHtml.includes('Lisbonne'), 'Carnet de voyage : planning et journal, texte protégé');
