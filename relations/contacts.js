@@ -167,7 +167,7 @@ export async function afficherContacts(conteneur, svg) {
   ecran.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-tag]'); if (t) { tag = t.dataset.tag || null; return dessiner(); }
     if (e.target.closest('#re-a-ecrire')) return ouvrirAEcrire(svg, contacts, recharger);
-    if (e.target.closest('#re-ajouter, [data-ajouter]')) return ouvrirEdition(svg, null, contacts, async (n) => { await recharger(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), recharger); });
+    if (e.target.closest('#re-ajouter, [data-ajouter]')) return ouvrirEdition(svg, null, contacts, async (n) => { if (n) { cherche = ''; if (tag && !n.tags.includes(tag)) tag = null; } await recharger(); if (n) ouvrirFiche(svg, n, await contactsVisibles(), recharger); }, tag);
     const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirFiche(svg, contacts.find((c) => c.id === o.dataset.ouvrir), contacts, recharger);
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
@@ -439,9 +439,9 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
 }
 
 // ---------- Modifier ou créer une fiche ----------
-export function ouvrirEdition(svg, contact, contacts, apres) {
+export function ouvrirEdition(svg, contact, contacts, apres, tag = null) {   // tag : celui affiché dans la liste, coché d'office pour une nouvelle personne
   const dlg = preparerFenetre('re-dlg-edition');
-  const c = contact ? structuredClone(contact) : { id: nouvelId(), nature: 'contact', prenom: '', tags: [], cree: Date.now() };
+  const c = contact ? structuredClone(contact) : { id: nouvelId(), nature: 'contact', prenom: '', tags: tag ? [tag] : [], cree: Date.now() };
   const a = c.anniversaire ?? {};
   const connus = tousLesTags(contacts);
   let photo = null;   // nouvelle photo choisie

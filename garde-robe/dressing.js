@@ -124,7 +124,9 @@ export async function afficherDressing(conteneur, svg) {
 
   // ---------- fiche d'un objet ----------
   const ouvrirObjet = (objet) => ouvrirFicheObjet({ svg, objets, vignette }, objet, {
-    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => AU_DRESSING.includes(x.statut)); dessinerGrille(); },
+    apres(fiche, nouveau) { urls.delete(fiche.id); objets = (nouveau ? [...objets, fiche] : objets.map((x) => (x.id === fiche.id ? fiche : x))).filter((x) => AU_DRESSING.includes(x.statut));
+      if (nouveau) { recherche = conteneur.querySelector('#gr-recherche').value = ''; if (!correspond(fiche, filtres, '', capsules)) { filtres = {}; garderFiltres(filtres); } }   // la nouvelle pièce se voit tout de suite
+      dessinerGrille(); },
     supprime(id) { objets = objets.filter((x) => x.id !== id); urls.delete(id); dessinerGrille(); },
   });
 

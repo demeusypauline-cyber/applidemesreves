@@ -103,8 +103,9 @@ export function choisirPartage(svg, texte, titre, lu = null) {
     location.hash = '#/cinematheque/' + lieu.onglet;
     const e = await creerTitre(lieu, lien, titre, lu), ouverte = d.open;
     if (ouverte) d.close();
-    window.dispatchEvent(new CustomEvent('gr-synchronise'));   // la liste affichée se met à jour
-    if (e && ouverte) ouvrirElement(svg, { ...GENRES[lieu.cle], ...(lieu.type ? { defaultType: lieu.type } : {}) }, e, () => window.dispatchEvent(new CustomEvent('gr-synchronise')));
+    const montrer = (x) => window.dispatchEvent(new CustomEvent('gr-synchronise', { detail: { statut: x?.statut } }));   // la liste affichée se met à jour, sur le statut du titre
+    montrer(e);
+    if (e && ouverte) ouvrirElement(svg, { ...GENRES[lieu.cle], ...(lieu.type ? { defaultType: lieu.type } : {}) }, e, montrer);
   });
   d.showModal();
 }

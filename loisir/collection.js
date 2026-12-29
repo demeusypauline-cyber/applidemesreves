@@ -160,6 +160,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   connues = [];   // Films, Séries ou Animés ; null = tout
   let vueLivres = (() => { try { return localStorage.getItem('livres-vue') || 'etagere'; } catch { return 'etagere'; } })();   // bibliothèque ou liste
   let triNote = false;   // les finis : du plus récent, ou du mieux noté
+  let filtreChoisi = false;   // tant que je n'ai rien choisi, un statut vide laisse la place au premier qui a des titres
   let filtre = null;   // statut affiché ; au départ : En cours s'il y en a, sinon le premier non vide
   conteneur.innerHTML = `<div class="gr lo${genre.nature === 'webtoon' ? ' lo-webtoon' : ''}"><section class="gr-tuiles" id="lo-resume"></section><div id="lo-liste"></div>
     <button type="button" class="gr-plus" id="lo-ajouter" aria-label="${genre.nouveau}">${svg('plus')}</button></div>`;
@@ -280,7 +281,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const visibles = typeFiltre ? elements.filter((e) => e.type === typeFiltre) : elements;
     const parStatut = new Map(genre.statuts.map((s) => [s, visibles.filter((e) => e.statut === s)]));
     const enCours = (genre.nature === 'livre' ? visibles.flatMap((e) => livresSepares(e, genre)) : visibles).filter((e) => e.statut === genre.fini).length;   // total vus / lus (toutes années) ; une saga compte ses livres un par un
-    if (!filtre || !genre.statuts.includes(filtre)) filtre = genre.statuts.find((s) => parStatut.get(s).length) ?? genre.statuts[0];
+    if (!filtre || !genre.statuts.includes(filtre) || (!filtreChoisi && !parStatut.get(filtre).length)) filtre = genre.statuts.find((s) => parStatut.get(s).length) ?? genre.statuts[0];
     const finis = nbFinisCetteAnnee(visibles, genre);
     const but = reglages[genre.objectif] ?? genre.objectifDepart;
     const annee = aujourdhui().slice(0, 4);
@@ -331,8 +332,8 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const mp = ev.target.closest('[data-page]'); if (mp) return ouvrirMarquePage(svg, elements.find((x) => x.id === mp.dataset.page), Number(mp.dataset.volume) || null, garder);
     const bv = ev.target.closest('[data-vue-livres]'); if (bv) { vueLivres = bv.dataset.vueLivres; try { localStorage.setItem('livres-vue', vueLivres); } catch { /* choix non gardé */ } return dessiner(); }
     if (ev.target.closest('[data-tri-note]')) { triNote = !triNote; return dessiner(); }
-    const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
-    const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
+    const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; filtreChoisi = true; return dessiner(); }
+    const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; filtreChoisi = false; return dessiner(); }
     const ep = ev.target.closest('[data-episode], [data-webtoon-ep]');
     if (ep) { const e = elements.find((x) => x.id === (ep.dataset.episode ?? ep.dataset.webtoonEp)), m = episodeSuivant(e, genre); if (!m) return; await garder(e, m);
       if (m.saisons?.some((x, i) => x.statut === genre.fini && e.saisons[i]?.statut !== genre.fini)) return;   // saison finie : sa note est demandée
@@ -349,7 +350,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     if (ev.target.closest('#lo-but')) return ouvrirBut(svg, genre, reglages, recharger);
     const o = ev.target.closest('[data-ouvrir]'); if (o) ouvrirElement(svg, genre, elements.find((x) => x.id === o.dataset.ouvrir), recharger);
   });
-  const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
+  const surSynchro = (ev) => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); if (ev.detail?.statut) filtre = ev.detail.statut; recharger(); };   // statut : un titre vient d'être partagé vers l'appli, je le montre
   window.addEventListener('gr-synchronise', surSynchro);
   dessiner();
   let aOuvrir = null; if (genre.nature === 'livre') try { aOuvrir = sessionStorage.getItem('reves-livre-ouvrir'); sessionStorage.removeItem('reves-livre-ouvrir'); } catch { /* rien à ouvrir */ }   // depuis l'alerte « à rendre » de l'accueil

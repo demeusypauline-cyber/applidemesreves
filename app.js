@@ -871,7 +871,7 @@ try { reprise = JSON.parse(localStorage.getItem(CLE_REPRISE) ?? 'null'); } catch
 if (reprise?.hash && (!location.hash || location.hash === '#/' || location.hash === '#') && reprise.hash !== '#/' && Date.now() - reprise.t < 36e5 * 36 && (matchMedia('(display-mode: standalone)').matches || Date.now() - reprise.t > 20000)) history.replaceState(null, '', reprise.hash);
 else reprise = null;
 // … et sur le même sous-onglet, les mêmes filtres et la même recherche (seulement ce qui choisit l'affichage, jamais un bouton qui change une fiche)
-const CHOIX_GARDES = ['vue', 'onglet', 'genre', 'filtre', 'tag', 'type', 'lieu', 'piece', 'categorie', 'etiquette', 'magasin'], DE_SESSION = ['reves-etat-agenda', 'reves-voyage-actif', 'reves-onglet-parfums', 'reves-badminton-vue'];
+const CHOIX_GARDES = ['vue', 'onglet', 'genre', 'filtre', 'tag', 'type', 'lieu', 'piece', 'categorie', 'etiquette', 'magasin', 'sphereFiltre'], DE_SESSION = ['reves-etat-agenda', 'reves-voyage-actif', 'reves-onglet-parfums', 'reves-badminton-vue'];
 const choixVue = () => [...document.querySelectorAll('#sphere .contenu :is(.gr-puces, .gr-segments, .sa-onglets, .bt-vues) button:is([aria-pressed], [aria-selected])')].filter((b) => !b.closest('dialog')).map((b) => ({ b, c: CHOIX_GARDES.find((v) => v in b.dataset) })).filter((x) => x.c);
 const choisi = (b) => (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-selected')) === 'true';
 const recherches = () => [...document.querySelectorAll('#sphere .contenu input[type=search][id]')].filter((i) => !i.closest('dialog'));

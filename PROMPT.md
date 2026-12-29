@@ -435,3 +435,4 @@ Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le gra
 - Paramètres › Lecture vaut aussi dans Méthode des J (`methode-des-j/integration.js`, fin de `methode-des-j/spotify.css`) : affichage seulement.
 - Linge : jamais pour les chaussures (`aDuLinge(type, categorie)` dans `garde-robe/listes.js`, demande du 29 décembre 2026). L'utiliser partout où un état de linge s'affiche ou s'enregistre.
 - Saisons toujours en couleur (`TEINTES_SAISON`, fin de `systeme.css`)  : pleines en clair, la choisie a l'anneau noir ; en sombre, contour coloré si non choisie. Le style Spotify les avait recouvertes ; `tests/garde-robe.js` le vérifie.
+- Ajouter pendant qu'un filtre ou une recherche est actif : la nouvelle fiche prend le filtre affiché, la recherche s'efface, et le filtre s'enlève si la fiche n'y entre pas. Un onglet choisi par l'appli (pas par moi) laisse sa place s'il est vide. Test : `ajout-filtre`.

@@ -20,7 +20,7 @@ export async function afficherVoyages(conteneur, svg) {
   await proposerJapon();
   let ouvert = null;   // id du voyage dont je vois la page
   let vue = 'valise';
-  let onglet = null;   // onglet de la liste : À venir (avec le voyage en cours), J’aimerais bien, Déjà faits
+  let ongletChoisi = false, onglet = null;   // onglet de la liste : À venir (avec le voyage en cours), J’aimerais bien, Déjà faits
   const dates = (v) => (v.debut ? `${dateCourte(v.debut)}${v.fin ? ' → ' + dateCourte(v.fin) : ''}${nbJours(v) ? ` · ${nbJours(v)} jour${nbJours(v) > 1 ? 's' : ''}` : ''}` : 'Dates pas encore fixées');
 
   async function dessiner() {
@@ -37,7 +37,7 @@ export async function afficherVoyages(conteneur, svg) {
         <b>${echapper(v.destination || 'Sans nom')}</b><span>${dates(v)}</span>
         ${total ? `<span class="vg-jauge" aria-hidden="true"><i style="inline-size:${Math.min(100, (jour / total) * 100)}%"></i></span><span>Jour ${jour} sur ${total}</span>` : ''}</button>`;
     };
-    if (!onglet) onglet = de('avenir').length ? 'avenir' : de('envie').length ? 'envie' : de('fait').length ? 'fait' : 'avenir';   // au départ : le premier onglet qui a des voyages
+    if (!onglet || (!ongletChoisi && onglet !== 'pays' && !de(onglet).length)) onglet = de('avenir').length ? 'avenir' : de('envie').length ? 'envie' : de('fait').length ? 'fait' : 'avenir';   // au départ : le premier onglet qui a des voyages
     const ONGLETS = [['avenir', 'À venir', de('avenir').length], ['envie', 'J’aimerais bien', de('envie').length], ['fait', 'Déjà faits', de('fait').length], ['pays', 'Pays', null]];
     const vide = { avenir: 'Aucun voyage prévu.', envie: 'Aucune envie de voyage pour l’instant.', fait: 'Aucun voyage fait.' }[onglet];
     if (onglet === 'pays') { conteneur.innerHTML = `<div class="panneau vg"><div class="lo-defile"><div class="gr-puces lo-filtres vg-onglets" role="group" aria-label="Voyages">${ONGLETS.map(([k, nom, n]) => `<button type="button" class="gr-puce" data-onglet="${k}" aria-pressed="${k === onglet}">${nom}${n === null ? '' : `<small>${n}</small>`}</button>`).join('')}</div></div><div id="vg-pays-zone"></div></div>`; montrerChoisie(conteneur); return (await import('./carte.js')).afficherPays(conteneur.querySelector('#vg-pays-zone'), svg); }
@@ -77,7 +77,7 @@ export async function afficherVoyages(conteneur, svg) {
     if (ev.target.closest('#vg-retour')) { ouvert = null; return dessiner(); }
     if (ev.target.closest('#vg-modifier')) return ouvrir((await voyages()).find((v) => v.id === ouvert), true);
     const vu = ev.target.closest('[data-vue]'); if (vu) { vue = vu.dataset.vue; return dessinerVoyage(); }
-    const on = ev.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; return dessiner(); }
+    const on = ev.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; ongletChoisi = true; return dessiner(); }
     const o = ev.target.closest('[data-ouvrir]'); if (o) { ouvert = o.dataset.ouvrir; vue = 'valise'; dessiner(); }
   });
 

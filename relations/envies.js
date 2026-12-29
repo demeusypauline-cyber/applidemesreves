@@ -238,7 +238,8 @@ export async function afficherEnvies(conteneur, svg) {
     if (e.target.closest('#ev-ajouter')) {
       if (genreVu === 'cadeaux') return ouvrirCadeau(svg, personne?.id, listeDe, async () => { miniatures.clear(); await rouvrir(); });
       const l = await listeDe(QUI); listesConnues.set(l.id, l);
-      return ouvrirIdeeOuPlanche(svg, null, l, async () => { miniatures.clear(); await rouvrir(); });
+      const t = Date.now(), filtre = genreVu === 'general' ? '' : sphereVu;   // la nouvelle idée prend la sphère affichée ; si j'en choisis une autre, le filtre s'enlève pour la montrer
+      return ouvrirIdee(svg, null, l, async () => { if (filtre) { const n = (await tousLesObjets()).filter((x) => x.nature === 'envie-idee' && !x.supprime && x.cree >= t); if (n.length && !n.some((x) => x.sphere === filtre)) sphereVu = ''; } miniatures.clear(); await rouvrir(); }, filtre && QUI === MOI ? { sphere: filtre } : {});
     }
   });
   const sortent = (l) => { const g = [...new Set(l.map(groupeDe).filter(Boolean))]; return l.length < 2 || (g.length === 1 && l.every(groupeDe) && idees.filter((i) => groupeDe(i) === g[0] && statutDe(i) !== 'achete').every((i) => choix.has(i.id))); };
@@ -347,6 +348,7 @@ async function ajouterParLien(texte, liste, dire, titre = '', lu = null) {   // 
   }
   const t = Date.now(), provisoire = titre.trim() || domaine(lien);
   const i = { id: nouvelId(), nature: 'envie-idee', liste: liste.id, titre: provisoire, genre: 'precis', liens: [lien], notes: '', statut: liste.personne === MOI ? 'souhaite' : 'idee', coeurs: 0, tags: [], cree: t, modifie: t };
+  if (!choix) { sphereVu = ''; genreVu = ''; }   // un filtre ou un autre onglet la cacherait
   await enregistrerObjet(i); dire('Ajouté. Je cherche la photo et le prix…');
   try {
     const r = lu ? await completerLecture(lu, lien) : await apercuLien(lien), maj = {};

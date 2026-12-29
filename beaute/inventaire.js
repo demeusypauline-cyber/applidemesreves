@@ -82,7 +82,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
     z.innerHTML = z.hidden ? '' : `<h2>Dépensé par mois</h2>${barresMois(l, euros)}`;
   }
   const recharger = async () => { produits = await produitsVisibles(rayon); vider(); dessiner(); dessinerDepenses(); };
-  const fiche = (o) => ouvrirFicheProduit({ svg, rayon, produits, photo }, o, recharger);
+  const fiche = (o) => ouvrirFicheProduit({ svg, rayon, produits, photo, lieu }, o, (n) => { if (n && !o) { recherche = ecran.querySelector('#bt-recherche').value = ''; if (lieu && n.lieu !== lieu) lieu = ''; } recharger(); });   // le nouveau produit prend le lieu affiché et se voit tout de suite
   ecran.querySelector('#bt-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessiner(); });
   ecran.addEventListener('click', (e) => {
     const lx = e.target.closest('[data-lieu]'); if (lx) { lieu = lx.dataset.lieu; return dessiner(); }
@@ -96,10 +96,10 @@ export async function afficherInventaire(conteneur, svg, rayon) {
 
 // Fiche d'un produit (fenêtre) : photo, nom, marque, type, état ; actifs et zones (skin care) ; teinte (maquillage) ;
 // date d'ouverture, prix, lien, notes.
-export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, produit, apres) {
+export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu = '' }, produit, apres) {
   const dlg = preparerFenetre('bt-dlg-produit');
   const nouveau = !produit;
-  const o = produit ?? { id: nouvelId(), nature: 'beaute', rayon, etat: 'En cours', actifs: [], zones: rayon === 'Skin care' ? ['Visage'] : [] };
+  const o = produit ?? { id: nouvelId(), nature: 'beaute', rayon, etat: 'En cours', ...(lieu ? { lieu } : {}), actifs: [], zones: rayon === 'Skin care' ? ['Visage'] : [] };
   let photo = null;
   const marques = [...new Set(produits.map((x) => x.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   const types = [...RAYONS[rayon], ...(o.type && !RAYONS[rayon].includes(o.type) ? [o.type] : [])];
@@ -186,7 +186,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette }, pr
     if (photo === 'retirer') await enregistrerPhoto(o.id, null);
     else if (photo) await enregistrerPhoto(o.id, photo);
     await enregistrerObjet(fiche);
-    dlg.close(); apres();
+    dlg.close(); apres(fiche);
     // produit fini, sans autre exemplaire : il se note tout seul dans Maison › Courses (annulable)
     if (fiche.etat === 'Fini' && !nouveau && (o.etat ?? 'En cours') !== 'Fini') {
       const tous = (await tousLesObjets()).filter((x) => !x.supprime), nom = [fiche.nom, fiche.marque].filter(Boolean).join(' · '), meme = (a, b) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();

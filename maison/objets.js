@@ -30,15 +30,15 @@ export async function afficherObjets(conteneur, svg) {
   ecran.addEventListener('click', (e) => {
     const p = e.target.closest('[data-piece]'); if (p) { piece = piece === p.dataset.piece ? null : p.dataset.piece; return dessiner(); }
     const o = e.target.closest('[data-ouvrir]'); if (o) return ouvrirObjet(svg, objets.find((x) => x.id === o.dataset.ouvrir), objets, recharger);
-    if (e.target.closest('#ma-ajouter')) ouvrirObjet(svg, null, objets, recharger);
+    if (e.target.closest('#ma-ajouter')) ouvrirObjet(svg, null, objets, (n) => { if (n) { recherche = ecran.querySelector('#mo-recherche').value = ''; if (piece && n.piece !== piece) piece = null; } recharger(); }, piece);   // le nouvel objet prend la pièce affichée et se voit tout de suite
   });
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
   await dessiner();
 }
 
-async function ouvrirObjet(svg, element, objets, apres) {
-  const o = element ?? { id: nouvelId(), nature: 'objet-maison', nom: '', cree: Date.now() }, contacts = await contactsVisibles();
+async function ouvrirObjet(svg, element, objets, apres, piece = null) {
+  const o = element ?? { id: nouvelId(), nature: 'objet-maison', nom: '', ...(piece ? { piece } : {}), cree: Date.now() }, contacts = await contactsVisibles();
   const pieces = [...new Set([...PIECES, ...objets.map((x) => x.piece)].filter(Boolean))], dlg = preparerFenetre('mo-dlg');
   dlg.setAttribute('aria-labelledby', 'mo-titre');
   dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="mo-titre">${element ? echapper(o.nom) : 'Nouvel objet'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
@@ -63,9 +63,9 @@ async function ouvrirObjet(svg, element, objets, apres) {
     e.preventDefault(); const nom = form.nom.value.trim(); if (!nom || form.dataset.envoi) return; form.dataset.envoi = '1';
     const c = await contactDe(form.contact.value), prix = Number(form.prix.value.replace(/[^\d,.]/g, '').replace(',', '.')) || null;
     if (photo === 'retirer') await enregistrerPhoto(o.id, null); else if (photo) await enregistrerPhoto(o.id, photo);
-    await enregistrerObjet({ ...o, nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : '', lien: form.lien.value.trim(), note: form.note.value.trim(),
-      ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}), modifie: Date.now() });
-    dlg.close(); apres();
+    const fiche = { ...o, nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : '', lien: form.lien.value.trim(), note: form.note.value.trim(),
+      ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}), modifie: Date.now() };
+    await enregistrerObjet(fiche); dlg.close(); apres(element ? undefined : fiche);
   });
   dlg.querySelector('#mo-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(o, 'Objet', svg); apres(); });
   dlg.showModal(); if (!element) form.nom.focus();
