@@ -278,7 +278,9 @@ function doPost(e) {
     }
     if (q.action === 'methode-j') {   // la Méthode des J rejoint la sauvegarde du jour ; un appareil en retard ne remplace pas une version plus récente
       const f = fichier_(d, 'methode-des-j.json'), maj = Number(q.maj) || 0;
-      if (f && (JSON.parse(f.getBlob().getDataAsString()).maj || 0) > maj) return json_({ ok: true });
+      const la = f ? JSON.parse(f.getBlob().getDataAsString()).maj || 0 : 0;
+      if (q.base !== undefined && la !== (Number(q.base) || 0) && la !== maj) return json_({ conflit: true });   // un autre appareil a écrit depuis sa lecture : il relit, réunit et renvoie
+      if (la > maj) return json_({ ok: true });
       const texte = JSON.stringify({ maj: maj, donnees: q.donnees });
       if (f) f.setContent(texte); else d.createFile('methode-des-j.json', texte, 'application/json');
       sauvegarder_(d, true);

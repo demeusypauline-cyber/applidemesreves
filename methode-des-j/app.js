@@ -58,7 +58,7 @@
     (function () { var cnt = {}; d.hist.sort(function (a, b) { return a.ts - b.ts; }).forEach(function (h) { if (!h.jour) return; var k = h.id + '|' + h.jour, n = cnt[k] || 0; cnt[k] = n + 1; h.ts = dnum(h.jour) * DAY + n; }); d.ex.forEach(function (x) { if (x.cree) x.cree = Math.floor(x.cree / DAY) * DAY; }); })();
     (function () { var by = {}; d.hist.sort(function (a, b) { return a.ts - b.ts; }).forEach(function (h) { (by[h.id] = by[h.id] || []).push(h); });
       Object.keys(by).forEach(function (id) { var run = 0; by[id].forEach(function (h) { if (h.avant && (h.avant.succes || 0) >= 5) h.avant.succes = run <= 1 ? 5 : 4 + run; run = h.niveau >= 5 ? run + 1 : 0; }); }); })();
-    return { ex: Array.isArray(d.ex) ? d.ex : [], mats: Array.isArray(d.mats) ? d.mats : [], hist: Array.isArray(d.hist) ? d.hist : [], jours: d.jours && typeof d.jours === 'object' ? d.jours : {}, ues: Array.isArray(d.ues) ? d.ues : [], corbeille: Array.isArray(d.corbeille) ? d.corbeille : [], chronos: d.chronos && typeof d.chronos === 'object' ? d.chronos : {}, planning: normPlan(d.planning), renoms: Array.isArray(d.renoms) ? d.renoms : [], matsSuppr: Array.isArray(d.matsSuppr) ? d.matsSuppr : [], reglages: r };
+    return { remplace: Number(d.remplace) || 0, ex: Array.isArray(d.ex) ? d.ex : [], mats: Array.isArray(d.mats) ? d.mats : [], hist: Array.isArray(d.hist) ? d.hist : [], jours: d.jours && typeof d.jours === 'object' ? d.jours : {}, ues: Array.isArray(d.ues) ? d.ues : [], corbeille: Array.isArray(d.corbeille) ? d.corbeille : [], chronos: d.chronos && typeof d.chronos === 'object' ? d.chronos : {}, planning: normPlan(d.planning), renoms: Array.isArray(d.renoms) ? d.renoms : [], matsSuppr: Array.isArray(d.matsSuppr) ? d.matsSuppr : [], reglages: r };
   }
   var vuModif = 0;   /* date d'enregistrement de ce que cette page a en mémoire */
   function load() { try { vuModif = Number(localStorage.getItem(KEY + '-modif') || 0); var raw = localStorage.getItem(KEY); if (raw) data = fix(JSON.parse(raw)); } catch (e) { /* départ à vide */ } }
@@ -1632,7 +1632,7 @@
     v.forEach(function (o) {
       var c = el('div', 'card'), t = el('div'); t.appendChild(el('b', '', fmtTs(o.ts))); t.appendChild(el('div', 'muted', o.label + ' · ' + o.data.ex.length + ' exercices'));
       var r = el('button', 'plain', 'Revenir à cette version'); r.type = 'button'; r.style.marginTop = '8px';
-      r.addEventListener('click', function () { addVersion('Avant retour en arrière'); data = fix(JSON.parse(JSON.stringify(o.data))); save(); $('versDlg').close(); render(); toast('Version du ' + fmtTs(o.ts) + ' rétablie.'); });
+      r.addEventListener('click', function () { addVersion('Avant retour en arrière'); data = fix(JSON.parse(JSON.stringify(o.data))); data.remplace = Date.now(); save(); $('versDlg').close(); render(); toast('Version du ' + fmtTs(o.ts) + ' rétablie.'); });
       c.appendChild(t); c.appendChild(r); box.appendChild(c);
     });
     var u = syncUrl(), deCommun = !!commun();
@@ -1651,7 +1651,7 @@
             r.textContent = 'Chargement…';
             (deCommun ? lireCommun('action=methode-j-version&id=' + encodeURIComponent(o.id)) : ancienne('version=' + encodeURIComponent(o.id))).then(function (j) {
               if (!j || !j.data) throw new Error('x');
-              addVersion('Avant retour à une version du Drive'); data = fix(j.data); save(); $('versDlg').close(); render(); toast('Version du Drive du ' + fmtTs(o.ts) + ' rétablie.');
+              addVersion('Avant retour à une version du Drive'); data = fix(j.data); data.remplace = Date.now(); save(); $('versDlg').close(); render(); toast('Version du Drive du ' + fmtTs(o.ts) + ' rétablie.');
             }).catch(function () { r.textContent = 'Revenir à cette version'; toast('Impossible de charger cette version.'); });
           });
           c.appendChild(t); c.appendChild(r); box.appendChild(c);
@@ -1677,7 +1677,7 @@
           addVersion('Avant import Excel'); var d2 = JSON.parse(JSON.stringify(data)); d2.ex = d2.ex.concat(neufs); d2.mats = d2.mats.concat(m2); data = fix(d2); save(); view = 'today'; render();
           toast(neufs.length + ' exercices ajoutés' + (out.ex.length > neufs.length ? ' (' + (out.ex.length - neufs.length) + ' déjà présents ignorés)' : '') + '. Les tiens sont gardés.');
         }
-        function go() { addVersion('Avant import Excel'); data = fix(out); save(); view = 'today'; render(); toast(out.ex.length + ' exercices importés. (Menu ⋮ : Anciennes versions pour revenir en arrière)'); }
+        function go() { addVersion('Avant import Excel'); data = fix(out); data.remplace = Date.now(); save(); view = 'today'; render(); toast(out.ex.length + ' exercices importés. (Menu ⋮ : Anciennes versions pour revenir en arrière)'); }
         if (data.ex.length) ask({ t: 'Ajouter ces exercices ?', p: out.ex.length + ' exercices dans le fichier. Tes ' + data.ex.length + ' exercices actuels sont gardés ; ceux déjà présents ne sont pas doublés (une sauvegarde est faite avant).', ok: 'Ajouter' }, ajouter); else go();
       }).catch(function () { toast('Ce fichier n’a pas le bon format (onglet « Table exercice » attendu).'); });
     };
@@ -1692,7 +1692,7 @@
   }
   function importBackup(f) {
     var r = new FileReader();
-    r.onload = function () { try { var nd = fix(JSON.parse(r.result)); addVersion('Avant restauration'); data = nd; save(); render(); toast('Sauvegarde restaurée (' + data.ex.length + ' exercices). (Menu ⋮ : Anciennes versions pour revenir en arrière)'); } catch (e) { toast('Ce fichier n’est pas une sauvegarde valide.'); } };
+    r.onload = function () { try { var nd = fix(JSON.parse(r.result)); addVersion('Avant restauration'); data = nd; data.remplace = Date.now(); save(); render(); toast('Sauvegarde restaurée (' + data.ex.length + ' exercices). (Menu ⋮ : Anciennes versions pour revenir en arrière)'); } catch (e) { toast('Ce fichier n’est pas une sauvegarde valide.'); } };
     r.readAsText(f);
   }
   var SYNC_KEY = 'mes-exercices-synchro-adresse';
@@ -1769,15 +1769,21 @@
         return j.methodeJ ? { updated: j.methodeJ.maj, data: j.methodeJ.donnees } : null;
       });
     }
-    syncAttente = lire().then(function (remote) {
+    /* un exercice que j'avais envoyé et qui n'est ni là-bas ni dans la corbeille (gardée 7 jours) : un autre appareil a écrit par-dessus */
+    function manque(d) { if ((d.remplace || 0) > nombre(repere)) return false; /* version remise ou importée exprès là-bas */ var la = {}; (d.ex || []).forEach(function (x) { la[x.id] = 1; }); (d.corbeille || []).forEach(function (c) { if (c && c.ex) la[c.ex.id] = 1; }); return data.ex.some(function (x) { return !la[x.id]; }); }
+    var essais = 0;
+    function passer() { return lire().then(function (remote) {
       var rUpd = Number(remote && remote.updated || 0), lastSync = nombre(repere), localUpd = nombre(KEY + '-modif');
       if (localUpd !== vuModif) { load(); resetCaches(); }   /* enregistré entre-temps par l'autre page : ne jamais envoyer une ancienne version */
       function post(upd) {
         var k = commun();
-        return fetch(enCommun ? k.u : url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(enCommun ? { action: 'methode-j', maj: upd, donnees: data, cle: k.c } : { updated: upd, data: data }) }).then(repondre).then(function () { try { localStorage.setItem(repere, String(upd)); } catch (e) { /* ignoré */ } });
+        return fetch(enCommun ? k.u : url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(enCommun ? { action: 'methode-j', maj: upd, base: rUpd, donnees: data, cle: k.c } : { updated: upd, data: data }) }).then(repondre).then(function (r) {
+          if (r && r.conflit) { if (++essais > 3) throw new Error('script un autre appareil envoie en même temps'); return passer(); }   /* un autre appareil a écrit entre ma lecture et mon envoi : je relis et je réunis */
+          try { localStorage.setItem(repere, String(upd)); } catch (e) { /* ignoré */ }
+        });
       }
       var vide = !data.ex.length && !data.mats.length;
-      if (remote && remote.data && rUpd > lastSync && localUpd > lastSync && rUpd !== localUpd && !vide) {
+      if (remote && remote.data && rUpd > lastSync && rUpd !== localUpd && !vide && (localUpd > lastSync || (enCommun && lastSync && Date.now() - lastSync < 6048e5 && manque(remote.data)))) {
         addVersion('Avant fusion avec le Drive'); var now = Math.max(Date.now(), rUpd + 1); data = fix(mergeData(data, remote.data, localUpd >= rUpd));
         try { localStorage.setItem(KEY, JSON.stringify(data)); localStorage.setItem(KEY + '-modif', String(now)); vuModif = now; } catch (e) { /* ignoré */ }
         resetCaches(); render(); return post(now).then(function () { toast('Fusionné avec ton Drive : rien n’a été perdu.'); });
@@ -1787,7 +1793,10 @@
       } else if (localUpd > rUpd) {
         return post(localUpd).then(function () { if (!silent) toast('Exercices envoyés vers ton Drive.'); });
       } else { try { localStorage.setItem(repere, String(localUpd)); } catch (e) { /* ignoré */ } if (!silent) toast('Déjà à jour.'); }
-    }).then(function () { try { localStorage.setItem(KEY + '-syncts', String(Date.now())); } catch (e) { /* ignoré */ } syncLabel(); return ''; }).catch(function (e) { var m = syncErreur(e); if (!silent) toast(m); return m; })
+    }); }
+    /* la page est ouverte deux fois dans l'appli : une seule synchronise à la fois (sans attendre plus de 20 s) */
+    var verrou; try { verrou = navigator.locks && AbortSignal.timeout ? navigator.locks.request(KEY + '-synchro', { signal: AbortSignal.timeout(20000) }, passer).catch(function (e) { if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) return passer(); throw e; }) : passer(); } catch (e) { verrou = passer(); }
+    syncAttente = verrou.then(function () { try { localStorage.setItem(KEY + '-syncts', String(Date.now())); } catch (e) { /* ignoré */ } syncLabel(); return ''; }).catch(function (e) { var m = syncErreur(e); if (!silent) toast(m); return m; })
       .then(function (m) { syncBusy = false; return m; });
     return syncAttente;
   }

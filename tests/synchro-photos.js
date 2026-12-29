@@ -71,6 +71,14 @@ let panne = 0, envois = 0, lent = 0, sansMdj = false, anciens = [], objetsKO = f
   await exo(tel, 'neuf-tel'); await tel.reload(); await tab.waitForTimeout(200);
   await mdj(tab); await mdj(tel); await mdj(tab);
   ok(await j(tab) === 'neuf-tab,neuf-tel,vieux,x1' && await j(tel) === await j(tab), `Un ajout sur chaque appareil : les deux gardent les deux (${await j(tab)} / ${await j(tel)})`);
+  // les deux envoient en même temps : le Drive refuse la seconde version, elle est relue, réunie et renvoyée ; avec l'ancien script (qui ne refuse pas) l'exercice écrasé revient à la synchro suivante
+  await exo(tab, 'course-tab'); await exo(tel, 'course-tel'); await Promise.all([mdj(tab), mdj(tel)]); await mdj(tab); await mdj(tel);
+  ok(await j(tab) === 'course-tab,course-tel,neuf-tab,neuf-tel,vieux,x1' && await j(tel) === await j(tab), `Deux envois en même temps : rien n’est perdu (${await j(tab)} / ${await j(tel)})`);
+  const F = () => racine.f.find((x) => !x.t && x.n === 'methode-des-j.json'), garde = JSON.parse(F().c);
+  await exo(tab, 'ecrase'); await mdj(tab); F().c = JSON.stringify({ maj: Date.now(), donnees: garde.donnees }); await mdj(tab); await mdj(tel);
+  ok((await j(tab)).includes('ecrase') && await j(tel) === await j(tab), 'Un exercice écrasé sur le Drive par un autre appareil revient');
+  ctx.doPost({ postData: { contents: JSON.stringify({ cle: 'cle-test', action: 'methode-j', maj: Date.now(), donnees: { ...garde.donnees, ex: garde.donnees.ex.slice(0, 4), remplace: Date.now() } }) } }); await mdj(tab); await mdj(tel);
+  ok(await j(tab) === garde.donnees.ex.slice(0, 4).map((x) => x.id).sort().join() && await j(tel) === await j(tab), 'Une ancienne version remise exprès remplace bien');
   const lus = []; tab.on('response', async (x) => { if (/action=methode-j&/.test(x.url())) lus.push((await x.text()).length); }); await mdj(tab); await tab.waitForTimeout(100); ok(lus[0] < 60, `Rien de neuf : le Drive répond en ${lus[0]} caractères`);
   ok(await tel.evaluate(async () => { localStorage.setItem('reves-gr-sync-cle', 'faux'); const f = [...document.querySelectorAll('iframe')].find((y) => y.contentWindow?.MDJ_SYNCHRO); const m = await f.contentWindow.MDJ_SYNCHRO(); localStorage.setItem('reves-gr-sync-cle', 'cle-test'); return /clé secrète est refusée/.test(m); }), 'Méthode des J : mauvaise clé signalée');
   // script Drive pas encore remplacé : l'ancienne adresse sert toujours ; sans elle, la raison est donnée
