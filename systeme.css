@@ -224,3 +224,10 @@
   & #sphere .ob-bulle .ob-grille i[data-fait]:not(#s) { background: var(--sp-choix) !important; }
   & #sphere #re-agenda section + section { margin-block-start: 20px !important; } & #sphere #re-agenda .re-agenda-ligne:not(#s) { padding-inline: 0 !important; }
 }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & dialog :is(.ob-carte-fixe, .fi-ligne, .re-argent):not(#s) { background: none !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+  & dialog .ob-carte-fixe .ob-grille i:not([data-fait], #s, #t) { background: var(--sp-carte) !important; } & dialog .ob-carte-fixe .ob-grille i[data-fait]:not(#s, #t) { background: var(--sp-choix) !important; } & dialog .ob-carte-fixe .ob-grille i[data-auj]:not(#s, #t) { box-shadow: inset 0 0 0 2px var(--sp-encre) !important; }
+  & dialog .ob-carte-fixe .ob-barre:not(#s) { background: var(--sp-carte) !important; }
+  & #ob-dlg-objectif .gr-actions:not(#s) { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; } & #ob-dlg-objectif .gr-actions > :is(.ld, select, .ob-statut) { flex: 1 1 0 !important; min-inline-size: 0 !important; inline-size: auto !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] { & #accueil .ob-jour:not(#s) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; border-radius: 0 !important; } & dialog .ob-mini-ligne:not(#s) { background: none !important; padding-inline: 0 !important; } }
