@@ -175,3 +175,11 @@
   & #sphere .contenu .sa-phases .sa-piste i { background: var(--sp-choix) !important; }   /* une barre rose pâle sur un fond rose pâle ne se voyait pas */
   & #sphere .contenu .sa-ligne ~ .sa-val { paint-order: stroke; stroke: var(--sp-page) !important; stroke-width: 3px; stroke-linejoin: round; }
 }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] { & :is(#sphere .contenu, dialog) .jo-humeur .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; } }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {   /* même espace sous un titre, qu'il soit suivi d'un champ ou de pastilles */
+  & dialog legend:not(.sr) { margin-block-end: 7px !important; } & dialog legend:not(.sr) + * { margin-block-start: 0 !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & dialog .lo-etiquettes > .lo-nouvelle { margin-block-start: 0 !important; } & dialog .lo-etiquettes > .gr-puces:has(:checked) { margin-block-end: 8px !important; }
+  & dialog :is(.ob-lettres span, .ob-partie legend i):not([data-ok], [data-ok] *, #s) { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
+}

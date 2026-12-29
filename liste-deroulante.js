@@ -58,7 +58,7 @@ const MAX = 12;   // propositions montrées à la fois
 function rechercher(sel) {
   sel.dataset.ld = '1';
   const cadre = document.createElement('div'); cadre.className = 'ld ld-cherche';
-  const creable = sel.dataset.creer, invite = creable === 'texte' ? 'Chercher ou ajouter' : 'Chercher';
+  const creable = sel.dataset.creer, invite = creable === 'texte' && !sel.closest('.gr-deux') ? 'Chercher ou ajouter' : 'Chercher';
   cadre.innerHTML = `<span class="gr-recherche lo-cherche-champ"><svg viewBox="0 0 24 24" aria-hidden="true">${icones.recherche}</svg><input type="search" class="lo-cherche" autocomplete="off" placeholder="${invite}"></span><span class="gr-puces ld-puces"></span>`;
   const champ = cadre.querySelector('input'), zone = cadre.lastElementChild;
   champ.setAttribute('aria-label', `${invite} : ${(sel.getAttribute('aria-label') || sel.closest('label')?.firstChild?.textContent.trim() || '').slice(0, 60)}`);
