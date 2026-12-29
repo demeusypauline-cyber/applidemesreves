@@ -11,7 +11,7 @@ const tous = (p) => p.evaluate(async () => {
 (async () => {
   const b = await chromium.launch();
   const erreurs = [];
-  const p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  const p = await (await b.newContext(devices['Pixel 7'])).newPage(); await p.addInitScript(() => localStorage.removeItem("reves-reprise"));   // chaque rechargement repart sans filtre (la reprise a son test : reprise.js)
   p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
   p.on('dialog', (d) => d.accept());
   await p.goto(ADRESSE); await p.waitForTimeout(300);

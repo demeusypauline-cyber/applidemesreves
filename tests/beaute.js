@@ -273,6 +273,7 @@ const tous = (p) => p.evaluate(async () => {
     const prod = tous.find((o) => o.id === soir.produit);
     await ecrireObjet({ ...prod, moments: ['Matin'], modifie: Date.now() });
   });
+  await p.addInitScript(() => localStorage.removeItem('reves-reprise'));   // repart sur la vue Jour (la reprise a son test : reprise.js)
   await p.goto(ADRESSE + '#/beaute/routines'); await p.reload(); await p.waitForSelector('.bt-moment'); await p.click('[data-vue="semaine"]'); await p.waitForSelector('.bt-puce-plan');
   ok(await p.$$eval('.bt-puce-plan[data-alerte="true"]', (l) => l.length) > 0, 'Semainier : avertissement si un produit conseillé le matin est placé le soir');
   // appui long puis glisser vers un autre jour

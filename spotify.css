@@ -578,7 +578,7 @@
   &[data-contraste="oui"] { --sp-doux: var(--sp-encre); }
   &[data-contraste="oui"] :is(small, .sr-doux, dt, .onglet, ::placeholder):not(#s) { opacity: 1 !important; }
   &[data-contraste="oui"] #sphere :is(input, textarea, select, .gr-puce, .gr-tuile, .gr-stat, .lo-carte):not([type="radio"], [type="checkbox"], #s, #t) { outline: 2px solid var(--sp-encre); outline-offset: -2px; }
-  &[data-contraste="oui"] #accueil .zone:not(#s) { outline: 2px solid var(--sp-encre); outline-offset: -2px; } &[data-contraste="oui"] :focus-visible:not(#s) { outline: 4px solid var(--sp-choix) !important; outline-offset: 2px !important; }
+  &[data-contraste="oui"] #accueil .zone:not(#s) { outline: 2px solid var(--sp-encre); outline-offset: -2px; } &[data-contraste="oui"] :focus-visible:not(#s, [tabindex="-1"]) { outline: 4px solid var(--sp-choix) !important; outline-offset: 2px !important; }
 }
 /* plus de gris : les pistes et les cases vides prennent la couleur des cartes, une seule couleur de barres */
 :is(#s #s #s, :root)[data-style="spotify"] {

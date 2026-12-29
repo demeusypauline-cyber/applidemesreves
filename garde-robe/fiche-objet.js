@@ -1,6 +1,6 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
 import { ajouterCategorie } from './reglages.js';
-import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, nuancesRangees } from './listes.js';
+import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, aDuLinge, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
 import { lireVie, dateCourte } from './vie.js';
@@ -27,7 +27,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
       </div>
       ${nouveau ? '' : '<section class="gr-vie" id="gr-vie" aria-label="Vie de la pièce"></section>'}
-      <fieldset class="gr-groupe gr-groupe-linge" id="gr-linge" ${o.type === 'Vêtement' ? '' : 'hidden'}><legend>Linge</legend>${puces('linge', LINGE, [lingeDe(o)], { type: 'radio' })}</fieldset>
+      <fieldset class="gr-groupe gr-groupe-linge" id="gr-linge" ${aDuLinge(o.type, o.categorie) ? '' : 'hidden'}><legend>Linge</legend>${puces('linge', LINGE, [lingeDe(o)], { type: 'radio' })}</fieldset>
       <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
       <div class="gr-deux">
@@ -75,8 +75,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     </form>`;
   dlgObjet.setAttribute('aria-labelledby', 'gr-titre-objet');
   brancherMatieres(dlgObjet, svg);
-  // le linge ne concerne que les vêtements
-  dlgObjet.querySelectorAll('[name=type]').forEach((r) => r.addEventListener('change', () => { dlgObjet.querySelector('#gr-linge').hidden = r.value !== 'Vêtement'; }));
+  // le linge ne concerne que les vêtements, pas les chaussures
+  dlgObjet.querySelectorAll('[name=type], [name=categorie]').forEach((r) => r.addEventListener('change', () => { const f = dlgObjet.querySelector('form'); dlgObjet.querySelector('#gr-linge').hidden = !aDuLinge(f.type.value, f.categorie.value); }));
   // statut Vendu : prix récupéré, date de vente (aujourd'hui au départ) et plateforme
   const champsVente = dlgObjet.querySelector('#gr-champs-vente');
   dlgObjet.querySelector('[name=statut]').addEventListener('change', (e) => {
@@ -141,7 +141,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     const d = new FormData(e.target);
     const nombre = (k) => (d.get(k) === '' ? null : Number(d.get(k)));
     const fiche = {
-      ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'), linge: d.get('type') === 'Vêtement' ? d.get('linge') ?? lingeDe(o) : o.linge,
+      ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'), linge: aDuLinge(d.get('type'), d.get('categorie')) ? d.get('linge') ?? lingeDe(o) : o.linge,
       couleurs: d.getAll('couleurs'), matieres: lireMatieres(dlgObjet), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
       prixVente: nombre('prixVente'), dateVente: d.get('dateVente') || null, plateforme: d.get('plateforme').trim(),

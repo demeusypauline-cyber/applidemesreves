@@ -202,7 +202,7 @@ async function dessinerRaccourcis() {
       const { charger, euros } = await import('./finances/finances.js'), f = await charger(), dans = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
       for (const p of f.soldes) for (const d of p.lignes.filter((x) => x.sens === 'dois' && x.reste && x.rendre && dans(x.rendre) <= 3).slice(0, 2)) actions.unshift({ id: 'dette', page: '#/finances/dettes', titre: `Rembourser ${f.gens.find((g) => g.id === p.personne)?.nom ?? ''}`, detail: euros(d.reste, f.reglage.masquer), icone: 'portefeuille', alerte: true });
     }
-    for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
+    for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', livre: o.id, titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (h >= 21 && !ecritAuj) actions.push({ id: 'soir-journal', page: '#/journal/pages', titre: 'Ma journée', detail: 'À écrire', icone: 'journal' });
   if (!section.isConnected) return;
@@ -212,7 +212,7 @@ async function dessinerRaccourcis() {
   for (const x of actions) { x.titre = sur(x.titre); x.detail = x.detail && sur(x.detail); }
   liste.innerHTML = actions.map((x) => x.id.startsWith('sommeil-')
     ? `<li class="raccourci-item-sommeil"><button type="button" class="raccourci raccourci-sommeil" data-raccourci="${x.id}" aria-label="${x.titre}" title="${x.titre}"><span class="raccourci-icone">${svg(x.icone)}</span></button></li>`
-    : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}"${x.page ? ` data-page="${x.page}"` : ''} aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
+    : `<li><button type="button" class="raccourci${x.alerte ? ' raccourci-alerte' : ''}" data-raccourci="${x.id}"${x.page ? ` data-page="${x.page}"` : ''}${x.livre ? ` data-livre="${sur(x.livre)}"` : ''} aria-label="${x.titre}${x.detail ? ' : ' + x.detail : ''}" title="${x.titre}${x.detail ? ' : ' + x.detail : ''}"><span class="raccourci-icone">${svg(x.icone)}</span><span class="raccourci-texte"><b>${x.titre}</b>${x.detail ? `<small>${x.detail}</small>` : ''}</span></button></li>`).join('');
   liste.hidden = !actions.length;
   const g = $('#jour-glisse');
   if (g && !g.querySelector('.tire, .arrive')) g.innerHTML = sommeil ? `<div class="glisse${etatSommeil.auLit ? ' au-lit' : ''}" role="switch" tabindex="0" aria-checked="${etatSommeil.auLit}" aria-label="Glisser vers la droite pour me coucher, vers la gauche pour me lever"><span class="glisse-fond"><i>${svg('soleil')}</i>${etatSommeil.heure ? `<b>${etatSommeil.heure.replace(':', ' h ')}</b>` : '<b></b>'}<i>${svg('lune')}</i></span><span class="glisse-bouton">${svg(etatSommeil.auLit ? 'lune' : 'soleil')}</span></div>` : '';
@@ -351,6 +351,7 @@ $('#liste-raccourcis').addEventListener('click', async (e) => {
   } else if (id === 'cycle') {
     location.hash = '#/sante/cycle';
   } else if (id === 'livre-rendre') {
+    try { sessionStorage.setItem('reves-livre-ouvrir', b.dataset.livre); } catch { /* la liste s'ouvre seule */ }
     location.hash = '#/cinematheque/livres';
   }
 });
@@ -869,8 +870,17 @@ let reprise = null;
 try { reprise = JSON.parse(localStorage.getItem(CLE_REPRISE) ?? 'null'); } catch { /* aucune reprise */ }
 if (reprise?.hash && (!location.hash || location.hash === '#/' || location.hash === '#') && reprise.hash !== '#/' && Date.now() - reprise.t < 36e5 * 36 && (matchMedia('(display-mode: standalone)').matches || Date.now() - reprise.t > 20000)) history.replaceState(null, '', reprise.hash);
 else reprise = null;
+// … et sur le même sous-onglet, les mêmes filtres et la même recherche (seulement ce qui choisit l'affichage, jamais un bouton qui change une fiche)
+const CHOIX_GARDES = ['vue', 'onglet', 'genre', 'filtre', 'tag', 'type', 'lieu', 'piece', 'categorie', 'etiquette', 'magasin'], DE_SESSION = ['reves-etat-agenda', 'reves-voyage-actif', 'reves-onglet-parfums', 'reves-badminton-vue'];
+const choixVue = () => [...document.querySelectorAll('#sphere .contenu :is(.gr-puces, .gr-segments, .sa-onglets, .bt-vues) button:is([aria-pressed], [aria-selected])')].filter((b) => !b.closest('dialog')).map((b) => ({ b, c: CHOIX_GARDES.find((v) => v in b.dataset) })).filter((x) => x.c);
+const choisi = (b) => (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-selected')) === 'true';
+const recherches = () => [...document.querySelectorAll('#sphere .contenu input[type=search][id]')].filter((i) => !i.closest('dialog'));
+const lireVues = () => ({ choix: choixVue().filter((x) => choisi(x.b)).map((x) => [x.c, x.b.dataset[x.c]]), cherche: recherches().filter((i) => i.value).map((i) => [i.id, i.value]) });
+let vuesGardees = null;
+try { const r = JSON.parse(localStorage.getItem(CLE_REPRISE) ?? 'null'), memeJour = r && new Date(r.t).toDateString() === new Date().toDateString();
+  if (r?.vues && memeJour && r.hash === location.hash && (reprise || performance.getEntriesByType('navigation')[0]?.type === 'reload')) { vuesGardees = r.vues; for (const [c, v] of r.session ?? []) if (sessionStorage.getItem(c) === null) sessionStorage.setItem(c, v); } } catch { /* vue par défaut */ }
 etat = lireAdresse();
-const garderReprise = () => { try { localStorage.setItem(CLE_REPRISE, JSON.stringify({ hash: location.hash || '#/', y: Math.round(window.scrollY), t: Date.now() })); } catch { /* non gardé */ } };
+const garderReprise = () => { if (vuesGardees) return; try { localStorage.setItem(CLE_REPRISE, JSON.stringify({ hash: location.hash || '#/', y: Math.round(window.scrollY), t: Date.now(), vues: lireVues(), session: DE_SESSION.map((c) => [c, sessionStorage.getItem(c)]).filter((x) => x[1] !== null) })); } catch { /* non gardé */ } };
 let minuteurReprise = null;
 window.addEventListener('scroll', () => { clearTimeout(minuteurReprise); minuteurReprise = setTimeout(garderReprise, 400); }, { passive: true });
 window.addEventListener('hashchange', () => setTimeout(garderReprise, 50));
@@ -884,8 +894,21 @@ if (etat.sphere) {
   history.pushState({ depuisAccueil: true }, '', adresse);
 }
 appliquer(etat);
+// remettre les choix un par un, à mesure que l'écran se dessine ; un geste de ma part arrête tout
+const remettreVues = () => new Promise((fini) => {
+  if (!vuesGardees) return fini(); const { choix, cherche } = vuesGardees, page = location.hash; let essais = 0;
+  const arret = (geste) => { clearInterval(iv); vuesGardees = null; for (const g of ['pointerdown', 'keydown', 'hashchange']) window.removeEventListener(g, arret, true); fini(!!geste?.type); };
+  const iv = setInterval(() => {
+    if (location.hash !== page || (!choix.length && !cherche.length) || ++essais > 80) return arret();
+    while (choix.length) { const x = choixVue().find((y) => y.c === choix[0][0] && y.b.dataset[y.c] === choix[0][1]); if (!x) break; choix.shift(); if (!choisi(x.b)) { x.b.click(); return; } }
+    if (choix.length && essais < 32) return; choix.length = 0;   // un filtre qui n'existe plus : on passe
+    const i = cherche.length && recherches().find((y) => y.id === cherche[0][0]); if (i) { i.value = cherche.shift()[1]; i.dispatchEvent(new Event('input', { bubbles: true })); }
+  }, 30);
+  for (const g of ['pointerdown', 'keydown', 'hashchange']) window.addEventListener(g, arret, true);
+});
+document.addEventListener('click', () => { clearTimeout(minuteurReprise); minuteurReprise = setTimeout(garderReprise, 400); });
 // remonter à la hauteur où j'étais (le contenu se dessine en plusieurs temps : on réessaie un moment)
-if (reprise?.y > 0) { const y = reprise.y; let essais = 0; const iv = setInterval(() => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) < 4 || ++essais > 12) clearInterval(iv); }, 250); }
+const hauteur = reprise?.y; remettreVues().then((touche) => { if (!(hauteur > 0) || touche) return; const y = hauteur; let essais = 0; const iv = setInterval(() => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) < 4 || ++essais > 12) clearInterval(iv); }, 250); for (const g of ['pointerdown', 'wheel', 'hashchange']) window.addEventListener(g, () => clearInterval(iv), { once: true, passive: true }); });
 
 if ('serviceWorker' in navigator) {
   const avait = !!navigator.serviceWorker.controller;   // première visite : rien à recharger

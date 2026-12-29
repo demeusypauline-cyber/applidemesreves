@@ -51,5 +51,10 @@ const jour = (n) => { const d = new Date(Date.UTC(2026, 9, 15 + n)); return d.to
   await aller('#/parametres/general', '#gr-form-synchro'); { const r = [];
     for (const v of ['nimporte quoi', 'https://exemple.fr/exec', 'https://script.google.com/macros/s/FAUX/exec', 'http://localhost:8765/exec', '']) { await p.$eval('#gr-adresse', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); r.push(await p.evaluate(async () => (await import('./garde-robe/synchro.js')).adresse().length)); }
     ok(r.join() === '0,0,44,44,0', `Adresse de synchronisation : seulement celle du script (${r})`); }
+  await semer([{ id: 'emp', nature: 'livre', titre: 'Livre emprunté', statut: 'À lire', origine: 'Non possédé', rendreLe: '2026-10-16' }]); await aller('#/', '[data-raccourci="livre-rendre"]'); await p.click('[data-raccourci="livre-rendre"]'); await p.waitForSelector('#lo-dlg[open]');
+  await p.click('#lo-dlg [data-rendu]'); await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(400); await p.goto(ADRESSE + '#/'); await p.reload(); await p.waitForTimeout(900);
+  ok(!(await p.$('[data-raccourci="livre-rendre"]')), 'Livre à rendre : l’accueil ouvre sa fiche, la coche « rendu » enlève l’alerte');
+  await p.evaluate(() => { localStorage.setItem('reves-lecture', JSON.stringify({ taille: 3, mouvement: false })); }); await aller('#/methode-des-j/exos', '#mdj'); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => { const h = document.querySelector('#mdj').contentDocument.documentElement; return getComputedStyle(h).fontSize === '20px' && h.dataset.mouvement === 'non'; }), 'Méthode des J : suit la taille du texte et les animations choisies');
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC ' + e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

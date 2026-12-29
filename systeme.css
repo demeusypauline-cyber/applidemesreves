@@ -248,3 +248,12 @@
 /* un nom sans espace (lien collé, mot géant) passe à la ligne au lieu d'élargir la page ; les montants ne sont jamais coupés */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.fi-carte-t, .fi-ligne > span:has(small), .hb-nom, .hb-carte h2, .in-carte, .in-cartes li, .in-jour, .re-membre, .re-arbre-ami, .re-figurant, .lo-texte, .re-groupe h2, .re-groupe h2 *) { overflow-wrap: anywhere; min-inline-size: 0; }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-liste, .re-rangee, .re-figurants) > li { max-inline-size: 100%; } :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-ami, .re-figurant) { max-inline-size: 100%; }
+/* livre emprunté : la date de rendu et sa coche « rendu » sur une ligne */
+.lo-rendre { display: flex; align-items: end; gap: 8px; } .lo-rendre[hidden] { display: none; } .lo-rendre > .gr-champ { flex: 0 1 auto; min-inline-size: 0; } .lo-rendre [data-rendu][hidden] { display: none !important; }
+/* Saisons toujours dans leur couleur (décision du 9 décembre 2026) : printemps vert, été jaune, automne pêche, hiver bleu ; choisie = anneau noir ; en sombre, contour coloré si non choisie */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & :is(.gr-puce, .gr-puce-anneau, .gr-actif, .gr-etiquette)[data-teinte][style*="--teinte"]:not(#s) { background: var(--teinte) !important; color: #000 !important; opacity: 1 !important; border-color: transparent !important; }
+  & :is(.gr-puce:not(:has(input:checked)), .gr-puce-anneau:not([aria-pressed="true"]))[data-teinte][style*="--teinte"]:not(#s) { box-shadow: none !important; font-weight: 500 !important; }
+  & :is(.gr-puce:has(input:checked), .gr-puce-anneau[aria-pressed="true"])[data-teinte][style*="--teinte"]:not(#s) { box-shadow: inset 0 0 0 2px #000 !important; font-weight: 700 !important; }
+  &:not([data-theme="clair"]) :is(.gr-puce:not(:has(input:checked)), .gr-puce-anneau:not([aria-pressed="true"]))[data-teinte][style*="--teinte"]:not(#s) { background: #000 !important; color: var(--teinte) !important; box-shadow: inset 0 0 0 2px var(--teinte) !important; }
+}

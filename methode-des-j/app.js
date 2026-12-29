@@ -1186,7 +1186,7 @@
     var g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
     var tot = late.map(function (_, i) { return gh[i] + av[i] + (avE[i] || 0) + (avPE[i] || 0) + avP[i] + late[i] + lateEx[i] + ex[i] + nm[i] + pv[i] + pvL[i] + pvE[i] + pvLE[i]; }), mx = Math.max.apply(null, tot.concat([60]));
     var step = 60; [60, 120, 240, 360, 480, 720, 1440].some(function (c) { step = c; return mx / c <= 6; }); mx = Math.ceil(mx / step) * step;
-    var L0 = 4, B = h - 46, T = 8, bw = (w - L0 - 4) / N;
+    var L0 = 4, B = h - 46, T = 8, bw = (w - L0 - 4) / N, GT = Math.min(1.25, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16); /* taille du texte choisie dans Paramètres */
     function rr(x, y, w2, h2, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w2, h2, r); else g.rect(x, y, w2, h2); }
     /* fond des colonnes : aujourd'hui en rose pâle, week-ends très léger */
     for (var j0 = 0; j0 < N; j0++) {
@@ -1195,7 +1195,7 @@
       else if (wd0 === 0 || wd0 === 6) { g.fillStyle = '#FFF8F4'; rr(bx, T - 2, bw - 2, B - T + 44, 8); g.fill(); }
     }
     g.font = '10px system-ui'; g.fillStyle = '#927783'; g.strokeStyle = '#EBC4D3'; g.textAlign = 'right'; g.lineWidth = 1; g.setLineDash([2, 4]);
-    var ga = null; if (ax) { ax.width = 34 * dpr; ax.height = h * dpr; ax.style.width = '34px'; ax.style.height = h + 'px'; ga = ax.getContext('2d'); ga.scale(dpr, dpr); ga.clearRect(0, 0, 34, h); ga.font = '10px system-ui'; ga.fillStyle = '#927783'; ga.textAlign = 'right'; }
+    var ga = null; if (ax) { ax.width = 34 * dpr; ax.height = h * dpr; ax.style.width = '34px'; ax.style.height = h + 'px'; ga = ax.getContext('2d'); ga.scale(dpr, dpr); ga.clearRect(0, 0, 34, h); ga.font = 10 * Math.min(GT, 1.1) + 'px system-ui'; ga.fillStyle = '#927783'; ga.textAlign = 'right'; }
     for (var v = 0; v <= mx; v += step) { var y = B - (B - T) * v / mx; if (ax) { ga.fillText(v >= 60 ? (v / 60) + ' h' : v + ' min', 30, y + 3); } }
     g.setLineDash([]); g.textAlign = 'center';
     for (var j = 0; j < N; j++) {
@@ -1211,9 +1211,9 @@
         g.restore();
       }
       var dd = new Date((t + j) * DAY), cx = L0 + j * bw + bw / 2; g.textAlign = 'center';
-      g.fillStyle = j === 0 ? '#D5306D' : '#927783'; g.font = (j === 0 ? 'bold ' : '') + '8px system-ui'; g.fillText((j === 0 ? 'AUJ.' : JS[dd.getUTCDay()]).toUpperCase(), cx, B + 12);
-      g.fillStyle = '#AA1945'; g.font = 'bold 10px system-ui'; g.fillText(String(dd.getUTCDate()), cx, B + 24);
-      g.fillStyle = '#927783'; g.font = '8px system-ui'; g.fillText(cnt[j] + ' ex.', cx, B + 35);
+      g.fillStyle = j === 0 ? '#D5306D' : '#927783'; g.font = (j === 0 ? 'bold ' : '') + 9 * GT + 'px system-ui'; g.fillText((j === 0 ? 'AUJ.' : JS[dd.getUTCDay()]).toUpperCase(), cx, B + 12);
+      g.fillStyle = '#AA1945'; g.font = 'bold ' + 10 * GT + 'px system-ui'; g.fillText(String(dd.getUTCDate()), cx, B + 24);
+      g.fillStyle = '#927783'; g.font = 9 * GT + 'px system-ui'; g.fillText(cnt[j] + ' ex.', cx, B + 35);
     }
     return res;
   }

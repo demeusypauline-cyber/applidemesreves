@@ -2,7 +2,7 @@
 // Les vêtements du dressing sont directement dans la fenêtre : un toucher les coche. Les vêtements épinglés
 // (ceux que je mets presque tous les jours : chaussures, manteau…) sont en tête et déjà cochés pour un nouveau jour.
 // Le + de l'en-tête ajoute un vêtement au dressing, coché aussitôt.
-import { CATEGORIES, LINGE, lingeDe } from './listes.js';
+import { CATEGORIES, LINGE, lingeDe, aDuLinge } from './listes.js';
 import { echapper, preparerFenetre, supprimerAnnulable, plat } from './commun.js';
 import { objetsVisibles, tenuesVisibles, journalVisible, enregistrerObjet, supprimerObjet } from './donnees.js';
 import { cachePhotos } from './pieces.js';
@@ -153,7 +153,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     });
     // porté aujourd'hui : les vêtements propres passent à « Déjà porté » (pas ceux déjà au lavage) ; une tenue passée ne touche pas au linge
     if (date === aujourdhui()) {
-      for (const o of objets.filter((x) => choix.has(x.id) && x.type === 'Vêtement' && lingeDe(x) === 'Propre')) {
+      for (const o of objets.filter((x) => choix.has(x.id) && aDuLinge(x.type, x.categorie) && lingeDe(x) === 'Propre')) {
         await enregistrerObjet({ ...o, linge: 'Déjà porté', modifie: Date.now() });
       }
     }

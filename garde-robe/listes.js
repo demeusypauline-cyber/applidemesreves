@@ -3,10 +3,12 @@
 // Une seule wishlist pour toutes mes envies (Pauline, 6 décembre 2026) : d'où Beauté, Maison, Tech, Loisir et Autre
 export const TYPES = ['Vêtement', 'Bijou', 'Papeterie', 'Beauté', 'Maison', 'Tech', 'Loisir', 'Autre'];
 
-// Linge (vêtements seulement) : état choisi par moi, sans délai fixe ; sans état = Propre
+// Linge (vêtements seulement, jamais les chaussures) : état choisi par moi, sans délai fixe ; sans état = Propre
 // Un seul état « Au lavage » (panier et machine fusionnés le 12 décembre 2026) ; l'ancien « En lavage » devient « Au lavage »
 export const LINGE = ['Propre', 'Déjà porté', 'Au lavage'];
-export const lingeDe = (o) => (o.linge === 'En lavage' ? 'Au lavage' : LINGE.includes(o.linge) ? o.linge : 'Propre');
+// type et catégorie tels qu'ils sont dans la fiche ; les chaussures se reconnaissent au type de leur catégorie (Mes listes)
+export const aDuLinge = (type, categorie) => type === 'Vêtement' && TYPE_DE[categorie] !== 'chaussures';
+export const lingeDe = (o) => (!aDuLinge(o.type, o.categorie) ? 'Propre' : o.linge === 'En lavage' ? 'Au lavage' : LINGE.includes(o.linge) ? o.linge : 'Propre');
 export const STATUTS = ['Shopping', 'Rupture', 'Dressing', 'À rajuster', 'À vendre', 'Vinted', 'Vendu', 'Jeté'];
 
 export const CATEGORIES = ['Body', 'Bustier', 'Blouse', 'Chemise', 'Chemisette', 'Corset', 'Débardeur', 'Maillot', 'Polo', 'Pull polaire', 'Pull',

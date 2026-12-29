@@ -352,6 +352,8 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
   dessiner();
+  let aOuvrir = null; if (genre.nature === 'livre') try { aOuvrir = sessionStorage.getItem('reves-livre-ouvrir'); sessionStorage.removeItem('reves-livre-ouvrir'); } catch { /* rien à ouvrir */ }   // depuis l'alerte « à rendre » de l'accueil
+  const la = aOuvrir && elements.find((x) => x.id === aOuvrir); if (la) ouvrirElement(svg, genre, la, recharger);
 }
 
 // Fiche d'un livre, d'un film ou d'une série
@@ -403,13 +405,16 @@ export function ouvrirElement(svg, genre, element, apres) {
   // Possédé, date de rendu, offert par : en haut de la fiche pour un livre seul, dans chaque tome pour une saga
   const noms = { origine: 'origine', rendre: 'rendreLe', offert: 'offertPar' }, nomsTome = { origine: 'porigine', rendre: 'prendre', offert: 'poffert' };
   const blocOrigine = (o, k) => { const aMoi = possede(o), par = nomDonneur(o); return `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces(k.origine, ['Bibliothèque', 'Non possédé'], aMoi ? 'Bibliothèque' : 'Non possédé')}
-      <label class="gr-champ lo-rendre" ${aMoi ? 'hidden' : ''}>À rendre le<input name="${k.rendre}" type="date" value="${o.rendreLe ?? ''}"></label></fieldset>
+      <div class="lo-rendre" ${aMoi ? 'hidden' : ''}><label class="gr-champ">À rendre le<input name="${k.rendre}" type="date" value="${o.rendreLe ?? ''}"></label><button type="button" class="gr-icone gr-icone-discrete" data-rendu aria-label="Livre rendu" title="Rendu"${o.rendreLe ? '' : ' hidden'}>${svg('coche')}</button></div></fieldset>
     <fieldset class="gr-groupe lo-offert" ${aMoi ? '' : 'hidden'}><legend>Offert par</legend>${puces(k.offert, [...new Set([...(par ? [par] : []), ...personnes.map(nomPers)])], par, true)}</fieldset>`; };
   const lireOrigine = (bloc, k, avant) => {
     const v = (n) => bloc.querySelector(`[name=${n}]:checked`)?.value, aMoi = v(k.origine) !== 'Non possédé', nom = aMoi ? v(k.offert) || null : null;
     bloc.querySelector('.lo-rendre').hidden = aMoi; bloc.querySelector('.lo-offert').hidden = !aMoi;
     return { origine: v(k.origine) || 'Bibliothèque', rendreLe: (!aMoi && bloc.querySelector(`[name=${k.rendre}]`).value) || null, offertPar: nom, offertParId: !nom ? null : nom === nomDonneur(avant) && avant.offertParId ? avant.offertParId : personneNommee(nom)?.id ?? null };
   };
+  // « Rendu » : la date s'efface, l'alerte de l'accueil avec elle
+  dlg.onclick = (ev) => { const b = ev.target.closest('[data-rendu]'); if (!b) return; const i = b.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
+  dlg.oninput = (ev) => { const l = ev.target.closest('.lo-rendre'); if (l) l.querySelector('[data-rendu]').hidden = !ev.target.value; };
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>

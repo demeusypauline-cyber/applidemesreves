@@ -542,8 +542,7 @@ Si un lot échoue deux fois : l'isoler, noter le blocage dans PROMPT.md (section
 - Un seul style de fenêtre à l'écran, mais deux fonctions dans le code (`preparerFenetre`, `fenetre`).
 - Pas de retour par balayage depuis le bord ajouté par l'appli : celui du téléphone sert.
 - Rappel de coucher : notification locale seulement ; un vrai rappel appli fermée demande un serveur.
-- Méthode des J : la taille du texte et le contraste de Paramètres › Lecture ne s'y appliquent pas (cadre séparé, calculs non touchés).
 - Rien n'a été vérifié sur les vrais appareils (Safari, Android, installation, vibrations).
 
 ### État au 29 décembre 2026 (nuit)
-**Fait en plus** : Finances façon Cashew (dettes, abonnements partagés, ticket scanné, dépense écrite en une phrase) ; synchro à l'ouverture et à la fermeture ; écrans qui se redessinent seuls ; deux appareils qui écrivent en même temps ne s'écrasent plus ; clair et sombre identiques, contrôlés par un test ; toutes les sphères relues. Les écarts du 28 décembre restent les mêmes.
+**Fait en plus** : Finances façon Cashew (dettes, abonnements partagés, ticket scanné, dépense écrite en une phrase) ; synchro à l'ouverture et à la fermeture ; écrans qui se redessinent seuls ; deux appareils qui écrivent en même temps ne s'écrasent plus ; clair et sombre identiques, contrôlés par un test ; toutes les sphères relues. Le 29 au matin : sous-onglets, filtres et recherche gardés à la réouverture ; Paramètres › Lecture appliqué à Méthode des J ; coche « rendu » pour un livre emprunté.

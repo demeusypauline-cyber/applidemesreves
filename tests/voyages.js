@@ -29,6 +29,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300);
   let v = (await tous(p)).find((o) => o.destination === 'Lisbonne');
   ok(v && v.budget === 800 && v.valise.length === 17 && v.controles.length === 2, 'Voyage créé avec une copie de la valise-type et deux contrôles (départ, retour)');
+  await p.addInitScript(() => localStorage.removeItem('reves-reprise'));   // chaque rechargement repart sans filtre (la reprise a son test : reprise.js)
   const ouvrirV = async (nom) => { await p.goto(ADRESSE + '#/voyages/liste'); await p.reload(); await p.waitForSelector('.vg-carte, .vg-grand'); await p.locator('[data-ouvrir]', { hasText: nom }).first().click(); await p.waitForSelector('#vg-retour'); };
   const qte = async (nom) => p.locator('.vg-item', { hasText: nom }).first().locator('.vg-qte').innerText();
   const modifier = async (fn) => { await p.click('#vg-modifier'); await p.waitForSelector('#vg-dlg[open]'); await fn(); await p.click('#vg-dlg button[type=submit]'); await p.waitForTimeout(300); };

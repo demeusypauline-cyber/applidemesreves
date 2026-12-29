@@ -241,16 +241,30 @@ const DRESSING = [
   await p.click('.gr-carte[data-id="x-32"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   ok(await p.$eval('#gr-linge', (e) => e.hidden), 'Linge : pas pour un bijou');
   await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(200);
+  // chaussures : jamais « Déjà porté » ni « Au lavage », même si la fiche en garde un ancien
+  { await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), V(34, { categorie: 'Chaussures', linge: 'Déjà porté' }), V(35, { categorie: 'Chaussures' }), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing'); await p.waitForSelector('.gr-carte[data-id="x-34"]'); await p.waitForTimeout(400);
+    ok(!(await p.$('.gr-carte[data-id="x-34"] .gr-linge')) && !!(await p.$('.gr-carte[data-id="x-31"] .gr-linge')), 'Chaussures : pas d’étiquette de linge');
+    await p.click('.gr-carte[data-id="x-34"]'); await p.waitForSelector('#gr-dlg-objet[open]'); const cache = await p.$eval('#gr-linge', (e) => e.hidden);
+    const change = async (c) => { await p.$eval('#gr-dlg-objet [name=categorie]', (e, c) => { e.value = c; e.dispatchEvent(new Event('change', { bubbles: true })); }, c); return p.$eval('#gr-linge', (e) => e.hidden); };
+    ok(cache && !(await change('Pull')) && await change('Chaussures'), 'Chaussures : pas de linge dans la fiche, il suit la catégorie choisie'); await p.click('#gr-dlg-objet [data-fermer]'); await p.waitForTimeout(400);
+    const l = await p.evaluate(async () => { const { auLinge } = await import('./garde-robe/linge.js'); return auLinge(await (await import('./garde-robe/donnees.js')).objetsVisibles()).map((o) => o.id).join(); }); ok(l === 'x-31', 'Chaussures : absentes de la fenêtre Linge (' + l + ')'); }
   await p.click('.gr-carte[data-id="x-30"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   await p.click('#gr-linge .gr-puce:has(input[value="Au lavage"])'); await p.click('#gr-dlg-objet [value=enregistrer]'); await p.waitForTimeout(400);
   ok((await lire(p, 'x-30')).linge === 'Au lavage', 'Linge : changé depuis la fiche');
+  // saisons : chacune sa couleur dans la fiche, en clair et en sombre
+  await p.click('.gr-carte[data-id="x-30"]'); await p.waitForSelector('#gr-dlg-objet[open]');
+  for (const th of ['clair', 'sombre']) { const avant = await p.evaluate((th) => { const a = document.documentElement.dataset.theme; document.documentElement.dataset.theme = th; return a; }, th);
+    const c = await p.evaluate(() => [...document.querySelectorAll('#gr-dlg-objet .gr-puce:has([name=saisons])')].map((e) => { e.style.transition = 'none'; const i = e.querySelector('input'), a = i.checked; i.checked = true; const f = getComputedStyle(e).backgroundColor; i.checked = false; const g = getComputedStyle(e); const r = [f, g.backgroundColor === f || g.color === f]; i.checked = a; return r; }));
+    ok(c.map((x) => x[0]).join() === 'rgb(207, 232, 196),rgb(245, 232, 170),rgb(240, 194, 154),rgb(190, 221, 244)' && c.every((x) => x[1]), `Saisons en couleur, choisies ou non (${th})`);
+    await p.evaluate((a) => { document.documentElement.dataset.theme = a; }, avant); }
+  await p.click('#gr-dlg-objet [data-fermer]'); await p.waitForTimeout(300);
   await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-jour-vetements input');
   ok(!(await p.$('#gr-dlg-jour input[value="x-31"]')), 'Tenue du jour : les habits au lavage sont exclus');
-  for (const id of ['x-33']) { const c = await p.$(`#gr-dlg-jour input[value="${id}"]`); if (!(await c.isChecked())) await c.evaluate((e) => e.closest('label').click()); await p.waitForTimeout(300); }
+  for (const id of ['x-35', 'x-33']) { const c = await p.$(`#gr-dlg-jour input[value="${id}"]`); if (!(await c.isChecked())) await c.evaluate((e) => e.closest('label').click()); await p.waitForTimeout(300); }
   const enHaut = await p.$eval('#gr-jour-vetements', (z) => ({ titre: z.querySelector('h2')?.textContent, ids: [...z.querySelector('ul').querySelectorAll('input')].map((i) => i.value) }));
   ok(enHaut.titre === 'Choisis' && ['x-33'].every((id) => enHaut.ids.includes(id)) && enHaut.ids.length === enHaut.ids.filter((id) => id).length, `Tenue du jour : les habits choisis passent en haut (${enHaut.titre} : ${enHaut.ids.join(', ')})`);
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
-  ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
+  ok(!(await lire(p, 'x-35')).linge, 'Chaussures portées aujourd’hui : aucun état de linge'); ok((await lire(p, 'x-33')).linge === 'Déjà porté' && (await lire(p, 'x-31')).linge === 'Au lavage', 'Linge : la tenue du jour passe les pièces propres à « Déjà porté »');
   { const avant = (await tous(p)).filter((o) => o.nature === 'port').length;
     await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.fill('#gr-dlg-jour [name=date]', '2020-01-02'); await p.evaluate(() => document.querySelector('#gr-dlg-jour').close());
     await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.waitForTimeout(200); await p.click('#gr-dlg-jour [data-fermer]'); await p.waitForTimeout(300);

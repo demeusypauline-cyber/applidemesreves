@@ -6,6 +6,14 @@
   if (window.top === window.self) return;
   var html = document.documentElement;
   html.classList.add('integre');
+  // Paramètres › Lecture de l'appli : taille du texte, animations, contraste (affichage seulement)
+  function lecture() {
+    var r = {}; try { r = JSON.parse(localStorage.getItem('reves-lecture') || '{}') || {}; } catch (e) { /* réglages par défaut */ }
+    html.style.fontSize = { 2: '112.5%', 3: '125%' }[r.taille] || '';
+    if (r.mouvement === false) html.dataset.mouvement = 'non'; else delete html.dataset.mouvement;
+    if (r.contraste) html.dataset.contraste = 'oui'; else delete html.dataset.contraste;
+  }
+  lecture(); window.addEventListener('storage', function (e) { if (e.key === 'reves-lecture') lecture(); });
   var lien = document.querySelector('link[href="style.css"]');
   if (lien) lien.setAttribute('href', 'style-reves.css');
   // thème choisi dans Paramètres › Général de l'appli (automatique, clair ou sombre)
