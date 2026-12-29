@@ -231,3 +231,10 @@
   & #ob-dlg-objectif .gr-actions:not(#s) { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; } & #ob-dlg-objectif .gr-actions > :is(.ld, select, .ob-statut) { flex: 1 1 0 !important; min-inline-size: 0 !important; inline-size: auto !important; }
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] { & #accueil .ob-jour:not(#s) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; border-radius: 0 !important; } & dialog .ob-mini-ligne:not(#s) { background: none !important; padding-inline: 0 !important; } }
+@media (max-width: 350px) { :is(#s #s #s #s #s, :root)[data-style="spotify"] {   /* très petit téléphone */
+  & #sphere .gr-utilisation h2:not(#s) { font-size: .9rem !important; }
+} }
+@media (max-width: 350px) { :is(#s #s #s #s #s, :root)[data-style="spotify"] { & #sphere .jo-page-tete h2:not(#s) { font-size: 1rem !important; } } }
+@media (max-width: 430px) { :is(#s #s #s #s #s, :root)[data-style="spotify"] {   /* petit téléphone, ou texte agrandi dans Paramètres : le titre reste sur une ligne */
+  & .entete-sphere h1:not(#s) { font-size: min(1.9rem, 7.8vw) !important; } & #sphere .bt-jour:not(#s) { flex-wrap: wrap !important; }
+} }

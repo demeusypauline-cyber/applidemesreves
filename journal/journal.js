@@ -12,6 +12,7 @@ import { questionDuJour, lireQuestions, ouvrirQuestions, modele, ouvrirExport } 
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
+const dateTitre = (d) => { const t = dateLongue(d), rem = innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize); return rem < 27 && t.length > (rem < 24 ? 14 : 18) ? t.replace(/^(\S{3})\S+/, '$1.') : t; };   // une seule ligne sur téléphone : « mer. 30 septembre »
 const dateLongue = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === aujourdhui().slice(0, 4) ? {} : { year: 'numeric' }) });
 const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const visibles = async (nature) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === nature);
@@ -31,7 +32,7 @@ export async function afficherJournal(conteneur, svg) {
   const id = 'page-' + auj;
   let page = pages.find((p) => p.id === id) ?? { id, nature: 'page-journal', date: auj, texte: '', cree: Date.now() };
   conteneur.innerHTML = `<div class="gr jo"><section class="gr-tuiles" id="jo-resume"></section>
-    <section class="jo-page"><div class="jo-page-tete"><h2>${dateLongue(auj)}</h2>${humeur(auj)}<button type="button" class="gr-icone gr-icone-discrete" data-modele="gratitude" aria-label="Modèle gratitude" title="Gratitude">${svg('coeur')}</button><button type="button" class="gr-icone gr-icone-discrete" data-modele="semaine" aria-label="Modèle bilan de semaine" title="Bilan de semaine">${svg('planning')}</button><button type="button" class="gr-icone gr-icone-discrete" id="jo-autre-jour" aria-label="Écrire un autre jour" title="Écrire un autre jour">${svg('jour')}</button></div>
+    <section class="jo-page"><div class="jo-page-tete"><h2>${dateTitre(auj)}</h2>${humeur(auj)}<button type="button" class="gr-icone gr-icone-discrete" data-modele="gratitude" aria-label="Modèle gratitude" title="Gratitude">${svg('coeur')}</button><button type="button" class="gr-icone gr-icone-discrete" data-modele="semaine" aria-label="Modèle bilan de semaine" title="Bilan de semaine">${svg('planning')}</button><button type="button" class="gr-icone gr-icone-discrete" id="jo-autre-jour" aria-label="Écrire un autre jour" title="Écrire un autre jour">${svg('jour')}</button></div>
       <div class="jo-question"><button type="button" id="jo-question"></button><button type="button" class="gr-icone gr-icone-discrete" id="jo-questions" aria-label="Changer mes questions" title="Changer mes questions">${svg('crayon')}</button></div>
       <label class="gr-champ"><span class="sr">Ma page du jour</span><textarea id="jo-aujourdhui" rows="8" placeholder="Ce que j’ai vécu, pensé, ressenti aujourd’hui">${echapper(page.texte)}</textarea></label>
       <fieldset class="jo-lumieres"><legend>${svg('etoile')}<span class="sr">Trois lumières du jour</span></legend>${[0, 1, 2].map((i) => `<input class="jo-lumiere" data-i="${i}" autocomplete="off" maxlength="140" aria-label="Lumière ${i + 1}" value="${echapper(page.lumieres?.[i] ?? '')}">`).join('')}</fieldset>
