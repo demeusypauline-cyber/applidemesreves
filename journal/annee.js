@@ -1,6 +1,6 @@
 // Mon année : la rétrospective. Rien à remplir, tout vient de ce qui est déjà noté dans les autres sphères ; rien n'est enregistré.
 // Un bloc n'apparaît que s'il a quelque chose à dire. Adresse : #/annee/bilan (année en cours) ou #/annee/bilan/2025.
-import { echapper } from '../garde-robe/commun.js';
+import { echapper, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, lirePhoto } from '../garde-robe/donnees.js';
 import { GENRES, livresSepares, noteGlobale } from '../loisir/collection.js';
 import { partenaires, calculer } from '../sport/classement.js';
@@ -60,7 +60,7 @@ export function bilan(objets, annee) {
 export const anneesDe = (objets) => { const l = new Set(objets.filter((o) => !o.supprime).flatMap((o) => [o.date, o.fin, o.offertLe, o.dateVente]).map((d) => String(d ?? '').slice(0, 4)).filter((a) => /^20\d\d$/.test(a) && a <= String(new Date().getFullYear()))); return [...l].sort().filter((a) => bilan(objets, a).length); };
 
 export async function afficherAnnee(conteneur, svg) {
-  const objets = await tousLesObjets(), annees = anneesDe(objets), voulue = location.hash.split('/')[3];
+  let objets = await tousLesObjets(), annees = anneesDe(objets); const voulue = location.hash.split('/')[3];
   let annee = annees.includes(voulue) ? voulue : annees.at(-1); const urls = [];
   const rang = (r, i, b) => `<li>${b.icone && r.photo ? `<span class="an-photo" data-photo="${echapper(r.photo)}">${svg(b.icone)}</span>` : `<span class="an-rang">${i + 1}</span>`}<b>${echapper(r.nom)}</b>${r.note ? `<small aria-label="${virgule(r.note)} sur 5">${virgule(r.note)}${svg('etoile')}</small>` : r.valeur ? `<small>${echapper(r.valeur)}</small>` : ''}</li>`;
   async function dessiner() {
@@ -74,5 +74,5 @@ export async function afficherAnnee(conteneur, svg) {
     for (const e of conteneur.querySelectorAll('[data-photo]')) { const p = await lirePhoto(e.dataset.photo).catch(() => null); if (!e.isConnected) return; if (p) { const u = URL.createObjectURL(p); urls.push(u); e.innerHTML = `<img src="${u}" alt="">`; } }
   }
   conteneur.addEventListener('click', (e) => { const b = e.target.closest('[data-vers]'); if (!b?.dataset.vers || !b.closest('.an')) return; annee = b.dataset.vers; history.replaceState(history.state, '', '#/annee/bilan/' + annee); dessiner(); });
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, async () => { objets = await tousLesObjets(); annees = anneesDe(objets); if (!annees.includes(annee)) annee = annees.at(-1); await dessiner(); });
 }

@@ -1,7 +1,7 @@
 // Sphère Maison › Courses, Repas et Recettes.
 // Natures : « article » {nom, coche, prix, magasin} · « repas-jour » {jour, moment, nom, ingredients, recette} · « recette » {nom, ingredients, preparation, minutes, lien, photoMaj}
 //   « courses-reglage » (id fixe) {rayons (mon ordre), prix {article: dernier prix}, fois {article: nombre d'ajouts}}
-import { echapper, supprimerAnnulable, annulable, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champPhoto, poserPhotos } from '../garde-robe/champ-photo.js';
@@ -85,7 +85,7 @@ export async function afficherCourses(conteneur, svg) {
       navigator.clipboard?.writeText(text).then(() => import('../garde-robe/commun.js')).then((m) => m.informer('Liste copiée')).catch(() => {});
     });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 // L'ordre de mon magasin : une flèche fait monter le rayon
 async function ouvrirRayons(svg, apres) {
@@ -143,7 +143,7 @@ async function afficherSemaine(conteneur, svg) {
       const { informer } = await import('../garde-robe/commun.js'); informer(nouveaux.length ? `${nouveaux.length} article${nouveaux.length > 1 ? 's' : ''} dans mes courses` : 'Tout est déjà dans mes courses');
     });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Recettes ----------
@@ -172,5 +172,5 @@ async function afficherRecettes(conteneur, svg) {
     conteneur.querySelectorAll('[data-panier]').forEach((b) => { b.onclick = async () => { const n = aAjouterAuxCourses([toutes.find((x) => x.id === b.dataset.panier)], await charger('article')); await ajouterArticles(n); const { informer } = await import('../garde-robe/commun.js'); informer(n.length ? `${n.length} article${n.length > 1 ? 's' : ''} dans mes courses` : 'Tout est déjà dans mes courses'); }; });
     const c = conteneur.querySelector('#ma-chercher'); if (c) c.oninput = () => { mot = c.value; const pos = c.selectionStart; dessiner().then(() => { const n = conteneur.querySelector('#ma-chercher'); n?.focus(); n?.setSelectionRange(pos, pos); }); };
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

@@ -2,7 +2,7 @@
 // Natures (rangées avec les objets de la garde-robe ; chiffrées avant l'envoi vers Drive, jamais dans la recherche) :
 //   « depense » {montant, categorie, sous, date, note, ticket, articles} · « enveloppe » {id « env-<catégorie> » ou « env-<catégorie>/<sous> », categorie, sous, prevu} · « abonnement », « dette », « reglement » : voir comptes.js · « finance-categories » : voir categories.js
 //   « revenu » {montant, note, date} : argent reçu en plus du revenu mensuel · « epargne » {nom, objectif, verse, date (facultative)} · « finance-reglage » {id « finance-reglage », revenu, masquer}
-import { echapper, supprimerAnnulable, informer, annulable } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, informer, annulable, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
@@ -83,7 +83,7 @@ export async function afficherBudget(conteneur, svg) {
     conteneur.querySelector('#fi-masquer').onclick = async () => { await enregistrerObjet({ ...reglage, masquer: !m, modifie: Date.now() }); dessiner(); };
     conteneur.querySelector('#fi-revenu').onclick = () => fenetre(svg, 'fi-dlg-revenu', 'Revenu du mois', champMontant(reglage.revenu || '', 'Revenu mensuel'), { apres: dessiner, enregistrer: async (f) => { await enregistrerObjet({ ...reglage, revenu: nombre(f.montant.value), modifie: Date.now() }); } });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Dépenses ----------
@@ -133,7 +133,7 @@ export async function afficherDepenses(conteneur, svg) {
     };
     conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrir(depenses.find((d) => d.id === b.dataset.dep)); });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Abonnements ----------
@@ -172,7 +172,7 @@ export async function afficherAbonnements(conteneur, svg) {
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-abo]').forEach((b) => { b.onclick = () => ouvrir(abonnements.find((x) => x.id === b.dataset.abo)); });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Épargne ----------
@@ -213,5 +213,5 @@ export async function afficherEpargne(conteneur, svg) {
     conteneur.querySelectorAll('[data-verser]').forEach((b) => { b.onclick = () => { const e = epargnes.find((x) => x.id === b.dataset.verser);
       fenetre(svg, 'fi-dlg-verse', 'Verser', champMontant('', 'Montant versé'), { apres: dessiner, enregistrer: async (f) => { const v = nombre(f.montant.value); if (!(v > 0)) return false; await enregistrerObjet({ ...e, verse: nombre(e.verse) + v, versements: [...(e.versements ?? []), { date: auj(), montant: v }], modifie: Date.now() }); } }); }; });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

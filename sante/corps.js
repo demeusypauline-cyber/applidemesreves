@@ -2,7 +2,7 @@
 // (id « corps-AAAA-MM-JJ », nature « corps »), rangée avec les objets de la garde-robe : synchronisation Drive
 // et sauvegarde communes. Rien n'est envoyé ailleurs. Pas de bouton Enregistrer : la date est toujours celle
 // d'aujourd'hui et chaque changement s'enregistre tout seul ; le journal permet de corriger une ancienne entrée.
-import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, echapper, informer, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -67,7 +67,7 @@ function brancher(dlg, dessiner) {
     const date = li.querySelector('input[type=date]').value, poids = kilos(li.querySelector('.co-kg').value), taille = centimetres(li.querySelector('.co-cm').value);
     if (!date || !poids) { li.querySelector('input[type=date]').value = j.date; li.querySelector('.co-kg').value = fr(j.poids); return; }   // illisible : l'ancienne valeur revient
     if (date !== j.date) {
-      if (tous.some((o) => o.id === 'corps-' + date)) { li.querySelector('input[type=date]').value = j.date; return; }
+      if (tous.some((o) => o.id === 'corps-' + date)) { li.querySelector('input[type=date]').value = j.date; informer('Il y a déjà une pesée ce jour-là'); return; }
       await supprimerObjet(j.id);
     }
     await enregistrerObjet({ ...j, id: 'corps-' + date, date, poids, taille, modifie: Date.now() });

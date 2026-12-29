@@ -5,7 +5,7 @@
 // Listes : des listes à cocher ; la Bucket list existe au départ. La wishlist n'est pas ici : elle est dans la Garde-robe.
 // Rangés avec les objets de la garde-robe (natures « page-journal », « memo », « liste-perso ») : synchronisation Drive et sauvegarde communes.
 // Ce que j'écris reste sur l'appareil et dans mon Drive : rien dans le dépôt GitHub.
-import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, annulable, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { visage, HUMEURS } from '../sante/sommeil.js';
 import { questionDuJour, lireQuestions, ouvrirQuestions, modele, ouvrirExport } from './aides.js';
@@ -66,7 +66,14 @@ export async function afficherJournal(conteneur, svg) {
     clearTimeout(minuteur); minuteur = null;
     const lumieres = [...ecran.querySelectorAll('.jo-lumiere')].map((x) => x.value.trim());
     if ((page.texte ?? '') === zone.value && (page.lumieres ?? ['', '', '']).join('|') === lumieres.join('|')) return;
-    page = { ...page, texte: zone.value, lumieres, modifie: Date.now() };
+    // ma page a pu être écrite aussi sur l'autre appareil pendant ce temps : rien ne se perd, mon ajout vient à la suite
+    const base = page, la = (await tousLesObjets()).find((o) => o.id === id && !o.supprime) ?? page;
+    if ((la.texte ?? '') !== (base.texte ?? '') && zone.value !== (la.texte ?? '')) {
+      const debutMien = base.texte ?? '', mien = zone.value.startsWith(debutMien) ? zone.value.slice(debutMien.length).replace(/^\s+/, '') : zone.value, tout = [String(la.texte ?? '').trimEnd(), mien].filter(Boolean).join('\n\n');
+      const fin = zone.value.length - zone.selectionEnd, actif = document.activeElement === zone; zone.value = tout; if (actif) zone.setSelectionRange(tout.length - fin, tout.length - fin);
+    }
+    lumieres.forEach((x, i) => { if (x === (base.lumieres?.[i] ?? '') && la.lumieres?.[i]) lumieres[i] = la.lumieres[i]; });
+    page = { ...la, texte: zone.value, lumieres, modifie: Date.now() };
     await enregistrerObjet(page);
     pages = [...pages.filter((p) => p.id !== page.id), page];
     etat.textContent = 'Enregistré'; dessiner();
@@ -90,6 +97,12 @@ export async function afficherJournal(conteneur, svg) {
     ouvrirPage(svg, pages.find((p) => p.id === b.dataset.page), async () => { pages = await visibles('page-journal'); dessiner(); });
   });
   dessiner();
+  suivreSynchro(conteneur, async () => {   // la page du jour écrite sur l'autre appareil arrive ici, sauf si je suis en train d'écrire
+    pages = await visibles('page-journal'); questions = await lireQuestions();
+    const la = pages.find((p) => p.id === id);
+    if (la && !minuteur) { page = la; if (zone.value !== (la.texte ?? '')) zone.value = la.texte ?? ''; ecran.querySelectorAll('.jo-lumiere').forEach((x, i) => { x.value = la.lumieres?.[i] ?? ''; }); }
+    dessiner();
+  });
 }
 
 // Une page déjà écrite, ou (page = null) celle d'un jour oublié, dont on choisit la date
@@ -156,7 +169,7 @@ export async function afficherMemos(conteneur, svg) {
     if (e.target.closest('#jo-nouveau-memo, [data-ajouter]')) return ouvrirMemo(svg, null, recharger);
     const m = e.target.closest('[data-memo]'); if (m) ouvrirMemo(svg, memos.find((x) => x.id === m.dataset.memo), recharger);
   });
-  dessiner();
+  dessiner(); suivreSynchro(conteneur, recharger);
 }
 
 const CASE = /^[☐☑]\s?/;
@@ -223,7 +236,7 @@ export async function afficherListes(conteneur, svg) {
     if (e.target.closest('#jo-nouvelle-liste, [data-ajouter]')) return nommerListe(svg, null, async (l) => { await recharger(); if (l) ouvrirListe(svg, l, recharger); });
     const b = e.target.closest('[data-liste]'); if (b) ouvrirListe(svg, listes.find((l) => l.id === b.dataset.liste), recharger);
   });
-  dessiner();
+  dessiner(); suivreSynchro(conteneur, recharger);
 }
 
 function nommerListe(svg, liste, apres) {
@@ -247,7 +260,8 @@ async function ouvrirListe(svg, liste, apres) {
   const dlg = preparerFenetre('jo-dlg-liste');
   let l = liste;
   dlg.setAttribute('aria-labelledby', 'jo-titre-liste');
-  const garder = async (champs) => { l = { ...l, ...champs, modifie: Date.now() }; await enregistrerObjet(l); dessiner(); apres(); };
+  // la liste est relue avant chaque geste : ce que l'autre appareil a ajouté entre-temps reste
+  const garder = async (f) => { l = (await tousLesObjets()).find((o) => o.id === l.id && !o.supprime) ?? l; l = { ...l, elements: f(l.elements ?? []), modifie: Date.now() }; await enregistrerObjet(l); dessiner(); apres(); };
   function dessiner() {
     const el = l.elements ?? [];
     const ouverts = el.filter((x) => !x.fait), faits = el.filter((x) => x.fait);
@@ -267,12 +281,12 @@ async function ouvrirListe(svg, liste, apres) {
     if (e.target.id !== 'jo-form-element') return;
     e.preventDefault();
     const texte = e.target.texte.value.trim(); if (!texte) return;
-    await garder({ elements: [...(l.elements ?? []), { id: nouvelId(), texte, fait: false }] });
+    await garder((el) => [...el, { id: nouvelId(), texte, fait: false }]);
     dlg.querySelector('#jo-form-element [name=texte]').focus();
   };
-  dlg.onchange = (e) => { const c = e.target.closest('[data-cocher]'); if (c) garder({ elements: l.elements.map((x) => (x.id === c.dataset.cocher ? { ...x, fait: c.checked } : x)) }); };
+  dlg.onchange = (e) => { const c = e.target.closest('[data-cocher]'); if (c) { const fait = c.checked; garder((el) => el.map((x) => (x.id === c.dataset.cocher ? { ...x, fait } : x))); } };
   dlg.onclick = async (e) => {
-    const r = e.target.closest('[data-retirer]'); if (r) { const avant = l.elements, x = avant.find((y) => y.id === r.dataset.retirer); await garder({ elements: avant.filter((y) => y !== x) }); return annulable(`${x.texte} retiré`, svg, () => garder({ elements: [...l.elements.slice(0, avant.indexOf(x)), x, ...l.elements.slice(avant.indexOf(x))] })); }
+    const r = e.target.closest('[data-retirer]'); if (r) { const avant = l.elements, x = avant.find((y) => y.id === r.dataset.retirer); await garder((el) => el.filter((y) => y.id !== x.id)); return annulable(`${x.texte} retiré`, svg, () => garder((el) => [...el.slice(0, avant.indexOf(x)), x, ...el.slice(avant.indexOf(x))])); }
     if (e.target.closest('#jo-renommer')) { dlg.close(); return nommerListe(svg, l, async (n) => { await apres(); ouvrirListe(svg, n, apres); }); }
     if (e.target.closest('#jo-supprimer-liste')) { dlg.close(); await supprimerAnnulable(l, 'Liste', svg); apres(); }
   };

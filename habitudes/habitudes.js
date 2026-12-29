@@ -3,7 +3,7 @@
 //   « habitude »      : id, nom, moment (matin | journee | soir), cible (1 = case à cocher, plus = compteur), repos (jours de la semaine 0 = dimanche), debut (AAAA-MM-JJ)
 //     auto (facultatif) : d'où elle se coche toute seule (sport | routine | journal | reviser | coucher), avant (heure du coucher à tenir)
 //   « habitude-jour » : id « hab-AAAA-MM-JJ », date, faits { idHabitude: nombre }
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { SOURCES, joursComplets } from './auto.js';
 
@@ -98,7 +98,7 @@ export async function afficherHabitudesJour(conteneur, svg) {
     dessiner(); if (suivant >= cible(h) && navigator.vibrate) navigator.vibrate(15);
     await ecrireFait(auj, h.id, suivant);
   });
-  dessiner();
+  dessiner(); suivreSynchro(conteneur, recharger);
 }
 
 function ouvrirHabitude(svg, habitude, apres) {
@@ -131,6 +131,7 @@ function ouvrirHabitude(svg, habitude, apres) {
 
 // ---------- Séries ----------
 export async function afficherHabitudesSeries(conteneur, svg) {
+  suivreSynchro(conteneur, () => afficherHabitudesSeries(conteneur, svg));
   const { habitudes, jours } = await charger(), auj = aujourdhui();
   if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide"><a class="gr-pilule" href="#/habitudes/aujourdhui">${svg('plus')}<span>Ma première habitude</span></a></div></div>`; return; }
   const lundi = lundiDe(auj), debut = decaler(lundi, -11 * 7);
@@ -160,6 +161,7 @@ export function tauxParJour(habitudes, jours, auj, n = 12) {
   return attendus.map((a, k) => (a ? faits[k] / a : null));
 }
 export async function afficherHabitudesStats(conteneur, svg) {
+  suivreSynchro(conteneur, () => afficherHabitudesStats(conteneur, svg));
   const { habitudes, jours, heures } = await charger(), auj = aujourdhui();
   if (!habitudes.length) { conteneur.innerHTML = `<div class="gr hb"><div class="gr-vide"><a class="gr-pilule" href="#/habitudes/aujourdhui">${svg('plus')}<span>Ma première habitude</span></a></div></div>`; return; }
   const semaines = [];

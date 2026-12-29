@@ -1,6 +1,6 @@
 // Voyages › Planning : tout ce qui est prévu, jour par jour (une heure facultative, un texte, une case « fait »).
 import { echapper, voyages, enregistrer, nouvelId, dateLongue, plus, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide } from './commun.js';
-import { annulable, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 
 export async function afficherPlanning(conteneur, svg, { voyageId = null } = {}) {
   let choix = voyageId ?? voyageActifId();
@@ -71,5 +71,5 @@ export async function afficherPlanning(conteneur, svg, { voyageId = null } = {})
     const p = e.target.closest?.('[data-poignee]'); if (!p || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault();
     const id = p.closest('[data-id]').dataset.id, jours = [...conteneur.querySelectorAll('.vg-jour')].map(jourDe), de = jourDe(p); await versJour(id, de, jours[jours.indexOf(de) + (e.key === 'ArrowUp' ? -1 : 1)]); conteneur.querySelector(`[data-id="${id}"] [data-poignee]`)?.focus();
   });
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

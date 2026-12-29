@@ -1,6 +1,6 @@
 // Sphère Maison : ménage récurrent et plantes à arroser (courses, repas et recettes : cuisine.js). Rien de sensible : sur l'appareil et dans Drive comme le reste.
 // Natures : « tache-maison » {nom, piece, tous (jours), derniere, debut, reporte} · « plante » {nom, tous (jours), dernier, note, photoMaj}
-import { echapper, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, annulable, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { champPhoto, poserPhotos } from '../garde-robe/champ-photo.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
@@ -49,7 +49,7 @@ export async function afficherMenage(conteneur, svg) {
     conteneur.querySelectorAll('[data-fait]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.fait); b.setAttribute('aria-pressed', 'true'); if (navigator.vibrate) navigator.vibrate(15); await enregistrerObjet({ ...t, derniere: auj(), reporte: null, modifie: Date.now() }); setTimeout(dessiner, 350); annulable(`Fait : ${t.nom}`, svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
     conteneur.querySelectorAll('[data-reporter]').forEach((b) => { b.onclick = async () => { const t = toutes.find((x) => x.id === b.dataset.reporter); await enregistrerObjet({ ...t, reporte: plus(auj(), 1), modifie: Date.now() }); await dessiner(); annulable(`Demain : ${t.nom}`, svg, async () => { await enregistrerObjet({ ...t, modifie: Date.now() }); dessiner(); }); }; });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Plantes ----------
@@ -69,5 +69,5 @@ export async function afficherPlantes(conteneur, svg) {
     conteneur.querySelectorAll('[data-modifier]').forEach((b) => { b.onclick = () => ouvrir(toutes.find((x) => x.id === b.dataset.modifier)); });
     conteneur.querySelectorAll('[data-arroser]').forEach((b) => { b.onclick = async () => { const p = toutes.find((x) => x.id === b.dataset.arroser); await enregistrerObjet({ ...p, dernier: auj(), modifie: Date.now() }); if (navigator.vibrate) navigator.vibrate(10); await dessiner(); annulable(`Arrosé : ${p.nom}`, svg, async () => { await enregistrerObjet({ ...p, modifie: Date.now() }); dessiner(); }); }; });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

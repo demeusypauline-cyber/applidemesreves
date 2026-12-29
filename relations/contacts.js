@@ -485,10 +485,16 @@ export function ouvrirEdition(svg, contact, contacts, apres) {
     photo = await reduirePhoto(f, 600);
     apercu.innerHTML = `<img src="${URL.createObjectURL(photo)}" alt="">`;
   });
+  // « 59 » veut dire 1959, « 04 » 2004
+  for (const x of [form.annee, form.dannee]) x.addEventListener('change', () => { const n = Number(x.value), an = new Date().getFullYear(); if (x.value !== '' && n >= 0 && n < 100) x.value = n > an % 100 ? 1900 + n : 2000 + n; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const prenom = form.prenom.value.trim(); if (!prenom) return;
     const jour = Number(form.jour.value) || null, mois = Number(form.mois.value) || null, annee = Number(form.annee.value) || null;
+    // une date à moitié remplie ne se perd pas en silence
+    if (!!jour !== !!mois || (annee && !jour)) { form.dataset.refus = '1'; return informer(jour ? 'Il manque le mois de naissance' : 'Il manque le jour de naissance'); }
+    if (jour > new Date(annee ?? 2000, mois, 0).getDate()) { form.dataset.refus = '1'; return informer('Ce jour n’existe pas dans ce mois'); }
+    if ((form.djour.value || form.dmois.value) && !form.dannee.value) { form.dataset.refus = '1'; return informer('Il manque l’année du décès'); }
     const v = (n) => form[n].value.trim();
     const n = { ...c, prenom, nom: v('nom'), surnom: v('surnom'), telephone: v('telephone'), mail: v('mail'), instagram: v('instagram'), snapchat: v('snapchat'),
       reseau: v('reseau'), adresse: v('adresse'), couleur: v('couleur'), caractere: v('caractere'), aime: v('aime'), situation: v('situation'), description: v('description'),

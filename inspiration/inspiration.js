@@ -1,6 +1,6 @@
 // Sphère Inspiration : un carnet d'idées avec étiquettes, et une collection de citations (favori, citation du jour).
 // Natures : « idee » {titre, texte, etiquette} · « citation » {texte, auteur, favori}
-import { echapper, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
@@ -61,7 +61,7 @@ export async function afficherIdees(conteneur, svg) {
     conteneur.querySelectorAll('[data-etiquette]').forEach((b) => { b.onclick = () => { etiquette = b.dataset.etiquette; dessiner(); }; });
     const c = conteneur.querySelector('#in-chercher'); c.oninput = () => { mot = c.value; const pos = c.selectionStart; dessiner().then(() => { const n = conteneur.querySelector('#in-chercher'); n.focus(); n.setSelectionRange(pos, pos); }); };
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }
 
 // ---------- Citations ----------
@@ -79,5 +79,5 @@ export async function afficherCitations(conteneur, svg) {
     conteneur.querySelectorAll('[data-citation]').forEach((b) => { b.onclick = () => ouvrir(citations.find((x) => x.id === b.dataset.citation)); });
     conteneur.querySelectorAll('[data-favori]').forEach((b) => { b.onclick = async () => { const c = citations.find((x) => x.id === b.dataset.favori); await enregistrerObjet({ ...c, favori: !c.favori, modifie: Date.now() }); dessiner(); }; });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

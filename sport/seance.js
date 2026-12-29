@@ -13,18 +13,33 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export async function ouvrirProgrammes(svg, exos, apres) {
   const dlg = preparerFenetre('sp-dlg-programmes'); dlg.setAttribute('aria-labelledby', 'sp-dlg-programmes-t');
   const montrer = async () => {
-    const l = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'programme-sport').sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
-    if (!l.length) return false;
+    const tous = (await tousLesObjets()).filter((o) => !o.supprime), faites = tous.filter((o) => o.nature === 'seance-sport' && o.sport === 'sport-calisthenie').sort((a, b) => b.date.localeCompare(a.date) || (b.cree ?? 0) - (a.cree ?? 0)).slice(0, 10);
+    const l = tous.filter((o) => o.nature === 'programme-sport').sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+    if (!l.length && !faites.length) return false;
     dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="sp-dlg-programmes-t">Séances</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <ul class="hb-liste">${l.map((p) => `<li class="hb-ligne"><button type="button" class="gr-rond" data-lancer="${p.id}" aria-label="Commencer ${echapper(p.nom)}">${svg('lecture')}</button><span class="hb-nom">${echapper(p.nom)}<small>${p.exercices.length} exercice${p.exercices.length > 1 ? 's' : ''}</small></span><button type="button" class="gr-icone gr-icone-discrete" data-regler="${p.id}" aria-label="Modifier ${echapper(p.nom)}">${svg('crayon')}</button></li>`).join('')}</ul>
+      ${faites.length ? `<fieldset class="gr-groupe"><legend>Dernières</legend><ul class="hb-liste">${faites.map((x) => `<li class="hb-ligne"><span class="hb-nom">${new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}<small>${echapper([x.note, x.duree ? x.duree + ' min' : '', x.intensite ? INTENSITES[x.intensite - 1] : ''].filter(Boolean).join(' · '))}</small></span><button type="button" class="gr-icone gr-icone-discrete" data-faite="${x.id}" aria-label="Modifier la séance">${svg('crayon')}</button></li>`).join('')}</ul></fieldset>` : ''}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-nouveau aria-label="Nouvelle séance">${svg('plus')}</button></div></form>`;
     dlg.onclick = (e) => {
-      const a = e.target.closest('[data-lancer]'), b = e.target.closest('[data-regler]');
+      const a = e.target.closest('[data-lancer]'), b = e.target.closest('[data-regler]'), c = e.target.closest('[data-faite]');
+      if (c) { dlg.close(); return corriger(svg, faites.find((x) => x.id === c.dataset.faite), () => ouvrirProgrammes(svg, exos, apres)); }
       if (a) { dlg.close(); return derouler(svg, l.find((p) => p.id === a.dataset.lancer), exos, apres); }
       if (b || e.target.closest('[data-nouveau]')) { dlg.close(); ouvrirProgramme(svg, b ? l.find((p) => p.id === b.dataset.regler) : null, exos, () => ouvrirProgrammes(svg, exos, apres)); }
     };
   };
   if (await montrer() === false) return ouvrirProgramme(svg, null, exos, () => ouvrirProgrammes(svg, exos, apres)); // rien encore : je crée directement la première
+  dlg.showModal();
+}
+
+// Une séance déjà faite : je corrige sa date, sa durée, son intensité, ou je la supprime
+function corriger(svg, x, apres) {
+  const dlg = preparerFenetre('sp-dlg-faite'); dlg.setAttribute('aria-labelledby', 'sp-dlg-faite-t');
+  dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="sp-dlg-faite-t">${echapper(x.note || 'Séance')}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
+    <div class="gr-deux"><label class="gr-champ">Date<input name="date" type="date" required max="${iso(new Date())}" value="${x.date}"></label><label class="gr-champ">Durée (min)<input name="duree" type="number" min="1" max="999" inputmode="numeric" value="${x.duree ?? ''}"></label></div>
+    ${champIntensite(x.intensite)}<div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" data-supprimer aria-label="Supprimer">${svg('corbeille')}</button><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+  const f = dlg.querySelector('form');
+  f.addEventListener('submit', async (e) => { e.preventDefault(); await enregistrerObjet({ ...x, date: f.date.value, duree: Number(f.duree.value) || null, intensite: Number(f.intensite.value) || null, modifie: Date.now() }); dlg.close(); apres(); });
+  f.querySelector('[data-supprimer]').addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(x, 'Séance', svg); });
   dlg.showModal();
 }
 

@@ -1,5 +1,5 @@
 // Finances › Dettes, comme les « Loans » de Cashew mais par personne : ce que je dois, ce qu'on me doit, les remboursements. Les calculs sont dans comptes.js.
-import { echapper, supprimerAnnulable, informer, annulable, preparerFenetre } from '../garde-robe/commun.js';
+import { echapper, supprimerAnnulable, informer, annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
@@ -72,5 +72,5 @@ export async function afficherDettes(conteneur, svg) {
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrirDette(svg, null, dessiner); });
     conteneur.querySelectorAll('[data-personne]').forEach((b) => { b.onclick = () => ouvrirPersonne(svg, b.dataset.personne, dessiner); });
   };
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

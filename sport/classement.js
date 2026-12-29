@@ -2,7 +2,7 @@
 // Les matchs sont conservés dans la même base IndexedDB que les séances.
 // Chaque équipe (1 ou 2 joueurs) reçoit une variation calculée à partir de la moyenne Elo de ses joueurs.
 // Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (10 % de l'Elo moyen des joueurs du match, soit environ 100 points) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
-import { echapper, preparerFenetre, informer } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, informer, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
 
 const INITIAL = 1000;
@@ -128,7 +128,7 @@ export async function afficherClassement(conteneur, svg) {
       ${classement.length ? `<ol class="sp-cl-liste">${classement.map((p,i)=>`<li class="gr-stat sp-cl-joueur${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? ' sp-cl-moi' : ''}"><span class="sp-cl-rang">${i+1}</span><span class="sp-cl-identite" role="button" tabindex="0" data-courbe="${echapper(p.nom)}" aria-label="Courbe de ${echapper(p.nom)}"><b>${echapper(p.nom)}</b><small>${p.joues} match${p.joues>1?'s':''} · ${p.gagnes} V / ${p.perdus} D</small></span><strong>${Math.round(p.elo)}</strong><span class="sp-cl-diff ${p.variation > 0 ? 'positif' : p.variation < 0 ? 'negatif' : ''}" title="Places gagnées ou perdues au dernier match">${p.variation === null ? '·' : p.variation > 0 ? '↑ ' + p.variation : p.variation < 0 ? '↓ ' + (-p.variation) : '='}</span>${String(p.nom).trim().toLocaleLowerCase('fr') === 'moi' ? '' : `<button type="button" class="gr-icone gr-icone-discrete sp-renommer" data-renommer="${echapper(p.nom)}" aria-label="Renommer ${echapper(p.nom)}">${svg('crayon')}</button>`}</li>`).join('')}</ol>` : '<div class="gr-vide"><p>Ajoute les premiers matchs pour créer le classement.</p></div>'}
     </div>`;
   };
-  dessiner();
+  dessiner(); suivreSynchro(conteneur, async () => { matchs = await visible(); dessiner(); });
   conteneur.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-courbe]')) { e.preventDefault(); e.target.click(); } });
   conteneur.addEventListener('click', (e) => {
     const d = e.target.closest('[data-depuis]'); if (d) { depuis = Number(d.dataset.depuis); return dessiner(); }

@@ -4,7 +4,7 @@
 // Souvenirs : un livre par année, une page par mois (calendrier). Chaque jour montre sa photo en polaroid ;
 //   les pages de journal écrites apparaissent aussi, en petit polaroid de texte. Je tourne les pages avec les flèches ou en glissant.
 // Un souvenir = un objet (nature « souvenir ») + sa photo, rangés avec les objets de la garde-robe : synchronisation et sauvegarde communes.
-import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, supprimerAnnulable, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId, ecrirePhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -57,6 +57,7 @@ export async function afficherIdees(conteneur, svg) {
     listes = listes.map((l) => (l.id === maj.id ? maj : l)); idee = null; message = 'Ajouté au livre des souvenirs.'; try { localStorage.removeItem(CLE_IDEE); } catch { /* rien à retirer */ } dessiner();
   });
   dessiner();
+  suivreSynchro(conteneur, async () => { listes = await visibles('liste-perso'); if (idee) { const l = listes.find((x) => x.id === idee.liste.id), e = l && reste(l).find((x) => x.id === idee.element.id); idee = e ? { liste: l, element: e } : null; } dessiner(); });
 }
 
 // ---------------- Souvenirs : le livre ----------------
@@ -142,7 +143,7 @@ export async function afficherSouvenirs(conteneur, svg) {
     if (e.target.closest('.sv-couv')) return tourner(1);
     const j = e.target.closest('[data-date]'); if (j) ouvrirJour(svg, j.dataset.date, souvenirs.filter((x) => x.date === j.dataset.date), pages.find((x) => x.date === j.dataset.date && ecrite(x)), photo, recharger);
   });
-  afficher();
+  afficher(); suivreSynchro(conteneur, () => { if (!enCours) return recharger(); });
 }
 
 async function ouvrirJour(svg, date, liste, pageJournal, photo, apres) {

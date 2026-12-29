@@ -2,7 +2,7 @@
 // (sa valise, son planning, son carnet). Une fiche par voyage (destination, dates, budget, notes, ce qu'il y a sur place).
 import { echapper, voyages, nouveauVoyage, enregistrer, enregistrerObjet, supprimerObjet, tousLesObjets, aujourdhui, dateCourte, ecart, nbJours, SUR_PLACE } from './commun.js';
 import { ACTIVITES } from './suggestions.js';
-import { montrerChoisie, preparerFenetre, supprimerAnnulable, informer } from '../garde-robe/commun.js';
+import { montrerChoisie, preparerFenetre, supprimerAnnulable, informer, suivreSynchro } from '../garde-robe/commun.js';
 
 // Une seule fois : le Japon, déjà dans mes projets (sans date), est proposé comme premier voyage
 async function proposerJapon() {
@@ -110,5 +110,5 @@ export async function afficherVoyages(conteneur, svg) {
     });
     dlg.showModal();
   }
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, () => { if (!ouvert) return dessiner(); });   // dans un voyage, la valise, le budget… se refont eux-mêmes
 }

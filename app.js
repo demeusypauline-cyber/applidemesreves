@@ -888,10 +888,7 @@ if ('serviceWorker' in navigator) {
 import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() => {});   // rappel de coucher (si je l'ai activé)
 
 // une sphère laissée ouverte passe au nouveau jour (jamais pendant que j'écris ; la Méthode des J s'en occupe elle-même)
-{ let jourVu = new Date().toDateString(); const nouveauJour = () => { const j = new Date().toDateString(); if (j === jourVu || document.hidden || document.querySelector('dialog[open]') || document.activeElement?.matches?.('input, textarea, [contenteditable]')) return; jourVu = j; if (!etat.sphere || etat.sphere === 'methode-des-j') return; const y = window.scrollY; appliquer(etat); setTimeout(() => window.scrollTo(0, y), 400); };
-  // un autre appareil a changé quelque chose : ces écrans-là se redessinent (les autres écoutent déjà la synchronisation)
-  const libre = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches?.('input, textarea, [contenteditable]');
-  window.addEventListener('gr-synchronise', () => { if ((['finances', 'habitudes', 'maison'].includes(etat.sphere) || (etat.sphere === 'inspiration' && etat.onglet !== 'tableaux')) && etat.onglet !== 'objets' && libre()) { const y = window.scrollY; appliquer(etat); setTimeout(() => window.scrollTo(0, y), 300); } });
+{ let jourVu = new Date().toDateString(); const nouveauJour = () => { const j = new Date().toDateString(); if (j === jourVu || document.hidden || document.querySelector('dialog[open]') || document.activeElement?.matches?.('input, textarea, [contenteditable]')) return; jourVu = j; if (!etat.sphere || etat.onglet?.mdj) return; const y = window.scrollY; appliquer(etat); setTimeout(() => window.scrollTo(0, y), 400); };
   setInterval(nouveauJour, 30000); document.addEventListener('visibilitychange', nouveauJour); }
 // l'accueil se met à jour quand on passe midi (routine du matin) et 18 h (routine du soir)
 { let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18, 21].includes(h)) dessinerRaccourcis(); } }, 60000); }

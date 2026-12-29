@@ -99,6 +99,22 @@ export async function supprimerAnnulable(objet, nom, svg, { dejaSupprime = false
   });
 }
 
+// Un autre appareil a changé quelque chose : l'écran affiché se refait tout seul, en gardant où j'en suis (mois, jour, filtre).
+// Si j'écris ou si une fenêtre est ouverte, il attend que j'aie fini. Un seul suivi par cadre : le dernier demandé.
+const suivis = new WeakMap();
+export const occupe = () => !!document.querySelector('dialog[open]') || !!document.activeElement?.matches?.('input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]');
+export function suivreSynchro(cadre, refaire) {
+  const deja = suivis.has(cadre); suivis.set(cadre, refaire); if (deja) return;
+  let attente = null;
+  const venir = async () => {
+    if (!cadre.isConnected) { window.removeEventListener('gr-synchronise', venir); return; }
+    if (attente) return;
+    if (occupe()) { attente = setTimeout(() => { attente = null; venir(); }, 1500); return; }
+    const y = window.scrollY; await suivis.get(cadre)(); if (cadre.isConnected && Math.abs(window.scrollY - y) > 4) window.scrollTo(0, y);
+  };
+  window.addEventListener('gr-synchronise', venir);
+}
+
 // Un simple message, sans bouton, qui s'en va tout seul
 export function informer(texte) {
   document.getElementById('gr-toast')?.remove();

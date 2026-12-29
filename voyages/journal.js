@@ -1,5 +1,6 @@
 // Voyages › Journal : un petit compte rendu par jour, à télécharger en souvenir (un fichier HTML qui s'ouvre partout et s'imprime en PDF).
 // Pas de photos ici : elles restent dans ma galerie.
+import { suivreSynchro } from '../garde-robe/commun.js';
 import { echapper, voyages, enregistrer, aujourdhui, dateLongue, dateCourte, plus, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide } from './commun.js';
 
 import { visage, HUMEURS } from '../sante/sommeil.js';
@@ -50,5 +51,5 @@ export async function afficherJournal(conteneur, svg, { voyageId = null } = {}) 
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `carnet-${(v.destination || 'voyage').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

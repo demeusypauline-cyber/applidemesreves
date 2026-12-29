@@ -22,6 +22,14 @@ const jour = (n) => { const d = new Date(Date.UTC(2026, 9, 15 + n)); return d.to
   await aller('#/sante/cycle', '#cy-resume'); const t = await p.innerText('#cy-resume'); ok(c.r <= 60 || t.includes('À recalculer'), 'Règles en retard de plus de 60 jours : à recalculer (' + t.split('\n').slice(0, 3).join(' ') + ')');
   // une durée ne s'affiche jamais « 7 h 60 »
   const h60 = await p.evaluate(async () => { const s = await import('./sante/statistiques.js'); const l = Array.from({ length: 6 }, (_, i) => ({ date: '2026-10-' + String(10 + i).padStart(2, '0'), sommeil: 7.995, coucher: '23:00', lever: '07:00', forme: 4 })); return s.htmlSommeil(l, () => '', 7); }); ok(h60.includes('8 h 00') && !h60.includes('h 60'), 'Sommeil : 7,995 h se lit 8 h 00');
+  await semer([{ id: 'ct', nature: 'contact', prenom: 'Alix', nom: 'Test' }]);
+  await p.evaluate(async () => { (await import('./relations/contacts.js')); }); await aller('#/relations/contacts', '.re-carte, [data-ouvrir]'); await p.click('[data-ouvrir=ct]'); await p.click('dialog[open] [aria-label*=odifier]');
+  await p.fill('#re-dlg-edition [name=jour]', '31'); await p.fill('#re-dlg-edition [name=annee]', '59'); await p.click('#re-dlg-edition [type=submit]'); await p.waitForTimeout(200);
+  const refus = await p.evaluate(() => [document.querySelector('#re-dlg-edition').open, document.querySelector('#re-dlg-edition [name=annee]').value, document.querySelector('#gr-toast')?.textContent].join('|'));
+  ok(refus.startsWith('true|1959|') && refus.includes('mois'), 'Naissance sans mois : un message, rien n’est perdu ; 59 devient 1959 (' + refus + ')');
+  await p.evaluate(() => { const s = document.querySelector('#re-dlg-edition [name=mois]'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.click('#re-dlg-edition [type=submit]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(async () => { const c = (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((o) => o.id === 'ct'); return JSON.stringify(c.anniversaire) === '{"jour":31,"mois":3,"annee":1959}'; }), 'La naissance complète s’enregistre');
+  await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
   const rayons = await p.evaluate(async () => { const { rayonDe } = await import('./maison/cuisine.js'); return ['2 lait', 'laitue', 'menthe', 'thé vert', 'chorizo', '200 g de riz', 'eau de javel', 'eau', 'petits pois'].map(rayonDe).join(); });
   ok(rayons === 'Frais,Fruits et légumes,Fruits et légumes,Boissons,Frais,Épicerie,Entretien,Boissons,Fruits et légumes', 'Rayons : laitue n’est pas du lait, menthe n’est pas du thé (' + rayons + ')');
   // deux marques renommées pareil : une seule fiche, notes gardées

@@ -2,7 +2,7 @@
 // Données : voyage.postes = [{id, nom, montant, date}] (la date le range dans les dépenses du mois de Finances) · voyage.budget = prévu (€)
 // Monnaie sur place (voyage.monnaie, voyage.taux = combien pour 1 €) : le montant est converti en euros à la saisie, l'original est gardé (poste.local)
 import { echapper, voyages, enregistrer, nouvelId, vide, aujourdhui } from './commun.js';
-import { annulable, preparerFenetre, informer } from '../garde-robe/commun.js';
+import { annulable, preparerFenetre, informer, suivreSynchro } from '../garde-robe/commun.js';
 
 const nombre = (v) => { const n = Number(String(v ?? '').replace(/[\s€]/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 export const totalPostes = (v) => (v.postes ?? []).reduce((t, p) => t + nombre(p.montant), 0);
@@ -45,5 +45,5 @@ export async function afficherBudgetVoyage(conteneur, svg, { voyageId }) {
     });
     dlg.showModal();
   }
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

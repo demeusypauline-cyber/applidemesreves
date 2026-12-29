@@ -47,6 +47,9 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   await p.click('[data-lancer]'); await p.click('[data-go=fait]'); ok(/Repos/.test(await p.textContent('#sp-dlg-seance h1')), 'Après une série : repos minuté'); await p.waitForTimeout(1500);
   ok(/Série 2 \/ 2/.test(await p.textContent('#sp-dlg-seance')), 'Le repos fini, la série suivante arrive'); await p.click('[data-go=fait]'); await p.waitForTimeout(200); await p.click('#sp-dlg-seance [type=submit]'); await p.waitForTimeout(300);
   ok(await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).some((o) => o.nature === 'seance-sport' && o.sport === 'sport-calisthenie' && o.duree >= 1 && o.intensite === 3)), 'La séance est enregistrée');
+  await p.click('#ca-seances'); await p.waitForTimeout(300); await p.screenshot({ path: process.env.S ? process.env.S + '/nuit/M-seances.png' : '/dev/null', type: 'png' }).catch(() => {}); await p.click('[data-faite]'); await p.fill('#sp-dlg-faite [name=duree]', '25'); await p.click('#sp-dlg-faite [type=submit]'); await p.waitForTimeout(400);
+  ok(/25 min/.test(await p.textContent('#sp-dlg-programmes')), 'Une séance faite se corrige'); await p.click('[data-faite]'); await p.click('#sp-dlg-faite [data-supprimer]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(async () => !(await (await import('./garde-robe/donnees.js')).tousLesObjets()).some((o) => o.nature === 'seance-sport' && o.sport === 'sport-calisthenie' && !o.supprime)), 'Une séance faite se supprime');
   ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';'));
   await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })();

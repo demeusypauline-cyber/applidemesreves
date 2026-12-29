@@ -3,7 +3,7 @@
 // les livres dans Livres (« À lire »).
 // Une carte par sujet : titre, catégorie, note ; la coche le range dans « Explorés ».
 // Rangés avec les objets de la garde-robe (nature « sujet ») : synchronisation Drive et sauvegarde communes.
-import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
+import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 export const CATEGORIES = ['Musique', 'Personne', 'Histoire', 'Lieu', 'Art', 'Science', 'Autre'];
@@ -44,7 +44,7 @@ export async function afficherExplorer(conteneur, svg) {
     if (e.target.closest('#ex-ajouter, [data-ajouter]')) return ouvrirSujet(svg, null, recharger, categorie);
     const o = e.target.closest('[data-ouvrir]'); if (o) ouvrirSujet(svg, sujets.find((s) => s.id === o.dataset.ouvrir), recharger);
   });
-  dessiner();
+  dessiner(); suivreSynchro(conteneur, recharger);
 }
 
 const VERS = [['film', 'film', 'Film'], ['serie', 'serie', 'Série'], ['livre', 'livre', 'Livre'], ['voyage', 'avion', 'Voyage'], ['idee', 'idee', 'Inspiration'], ['objectif', 'cible', 'Objectif']];

@@ -1,7 +1,7 @@
 // Voyages › Valise : la valise-type (modifiable) et la valise de chaque voyage (copie de la valise-type, modifiable pour ce voyage seulement).
 // Les quantités s'ajustent à la durée et à ce qu'il y a sur place ; chaque objet se coche à chaque contrôle (départ, retour, un autre hôtel…).
 import { echapper, voyages, valiseType, enregistrer, enregistrerObjet, tousLesObjets, nouvelId, quantite, nbJours, choixVoyage, voyageActifId, garderVoyageActif, vide, CATEGORIES, SUR_PLACE } from './commun.js';
-import { preparerFenetre, annulable } from '../garde-robe/commun.js';
+import { preparerFenetre, annulable, suivreSynchro } from '../garde-robe/commun.js';
 import { meteoDuVoyage, htmlMeteo, coordonnees } from './meteo.js';
 import { suggerer } from './suggestions.js';
 import { capsulesVisibles } from '../garde-robe/capsules.js';
@@ -155,5 +155,5 @@ export async function afficherValise(conteneur, svg, { voyageId = null, type: se
     });
     dlg.showModal();
   }
-  await dessiner();
+  await dessiner(); suivreSynchro(conteneur, dessiner);
 }

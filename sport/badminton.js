@@ -213,7 +213,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     dlg.close(); apres();
   });
   dlg.querySelector('#sp-supprimer')?.addEventListener('click', async () => {
-    dlg.close(); await supprimerAnnulable(s, 'Séance', svg); apres();
+    dlg.close(); await supprimerAnnulable(s, s.type === 'Match' ? 'Match' : 'Séance', svg); apres();
   });
   dlg.showModal();
 }
