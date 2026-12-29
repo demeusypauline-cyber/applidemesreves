@@ -4,7 +4,7 @@
 // (« Fini » pour ce qui est en cours, « +1 épisode » pour une série en cours).
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
-import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
+import { annulable, echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
@@ -334,7 +334,9 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     const f = ev.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; return dessiner(); }
     const ty = ev.target.closest('[data-type]'); if (ty) { typeFiltre = ty.dataset.type || null; filtre = null; return dessiner(); }
     const ep = ev.target.closest('[data-episode], [data-webtoon-ep]');
-    if (ep) { const e = elements.find((x) => x.id === (ep.dataset.episode ?? ep.dataset.webtoonEp)), m = episodeSuivant(e, genre); if (m) return garder(e, m); return; }
+    if (ep) { const e = elements.find((x) => x.id === (ep.dataset.episode ?? ep.dataset.webtoonEp)), m = episodeSuivant(e, genre); if (!m) return; await garder(e, m);
+      if (m.saisons?.some((x, i) => x.statut === genre.fini && e.saisons[i]?.statut !== genre.fini)) return;   // saison finie : sa note est demandée
+      return annulable(`${e.titre} : épisode ${genre.sansParties ? 'lu' : 'vu'}`, svg, async () => { const la = elements.find((x) => x.id === e.id); if (!la) return; const avant = Object.fromEntries(Object.keys(m).map((k) => [k, e[k] ?? null])); await enregistrerObjet({ ...la, ...avant, modifie: Date.now() }); recharger(); }); }
     const sp = ev.target.closest('[data-saison-plus]');
     if (sp) {   // série vue en entier : une nouvelle saison la remet en cours, et la fiche s'ouvre pour saisir le nombre d'épisodes
       const e = elements.find((x) => x.id === sp.dataset.saisonPlus), saisons = [...(e.saisons ?? []), { eps: 0, statut: genre.attente, vus: [] }], d = deduire(saisons, genre.fini, genre.attente);

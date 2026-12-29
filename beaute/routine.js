@@ -194,9 +194,10 @@ export async function afficherRoutine(conteneur, svg) {
   async function deplacer(etapes, de, vers) {
     const src = jourSemaine(de), cible = jourSemaine(vers);
     if (src === cible) return;
-    const ids = new Set(etapes);
+    const ids = new Set(etapes), avant = routine.etapes;
     routine = { ...routine, etapes: routine.etapes.map((e) => ids.has(e.id) ? { ...e, jours: [...new Set([...(e.jours ?? []).filter((x) => x !== src), cible])].sort() } : e), modifie: Date.now() };
     await enregistrerObjet(routine); dessiner();
+    annulable(`Déplacé au ${NOMS_JOURS[cible]}`, svg, async () => { routine = { ...routine, etapes: avant, modifie: Date.now() }; await enregistrerObjet(routine); if (ecran.isConnected) dessiner(); });
   }
   function brancherDeplacement(plan) {
     let prise = null;
@@ -341,7 +342,7 @@ export async function afficherRoutine(conteneur, svg) {
     if (e.target.closest('#bt-ajouter-symptome')) return ouvrirSymptome(svg, symptomes, async (liste) => { symptomes = liste; dessiner(); });
     const rx = e.target.closest('[data-retirer-extra]'); if (rx) {
       const l = fiche()?.extras ?? [], parti = l.find((x) => x.id === rx.dataset.retirerExtra), jour = date;
-      return garder({ extras: l.filter((x) => x !== parti) }).then(dessiner).then(() => parti && annulable('Retiré', svg, async () => { if (date !== jour) return; await garder({ extras: [...(fiche()?.extras ?? []), parti] }); dessiner(); }));
+      return garder({ extras: l.filter((x) => x !== parti) }).then(dessiner).then(() => parti && annulable('Retiré', svg, async () => { await garder({ extras: [...(journal.find((x) => x.date === jour)?.extras ?? []), parti] }, jour); if (ecran.isConnected) dessiner(); }));
     }
     if (e.target.closest('#bt-ajouter-extra')) return ouvrirExtra(svg, produits, FORMES, async (x) => { await garder({ extras: [...(fiche()?.extras ?? []), x] }); dessiner(); });
     const v = e.target.closest('[data-vue]'); if (v) { vue = v.dataset.vue; return dessiner(); }

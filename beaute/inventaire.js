@@ -44,7 +44,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
       <div class="gr-barre">
         <label class="gr-recherche">${svg('recherche')}<input type="search" id="bt-recherche" aria-label="Rechercher" placeholder="Rechercher" enterkeyhint="search"></label>
       </div>
-      <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...lieuxConnus(produits).map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${v}" aria-pressed="${v === lieu}"><span>${t}</span></button>`).join('')}</div>
+      <div class="gr-puces bt-lieux" role="group" aria-label="Rangement">${[['', 'Tous'], ...lieuxConnus(produits).map((l) => [l, l])].map(([v, t]) => `<button type="button" class="gr-puce" data-lieu="${echapper(v)}" aria-pressed="${v === lieu}"><span>${echapper(t)}</span></button>`).join('')}</div>
       <ul class="gr-grille" id="bt-grille"></ul>
       <section class="gr-stat" id="bt-depenses" hidden></section>
       <button type="button" class="gr-plus" id="bt-ajouter" aria-label="Ajouter un ${TITRES[rayon]}">${svg('plus')}</button>

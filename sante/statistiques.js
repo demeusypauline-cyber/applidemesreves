@@ -19,7 +19,7 @@ const minutes = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 
 // le coucher se compte depuis minuit du jour où la nuit commence (01:00 → 25 h), le lever le lendemain matin
 const coucherMin = (h) => { const m = minutes(h); return m < 12 * 60 ? m + 1440 : m; };
 const hhmm = (m) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ' h ' + String(x % 60).padStart(2, '0'); };
-const hdec = (h) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+const hdec = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
 const tuile = (nom, valeur, sous, icone, svg) => `<div class="sa-tuile"><span class="sa-ico">${svg(icone)}</span><h3>${nom}</h3><b>${valeur}</b>${sous ? `<small>${sous}</small>` : ''}</div>`;
 const carte = (titre, corps, icone, svg) => `<section class="sa-carte"><h2>${icone ? svg(icone) : ''}${titre}</h2>${corps}</section>`;

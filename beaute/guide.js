@@ -15,7 +15,8 @@ export function ouvrirGuide(svg, titre, etapes, faire, apres) {
       <div class="sp-guide-boutons">${e.minutes ? `<button type="button" class="gr-rond" data-g="pose" aria-label="Lancer le temps de pose">${svg('lecture')}</button>` : ''}<button type="button" class="gr-rond sp-gros" data-g="fait" aria-label="Fait : ${echapper(e.titre)}">${svg('coche')}</button><button type="button" class="gr-icone gr-icone-discrete" data-g="passer" aria-label="Passer">${svg('suivant')}</button></div></form>`;
     dlg.querySelector('[data-g=fait]').focus({ preventScroll: true });
   };
-  const fait = async () => { if (navigator.vibrate) navigator.vibrate(15); const e = etapes[i++]; await faire(e.id); montrer(); };
+  let occupe = false;   // deux touchers très rapprochés ne cochent qu'une étape
+  const fait = async () => { if (occupe || i >= etapes.length) return; occupe = true; if (navigator.vibrate) navigator.vibrate(15); const e = etapes[i++]; try { await faire(e.id); } finally { occupe = false; } montrer(); };
   dlg.onclick = (ev) => {
     const g = ev.target.closest('[data-g]')?.dataset.g; if (!g) return;
     if (g === 'fait') return fait(); if (g === 'passer') { i++; return montrer(); }

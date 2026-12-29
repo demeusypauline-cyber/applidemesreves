@@ -44,7 +44,33 @@ export const marquesVisibles = async () => (await vivants()).filter((o) => o.nat
 // Mes couleurs ajoutées (nature « couleur », id « couleur-<nom simplifié> »).
 export const couleursVisibles = async () => (await vivants()).filter((o) => o.nature === 'couleur');
 export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
-export async function enregistrerObjet(objet) { await ecrireObjet(objet); prevenir(); }
+// Deux valeurs pareilles (l'ordre des champs ne compte pas)
+const pareil = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => k in b && pareil(a[k], b[k])));
+const vide = (v) => v === undefined || v === null || v === '';
+const memeChamp = (a, b, k) => pareil(a[k], b[k]) || (k !== 'photoMaj' && vide(a[k]) && vide(b[k]));
+const cles = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => k !== 'modifie');
+// Une fiche changée sur l'autre appareil arrive pendant que sa fenêtre est ouverte ici : la fenêtre montre encore l'ancienne.
+// Je retiens les champs venus de là-bas ; en enregistrant, ceux que je n'ai pas touchés gardent la nouvelle valeur.
+const arrivees = new Map();   // id → { avant, champs: Map(champ → valeur reçue) }
+export function noterArrivee(avant, apres) {
+  if (!avant || avant.supprime || apres.supprime || typeof document === 'undefined' || !document.querySelector('dialog[open]')) return;
+  const a = arrivees.get(avant.id) ?? { avant, champs: new Map() };
+  for (const k of cles(avant, apres)) if (!memeChamp(avant, apres, k)) a.champs.set(k, apres[k]);
+  arrivees.set(avant.id, a);
+}
+if (typeof document !== 'undefined') document.addEventListener('close', () => setTimeout(() => { if (!document.querySelector('dialog[open]')) arrivees.clear(); }, 1500), true);
+// Enregistrer : une fiche ouverte puis refermée sans rien changer n'est pas « modifiée » (sinon elle écraserait la version plus récente de l'autre appareil).
+export async function enregistrerObjet(objet) {
+  const recu = arrivees.get(objet.id);
+  if (recu) {
+    objet = { ...objet };
+    for (const [k, v] of recu.champs) { if (!memeChamp(objet, recu.avant, k)) recu.champs.delete(k); else if (v === undefined) delete objet[k]; else objet[k] = v; }
+  }
+  const ici = await operation('objets', 'readonly', (s) => s.get(objet.id));
+  if (ici && cles(ici, objet).every((k) => memeChamp(ici, objet, k))) return;
+  await ecrireObjet(objet); prevenir();
+}
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
 export const clesPhotos = () => operation('photos', 'readonly', (s) => s.getAllKeys());
 export const ecrirePhoto = (id, blob) => operation('photos', 'readwrite', (s) => s.put(blob, id));

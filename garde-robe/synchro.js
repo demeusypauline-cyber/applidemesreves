@@ -1,6 +1,6 @@
 // Garde-robe — synchronisation avec Google Drive, par le programme Apps Script de Pauline (garde-robe/drive-sync.gs).
 // Objet par objet, la version modifiée le plus récemment l'emporte ; les photos ne voyagent que si elles ont changé.
-import { tousLesObjets, ecrireObjet, lirePhoto, clesPhotos, ecrirePhoto, valider } from './donnees.js';
+import { tousLesObjets, ecrireObjet, noterArrivee, lirePhoto, clesPhotos, ecrirePhoto, valider } from './donnees.js';
 import { dechiffrerSynchro } from './chiffrement.js';
 
 const CLE_ADRESSE = 'reves-gr-sync';
@@ -126,7 +126,7 @@ async function faire(vus) {
   for (const c of serveur.values()) {
     const o = c.nature === 'chiffre' || PAR_JOUR.has(c.nature) ? await ouvrir(c) : null, l = o && locaux.get(o.id);
     if (!l || (o !== c && serveur.has(o.id)) || !PAR_JOUR.has(o.nature) || l.supprime || o.supprime || !valider(o) || l.modifie === o.modifie || l.modifie === base[o.id] || o.modifie === base[o.id] || Math.min(l.modifie ?? 0, o.modifie ?? 0) < REPRISE) continue;
-    const n = await reunir(l, o); await ecrireObjet(n); locaux.set(n.id, n); recus++;
+    const n = await reunir(l, o); noterArrivee(l, n); await ecrireObjet(n); locaux.set(n.id, n); recus++;
   }
   // 1. objets : on envoie ce qui est plus récent ici ; Drive fusionne et renvoie l'état commun
   const aEnvoyer = [...locaux.values()].filter((o) => { const d = serveur.get(o.id); return !d || (o.modifie ?? 0) > (d.modifie ?? 0); });
@@ -147,7 +147,7 @@ async function faire(vus) {
     if (!l || (o.modifie ?? 0) > (l.modifie ?? 0)) {
       // version plus récente qui ignore ma photo (photoMaj absente ; null = photo retirée exprès) : je garde la photo
       const n = l?.photoMaj && !o.supprime && o.photoMaj === undefined && await lirePhoto(o.id) ? { ...o, photoMaj: l.photoMaj } : o;
-      await ecrireObjet(n); locaux.set(o.id, n); recus++;
+      noterArrivee(l, n); await ecrireObjet(n); locaux.set(o.id, n); recus++;
       if (n === o && (o.photoMaj ?? 0) > (l?.photoMaj ?? 0)) aRecevoir.add(o.id);
     }
   }

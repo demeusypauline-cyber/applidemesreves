@@ -1,6 +1,6 @@
 // Garde-robe › Stats › Marques (carte en bas de Stats, pas d'onglet) : mes avis sur les marques (Recommandée, En essai, 4 ou 5 étoiles) et ce que j'ai de chacune.
 import { TYPES, STATUTS_MARQUE } from './listes.js';
-import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable, plat } from './commun.js';
 import { tousLesObjets, objetsVisibles, marquesVisibles, enregistrerObjet, supprimerObjet } from './donnees.js';
 
 const simplifier = (nom) => nom.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -40,7 +40,7 @@ export async function afficherMarques(conteneur, svg) {
   function dessiner() {
     const rang = (l) => { const i = STATUTS_MARQUE.indexOf(l.fiche?.statut); return i < 0 ? 9 : [2, 3, 1, 0][i]; };   // 5★, 4★, recommandée, en essai, sans avis
     const liste = lignes()
-      .filter((l) => (!filtre || l.fiche?.statut === filtre) && (!recherche || l.nom.toLowerCase().includes(recherche.toLowerCase())))
+      .filter((l) => (!filtre || l.fiche?.statut === filtre) && (!recherche || plat(l.nom).includes(plat(recherche))))
       .sort((a, b) => rang(a) - rang(b) || b.dressing - a.dressing || a.nom.localeCompare(b.nom, 'fr'));
     const ul = ecran.querySelector('#gr-liste-marques');
     ul.innerHTML = liste.length ? liste.map((l) => `<li><button type="button" class="gr-ligne gr-ligne-marque" data-id="${l.id}">
@@ -79,6 +79,9 @@ export async function afficherMarques(conteneur, svg) {
       const nom = d.get('nom').trim();
       const statut = d.get('statut') === 'Aucun' ? '' : d.get('statut');
       const fiche = { ...f, id: idMarque(nom), nom, statut, types: d.getAll('types'), note: d.get('note').trim(), lien: d.get('lien').trim(), cree: f.cree ?? Date.now(), modifie: Date.now() };
+      // ce nom a déjà sa fiche : les deux n'en font qu'une, rien de ce qui était noté n'est perdu
+      const deja = f.id !== fiche.id && fiches.find((x) => x.id === fiche.id);
+      if (deja) Object.assign(fiche, { statut: statut || deja.statut, types: [...new Set([...(deja.types ?? []), ...fiche.types])], note: [...new Set([deja.note, fiche.note].filter(Boolean))].join('\n'), lien: fiche.lien || deja.lien, cree: deja.cree });
       // renommer : la fiche change d'id et mes objets suivent le nouveau nom
       if (!nouvelle && f.id && f.id !== fiche.id) {
         if (ligne.fiche) await supprimerObjet(f.id);
