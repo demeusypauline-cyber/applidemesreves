@@ -145,7 +145,7 @@ export async function afficherMemos(conteneur, svg) {
       ${du ? `<button type="button" class="gr-icone gr-icone-discrete jo-vu" data-vu="${m.id}" aria-label="Rappel vu : ${echapper(m.titre || 'mémo')}" title="Rappel vu">${svg('coche')}</button>` : ''}</li>`; };
   function dessiner() {
     ecran.querySelector('#jo-rapide').hidden = !memos.length;
-    ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-recherche re-recherche"><span class="sr">Chercher</span>${svg('recherche')}<input type="search" id="jo-chercher" placeholder="Chercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
+    ecran.querySelector('#jo-outils').innerHTML = memos.length > 5 ? `<label class="gr-recherche re-recherche"><span class="sr">Chercher</span>${svg('recherche')}<input type="search" id="jo-chercher" placeholder="Rechercher" autocomplete="off" value="${echapper(cherche)}"></label>` : '';
     dessinerListe();
   }
   function dessinerListe() {

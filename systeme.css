@@ -142,3 +142,36 @@
   & #sphere .contenu .bt-bas > .gr-titre-groupe:has(> .gr-rond) { align-items: center !important; justify-content: space-between !important; }
   & dialog .hb-ligne { padding-inline: 0 !important; }
 }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .bt-symptome:not(#s) { box-shadow: none !important; background: var(--sp-carte) !important; border: 0 !important; }
+  & #sphere .contenu .bt-niveau i:not(#s) { box-shadow: inset 0 0 0 1.5px var(--sp-choix) !important; }
+  /* rien à chercher ni à trier tant que la collection est vide */
+  & #sphere .contenu:has(.gr-vide :is([data-ajouter], [data-plus])) :is(.gr-recherche:has(> input:placeholder-shown), .bt-lieux, .in .gr-puces) { display: none !important; }
+}
+/* Santé sur tablette : l'agenda à gauche, les statistiques à droite, alignés avec le titre */
+@media (min-width: 720px) {
+  :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere .contenu .bt-cycle { max-inline-size: none !important; inline-size: 100% !important; margin-inline: 0 !important; }
+}
+@media (min-width: 1000px) {
+  :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere .contenu .bt-cycle { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: auto auto 1fr !important; column-gap: 40px !important; align-items: start !important; }
+  :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere .contenu .bt-cycle > * { grid-column: 1; min-inline-size: 0; }
+  :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere .contenu .bt-cycle > #sa-stats { grid-column: 2; grid-row: 1 / span 3; margin-block-start: 0 !important; }
+}
+/* Santé : les graphiques posés sur la page, sans cadre, comme en clair */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .sa-carte:not(#s) { background: none !important; padding-inline: 0 !important; box-shadow: none !important; }
+  & #sphere .contenu .sa { --sa-piste: var(--sp-carte) !important; }
+  & #sphere .contenu .bt-bas > .gr-titre-groupe { margin-block-end: 10px !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .sa :is(.sa-barre, .sa-nuage) { stroke: none !important; }
+  & #sphere .contenu .sa-carte ~ .sa-vide { display: none !important; }   /* trois petits points sans sens sous un graphique */
+  & #sphere .contenu .sa-stats .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; }
+  & #sphere .contenu .sa-stats > .sa-onglets { margin-block: 0 14px !important; } & #sphere .contenu .sa-stats > .sa-ajout-ligne { display: contents !important; }
+}
+:root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--jaune-beurre) !important; }
+:root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile + .sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--rose-doux) !important; }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .sa-phases .sa-piste i { background: var(--sp-choix) !important; }   /* une barre rose pâle sur un fond rose pâle ne se voyait pas */
+  & #sphere .contenu .sa-ligne ~ .sa-val { paint-order: stroke; stroke: var(--sp-page) !important; stroke-width: 3px; stroke-linejoin: round; }
+}

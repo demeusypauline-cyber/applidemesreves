@@ -45,7 +45,7 @@ export async function afficherIdees(conteneur, svg) {
   const toutes = async () => (await charger('idee')).sort((a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
   const dessiner = async () => {
     const idees = await toutes(), liste = filtrerIdees(idees, etiquette, mot);
-    conteneur.innerHTML = `<div class="gr in"><label class="gr-recherche">${svg('recherche')}<input type="search" id="in-chercher" aria-label="Chercher" placeholder="Chercher" value="${echapper(mot)}"></label>
+    conteneur.innerHTML = `<div class="gr in"><label class="gr-recherche">${svg('recherche')}<input type="search" id="in-chercher" aria-label="Chercher" placeholder="Rechercher" value="${echapper(mot)}"></label>
       <div class="gr-puces" role="group" aria-label="Étiquette">${[['', 'Toutes'], ...ETIQUETTES.map((e) => [e, e])].map(([v, t]) => `<button type="button" class="gr-puce" data-etiquette="${v}" aria-pressed="${v === etiquette}"><span>${t}</span></button>`).join('')}</div>
       ${idees.length ? (liste.length ? `<ul class="in-cartes">${liste.map((i) => `<li><button type="button" class="in-carte" data-idee="${i.id}"><b>${echapper(i.titre || 'Sans titre')}</b>${i.texte ? `<span>${echapper(i.texte.slice(0, 140))}</span>` : ''}<small>${echapper(i.etiquette ?? '')}</small></button></li>`).join('')}</ul>` : '<div class="gr-vide"><p>Aucun résultat.</p></div>') : vide(svg, 'Ma première idée')}
       <button type="button" class="gr-plus" id="in-ajouter" aria-label="Ajouter une idée">${svg('plus')}</button></div>`;
