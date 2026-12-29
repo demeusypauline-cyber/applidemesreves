@@ -28,3 +28,6 @@ Notes pour moi : pistes à reprendre quand une sphère est auditée. Rien de per
 
 ## Point au 28 décembre 2026 (nuit)
 Faits : Finances ↔ Garde-robe, Beauté, Maison, Voyages, Cadeaux, Livres achetés depuis la wishlist ; Objectifs ↔ Habitudes, Épargne, Voyages ; Habitudes ↔ Santé, Sport, Beauté, Journal ; Santé ↔ Sport, Beauté (peau et nuits) ; Repas ↔ Courses avec total estimé ; Voyages ↔ Garde-robe (capsule, valise) et Maison (plantes) ; Cinémathèque ↔ Relations (« vu avec ») ; Relations ↔ Journal (souvenirs avec une personne) ; Relations ↔ Finances (budget cadeaux) ; Inspiration ↔ toutes ; À explorer ↔ Cinémathèque, Voyages, Inspiration, Objectifs.
+
+## Point au 29 décembre 2026 (nuit)
+Faits : Finances ↔ Relations (dettes, abonnements partagés, solde sur la fiche d'une personne, rappel à l'accueil 3 jours avant) ; Ticket de caisse ↔ catégories de dépenses ; Voyages ↔ Maison (plantes à arroser proposées avant le départ).
