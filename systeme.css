@@ -4,6 +4,7 @@
    - départ : le premier élément est toujours à la même hauteur
    - rangées qui défilent : elles vont jusqu'au bord de l'écran
    - champs : un bloc plein, sans cadre, 48px, coins de 6px
+   - coins : 6px pour les champs et les petites images des lignes, 12px pour les tuiles, cartes et photos ; rond pour les boutons
    - boutons en haut d'un écran : l'icône seule, 22px ; le seul bouton plein est l'action de l'écran */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   --bord: 18px;
@@ -28,7 +29,7 @@
   /* ---- rangées qui défilent : jusqu'au bord ---- */
   & #sphere .contenu :is(.lo-defile, .gr-rangee, .re-rangee, .gr-defile, .gr-pages, .gr-filtre-marques):not(dialog *, .gr-grille *, .lo-statuts *) { margin-inline: calc(var(--bord) * -1) !important; padding-inline: var(--bord) !important; scroll-padding-inline: var(--bord) !important; max-inline-size: none !important; scrollbar-width: none; }
   & #sphere .contenu .lo-statuts:not(dialog *) > .lo-defile { margin-inline-start: calc(var(--bord) * -1) !important; padding-inline-start: var(--bord) !important; scroll-padding-inline-start: var(--bord) !important; scrollbar-width: none; }
-  & #sphere .contenu .lo-statuts:not(:has(> .gr-icone)):not(dialog *) > .lo-defile { margin-inline-end: calc(var(--bord) * -1) !important; padding-inline-end: var(--bord) !important; }
+  & #sphere .contenu .lo-statuts:not(:has(> .gr-icone:not([hidden]))):not(dialog *) > .lo-defile { margin-inline-end: calc(var(--bord) * -1) !important; padding-inline-end: var(--bord) !important; }
 
   /* ---- champs ---- */
   & #sphere .contenu :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], .gr-recherche *, .ev-colle-champ *, .sp-match *), select, textarea, .ev-colle-champ, .ld > button):not(dialog *) { background-color: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 6px !important; }
@@ -120,3 +121,19 @@
   & #sphere .contenu .sv-ecran { padding-block-start: 0 !important; }
 }
 :root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #F5E8AA; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #F5E8AA; } }
+
+/* ---- coins ---- */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & :is(.bt-photo, .lo-icone, .lo-couv, .sp-sport-icone, .an-photo, .ma-repas-case, .gr-sem-jour, .gr-vignette):not(.lo-livre *, .lo-planche *, .re-avatar, .vg-carte *) { border-radius: 6px !important; }
+  & #sphere .contenu :is(.an-bloc, .gr-photo, .gr-vignette-photo, .ev-photo, .sa-carte, .jo-memo, .bt-symptome, .gr-carrousel li > button, .in-planche img):not(dialog *) { border-radius: 12px !important; }
+  & dialog :is(.gr-photo, .ev-photo, .gr-vignette-photo, .sa-carte) { border-radius: 12px !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .gr-ligne .gr-photo:not(#s) { border-radius: 6px !important; }
+  & #sphere .contenu .lo-statuts:not(:has(> .gr-icone:not([hidden]))):not(dialog *) > .lo-defile { inline-size: calc(100% + 2 * var(--bord)) !important; max-inline-size: none !important; flex: none !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & dialog .re-trois > .gr-champ, & dialog .re-trois :is(input, .ld, .ld-bouton) { inline-size: 100% !important; max-inline-size: none !important; min-inline-size: 0 !important; margin-inline: 0 !important; }
+  & #sphere .contenu .bt-zone { opacity: 1 !important; }
+  & dialog :is(.gr-utilisation, .gr-vie) { background: none !important; padding-inline: 0 !important; }
+}

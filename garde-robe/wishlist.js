@@ -53,7 +53,7 @@ export async function afficherWishlist(conteneur, svg) {
       const ecart = o.prix != null && o.prixSuggere != null ? o.prix - o.prixSuggere : 0;
       return `<li><button type="button" class="gr-ligne" data-id="${o.id}">
         <span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('envie')}</span>
-        <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque || o.categorie || o.type, o.cree ? `envie depuis ${depuis(o.cree)}` : ''].filter(Boolean).map(echapper).join(' · ')}</span>
+        <span class="gr-infos"><b>${echapper(o.intitule)}</b><span>${[o.marque || o.categorie || o.type, o.cree ? `depuis ${depuis(o.cree)}` : ''].filter(Boolean).map(echapper).join(' · ')}</span>
           ${ecart > 0 ? `<span class="gr-etiquette gr-depasse">+${euros(ecart)} sur mon prix</span>` : ''}</span>
         <b class="gr-prix">${o.prix ? euros(o.prix) : ''}</b>
       </button>${/^https?:\/\//i.test(o.lien ?? '') ? `<a class="gr-lien-boutique" href="${echapper(o.lien)}" target="_blank" rel="noopener" aria-label="Ouvrir la boutique : ${echapper(o.intitule)}">${svg('lien')}</a>` : ''}</li>`;
