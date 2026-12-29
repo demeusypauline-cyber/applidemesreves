@@ -137,3 +137,7 @@
   & #sphere .contenu .bt-zone { opacity: 1 !important; }
   & dialog :is(.gr-utilisation, .gr-vie) { background: none !important; padding-inline: 0 !important; }
 }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .contenu .id-listes { justify-content: flex-start !important; inline-size: 100%; }
+  & #sphere .contenu .bt-bas > .gr-titre-groupe:has(> .gr-rond) { align-items: center !important; justify-content: space-between !important; }
+}

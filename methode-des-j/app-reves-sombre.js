@@ -495,7 +495,7 @@
         var exm = ez.filter(function (x) { return x.matiere === mn && !x.ajoute; }), mm0 = exm.length ? mean(exm.map(function (x) { return effLvl(x); })) : null, mo = data.mats.filter(function (m) { return m.semestre === z && m.nom === mn; })[0];
         var g = dcard(mn + (mm0 !== null ? ' • ' + fmt1(mm0) : '') + (mo && typeof mo.note === 'number' ? ' • ' + fmt1(mo.note) : ''), 'xgrp');
         ez.filter(function (x) { return x.matiere === mn; }).sort(function (a, b) { return (a.intitule || '').localeCompare(b.intitule || '', 'fr', { numeric: true }); }).forEach(function (x) {
-          var ef = x.ajoute ? lvl(x) : effLvl(x), nb = el('div', 'niv sm', x.ajoute ? 'A' : fmt1(ef)); nb.style.background = x.ajoute ? '#D5306D' : scale(ef); nb.style.color = x.ajoute ? '#000000' : Math.round(ef) < 3 ? '#000000' : '#fff';
+          var ef = x.ajoute ? lvl(x) : effLvl(x), nb = el('div', 'niv sm', x.ajoute ? 'A' : fmt1(ef)); nb.style.background = x.ajoute ? '#D5306D' : scale(ef); nb.style.color = x.ajoute ? '#000000' : (Math.round(ef) < 3 || Math.round(ef) >= 5) ? '#000000' : '#FFF8F4';
           var r = el('button', 'xrow'); r.type = 'button'; r.appendChild(nb); r.appendChild(el('span', 'xnom', x.intitule || 'Sans titre')); r.addEventListener('click', function () { openEditor(x.id); }); g.appendChild(r);
         });
         box.appendChild(g);
