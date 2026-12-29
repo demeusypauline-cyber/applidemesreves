@@ -214,3 +214,13 @@
   & #sphere .vg-carnet-outils:not(#s) { background: none !important; padding: 0 !important; margin: -8px 0 -44px !important; min-block-size: 0 !important; position: relative; z-index: 1; pointer-events: none; } & #sphere .vg-carnet-outils button { pointer-events: auto; }
   & #accueil .raccourci[data-raccourci="anniversaire"] svg:not(#s) { stroke: #000 !important; }
 }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .ob-jour:not(#s) { background: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; margin-block-end: 8px !important; }
+  & #sphere .ob-bulle .ob-contenu:not(#s, #t) { color: var(--sp-doux) !important; opacity: 1 !important; }
+  & #sphere .in-vide { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; place-items: center; inline-size: 100%; block-size: 100%; flex: 1 1 100%; color: var(--sp-choix); } & #sphere .in-vide svg { inline-size: 40px; block-size: 40px; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .ob-bulle .ob-arc:not(#s, #t) { stroke: var(--sp-choix) !important; } & #sphere .ob-bulle:is([data-etat="En retard"], [data-etat="Dépassé"]) .ob-arc:not(#s, #t) { stroke: var(--sp-depasse, var(--wine)) !important; }
+  & #sphere .ob-bulle .ob-grille i[data-fait]:not(#s) { background: var(--sp-choix) !important; }
+  & #sphere #re-agenda section + section { margin-block-start: 20px !important; } & #sphere #re-agenda .re-agenda-ligne:not(#s) { padding-inline: 0 !important; }
+}
