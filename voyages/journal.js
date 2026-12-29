@@ -29,7 +29,7 @@ export async function afficherJournal(conteneur, svg, { voyageId = null } = {}) 
     const humeurs = new Map((await tousLesObjets()).filter((o) => o.nature === 'sante-jour' && !o.supprime && o.humeur).map((o) => [o.date, o.humeur]));   // montrée ici seulement : le carnet téléchargé peut être partagé, il ne contient rien de Santé
     const jours = nbJours(v) ? Array.from({ length: nbJours(v) }, (_, i) => plus(v.debut, i)).filter((d) => d <= auj) : [];
     conteneur.innerHTML = `<div class="panneau vg">${voyageId ? '' : choixVoyage(liste, v)}
-      <div class="gr-actions"><span></span><button type="button" class="gr-pilule" id="vg-telecharger">${svg('exporter')}<span>Télécharger le carnet</span></button></div>
+      <div class="gr-actions vg-carnet-outils"><span></span><button type="button" class="gr-icone gr-icone-discrete" id="vg-telecharger" aria-label="Télécharger le carnet" title="Télécharger le carnet">${svg('exporter')}</button></div>
       ${jours.length ? jours.slice().reverse().map((d) => `<label class="gr-champ vg-jour-j"><span class="vg-jour-t">${echapper(dateLongue(d))}${humeurs.has(d) ? `<i class="jo-humeur" role="img" aria-label="Humeur : ${HUMEURS[humeurs.get(d) - 1]}">${visage(humeurs.get(d))}</i>` : ''}</span><textarea rows="3" data-jour="${d}" placeholder="Ce que j’ai fait aujourd’hui">${echapper(v.journal?.[d] ?? '')}</textarea></label>`).join('')
         : '<p class="vide">Le journal s’ouvre dès le premier jour du voyage (dates à fixer dans l’onglet Voyages).</p>'}</div>`;
   }

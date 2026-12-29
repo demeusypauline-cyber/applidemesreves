@@ -50,7 +50,7 @@ export async function afficherBudget(conteneur, svg) {
       const i = cats.icone(c), prevu = nombre(enveloppes.find((e) => e.categorie === c && !e.sous)?.prevu), dep = totalDepenses(duMoisListe.filter((d) => (d.categorie || 'Autre') === c));
       if (!prevu && !dep) return '';
       const p = prevu ? Math.min(100, Math.round((dep / prevu) * 100)) : 100;
-      return `<li><button type="button" class="fi-env" data-env="${echapper(c)}"><span class="fi-env-t">${svg(i)}<b>${echapper(cats.nom(c))}</b><small>${euros(dep, m)}${prevu ? ' / ' + euros(prevu, m) : ''}</small></span><span class="fi-piste"><span class="fi-rempli${prevu && dep > prevu ? ' fi-depasse' : ''}" style="inline-size:${p}%"></span></span></button></li>`;
+      return `<li><button type="button" class="fi-env" data-env="${echapper(c)}"><span class="fi-env-t">${svg(i)}<b>${echapper(cats.nom(c))}</b><small>${euros(dep, m)}${prevu ? ' / ' + euros(prevu, m) : ''}</small></span>${prevu ? `<span class="fi-piste"><span class="fi-rempli${dep > prevu ? ' fi-depasse' : ''}" style="inline-size:${p}%"></span></span>` : ''}</button></li>`;
     }).join('');
     const mois6 = totauxParMois(depenses, courant), maxi = Math.max(...mois6.map((x) => x.total)), L = 300, H = 110, bas = 20;
     const pts = mois6.map((x, i) => [20 + i * (L - 40) / (mois6.length - 1), H - bas - (maxi ? (x.total / maxi) * (H - bas - 14) : 0)]);

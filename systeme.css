@@ -183,3 +183,34 @@
   & dialog .lo-etiquettes > .lo-nouvelle { margin-block-start: 0 !important; } & dialog .lo-etiquettes > .gr-puces:has(:checked) { margin-block-end: 8px !important; }
   & dialog :is(.ob-lettres span, .ob-partie legend i):not([data-ok], [data-ok] *, #s) { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
 }
+/* Budget, épargne, séries, idées, citations : la même chose en clair et en sombre, sans cadre ni bloc derrière */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere :is(.fi-env, .fi-carte, .hb-carte):not(#s) { background: none !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+  & #sphere .fi-env .fi-piste:not(#s, #t) { background: var(--sp-carte) !important; } & #sphere .fi-env .fi-rempli:not(#s, #t) { background: var(--sp-choix) !important; }
+  & #sphere .fi-env .fi-rempli.fi-depasse:not(#s, #t) { background: var(--sp-depasse, var(--wine)) !important; }
+  & #sphere .hb-case:not(.hb-fait, .hb-repos, .hb-futur, #s, #t, #u) { background: var(--sp-carte) !important; box-shadow: none !important; }
+  & #sphere .hb-case:is(.hb-repos, .hb-futur):not(#s, #t, #u) { background: none !important; box-shadow: inset 0 0 0 1px var(--sp-carte) !important; }
+  & #sphere .hb-chiffres svg:not(#s, #t) { color: var(--sp-choix) !important; }
+  & #sphere .fi-anneau circle:first-child:not(#s) { stroke: var(--sp-carte) !important; } & #sphere .fi-anneau circle + circle:not(#s) { stroke: var(--sp-choix) !important; }
+  & #sphere .in-carte:not(#s) { background: var(--sp-carte) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; } & #sphere .in-carte small:not(#s) { color: var(--sp-doux) !important; }
+  &[data-theme="sombre"] { --sp-depasse: #F5E8AA; }
+}
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-depasse: #F5E8AA; } }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .vg-grand:not(#s) { border-radius: 12px !important; margin-block-end: 20px !important; } & #sphere .vg-grand b:not(#s) { font-weight: 800 !important; }
+  @media (min-width: 720px) { & #sphere .hb-series:not(#s) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 32px !important; } }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] { & #sphere .vg #vg-retour { margin-inline-start: -10px !important; } }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  /* accueil : six ou sept raccourcis tiennent sur une ligne ; l'anniversaire a son rond comme les autres */
+  @media (max-width: 719px) {
+    & #accueil #liste-raccourcis:has(> :nth-child(6)) { display: grid !important; grid-template-columns: repeat(6, 1fr) !important; gap: 8px !important; } & #accueil #liste-raccourcis:has(> :nth-child(7)) { grid-template-columns: repeat(7, 1fr) !important; gap: 6px !important; }
+    & #accueil #liste-raccourcis:has(> :nth-child(6)) :is(li, .raccourci, .raccourci-icone) { inline-size: 100% !important; max-inline-size: 52px; block-size: auto !important; aspect-ratio: 1 !important; min-inline-size: 0 !important; }
+  }
+  & #accueil .raccourci[data-raccourci="anniversaire"] .raccourci-icone:not(#s) { background: var(--jaune-beurre) !important; color: #000 !important; }
+  & #sphere .panneau .panneau { background: none !important; } & #sphere .vg-poids:not(#s) { vertical-align: middle; } & #sphere .vg .gr-puces + form { margin-block-start: 14px !important; }
+}
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & #sphere .vg-carnet-outils:not(#s) { background: none !important; padding: 0 !important; margin: -8px 0 -44px !important; min-block-size: 0 !important; position: relative; z-index: 1; pointer-events: none; } & #sphere .vg-carnet-outils button { pointer-events: auto; }
+  & #accueil .raccourci[data-raccourci="anniversaire"] svg:not(#s) { stroke: #000 !important; }
+}
