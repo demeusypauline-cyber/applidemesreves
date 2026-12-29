@@ -34,7 +34,7 @@ const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getT
   const page = (await tous(p)).find((x) => x.id === 'page-' + iso(Date.now()));
   ok(page?.texte === 'Premier badminton de la saison', 'Journal : la page du jour s’enregistre pendant la frappe');
   const resume = await texte(p, '#jo-resume');
-  ok(await p.$eval('.jo-page-tete h2', (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length === 1; }), 'Journal : la date tient sur une ligne');
+  ok(await p.$eval('.jo-page-tete h2', (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size === 1; }), 'Journal : la date tient sur une ligne');
   ok(/Ce mois \d+ jours? écrits?/.test(resume) && resume.includes('D’affilée 2'), 'Tuiles : jours écrits ce mois, 2 jours d’affilée');
   await p.reload(); await p.waitForSelector('#jo-aujourdhui');
   ok((await p.$eval('#jo-aujourdhui', (e) => e.value)) === 'Premier badminton de la saison', 'Journal : la page du jour revient après rechargement');
