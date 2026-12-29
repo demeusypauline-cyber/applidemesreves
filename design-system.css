@@ -1885,7 +1885,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root #jour-reveil .so-humeur[aria-pressed="true"] svg { color: #fff !important; }
 .cy-pastille { display: inline-block; inline-size: 14px; block-size: 14px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; }
 .cy-pastille[data-t="regles"] { background: var(--framboise); }
-.cy-pastille[data-t="prevues"] { background: var(--blush); border: 2px dashed var(--framboise); }
+.cy-pastille[data-t="prevues"] { background: var(--blush); border: 2px solid var(--framboise); }
 .cy-pastille[data-t="ovulation"] { background: var(--rose-doux); }
 .cy-pastille[data-t="fertile"] { background: var(--blush); }
 :root:root .cy-legende { color: #000; justify-content: center; }

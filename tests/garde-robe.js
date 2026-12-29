@@ -4,7 +4,7 @@
 const { chromium, devices } = require('playwright');
 const ADRESSE = 'http://localhost:8765/';
 let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'ÉCHEC') + ' ' + m); if (!c) echecs++; };
-const jour = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+const jour = (d) => { const x = new Date(); x.setDate(x.getDate() + d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 
 // remplit la base (objets + photos) puis recharge l'onglet demandé
 async function semer(p, objets, photos = [], hash = '#/garde-robe/stats') {

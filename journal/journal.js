@@ -12,7 +12,7 @@ import { questionDuJour, lireQuestions, ouvrirQuestions, modele, ouvrirExport } 
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const aujourdhui = () => iso(new Date());
-const dateTitre = (d) => { const t = dateLongue(d), rem = innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize); return rem < 27 && t.length > (rem < 24 ? 14 : 18) ? t.replace(/^(\S{3})\S+/, '$1.') : t; };   // une seule ligne sur téléphone : « mer. 30 septembre »
+const dateTitre = (d) => { const t = dateLongue(d), rem = innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize); return rem < 27 && t.length > 14 ? t.replace(/^(\S{3})\S+/, '$1.') : t; };   // une seule ligne sur téléphone : « mer. 30 septembre »
 const dateLongue = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === aujourdhui().slice(0, 4) ? {} : { year: 'numeric' }) });
 const dateCourte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const visibles = async (nature) => (await tousLesObjets()).filter((o) => !o.supprime && o.nature === nature);
