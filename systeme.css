@@ -257,3 +257,15 @@
   & :is(.gr-puce:has(input:checked), .gr-puce-anneau[aria-pressed="true"])[data-teinte][style*="--teinte"]:not(#s) { box-shadow: inset 0 0 0 2px #000 !important; font-weight: 700 !important; }
   &:not([data-theme="clair"]) :is(.gr-puce:not(:has(input:checked)), .gr-puce-anneau:not([aria-pressed="true"]))[data-teinte][style*="--teinte"]:not(#s) { background: #000 !important; color: var(--teinte) !important; box-shadow: inset 0 0 0 2px var(--teinte) !important; }
 }
+/* Genres et étiquettes choisis dans la Cinémathèque : chacun sa couleur, en clair comme en sombre (Pauline, 29 décembre 2026) */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .lo-choix .gr-puce[data-c="0"]:has(input:checked):not(#s, #t) { background: #F4B6B6 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="1"]:has(input:checked):not(#s, #t) { background: #C9B8E8 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="2"]:has(input:checked):not(#s, #t) { background: #FBE6A2 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="3"]:has(input:checked):not(#s, #t) { background: #BFE3C8 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="4"]:has(input:checked):not(#s, #t) { background: #B9D7F0 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="5"]:has(input:checked):not(#s, #t) { background: #B8E6E3 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="6"]:has(input:checked):not(#s, #t) { background: #F9CFA6 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="7"]:has(input:checked):not(#s, #t) { background: #D3D3E6 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="8"]:has(input:checked):not(#s, #t) { background: #E6B8D4 !important; color: #000 !important; }
+}

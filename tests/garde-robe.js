@@ -241,6 +241,8 @@ const DRESSING = [
   await p.click('.gr-carte[data-id="x-32"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   ok(await p.$eval('#gr-linge', (e) => e.hidden), 'Linge : pas pour un bijou');
   await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(200);
+  // ceintures et sacs : comme les chaussures, jamais d'état de linge
+  { const r = await p.evaluate(async () => { const { aDuLinge } = await import('./garde-robe/listes.js'); return ['Ceintures', 'Sac', 'Sac à main', 'Ceinture', 'Pull', 'Sacoche', undefined].map((c) => aDuLinge('Vêtement', c)).join(); }); ok(r === 'false,false,false,false,true,true,true', 'Ceintures et sacs : pas de linge (' + r + ')'); }
   // chaussures : jamais « Déjà porté » ni « Au lavage », même si la fiche en garde un ancien
   { await semer(p, [V(30), V(31, { linge: 'Au lavage' }), V(33), V(34, { categorie: 'Chaussures', linge: 'Déjà porté' }), V(35, { categorie: 'Chaussures' }), piece(32, { type: 'Bijou', categorie: 'Sac' })], [], '#/garde-robe/dressing'); await p.waitForSelector('.gr-carte[data-id="x-34"]'); await p.waitForTimeout(400);
     ok(!(await p.$('.gr-carte[data-id="x-34"] .gr-linge')) && !!(await p.$('.gr-carte[data-id="x-31"] .gr-linge')), 'Chaussures : pas d’étiquette de linge');
