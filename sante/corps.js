@@ -2,7 +2,7 @@
 // (id « corps-AAAA-MM-JJ », nature « corps »), rangée avec les objets de la garde-robe : synchronisation Drive
 // et sauvegarde communes. Rien n'est envoyé ailleurs. Pas de bouton Enregistrer : la date est toujours celle
 // d'aujourd'hui et chaque changement s'enregistre tout seul ; le journal permet de corriger une ancienne entrée.
-import { annulable, echapper, informer, preparerFenetre } from '../garde-robe/commun.js';
+import { annulable, echapper, informer, plusMois, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -94,8 +94,7 @@ export async function ouvrirMesure(svg, apres) {
     <p class="gr-message" id="co-erreur"></p></form>`;
   const f = dlg.querySelector('#co-mesure');
   let par = 'date';   // la date et l'âge disent la même chose : l'un se déduit de l'autre avec la date de naissance
-  const ajouterMois = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + n); return iso(x); };
-  const dateDepuisAge = () => (f.naissance.value && (f.ans.value !== '' || f.mois.value !== '') ? ajouterMois(f.naissance.value, (Number(f.ans.value) || 0) * 12 + (Number(f.mois.value) || 0)) : '');
+  const dateDepuisAge = () => (f.naissance.value && (f.ans.value !== '' || f.mois.value !== '') ? plusMois(f.naissance.value, (Number(f.ans.value) || 0) * 12 + (Number(f.mois.value) || 0)) : '');
   const ageDepuisDate = () => { if (!f.naissance.value || !f.date.value) return; const a = new Date(f.naissance.value + 'T12:00:00'), b = new Date(f.date.value + 'T12:00:00'); let n = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0); n = Math.max(0, n); f.ans.value = Math.floor(n / 12); f.mois.value = n % 12; };
   const dateChoisie = () => (par === 'age' ? dateDepuisAge() : f.date.value);
   const remplir = () => { const du = tout.find((o) => o.id === 'corps-' + dateChoisie()); f.poids.value = du?.poids ?? ''; f.taille.value = du?.taille ?? ''; };

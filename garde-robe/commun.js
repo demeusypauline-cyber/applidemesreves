@@ -57,6 +57,8 @@ export function preparerFenetre(id) {
 }
 
 // Texte à plat pour chercher : sans accents ni majuscules (« creme » trouve « Crème »)
+// Une date + n mois, sans déborder : 31 janvier + 1 mois = 28 février, pas 3 mars
+export function plusMois(date, n) { const [a, m, j] = date.split('-').map(Number), dernier = new Date(Date.UTC(a, m + n, 0)).getUTCDate(); return new Date(Date.UTC(a, m - 1 + n, Math.min(j, dernier))).toISOString().slice(0, 10); }
 export const plat = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Filtres gardés sur l'appareil

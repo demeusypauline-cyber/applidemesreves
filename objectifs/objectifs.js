@@ -3,7 +3,7 @@
 // Ensuite je note où j'en suis ; l'appli compare à ce que je devrais avoir atteint aujourd'hui (progression régulière
 // du départ à la date limite) et dit si je suis en avance ou en retard.
 // Rangés avec les objets de la garde-robe (nature « objectif ») : synchronisation Drive et sauvegarde communes.
-import { echapper, preparerFenetre, annulable, informer } from '../garde-robe/commun.js';
+import { echapper, preparerFenetre, annulable, informer, plusMois } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { actualiserSuivis, objectifsEnPause, sourcesPossibles, enTexte, depuisTexte } from './auto.js';
 import { TYPES_TACHE, PERIODES, JOURS_SEMAINE, tacheConseillee, situation, phrase, enfantsDe, parentsPossibles, cheminDe, partFaite, PRIORITES, reporter, jalon } from './taches.js';
@@ -115,9 +115,9 @@ export async function afficherObjectifs(conteneur, svg) {
   ecran.addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-revue]');
     if (rv) {
-      const o = objectifs.find((x) => x.id === rv.dataset.de), geste = rv.dataset.revue, mois = new Date((o.echeance > aujourdhui() ? o.echeance : aujourdhui()) + 'T12:00:00'); mois.setMonth(mois.getMonth() + 1);
-      await enregistrerObjet({ ...o, revu: aujourdhui(), ...(geste === 'reporter' ? { echeance: iso(mois) } : geste === 'abandonner' ? { statut: 'Abandonné' } : {}), modifie: Date.now() }); await recharger();
-      return annulable(geste === 'reporter' ? `Reporté au ${dateCourte(iso(mois))}` : geste === 'abandonner' ? 'Objectif abandonné' : 'Je continue', svg, async () => { await enregistrerObjet({ ...o, modifie: Date.now() }); recharger(); });
+      const o = objectifs.find((x) => x.id === rv.dataset.de), geste = rv.dataset.revue, mois = plusMois(o.echeance > aujourdhui() ? o.echeance : aujourdhui(), 1);
+      await enregistrerObjet({ ...o, revu: aujourdhui(), ...(geste === 'reporter' ? { echeance: mois } : geste === 'abandonner' ? { statut: 'Abandonné' } : {}), modifie: Date.now() }); await recharger();
+      return annulable(geste === 'reporter' ? `Reporté au ${dateCourte(mois)}` : geste === 'abandonner' ? 'Objectif abandonné' : 'Je continue', svg, async () => { await enregistrerObjet({ ...o, modifie: Date.now() }); recharger(); });
     }
     const nom = e.target.closest('[data-revoir]'); if (nom) return ouvrirObjectif(svg, objectifs.find((o) => o.id === nom.dataset.revoir), recharger);
     if (e.target.closest('#ob-ajouter, [data-ajouter]')) return ouvrirSmart(svg, null, recharger);
@@ -307,7 +307,7 @@ export function ouvrirTache(svg, objectif, tache, apres, propose = null) {
   };
   form.addEventListener('input', majForme);
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); const x = lire(); if (!x.nom || !(x.cible > 0)) return;
+    e.preventDefault(); const x = lire(); if (!x.nom || !(x.cible > 0)) { form.dataset.refus = '1'; informer(x.nom ? 'La quantité est plus grande que zéro' : 'Il manque le nom'); return; }
     await enregistrerObjet({ ...x, cree: t.cree ?? Date.now(), modifie: Date.now() }); dlg.close(); apres();
   });
   dlg.querySelector('#ob-reporter')?.addEventListener('click', async () => { await enregistrerObjet(reporter(t, aujourdhui())); dlg.close(); apres(); });

@@ -48,4 +48,5 @@ const jour = (n) => { const d = new Date(Date.UTC(2026, 9, 15 + n)); return d.to
   await aller('#/relations/contacts', '[data-ouvrir=c9]'); await p.click('[data-ouvrir=c9]'); await p.waitForSelector('.re-souvenirs'); ok((await p.innerText('.re-souvenirs')).includes('Pique-nique'), 'Souvenir relié à une personne, relu sur sa fiche');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement'); ok(!erreurs.length, 'Aucune erreur ' + erreurs.join(' | '));
   await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
+  ok((await p.evaluate(async () => { const { plusMois } = await import('./garde-robe/commun.js'); return [plusMois('2026-01-31', 1), plusMois('2026-08-31', 6), plusMois('2024-01-31', 1), plusMois('2026-12-15', 2)].join(); })) === '2026-02-28,2027-02-28,2024-02-29,2027-02-15', 'Un mois de plus ne déborde pas sur le mois suivant');
 })().catch((e) => { console.log('ÉCHEC ' + e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

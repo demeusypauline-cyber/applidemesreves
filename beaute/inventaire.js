@@ -2,7 +2,7 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
-import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable, plat } from '../garde-robe/commun.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable, plat, plusMois } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
 import { barresMois, douzeMois } from '../garde-robe/stats.js';
@@ -22,8 +22,7 @@ export const ETATS = ['En cours', 'En réserve', 'Fini'];
 const jourLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 export function peremption(o, auj = jourLocal()) {
   if (!o.ouverture || !Number(o.pao) || o.etat === 'Fini') return null;
-  const d = new Date(o.ouverture + 'T12:00:00'); d.setMonth(d.getMonth() + Number(o.pao));
-  const fin = d.toISOString().slice(0, 10), reste = Math.round((new Date(fin + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 86400000);
+  const fin = plusMois(o.ouverture, Math.round(Number(o.pao))), reste = Math.round((new Date(fin + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 86400000);
   return { fin, reste, etat: reste < 0 ? 'perime' : reste <= 30 ? 'bientot' : 'ok' };
 }
 // Dépensé par mois (12 derniers mois) : le prix d'un produit compte au mois de son achat, sinon de son ouverture
