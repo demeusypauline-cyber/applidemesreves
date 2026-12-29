@@ -245,3 +245,6 @@
 /* étiquette « En retard » : la carte est bordeaux en sombre, l'étiquette passe au noir */
 :root[data-style="spotify"][data-theme="sombre"] { --ob-retard: #000; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --ob-retard: #000; } }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] .ob-etat:is([data-etat="En retard"], [data-etat="Dépassé"]):not(#s, #t) { background: var(--ob-retard, var(--wine)) !important; color: #fff !important; }
+/* un nom sans espace (lien collé, mot géant) passe à la ligne au lieu d'élargir la page ; les montants ne sont jamais coupés */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.fi-carte-t, .fi-ligne > span:has(small), .hb-nom, .hb-carte h2, .in-carte, .in-cartes li, .in-jour, .re-membre, .re-arbre-ami, .re-figurant, .lo-texte, .re-groupe h2, .re-groupe h2 *) { overflow-wrap: anywhere; min-inline-size: 0; }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-liste, .re-rangee, .re-figurants) > li { max-inline-size: 100%; } :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-ami, .re-figurant) { max-inline-size: 100%; }
