@@ -565,8 +565,11 @@ function dessinerParametresSynchro(c) {
     const garder = () => {
       const url = $('#gr-adresse').value.trim();
       if ($('#gr-cle').value.trim()) s.changerCle($('#gr-cle').value);
+      // une adresse qui n'est pas celle du script : refusée, l'ancienne reste (mes données et ma clé ne partent nulle part ailleurs)
+      if (url && url !== s.adresse() && !/^https:\/\/script\.google\.com\/\S+\/exec$/.test(url)) { points(); etat.textContent = 'Cette adresse n’est pas celle du script : elle commence par https://script.google.com et finit par /exec.'; return false; }
       if (url !== s.adresse()) { s.changerAdresse(url); if (url) s.demarrerSynchroAuto(); }
-      points();
+      if (etat.textContent.startsWith('Cette adresse')) dire();
+      points(); return true;
     };
     // la synchro continue si on quitte les Paramètres ; en revenant, on retrouve son état
     const suivre = async () => {
@@ -577,7 +580,7 @@ function dessinerParametresSynchro(c) {
     };
     if (synchroDemandee) suivre();
     $('#gr-form-synchro').addEventListener('change', garder);   // gardé dès la saisie, même sans toucher le bouton
-    $('#gr-form-synchro').addEventListener('submit', (e) => { e.preventDefault(); garder(); if (s.adresse()) suivre(); else etat.textContent = ''; });
+    $('#gr-form-synchro').addEventListener('submit', (e) => { e.preventDefault(); if (!garder()) return; if (s.adresse()) suivre(); else etat.textContent = ''; });
   });
   $('#gr-exporter').addEventListener('click', async () => {
     const { exporter } = await import('./garde-robe/donnees.js');

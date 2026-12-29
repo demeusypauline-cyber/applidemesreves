@@ -47,6 +47,9 @@ const jour = (n) => { const d = new Date(Date.UTC(2026, 9, 15 + n)); return d.to
   await aller('#/journal/souvenirs', '[data-date="2026-10-05"]'); await p.click('[data-date="2026-10-05"]'); await p.waitForSelector('.sv-avec'); await p.fill('.sv-avec .ld-cherche input', 'Camille'); await p.waitForTimeout(150); await p.keyboard.press('Enter'); await p.waitForSelector('[data-sans=c9]'); if (process.env.S) await p.screenshot({ path: process.env.S + '/nuit/lot/souv.png' }); await p.click('#sv-dlg-jour [data-fermer]');
   await aller('#/relations/contacts', '[data-ouvrir=c9]'); await p.click('[data-ouvrir=c9]'); await p.waitForSelector('.re-souvenirs'); ok((await p.innerText('.re-souvenirs')).includes('Pique-nique'), 'Souvenir relié à une personne, relu sur sa fiche');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Pas de débordement'); ok(!erreurs.length, 'Aucune erreur ' + erreurs.join(' | '));
-  await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
   ok((await p.evaluate(async () => { const { plusMois } = await import('./garde-robe/commun.js'); return [plusMois('2026-01-31', 1), plusMois('2026-08-31', 6), plusMois('2024-01-31', 1), plusMois('2026-12-15', 2)].join(); })) === '2026-02-28,2027-02-28,2024-02-29,2027-02-15', 'Un mois de plus ne déborde pas sur le mois suivant');
+  await aller('#/parametres/general', '#gr-form-synchro'); { const r = [];
+    for (const v of ['nimporte quoi', 'https://exemple.fr/exec', 'https://script.google.com/macros/s/FAUX/exec', 'http://localhost:8765/exec', '']) { await p.$eval('#gr-adresse', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); r.push(await p.evaluate(async () => (await import('./garde-robe/synchro.js')).adresse().length)); }
+    ok(r.join() === '0,0,44,44,0', `Adresse de synchronisation : seulement celle du script (${r})`); }
+  await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC ' + e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });
