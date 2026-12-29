@@ -49,6 +49,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
   ok((await p.innerText('.re-vus')).includes('Film vu'), 'Fiche : films vus ensemble');
   await semer([{ id: 'c2', nature: 'contact', prenom: 'Alex', nom: 'Test' }, { id: 'li', nature: 'lien', type: 'Parent', a: 'c2', b: 'c1' }]);
   await aller('#/relations/arbre', '.re-arbre-toile'); await p.focus('.re-arbre-defile'); await p.keyboard.press('+'); ok(await p.$eval('.re-arbre-toile', (e) => Number(e.style.zoom) > 1), 'Arbre : zoom');
+  { const z = () => p.$eval('.re-arbre-toile', (e) => e.style.zoom), z0 = await z(); await p.evaluate(() => { document.querySelector('.re-arbre-toile').dataset.vieux = '1'; window.dispatchEvent(new CustomEvent('gr-synchronise')); }); await p.waitForFunction(() => !document.querySelector('.re-arbre-toile')?.dataset.vieux && document.querySelector('.re-arbre-toile')); ok(await z() === z0, 'Arbre : une synchro garde le zoom'); }
 
   // ---- Journal
   await aller('#/journal/pages', '#jo-question'); const q = await p.innerText('#jo-question'); await p.click('#jo-question'); await p.keyboard.type('Un café au soleil'); await p.waitForTimeout(900);

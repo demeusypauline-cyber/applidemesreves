@@ -108,6 +108,7 @@ export async function afficherArbre(conteneur, svg) {
     const groupes = [...PERIODES, null].map((t) => ({ t, l: amis.filter((c) => (t ? PERIODES.find((x) => c.tags?.includes(x)) === t : !PERIODES.some((x) => c.tags?.includes(x)))) })).filter((g) => g.l.length);
     const puce = async (c) => `<li><button type="button" class="re-arbre-ami${c.figurant ? ' re-arbre-figurant' : ''}" data-ouvrir="${c.id}">${c.figurant ? '' : await avatar(c)}<span>${echapper(prenomDe(c))}</span></button></li>`;
     const branches = await Promise.all(groupes.map(async (g) => `<div class="re-arbre-branche"><h3>${echapper(g.t ?? 'Autres')}</h3><ul class="re-arbre-liste">${(await Promise.all(g.l.sort((a, b) => prenomDe(a).localeCompare(prenomDe(b), 'fr')).map(puce))).join('')}</ul></div>`));
+    const avant = ecran.querySelector('.re-arbre-defile'), vue = avant && { z: Number(avant.querySelector('.re-arbre-toile')?.style.zoom) || 1, l: avant.scrollLeft, h: avant.scrollTop, focus: document.activeElement === avant };
     ecran.innerHTML = `
       <section class="re-bloc"><h2>${svg('relations')}Ma famille</h2>
         ${html || '<p class="vide">Ajoute des liens « Parent de » depuis une fiche pour dessiner l’arbre.</p>'}
@@ -115,7 +116,8 @@ export async function afficherArbre(conteneur, svg) {
       <section class="re-bloc"><h2>${svg('contacts')}Mes amis</h2>
         ${branches.length ? branches.join('') : '<p class="vide">Pas encore d’amis.</p>'}</section>`;
     const defile = ecran.querySelector('.re-arbre-defile');
-    zoomer(defile);
+    zoomer(defile, vue?.z);
+    if (vue && defile) { defile.scrollLeft = vue.l; defile.scrollTop = vue.h; if (vue.focus) defile.focus({ preventScroll: true }); return; }   // redessiné après une synchro ou une fiche : même zoom, même endroit
     if (moi) centrer(ecran, pos, moi.id); else if (defile) {   // sans « Moi » : l'arbre s'ouvre là où il y a le plus de monde
       const l = [...pos.values()], xs = l.map((p) => p.x), w = defile.clientWidth, vus = (g) => { const v = l.filter((p) => p.x - 40 >= g && p.x + 40 <= g + w); return 100 * new Set(v.map((p) => p.y)).size + v.length; };
       defile.scrollLeft = xs.map((x) => x - 44).sort((g, h) => vus(h) - vus(g) || g - h)[0] ?? 0;
@@ -129,11 +131,12 @@ export async function afficherArbre(conteneur, svg) {
 }
 
 // Zoom : deux doigts (ou Ctrl + molette, ou + et - au clavier) ; deux touchers rapides : tout l'arbre, puis taille normale. Le point visé reste sous les doigts. À la souris, on glisse pour se déplacer.
-export function zoomer(d) {
+export function zoomer(d, depart = 1) {
   const t = d?.querySelector('.re-arbre-toile'); if (!t || d.dataset.zoom) return; d.dataset.zoom = '1'; d.tabIndex = 0; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Arbre : deux doigts pour zoomer');
-  let z = 1; const doigts = new Map(), large = t.offsetWidth, borne = (x) => Math.min(2.5, Math.max(Math.min(1, d.clientWidth / large), x));
+  let z = depart; const doigts = new Map(), large = t.offsetWidth, borne = (x) => Math.min(2.5, Math.max(Math.min(1, d.clientWidth / large), x));
   const mettre = (n, x, y) => { n = borne(n); const r = d.getBoundingClientRect(), cx = x - r.left, cy = y - r.top, px = (d.scrollLeft + cx) / z, py = (d.scrollTop + cy) / z; z = n; t.style.zoom = z; d.scrollLeft = px * z - cx; d.scrollTop = py * z - cy; };
   const milieu = () => { const [a, b] = [...doigts.values()]; return { e: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  if (z !== 1) t.style.zoom = z;
   let pince = null, souris = null, bouge = false, dernier = 0;
   d.addEventListener('pointerdown', (e) => { bouge = false; doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size === 2) pince = { ...milieu(), z }; else if (e.pointerType === 'mouse' && !e.button) souris = { x: e.clientX, y: e.clientY, l: d.scrollLeft, h: d.scrollTop }; });
   d.addEventListener('pointermove', (e) => {

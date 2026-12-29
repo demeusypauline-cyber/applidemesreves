@@ -810,6 +810,17 @@ verifierSommeilAccueil();
 (function minuit() { const n = new Date(), p = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5); setTimeout(() => { verifierSommeilAccueil(); minuit(); }, p - n); })();
 window.addEventListener('focus', verifierSommeilAccueil);
 // un autre appareil (téléphone, tablette) a changé le sommeil : le curseur soleil / lune et l'accueil se remettent à jour dès la synchronisation
+// La synchro redessine l'écran : les listes que j'avais fait glisser sur le côté restent où elles étaient (jusqu'à mon prochain geste).
+window.addEventListener('gr-synchronise', () => {
+  const E = document.querySelector('#sphere .contenu'), avant = new Map(), vus = new WeakSet(); if (!E) return;
+  const cle = (e, r) => { const n = e.id || e.classList[0]; if (!n) return null; r[n] = (r[n] ?? -1) + 1; return n + r[n]; };
+  const defile = (f) => { const r = {}; for (const e of E.querySelectorAll('*')) { const c = cle(e, r); if (c) f(e, c); } };
+  defile((e, c) => { vus.add(e); if (e.scrollLeft > 4) avant.set(c, e.scrollLeft); }); if (!avant.size) return;
+  const remettre = () => defile((e, c) => { if (vus.has(e) || !avant.has(c) || e.scrollWidth <= e.clientWidth) return; vus.add(e); e.scrollLeft = avant.get(c); });
+  const guet = new MutationObserver(() => requestAnimationFrame(() => requestAnimationFrame(remettre))); guet.observe(E, { childList: true, subtree: true });
+  const fin = () => { guet.disconnect(); avant.clear(); for (const g of ['pointerdown', 'keydown', 'wheel', 'hashchange']) window.removeEventListener(g, fin, true); };
+  for (const g of ['pointerdown', 'keydown', 'wheel', 'hashchange']) window.addEventListener(g, fin, { capture: true, passive: true }); setTimeout(fin, 3000);
+}, true);
 window.addEventListener('gr-synchronise', () => { if (document.querySelector('#jour-glisse')) dessinerRaccourcis(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierSommeilAccueil(); });
 // Je retrouve l'écran exact que j'ai quitté. Seulement le lendemain (et après deux heures au moins), l'appli revient à l'accueil ; une fenêtre ouverte se ferme d'abord par sa croix, qui enregistre
