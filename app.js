@@ -583,7 +583,7 @@ function dessinerParametresSynchro(c) {
     const { exporter } = await import('./garde-robe/donnees.js');
     const lien = document.createElement('a');
     lien.href = URL.createObjectURL(await exporter($('#gr-mdp').value));
-    lien.download = `appli-de-mes-reves-${new Date().toISOString().slice(0, 10)}.json`;
+    lien.download = `appli-de-mes-reves-${dateLocale()}.json`;
     lien.click();
     $('#gr-message').textContent = 'Sauvegarde téléchargée.'; (await import('./garde-robe/appareil.js')).noterSauvegarde();
   });

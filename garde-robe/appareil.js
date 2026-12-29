@@ -96,7 +96,7 @@ function confirmer(svg, x, fiches, apres) {
   oui.onclick = async () => {
     oui.disabled = true; let copie;
     try { copie = await exporter(); } catch { informer('Sauvegarde impossible : rien n’est effacé'); return; }
-    telecharger(`avant-effacement-${x.id}-${new Date().toISOString().slice(0, 10)}.json`, copie, 'application/json'); noterSauvegarde();
+    telecharger(`avant-effacement-${x.id}-${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}.json`, copie, 'application/json'); noterSauvegarde();
     for (const o of fiches) await supprimerObjet(o.id);
     d.close(); informer(`${x.nom} : effacé`); apres();
   };
