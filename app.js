@@ -931,3 +931,11 @@ import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() =
 { let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18, 21].includes(h)) dessinerRaccourcis(); } }, 60000); }
 // « / » : la recherche globale s'ouvre au clavier, sauf pendant que j'écris
 document.addEventListener('keydown', (e) => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return; e.preventDefault(); import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres)); });
+
+// Double appui sur « enregistrer », dans toutes les fenêtres : le même formulaire avec les mêmes réponses ne part qu'une fois par demi-seconde.
+const dernierEnvoi = new WeakMap();
+document.addEventListener('submit', (e) => {
+  const f = e.target, contenu = JSON.stringify([...new FormData(f)].map(([k, v]) => [k, v?.name ?? v])), avant = dernierEnvoi.get(f), t = performance.now();
+  if (avant && t - avant.t < 500 && avant.contenu === contenu) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  dernierEnvoi.set(f, { t, contenu });
+}, true);
