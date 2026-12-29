@@ -48,7 +48,7 @@ export async function afficherIdees(conteneur, svg) {
   ecran.addEventListener('change', async (e) => {
     if (e.target.id !== 'id-photo' || !idee) return;
     const fichier = e.target.files[0]; if (!fichier) return;
-    const { liste, element } = idee, t = Date.now(), id = 'souvenir-' + nouvelId();
+    const { element } = idee, liste = (await visibles('liste-perso')).find((l) => l.id === idee.liste.id) ?? idee.liste, t = Date.now(), id = 'souvenir-' + nouvelId();
     const photo = await reduirePhoto(fichier, 700);
     await ecrirePhoto(id, photo);
     await enregistrerObjet({ id, nature: 'souvenir', date: aujourdhui(), titre: element.texte, liste: liste.nom, photoMaj: t, cree: t, modifie: t });

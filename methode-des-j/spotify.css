@@ -126,14 +126,17 @@ html.integre #search::-webkit-search-cancel-button { -webkit-appearance: none; a
   & main .hc:not([style*="background"], .hex) { border-color: transparent !important; background: var(--sp-voile) !important; }
   & main .hc:not(#s) { border-color: transparent !important; }
   & main :is(.stabs, .scrollx.mrow):not(#s) { margin-inline: -18px !important; padding-inline: 18px !important; scroll-padding-inline: 18px !important; scrollbar-width: none; }
-  @media (min-width: 720px) { & main :is(.stabs, .scrollx.mrow):not(#s) { margin-inline: 0 !important; padding-inline: 0 !important; } & main { padding-inline: 0 !important; } & > body > header { padding-inline: 0 !important; margin-inline-end: 6px; } }
+  @media (min-width: 720px) { & main :is(.stabs, .scrollx.mrow):not(#s) { margin-inline: 0 !important; padding-inline: 0 !important; } & main { padding-inline: 0 !important; } }
 }
 :is(#s #s #s #s, html).integre {
   & main .kpis3:not(#s) { margin-top: 0 !important; padding-top: 0 !important; } & main #v-dash > :first-child { margin-top: 0 !important; }
   & main .kpi3 small:not(#s) { text-transform: lowercase !important; display: inline-block; } & .fab:not(#s) { inline-size: 48px !important; block-size: 48px !important; inset-inline-end: 18px !important; font-size: 0 !important; display: grid; place-items: center; place-content: center; inset-block-end: 14px !important; }
   & .fab[hidden] { display: none !important; }
   & .fab:not(#s)::before { content: ""; inline-size: 18px; block-size: 18px; background: currentColor; clip-path: polygon(45% 0, 55% 0, 55% 45%, 100% 45%, 100% 55%, 55% 55%, 55% 100%, 45% 100%, 45% 55%, 0 55%, 0 45%, 45% 45%); }
-  & main .legend i.hat.hg, & main .mixbar i.hat.hg { background-color: var(--sp-trait) !important; }
   & main .mixtot { font-size: 1rem !important; } & main .ic { opacity: 1 !important; }
 }
-:is(#s #s #s #s, html).integre main .mixbar i[style*="185, 178"] { background-color: var(--sp-trait) !important; }
+/* tablette : même largeur et mêmes bords que les autres sphères */
+@media (min-width: 720px) { :is(#s #s #s #s, html).integre {
+  & main:not(#s) { inline-size: min(93.5vw, 1026px) !important; max-inline-size: none !important; margin-inline: auto !important; padding-inline: 0 !important; }
+  & > body > header { inline-size: min(93.5vw, 1026px) !important; max-inline-size: none !important; margin-inline: auto !important; padding-inline: 0 !important; translate: 11px 0; }
+} }

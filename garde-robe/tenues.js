@@ -196,7 +196,7 @@ export async function afficherTenues(conteneur, svg) {
       };
       delete fiche.statut;   // plus de statut choisi : « À acheter » ou « Dressing » se déduit des pièces
       await enregistrerObjet(fiche);
-      tenues = nouvelle ? [...tenues, fiche] : tenues.map((x) => (x.id === t.id ? fiche : x));
+      tenues = [...tenues.filter((x) => x.id !== t.id), fiche];
       composer();   // enregistrée : le compositeur repart sur une nouvelle tenue, le compteur de « Mes tenues » augmente
       const bouton = zone.querySelector('#gr-mes-tenues'); bouton.classList.add('gr-pulse'); setTimeout(() => bouton.classList.remove('gr-pulse'), 600);
     });

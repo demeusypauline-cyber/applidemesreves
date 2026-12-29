@@ -207,7 +207,7 @@ function ouvrirReglages(svg, g, apres) {
         <button type="button" class="gr-puce bt-ajout-etape" id="vie-ajout-type">${svg('plus')}<span>Type</span></button></fieldset>
       <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   };
-  const lire = () => { types = types.map((t) => { const b = dlg.querySelector(`.vie-edit-type[data-id="${t.id}"]`); return b ? { ...t, nom: b.querySelector('.bt-edit-nom').value.trim(), teinte: b.querySelector('.vie-teinte').value } : t; }); };
+  const lire = () => { types = types.map((t) => { const b = dlg.querySelector(`.vie-edit-type[data-id="${t.id}"]`); return b ? { ...t, nom: b.querySelector('.bt-edit-nom').value.trim() || t.nom, teinte: b.querySelector('.vie-teinte').value } : t; }); };
   dlg.onchange = (e) => { if (e.target.classList.contains('vie-teinte')) e.target.style.background = e.target.value; };
   dlg.onclick = (e) => {
     if (e.target.closest('#vie-ajout-type')) { lire(); types.push({ id: nouvelId(), nom: '', teinte: TEINTES[types.length % TEINTES.length] }); dessiner(); return; }

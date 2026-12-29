@@ -110,7 +110,7 @@ function ouvrirProjet(svg, projet, apres, genre) {
         <button type="button" class="gr-puce" id="pj-archiver">${p.archive ? 'Réactiver' : 'Archiver'}</button>` : '<span></span><span></span>'}
         <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   };
-  const lire = () => { const f = dlg.querySelector('form'); p.nom = f.nom.value.trim(); p.teinte = f.teinte.value; };
+  const lire = () => { const f = dlg.querySelector('form'); p.nom = f.nom.value.trim() || projet?.nom || ''; p.teinte = f.teinte.value; };
   dlg.onclick = async (e) => {
     if (e.target.closest('#pj-ajout-temps')) {
       const f = dlg.querySelector('form'); const m = Number(f.minutes.value); if (!(m > 0) || !f.jour.value) return;
