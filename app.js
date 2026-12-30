@@ -108,6 +108,7 @@ export const spheres = [
     { id: 'accueil', nom: 'Accueil', icone: 'grille' },
     { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
+    { id: 'puces', nom: 'Puces NFC', icone: 'nfc' },
     { id: 'synchro', nom: 'Synchronisation', icone: 'synchro' },
     { id: 'sauvegarde', nom: 'Sauvegarde', icone: 'donnees' },
   ] },
@@ -617,6 +618,7 @@ function dessinerParametres(page) {
     z.innerHTML = '<div id="param-sp"></div>'; reglages.then((m) => m.afficherSpheres($('#param-sp'), svg, spheres, () => { dessinerAccueil(); dessinerRaccourcis(); }));
   } else if (page === 'garde-robe') {
     z.innerHTML = '<div id="gr-mes-listes"></div>'; const l = z.firstElementChild; import('./garde-robe/mes-listes.js').then((m) => { if (l.isConnected) m.afficherMesListes(l, svg); });
+  } else if (page === 'puces') { z.innerHTML = '<div></div>'; const l = z.firstElementChild; import('./garde-robe/nfc.js').then((m) => { if (l.isConnected) m.afficherPuces(l, svg); });
   } else if (page === 'synchro') dessinerParametresSynchro(z);
   else {
     z.innerHTML = '<div id="param-sy"></div><h2 class="param-titre">Données</h2><div id="param-do"></div>';
@@ -625,7 +627,7 @@ function dessinerParametres(page) {
 }
 const etatOnglet = (sphere, id) => spheres.find((s) => s.id === sphere).onglets.find((o) => o.id === id);
 async function dessinerMenuParametres(z, reglages) {
-  const detail = { apparence: THEMES.find(([v]) => v === lireTheme())?.[1] ?? '', 'garde-robe': 'Catégories, occasions, règles', 'methode-des-j': 'Planning, niveaux et règles' };
+  const detail = { apparence: THEMES.find(([v]) => v === lireTheme())?.[1] ?? '', 'garde-robe': 'Catégories, occasions, règles', puces: 'Coucher et lever', 'methode-des-j': 'Planning, niveaux et règles' };
   const quand = (t, sinon) => { if (!t) return sinon; const d = new Date(t), j = d.toDateString() === new Date().toDateString(); return j ? `Aujourd’hui à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `Le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`; };
   z.innerHTML = `<ul class="param-menu">${spheres.find((s) => s.id === 'parametres').onglets.filter((o) => o.id !== 'general').map((o) => `<li><a href="#/parametres/${o.id}" data-param="${o.id}">${svg(o.icone)}<span><b>${o.nom}</b><small>${detail[o.id] ?? '&nbsp;'}</small></span>${CHEVRON}</a></li>`).join('')}</ul><div id="param-ve"></div>`;
   z.onclick = (e) => { const a = e.target.closest('a[data-param]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); history.pushState({ depuisListe: true }, '', a.getAttribute('href')); naviguer(); window.scrollTo(0, 0); };
@@ -854,6 +856,13 @@ function recevoirFavori() {
   if (f) import('./loisir/partage.js').then((m) => m.choisirFavori(svg, f)).catch(() => { /* rien n'est ajouté */ });
 }
 recevoirFavori(); window.addEventListener('hashchange', recevoirFavori);
+// Puce NFC : l'adresse dit quoi faire ; elle s'efface tout de suite, pour qu'un retour ou une reprise ne la rejoue pas
+function recevoirPuce() {
+  const id = location.hash.match(/^#\/nfc\/([a-z]+)$/)?.[1]; if (!id) return;
+  history.replaceState(null, '', location.pathname + '#/'); try { localStorage.removeItem('reves-reprise'); } catch { /* aucune reprise */ }
+  import('./garde-robe/nfc.js').then((m) => m.executer(id, svg, dessinerRaccourcis)).catch((e) => console.error('Puce', e));
+}
+recevoirPuce(); window.addEventListener('hashchange', recevoirPuce);
 // Reprise : si l'appli a été fermée par le téléphone, on rouvre sur le dernier écran et à la même hauteur de défilement
 const CLE_REPRISE = 'reves-reprise';
 let reprise = null;
