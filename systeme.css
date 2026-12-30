@@ -269,3 +269,22 @@
   & .lo-choix .gr-puce[data-c="7"]:has(input:checked):not(#s, #t) { background: #D3D3E6 !important; color: #000 !important; }
   & .lo-choix .gr-puce[data-c="8"]:has(input:checked):not(#s, #t) { background: #E6B8D4 !important; color: #000 !important; }
 }
+/* Je sens un parfum : la caméra dans l'appli, le déclencheur en bas au milieu */
+.pf-cam { position: relative; inline-size: 100%; block-size: min(40dvh, 26rem); border-radius: 16px; overflow: hidden; background: #000; }
+.pf-cam[data-prise] { block-size: min(26dvh, 18rem); }
+.pf-cam > :is(video, img) { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; } .pf-cam > [hidden] { display: none; }
+.pf-cam > .gr-rond { position: absolute; inset-block-end: 12px; } .pf-cam-prendre { inset-inline-start: calc(50% - 32px); } .pf-cam-galerie { inset-inline-start: 12px; cursor: pointer; }
+.pf-cam[data-prise] .pf-cam-prendre { inset-inline-start: auto; inset-inline-end: 12px; }
+.pf-cam[aria-busy="true"]::after { content: ''; position: absolute; inset-inline: 0; block-size: 3px; inset-block-start: 0; background: var(--rose-doux); animation: pf-lire 1.4s ease-in-out infinite alternate; } @keyframes pf-lire { to { inset-block-start: calc(100% - 3px); } }
+@media (prefers-reduced-motion: reduce) { .pf-cam[aria-busy="true"]::after { animation: none; } }
+.pf-grandes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; } .pf-grandes label { inline-size: 56px; block-size: 56px; display: grid; place-items: center; } .pf-grandes svg { inline-size: 40px; block-size: 40px; }
+.pf-sens .gr-puce { display: inline-flex; align-items: center; gap: 6px; } .pf-sens .gr-puce[hidden] { display: none; } .pf-sens .gr-puce svg { inline-size: 16px; block-size: 16px; flex: none; } .pf-sens-champ { flex: 1 1 100%; }
+.pf-remplacer .gr-puce { max-inline-size: 100%; } .pf-remplacer .gr-puce span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .pf-cam > .gr-rond:not(#s) { inline-size: 48px !important; block-size: 48px !important; background: #fff !important; color: #000 !important; display: grid; place-items: center; }
+  & .pf-cam:not([data-prise]) > .pf-cam-prendre:not(#s) { inline-size: 64px !important; block-size: 64px !important; background: var(--framboise) !important; color: #fff !important; } & .pf-cam-prendre svg:not(#s) { inline-size: 28px !important; block-size: 28px !important; }
+  & .pf-cam > .pf-cam-galerie:not(#s) { margin: 0 !important; inset-inline-start: 12px !important; }
+  & .bt-parfums .gr-barre .gr-recherche:not(#s) { margin-block-end: 0 !important; } & .bt-parfums .gr-barre:not(#s) { margin-block-end: 12px !important; }
+}
+/* petit écran : la photo du parfum garde sa largeur, les boutons se serrent */
+@media (max-width: 359px) { #pf-dlg .lo-zone-photo { gap: 6px; } #pf-dlg .lo-zone-photo > :first-child { flex: 0 0 72px; } #pf-dlg .lo-zone-photo > .gr-icone:not(#s) { inline-size: 36px !important; block-size: 36px !important; min-inline-size: 36px !important; flex: none; } }

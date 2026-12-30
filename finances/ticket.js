@@ -90,21 +90,23 @@ export function analyserTicket(texte, aujourdhui) {
 
 // ---------- Lire la photo ----------
 // Gris, puis chaque point comparé à la clarté autour de lui : les ombres et le papier froissé disparaissent
-export async function preparerImage(fichier) {
+export async function preparerImage(fichier, inverse = false) {   // inverse : écriture claire sur fond foncé (flacons de parfum)
   const im = await createImageBitmap(fichier, { imageOrientation: 'from-image' }), long = Math.max(im.width, im.height), e = Math.min(2.5, 2600 / long, Math.max(1, 1400 / im.width)), L = Math.round(im.width * e), H = Math.round(im.height * e);
   const c = document.createElement('canvas'); c.width = L; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, L, H); im.close?.();
   const px = g.getImageData(0, 0, L, H), d = px.data, gris = new Uint8Array(L * H), W = L + 1, S = new Float64Array(W * (H + 1)), r = Math.max(12, Math.round(L / 40));
-  for (let y = 0, k = 0; y < H; y++) { let s = 0; for (let x = 0; x < L; x++, k++) { gris[k] = (d[k * 4] * 77 + d[k * 4 + 1] * 150 + d[k * 4 + 2] * 29) >> 8; s += gris[k]; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + s; } }
+  for (let y = 0, k = 0; y < H; y++) { let s = 0; for (let x = 0; x < L; x++, k++) { gris[k] = (d[k * 4] * 77 + d[k * 4 + 1] * 150 + d[k * 4 + 2] * 29) >> 8; if (inverse) gris[k] = 255 - gris[k]; s += gris[k]; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + s; } }
   for (let y = 0, k = 0; y < H; y++) { const a = Math.max(0, y - r), b = Math.min(H, y + r + 1); for (let x = 0; x < L; x++, k++) { const u = Math.max(0, x - r), v = Math.min(L, x + r + 1), moy = (S[b * W + v] - S[a * W + v] - S[b * W + u] + S[a * W + u]) / ((b - a) * (v - u)); d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = Math.max(0, Math.min(255, (gris[k] / (moy || 1) - 0.55) * 700)); d[k * 4 + 3] = 255; } }
   g.putImageData(px, 0, 0); return c;
 }
 let lecteur = null, suivre = () => {};
-async function lireTexte(image, mode, avance) {
+async function preparerLecteur(mode, avance) {
   suivre = avance; const T = (await import('./ocr/tesseract.esm.min.js')).default, base = new URL('./ocr/', import.meta.url).href;
   lecteur ??= T.createWorker('fra', 1, { workerPath: base + 'worker.min.js', workerBlobURL: false, corePath: base + 'tesseract-core-simd-lstm.wasm.js', langPath: base.replace(/\/$/, ''), cacheMethod: 'none', logger: (m) => { if (m.status === 'recognizing text') suivre(m.progress); } }).catch((e) => { lecteur = null; throw e; });
-  const w = await lecteur; await w.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: '1' });
-  return (await w.recognize(image)).data.text;
+  const w = await lecteur; await w.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: '1' }); return w;
 }
+const lireTexte = async (image, mode, avance) => (await (await preparerLecteur(mode, avance)).recognize(image)).data.text;
+// les lignes avec leur place, leur taille et leur confiance (flacons de parfum)
+export const lireLignes = async (image, mode) => { const r = (await (await preparerLecteur(mode, () => {})).recognize(image, {}, { blocks: true })).data; return (r.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines)); };
 export async function lireTicket(fichier, avance = () => {}) {
   const image = await preparerImage(fichier); let mieux = null;
   // deux façons de découper la page ; la deuxième seulement si le compte n'y est pas
