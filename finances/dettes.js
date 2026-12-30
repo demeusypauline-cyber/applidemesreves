@@ -2,7 +2,7 @@
 import { echapper, supprimerAnnulable, informer, annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
-import { champHeure, champCompte, choisirType, maintenant } from './argent.js';
+import { champHeure, champCompte, choisirType, maintenant, caseType } from './argent.js';
 import { champPartage, brancherPartage, champOffert, lireOfferts } from './partage.js';
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
 import { brancherIntitule } from './intitules.js';
@@ -48,17 +48,23 @@ export async function rembourser(svg, p, apres, lu = {}) {
 }
 // La page d'une personne : ses dettes, ses remboursements, et le bouton pour en noter un
 export async function ouvrirPersonne(svg, id, apres) {
-  const dlg = preparerFenetre('fi-dlg-personne'); dlg.setAttribute('aria-labelledby', 'fi-personne-t');
+  let rendusOuverts = false; const dlg = preparerFenetre('fi-dlg-personne'); dlg.setAttribute('aria-labelledby', 'fi-personne-t');
   const dessiner = async () => {
-    const { soldes, reglements, gens, dettes, reglage } = await charger(), m = reglage.masquer, p = soldes.find((x) => x.personne === id); if (!p) { if (dlg.open) dlg.close(); return; }
-    const nom = gens.find((g) => g.id === id)?.nom ?? (id ? '?' : 'Autres'), l = [...p.lignes, ...reglements.filter((r) => r.personne === id).map((r) => ({ ...r, rendu: true }))].sort((a, b) => b.date.localeCompare(a.date) || (b.cree ?? 0) - (a.cree ?? 0));
-    const montant = (x) => `<b>${(x.sens === 'doit') === !x.rendu ? '+' : '−'} ${euros(nombre(x.montant), m)}</b>`;
+    const { soldes, reglements, gens, dettes, reglage, cats } = await charger(), m = reglage.masquer, p = soldes.find((x) => x.personne === id); if (!p) { if (dlg.open) dlg.close(); return; }
+    const nom = gens.find((g) => g.id === id)?.nom ?? (id ? '?' : 'Autres'), tri = (a, b) => b.quand.localeCompare(a.quand) || (b.cree ?? 0) - (a.cree ?? 0), miens = reglements.filter((r) => r.personne === id);
+    // ce qui reste à rendre d'abord ; ce qui est rendu tient sur une ligne, avec son intitulé, dans un groupe replié
+    const solde = (x) => miens.filter((r) => r.dette === x.id), fini = (x) => !(x.reste > 0.0005), seuls = new Set(p.lignes.filter((x) => fini(x) && solde(x).length === 1).map((x) => solde(x)[0].id));
+    const ouvertes = p.lignes.filter((x) => !fini(x)).map((x) => ({ ...x, quand: x.date })).sort(tri), rendus = [...p.lignes.filter(fini).map((x) => { const r = solde(x); return { ...x, quand: r.length ? r.map((y) => y.date).sort().at(-1) : x.date, rendu: r.length > 0, retour: r.length === 1 ? r[0].id : '' }; }), ...miens.filter((r) => !seuls.has(r.id)).map((r) => ({ ...r, quand: r.date, seul: true, retour: r.id }))].sort(tri);
+    const icone = (x) => caseType(svg, cats, x.seul ? { mouvement: true, genre: 'reglement' } : x.auto ? { abo: x.abo } : { mouvement: true, genre: 'dette', montant: x.sens === 'doit' ? -1 : 1, categorie: x.categorie, sous: x.sous });
+    const ligne = (x) => {
+      const plus = x.sens === 'doit', titre = x.seul ? (plus ? 'On m’a remboursé' : 'J’ai remboursé') : x.note || (plus ? 'Prêt' : 'Emprunt'), petit = `${x.rendu ? 'Rendu le ' : ''}${jourCourt(x.quand)}${!x.seul && !fini(x) && x.reste < nombre(x.montant) ? ` · reste ${euros(x.reste, m)}` : ''}`, clos = !x.seul && fini(x);
+      const dedans = `${icone(x)}<span>${echapper(titre)}<small>${petit}</small></span><b${clos ? '' : ` data-ton="${plus ? 'bien' : 'mal'}"`}>${clos ? '' : plus ? '+ ' : '− '}${euros(nombre(x.montant), m)}</b>`, retour = x.retour ? `<button type="button" class="gr-icone gr-icone-discrete" data-oter="${x.retour}" aria-label="Annuler ce remboursement" title="Annuler ce remboursement">${svg('annuler')}</button>` : '';
+      return `<li${retour ? ' class="fi-rendu"' : ''}>${x.seul ? `<span class="fi-ligne">${dedans}</span>` : `<button type="button" class="fi-ligne" ${x.auto ? `data-abo="${x.abo}"` : `data-dette="${x.id}"`}>${dedans}</button>`}${retour}</li>`; };
     dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="fi-personne-t">${echapper(nom)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <section class="fi-solde"><p>${p.net ? phrase(p.net) : 'Quitte'}</p><b${p.net ? ` data-ton="${p.net < 0 ? 'mal' : 'bien'}"` : ''}>${euros(Math.abs(p.net), m)}</b>${p.dois || p.doit ? `<button type="button" class="gr-pilule" id="fi-rendre">${svg('coche')}<span>Remboursé</span></button>` : ''}</section>
-      <ul class="fi-liste">${l.map((x) => { const texte = `<span>${echapper(x.rendu ? 'Remboursement' : x.note || (x.sens === 'doit' ? 'On me doit' : 'Je dois'))}<small>${jourCourt(x.date)}${x.heure ? ` · ${x.heure}` : ''}${!x.rendu && x.reste > 0 && x.reste < nombre(x.montant) ? ` · reste ${euros(x.reste, m)}` : ''}</small></span>`;
-        return x.rendu ? `<li class="fi-ligne fi-rendu">${svg('coche')}${texte}${montant(x)}<button type="button" class="gr-icone gr-icone-discrete" data-oter="${x.id}" aria-label="Retirer ce remboursement">${svg('fermer')}</button></li>`
-          : `<li><button type="button" class="fi-ligne${x.reste ? '' : ' fi-solde-fait'}" ${x.auto ? `data-abo="${x.abo}"` : `data-dette="${x.id}"`}>${svg(x.auto ? 'repetition' : x.reste ? 'portefeuille' : 'coche')}${texte}${montant(x)}</button></li>`; }).join('')}</ul>
+      ${ouvertes.length ? `<ul class="fi-liste">${ouvertes.map(ligne).join('')}</ul>` : ''}${rendus.length ? `<details class="fi-rendus"${rendusOuverts ? ' open' : ''}><summary><span>Remboursés</span><small>${rendus.length}</small>${svg('monter')}</summary><ul class="fi-liste">${rendus.map(ligne).join('')}</ul></details>` : ''}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" id="fi-dette-plus" aria-label="Ajouter une dette">${svg('plus')}</button></div></div>`;
+    dlg.querySelector('.fi-rendus')?.addEventListener('toggle', (e) => { rendusOuverts = e.target.open; });
     const suite = async () => { await dessiner(); apres(); };
     dlg.querySelector('#fi-rendre')?.addEventListener('click', () => rembourser(svg, p, suite));
     dlg.querySelector('#fi-dette-plus').onclick = () => choisirType(svg, ['emprunt', 'pret'], (t) => ouvrirDette(svg, null, suite, { personne: id, sens: t === 'pret' ? 'doit' : 'dois' }));
@@ -73,8 +79,8 @@ export async function afficherDettes(conteneur, svg) {
   const dessiner = async () => {
     const { soldes, gens, contacts, reglage } = await charger(), m = reglage.masquer, dois = soldes.reduce((t, p) => t + Math.max(0, -p.net), 0), doit = soldes.reduce((t, p) => t + Math.max(0, p.net), 0);
     const lignes = await Promise.all(soldes.map(async (p) => { const c = contacts.find((x) => x.id === p.personne);
-      return `<li><button type="button" class="fi-ligne${p.net ? '' : ' fi-solde-fait'}" data-personne="${p.personne}">${c ? await avatar(c) : svg('contacts')}<span>${echapper(gens.find((g) => g.id === p.personne)?.nom ?? (p.personne ? '?' : 'Autres'))}<small>${p.net ? phrase(p.net) : 'Quitte'}</small></span><b data-ton="${p.net < 0 ? 'mal' : 'bien'}">${p.net ? euros(Math.abs(p.net), m) : svg('coche')}</b></button></li>`; }));
-    conteneur.innerHTML = `<div class="gr fi">${soldes.length ? `<section class="fi-reste fi-deux"><div><p>Je dois</p><b${dois ? ' data-ton="mal"' : ''}>${euros(dois, m)}</b></div><div><p>On me doit</p><b${doit ? ' data-ton="bien"' : ''}>${euros(doit, m)}</b></div></section><ul class="fi-liste">${lignes.join('')}</ul>` : vide(svg, 'Ma première dette')}
+      return `<li><button type="button" class="fi-ligne${p.net ? '' : ' fi-solde-fait'}" data-personne="${p.personne}">${c ? await avatar(c) : `<span class="lo-icone re-avatar" aria-hidden="true">${svg('contacts')}</span>`}<span>${echapper(gens.find((g) => g.id === p.personne)?.nom ?? (p.personne ? '?' : 'Autres'))}<small>${p.net ? phrase(p.net) : 'Quitte'}</small></span><b data-ton="${p.net < 0 ? 'mal' : 'bien'}">${p.net ? euros(Math.abs(p.net), m) : svg('coche')}</b></button></li>`; }));
+    conteneur.innerHTML = `<div class="gr fi">${soldes.length ? `<section class="fi-reste fi-deux" style="--n:${Math.max(euros(dois, m).length, euros(doit, m).length)}"><div><p>Je dois</p><b${dois ? ' data-ton="mal"' : ''}>${euros(dois, m)}</b></div><div><p>On me doit</p><b${doit ? ' data-ton="bien"' : ''}>${euros(doit, m)}</b></div></section><ul class="fi-liste">${lignes.join('')}</ul>` : vide(svg, 'Ma première dette')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une dette">${svg('plus')}</button></div>`;
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => choisirType(svg, ['emprunt', 'pret'], (t) => ouvrirDette(svg, null, dessiner, { sens: t === 'pret' ? 'doit' : 'dois' })); });
     conteneur.querySelectorAll('[data-personne]').forEach((b) => { b.onclick = () => ouvrirPersonne(svg, b.dataset.personne, dessiner); });

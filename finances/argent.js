@@ -37,7 +37,7 @@ export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 
 // La case à gauche : l'icône de la catégorie et son rond ; sans catégorie, la flèche seule
 export function caseType(svg, cats, d) {
   const t = typeDe(d), [nom, fleche] = TYPE[t] ?? [], rond = (cl) => `<i class="${cl}" role="img" aria-label="${nom}" title="${nom}">${svg(fleche)}</i>`;
-  return d.categorie || t === 'depense' ? `<span class="fi-tete">${pastille(svg, cats, d.categorie || 'Autres achats', d.sous)}${nom ? rond('fi-genre') : ''}</span>` : `<span class="fi-tete">${rond('fi-signe')}</span>`;
+  return d.categorie || t === 'depense' ? `<span class="fi-tete" data-genre="${t}">${pastille(svg, cats, d.categorie || 'Autres achats', d.sous)}${nom ? rond('fi-genre') : ''}</span>` : `<span class="fi-tete" data-genre="${t}">${rond('fi-signe')}</span>`;
 }
 // Les deux textes d'une ligne : l'intitulé et la sous-catégorie, rien d'autre (Pauline, 31 décembre 2026). Sans intitulé : la personne, les deux comptes, ou la catégorie.
 export function textesLigne(d, { cats, qui, nomCompte }) {
