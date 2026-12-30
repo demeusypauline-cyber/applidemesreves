@@ -61,7 +61,7 @@
   & .fi-ligne b:not(#s), & .fi-solde b:not(#s) { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 
   /* ---------- Santé, comme Flo : deux grands ronds, puis le calendrier dans sa carte ---------- */
-  & #sphere #cy-resume:not(#s) { grid-template-columns: repeat(2, minmax(0, 220px)) !important; justify-content: center !important; }
+  & #sphere #cy-resume:not(#s, :empty) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 220px)) !important; justify-content: center !important; }
   & #sphere #cy-resume .sa-tuile:not(#s) { aspect-ratio: 1 !important; border-radius: 50% !important; align-content: center !important; background: var(--sp-carte) !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 7px var(--sp-choix) !important; }
   & #sphere #cy-resume .sa-tuile + .sa-tuile:not(#s) { box-shadow: inset 0 0 0 7px var(--sp-voile) !important; }
   & #sphere #cy-resume .sa-tuile :is(h3, small):not(#s) { color: var(--sp-doux) !important; } & #sphere #cy-resume .sa-tuile b:not(#s) { color: var(--sp-encre) !important; font-weight: 800 !important; letter-spacing: -.03em; } & #sphere #cy-resume .sa-ico svg:not(#s) { color: var(--sp-choix) !important; }
