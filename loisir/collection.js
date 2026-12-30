@@ -320,6 +320,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
     for (const o of tous) if (o.nature === 'couverture' && !o.supprime && partis.has(o.livre)) await supprimerObjet(o.id);
   }
   if (genre.nature === 'livre') rangerCouvertures().catch(() => {});
+  setTimeout(() => import('./genres.js').then((g) => g.remplirGenresVides()).catch(() => {}), 1500);
 
   const recharger = async () => { if (!ecran.isConnected) return; elements = await elementsVisibles(genre); reglages = await lireReglages(); await chargerPartage(); dessiner(); };
   const garder = async (e, changement) => {
@@ -747,6 +748,18 @@ export function ouvrirElement(svg, genre, element, apres) {
     return { volumes: volumes || null, parties: volumes ? gardees : null, saisons: null };
   }
   form.addEventListener('change', ajuster);
+  // genre trouvé tout seul dès que le titre est écrit (et l'auteur, pour un livre) ; un genre déjà choisi reste
+  const blocGenre = form.querySelector('[data-seul=genre]'); let genreCherche = '';
+  const chercherGenre = async () => {
+    const titre = form.titre.value.trim(), type = genre.types ? form.type.value : null, auteur = form.auteur?.value.trim() ?? '', cle = [titre, type, auteur].join('|');
+    if (!titre || form.querySelector('[name=genre]:checked') || cle === genreCherche || navigator.onLine === false) return; genreCherche = cle;
+    const r = await import('./genres.js').then((g) => g.trouverGenre({ nature: genre.nature, type, titre, auteur })).catch(() => { genreCherche = ''; return null; });
+    if (!r || !dlg.open || !form.isConnected || genreCherche !== cle || form.querySelector('[name=genre]:checked')) return;
+    let i = [...blocGenre.querySelectorAll('[name=genre]')].find((x) => x.value === r.genre);
+    if (!i) { const l = document.createElement('label'); l.className = 'gr-puce'; l.dataset.c = teinteTag(r.genre); l.innerHTML = '<input type="radio" name="genre">'; i = l.firstChild; i.value = r.genre; l.append(r.genre); blocGenre.append(l); }
+    i.checked = true; rafraichirChoix(blocGenre); planifier();
+  };
+  form.addEventListener('change', (ev) => { if (['titre', 'type', 'auteur'].includes(ev.target.name)) chercherGenre(); });
   // pochette : choisie dans mes photos, réduite, gardée avec le titre
   let aide = null, lireTitre = (t) => t;
   if (genre.photo) {

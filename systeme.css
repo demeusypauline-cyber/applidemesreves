@@ -362,5 +362,8 @@
   & .sa-entete:not(#s) { opacity: 1 !important; color: var(--sp-doux) !important; } & .sa-entete:not(#s) > * { color: inherit !important; } & .sa-svg .sa-axe:not(#s) { opacity: 1 !important; }
   /* composeur de tenues : les pièces voisines restent en retrait, mais lisibles */
   & .gr-carrousel > li:not([aria-current="true"], #s) .gr-case { opacity: .7 !important; }
+  /* Cinémathèque : genres trouvés, à vérifier */
+  & .ci-g-tete { display: flex; align-items: center; justify-content: space-between; } & .ci-g-tete h2:not(#s) { margin: 0 !important; }
+  & .lo-g-etat:not(#s) { margin: 0 !important; color: var(--sp-doux) !important; font-weight: 600; } & .lo-g-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; } & .lo-g-liste li { display: grid; gap: 7px; min-inline-size: 0; }
   & .pf-cam:not([data-prise], #s) { background: var(--sp-carte) !important; }
 }

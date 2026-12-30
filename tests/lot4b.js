@@ -4,7 +4,7 @@ const ADRESSE = 'http://localhost:8765/'; let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
 const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 (async () => {
-  const b = await chromium.launch(), erreurs = [], p = await (await b.newContext(devices['Pixel 7'])).newPage();
+  const b = await chromium.launch(), erreurs = [], p = await (await b.newContext(devices['Pixel 7'])).newPage(); await p.route('https://www.wikidata.org/**', (r) => r.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }));
   p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
   await p.goto(ADRESSE + '#/sante'); await p.waitForTimeout(400);
   const semer = (l) => p.evaluate(async (l) => { const d = await import('./garde-robe/donnees.js'), t = Date.now(); for (const o of l) await d.ecrireObjet({ cree: t, modifie: t, ...o }); }, l);

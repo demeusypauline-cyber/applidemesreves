@@ -3,6 +3,7 @@
 import { echapper } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, lirePhoto } from '../garde-robe/donnees.js';
 import { anneauSimple, barresMois } from '../garde-robe/stats.js';
+import { verifierGenres, remplirGenresVides } from './genres.js';
 import { GENRES, livresSepares, noteGlobale, episodeSuivant, ouvrirElement, ouvrirMarquePage, ouvrirBut, nbFinisCetteAnnee } from './collection.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -71,13 +72,14 @@ export async function afficherSuivi(conteneur, svg) {
       <section class="gr-tuiles"><div class="gr-tuile gr-tuile-teinte" style="--t:var(--framboise)"><h2>Finis</h2><b>${l.length}</b></div><div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><h2>Devant l’écran</h2><b>${t.estime ? '≈ ' : ''}${Math.round(t.minutes / 60).toLocaleString('fr-FR')} h</b></div></section>
       ${buts ? `<div class="ci-buts">${buts}</div>` : ''}
       ${l.length ? `<section class="ci-bloc"><h2>Finis par mois</h2>${barresMois(parMois(l, an), (n) => `${n} titre${n > 1 ? 's' : ''}`)}</section>` : ''}
-      ${g.length > 1 ? `<section class="ci-bloc pf-familles"><h2>Genres</h2><div class="gr-anneau-zoom"><div class="gr-anneau-vue">${anneauSimple(g.map((x, k) => ({ ...x, hex: TEINTES[k % 6] })), g.reduce((s, x) => s + x.n, 0), 'titres', 'Genres')}</div></div><ul class="pf-legende">${g.map((x, k) => `<li><i class="gr-pastille" style="--c:${TEINTES[k % 6]}"></i>${echapper(x.nom)}</li>`).join('')}</ul></section>` : ''}
+      ${`<section class="ci-bloc pf-familles"><div class="ci-g-tete"><h2>Genres</h2><button type="button" class="gr-icone gr-icone-discrete" data-verifier-genres aria-label="Vérifier les genres" title="Vérifier les genres">${svg('scanner')}</button></div>${g.length > 1 ? `<div class="gr-anneau-zoom"><div class="gr-anneau-vue">${anneauSimple(g.map((x, k) => ({ ...x, hex: TEINTES[k % 6] })), g.reduce((s, x) => s + x.n, 0), 'titres', 'Genres')}</div></div><ul class="pf-legende">${g.map((x, k) => `<li><i class="gr-pastille" style="--c:${TEINTES[k % 6]}"></i>${echapper(x.nom)}</li>`).join('')}</ul>` : ''}</section>`}
       ${notes.length ? `<section class="ci-bloc"><h2>Mes notes</h2><ul class="ci-notes">${notes.map((x) => `<li><span>${x.nom}</span><i><em style="inline-size:${x.moyenne * 20}%"></em></i><b>${String(x.moyenne).replace('.', ',')}</b></li>`).join('')}</ul></section>` : ''}`;
     for (const s of ecran.querySelectorAll('[data-couv]')) lirePhoto(s.dataset.couv).then((b) => { if (b && s.isConnected) { const u = URL.createObjectURL(b); urls.push(u); s.innerHTML = `<img src="${u}" alt="">`; } }).catch(() => {});
   }
   const recharger = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', recharger); await charger(); dessiner(); };
   ecran.addEventListener('click', async (ev) => {
     const v = ev.target.closest('[data-vers]'); if (v) { if (v.dataset.vers) { an = v.dataset.vers; dessiner(); } return; }
+    if (ev.target.closest('[data-verifier-genres]')) return verifierGenres(svg, recharger);
     const b = ev.target.closest('[data-but]'); if (b) return ouvrirBut(svg, GENRES[b.dataset.but.toLowerCase()], reglages, recharger);
     const s = ev.target.closest('[data-suite]');
     if (s) {
@@ -91,6 +93,6 @@ export async function afficherSuivi(conteneur, svg) {
     const o = ev.target.closest('[data-ouvrir]'); if (o) { const e = titres.find((x) => x.id === o.dataset.ouvrir); ouvrirElement(svg, genreDuTitre(e), e, recharger); }
   });
   window.addEventListener('gr-synchronise', recharger);
-  await charger(); dessiner();
+  await charger(); dessiner(); remplirGenresVides();
 }
 export { page as pageDuTitre };

@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const A = 'http://localhost:8765/'; let echecs = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echecs++; };
 (async () => {
-  const b = await chromium.launch(), erreurs = [], p = await (await b.newContext({ viewport: { width: 390, height: 850 }, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage();
+  const b = await chromium.launch(), erreurs = [], p = await (await b.newContext({ viewport: { width: 390, height: 850 }, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block' })).newPage(); await p.route('https://www.wikidata.org/**', (r) => r.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }));
   p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
   await p.goto(A); await p.evaluate(async () => {
     const d = await import('./garde-robe/donnees.js'); let k = 0;

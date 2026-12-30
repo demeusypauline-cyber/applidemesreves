@@ -27,7 +27,7 @@ const mesurer = (p) => p.evaluate(() => {
       return (await import('./app.js')).spheres.flatMap((s) => s.onglets.map((o) => `${s.id}/${o.id}`));
     });
     let vus = 0; const bilan = async (ou) => { for (const x of await mesurer(p)) { vus++; if (x.m) ok(false, `${ou} (${w}) : ${x.nom} ${x.m}`); } };
-    for (const r of [...routes, 'relations/wishlist/a', 'parametres/garde-robe']) { await p.goto(A + '#/' + r); await p.waitForTimeout(350); await bilan(r); }
+    for (const r of [...routes, 'relations/wishlist/a', 'parametres/garde-robe', 'parametres/synchro']) { await p.goto(A + '#/' + r); await p.waitForTimeout(500); await bilan(r); }
     await p.goto(A + '#/relations/contacts'); await p.click('[data-ouvrir="a"]'); await p.waitForSelector('#re-dlg-fiche[open]'); await p.waitForTimeout(300); await bilan('fiche contact');
     const bord = await p.evaluate(() => { const d = document.querySelector('#re-dlg-fiche .gr-form').getBoundingClientRect(), x = document.querySelector('#re-dlg-fiche .gr-entete [data-fermer]').getBoundingClientRect(); return d.right - x.right; });
     ok(bord >= 0 && bord < 40, `Fiche (${w}) : le × est au bord droit`);
