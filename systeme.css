@@ -392,3 +392,20 @@
   & .gr-plan-garder:not(#s) { inline-size: 40px; block-size: 44px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-choix) !important; cursor: pointer; } & .gr-plan-garder svg { inline-size: 24px; block-size: 24px; }
   @media (min-width: 700px) { & .gr-atelier { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; } & .gr-plan { padding: 18px; } }
 }
+/* Finances : mes catégories en carrés, icône sur sa couleur (30 décembre 2026) */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .fi-case:not(#s) { flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--c) !important; color: #000 !important; } & .fi-case:not(#s) svg { inline-size: 22px !important; block-size: 22px !important; color: #000 !important; stroke: #000 !important; }
+  & button.fi-case { cursor: pointer; } & button.fi-case[aria-pressed="true"]:not(#s) { outline: 2.5px solid var(--sp-encre); outline-offset: 2px; }
+  & .fi-carres { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+  & .fi-carre { position: relative; aspect-ratio: 1; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; border-radius: 12px; background: var(--sp-carte); cursor: pointer; }
+  & .fi-carre input { position: absolute; inset: 0; opacity: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; } & .fi-carre .fi-case:not(#s) { inline-size: 32px; block-size: 32px; } & .fi-carre .fi-case:not(#s) svg { inline-size: 20px !important; block-size: 20px !important; }
+  & .fi-carre > span:last-child { max-inline-size: 100%; font-size: .68rem; font-weight: 600; line-height: 1.1; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--sp-encre); }
+  & .fi-carre:has(:checked):not(#s) { background: var(--sp-choix) !important; } & .fi-carre:has(:checked):not(#s) > span:last-child { color: var(--sp-sur) !important; } & .fi-carre:has(:focus-visible) { outline: 2px solid var(--sp-encre); outline-offset: 2px; }
+  & .fi-cat { display: flex; align-items: center; gap: 4px; } & .fi-cat .fi-ligne { flex: 1; min-inline-size: 0; } & .fi-cat [data-monter]:disabled { visibility: hidden; }
+  & .fi-cat-nom { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: end; } & .fi-cat-nom .fi-case { inline-size: 48px; block-size: 48px; }
+  & .fi-sous-liste li:has(.fi-case) { grid-template-columns: 40px minmax(0, 1fr) 44px; }
+  & .fi-teintes .gr-puces:not(#s) { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 8px; } & .fi-teintes .gr-puce:not(#s) { position: relative; min-block-size: 40px; padding: 0 !important; border: 0 !important; border-radius: 10px !important; background: var(--c) !important; } & .fi-teintes .gr-puce:has(:checked):not(#s) { outline: 2.5px solid var(--sp-encre) !important; outline-offset: 2px; } & .fi-teintes input { position: absolute; inset: 0; opacity: 0; inline-size: 100%; block-size: 100%; margin: 0; }
+  & .fi-icones .gr-puces:not(#s) { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; } & .fi-icones .gr-puce:not(#s) { aspect-ratio: 1; border-radius: 10px !important; }
+  & dialog .fi-dates:not(#s) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } & dialog .fi-dates input:not(#s) { block-size: 48px !important; box-sizing: border-box; }
+  & dialog[id^="fi-dlg"] textarea:not(#s) { min-block-size: 64px; resize: none; }
+}

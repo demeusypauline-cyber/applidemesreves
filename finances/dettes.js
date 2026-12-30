@@ -4,7 +4,7 @@ import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
 import { nombre, reglementsPour } from './comptes.js';
-import { charger, euros, auj, champMontant, vide, erreurMontant } from './finances.js';
+import { charger, euros, auj, montantEtDate, vide, erreurMontant } from './finances.js';
 
 const jourCourt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) });
 export const choixPersonne = (gens, choisie, titre) => `<label class="gr-champ">${titre}<select name="personne" data-recherche data-creer="contact"><option value=""></option>${[...gens].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((g) => `<option value="${g.id}"${g.id === choisie ? ' selected' : ''}>${echapper(g.nom)}</option>`).join('')}${choisie && !gens.some((g) => g.id === choisie) ? `<option value="${echapper(choisie)}" selected>${choisie.startsWith('nouveau:') ? echapper(choisie.slice(8)) : '?'}</option>` : ''}</select></label>`;
@@ -17,9 +17,9 @@ const phrase = (net) => (net > 0 ? 'Me doit' : 'Je lui dois');
 export async function ouvrirDette(svg, d, apres, plus = {}) {
   const { gens, cats } = await charger(), v0 = d ?? plus, sens = v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false;   // plus : ce qu'une phrase ou une page a déjà rempli
   fenetre(svg, 'fi-dlg-dette', d ? 'Dette' : 'Nouvelle dette', `<fieldset class="gr-groupe"><legend>Sens</legend><div class="gr-puces">${[['dois', 'Je dois'], ['doit', 'On me doit']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="sens" value="${v}"${v === sens ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>
-    ${champMontant(v0.montant)}${choixPersonne(gens, v0.personne, 'Personne')}<label class="gr-champ">Pour quoi<input name="note" autocomplete="off" value="${echapper(v0.note ?? '')}"></label>
-    <div class="fi-si-dois"><fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset><div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Courses', v0.sous)}</div></div>
-    <label class="gr-champ">Date<input name="date" type="date" required value="${v0.date ?? auj()}"></label><label class="gr-champ">À rendre avant le<input name="rendre" type="date" value="${d?.rendre ?? ''}"></label>`, {
+    ${montantEtDate(v0.montant, v0.date)}${choixPersonne(gens, v0.personne, 'Personne')}<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v0.note ?? '')}"></label>
+    <div class="fi-si-dois"><fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset><div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Manger', v0.sous)}</div></div>
+    <label class="gr-champ">À rendre avant le<input name="rendre" type="date" value="${d?.rendre ?? ''}"></label>`, {
     existant: !!d, apres, supprimer: () => supprimerAnnulable(d, 'Dette', svg),
     enregistrer: async (f) => {
       const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f);
@@ -31,7 +31,7 @@ export async function ouvrirDette(svg, d, apres, plus = {}) {
   brancherCategorie(f, cats); f.addEventListener('change', voir); voir();
 }
 export function rembourser(svg, p, apres, lu = {}) {
-  fenetre(svg, 'fi-dlg-rendre', 'Remboursement', `${champMontant(lu.montant ?? (Math.abs(p.net) || ''))}<label class="gr-champ">Date<input name="date" type="date" required value="${lu.date ?? auj()}"></label>`, { apres, enregistrer: async (f) => {
+  fenetre(svg, 'fi-dlg-rendre', 'Remboursement', `${montantEtDate(lu.montant ?? (Math.abs(p.net) || ''), lu.date)}`, { apres, enregistrer: async (f) => {
     const montant = nombre(f.montant.value); if (!(montant > 0) && p.net) return erreurMontant(f);
     const t = Date.now(), l = reglementsPour(p, montant).map((r, i) => ({ id: nouvelId(), nature: 'reglement', personne: p.personne, ...r, date: f.date.value, cree: t + i, modifie: t }));
     for (const r of l) await enregistrerObjet(r);
