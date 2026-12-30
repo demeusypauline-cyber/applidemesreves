@@ -20,7 +20,7 @@ export function appliquerLecture(r = lireLecture()) {
 // ---- Sphères : ordre, groupe, masquage et rappels sur l'accueil
 const SPH = 'reves-spheres';
 export const GROUPES = [['Moi', ['sante', 'garde-robe', 'beaute', 'sport', 'journal']], ['Mes projets', ['objectifs', 'habitudes', 'methode-des-j']], ['Mon quotidien', ['maison', 'finances', 'voyages']], ['Mes envies', ['relations', 'cinematheque', 'inspiration']]];
-export const lireSpheres = () => { const r = lire(SPH, {}); return { ordre: r.ordre ?? null, masquees: r.masquees ?? [], muettes: r.muettes ?? [], recents: r.recents !== false }; };
+export const lireSpheres = () => { const r = lire(SPH, {}); return { ordre: r.ordre ?? null, masquees: r.masquees ?? [], muettes: r.muettes ?? [] }; };
 // Les groupes tels que je les ai rangés ; une sphère nouvelle rejoint son groupe d'origine (ou « Autres »)
 export function groupesRanges(spheres) {
   const vues = spheres.filter((s) => !s.cache), par = new Map(vues.map((s) => [s.id, s])), r = lireSpheres(), pris = new Set();
@@ -56,9 +56,8 @@ export function afficherLecture(c, svg) {
 
 export function afficherSpheres(c, svg, spheres, apres) {
   const r = lireSpheres(), groupes = groupesRanges(spheres);
-  c.innerHTML = `${inter(svg, 'recents', 'etoile', 'Ouverts souvent', r.recents)}<ul class="param-spheres">${groupes.map(([nom, l]) => `<li class="param-groupe" data-groupe="${echapper(nom)}"><h3>${echapper(nom)}</h3></li>${l.map((x) => { const m = r.masquees.includes(x.id), z = r.muettes.includes(x.id); return `<li class="param-sphere" data-id="${x.id}"${m ? ' data-masquee' : ''}><button type="button" class="gr-icone gr-icone-discrete param-poignee" aria-label="Déplacer ${x.nom} (flèches haut et bas)">${svg('poignee')}</button>${svg(x.icone ?? x.id)}<span>${x.nom}</span><button type="button" class="gr-icone gr-icone-discrete" data-muet aria-pressed="${!z}" aria-label="Rappels de ${x.nom} sur l’accueil" title="Rappels">${svg(z ? 'clocheBarree' : 'cloche')}</button><button type="button" class="gr-icone gr-icone-discrete" data-oeil aria-pressed="${!m}" aria-label="${x.nom} sur l’accueil" title="Sur l’accueil">${svg(m ? 'oeilBarre' : 'oeil')}</button></li>`; }).join('')}`).join('')}</ul>`;
+  c.innerHTML = `<ul class="param-spheres">${groupes.map(([nom, l]) => `<li class="param-groupe" data-groupe="${echapper(nom)}"><h3>${echapper(nom)}</h3></li>${l.map((x) => { const m = r.masquees.includes(x.id), z = r.muettes.includes(x.id); return `<li class="param-sphere" data-id="${x.id}"${m ? ' data-masquee' : ''}><button type="button" class="gr-icone gr-icone-discrete param-poignee" aria-label="Déplacer ${x.nom} (flèches haut et bas)">${svg('poignee')}</button>${svg(x.icone ?? x.id)}<span>${x.nom}</span><button type="button" class="gr-icone gr-icone-discrete" data-muet aria-pressed="${!z}" aria-label="Rappels de ${x.nom} sur l’accueil" title="Rappels">${svg(z ? 'clocheBarree' : 'cloche')}</button><button type="button" class="gr-icone gr-icone-discrete" data-oeil aria-pressed="${!m}" aria-label="${x.nom} sur l’accueil" title="Sur l’accueil">${svg(m ? 'oeilBarre' : 'oeil')}</button></li>`; }).join('')}`).join('')}</ul>`;
   const ul = c.querySelector('.param-spheres');
-  c.firstElementChild.onclick = () => { const n = lireSpheres(); n.recents = !n.recents; garder(SPH, n); afficherSpheres(c, svg, spheres, apres); c.firstElementChild.focus(); apres(); };
   const ranger = () => { const o = []; for (const li of ul.children) if (li.dataset.groupe) o.push([li.dataset.groupe, []]); else o.at(-1)[1].push(li.dataset.id); garder(SPH, { ...lireSpheres(), ordre: o }); apres(); };
   const permuter = (li, vers) => { const autre = vers < 0 ? li.previousElementSibling : li.nextElementSibling; if (!autre || (vers < 0 && autre === ul.firstElementChild)) return false; if (vers < 0) autre.before(li); else autre.after(li); return true; };
   ul.onclick = (e) => {

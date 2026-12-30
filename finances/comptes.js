@@ -5,7 +5,7 @@
 //   le remboursement ne compte donc pas une deuxième fois. « doit » : l'argent est sorti, il revient au remboursement, comme dans Cashew.
 // Remboursement : { nature reglement, personne, sens, montant, date } ; il éteint les dettes les plus anciennes d'abord.
 export const nombre = (v) => { const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
-const p2 = (n) => String(n).padStart(2, '0'), rond = (n) => (Math.abs(n) < 0.005 ? 0 : Math.round(n * 1e6) / 1e6), centimes = (n) => Math.round(n * 100) / 100;   // un partage peut donner plus de deux décimales : on n'arrondit qu'à la fin
+const p2 = (n) => String(n).padStart(2, '0'), rond = (n) => (Math.abs(n) < 0.005 ? 0 : Math.round(n * 1e6) / 1e6), centimes = (n) => Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-4) / 100;   // un partage peut donner plus de deux décimales : on n'arrondit qu'à la fin
 const versJour = (d) => Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5, deJour = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
 export const plusJours = (d, n) => deJour(versJour(d) + n);
 const pas = (a) => Math.max(1, Math.round(nombre(a.tous)) || 1);
@@ -72,7 +72,7 @@ export function repartir(dettes, reglements) {
 export function soldes(dettes, reglements) {
   const { reste } = repartir(dettes, reglements), m = new Map();
   for (const d of dettes) { const p = m.get(d.personne) ?? { personne: d.personne, dois: 0, doit: 0, lignes: [] }; p[d.sens] = rond(p[d.sens] + reste.get(d.id)); p.lignes.push({ ...d, reste: reste.get(d.id) }); m.set(d.personne, p); }
-  return [...m.values()].map((p) => ({ ...p, net: centimes(p.doit - p.dois) })).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+  return [...m.values()].map((p) => ({ ...p, dois: centimes(p.dois), doit: centimes(p.doit), exact: rond(p.doit - p.dois), net: centimes(rond(p.doit - p.dois)) })).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
 }
 // L'argent prêté sort de mon compte puis revient ; l'argent emprunté (compte: false) entre puis repart. Une dette déjà comptée en dépense ne bouge plus.
 export function fluxDuMois(dettes, reglements, mois) {

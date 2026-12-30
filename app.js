@@ -136,7 +136,7 @@ async function dessinerRaccourcis() {
   const section = $('#raccourcis'), liste = $('#liste-raccourcis');
   if (!section || !liste) return;
   const aujourd = dateLocale();
-  $('#bonjour').textContent = new Date().getHours() < 5 || new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'; dessinerRecents();
+  $('#bonjour').textContent = new Date().getHours() < 5 || new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'; dessinerAnnee();
   $('#jour-titre').textContent = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
   const actions = [];
   const now = new Date(), h = now.getHours();   // seulement ce qui est utile à l'heure qu'il est
@@ -407,29 +407,12 @@ function dessinerSerie(objets, auj) {
   const { n, pause } = serieDuQuotidien(objets, auj), h = $('#jour-titre'); h.querySelector('.jour-serie')?.remove(); if (n < 3) return;
   h.insertAdjacentHTML('beforeend', `<span class="jour-serie" role="img" aria-label="${pause ? `Série de ${n} jours en pause` : `${n} jours d’affilée`}" title="${pause ? 'En pause' : 'Jours d’affilée'}">${svg(pause ? 'pause' : 'flamme')}${n}</span>`);
 }
-// Mes derniers écrans : ceux que j'ouvre le plus et le plus récemment arrivent tout seuls en haut de l'accueil (la note d'un écran baisse de moitié chaque semaine)
-const CLE_RECENTS = 'reves-recents', SEMAINE = 6048e5;
-const lireRecents = () => { try { return JSON.parse(localStorage.getItem(CLE_RECENTS) ?? '{}') ?? {}; } catch { return {}; } };
-const noteEcran = (x, t) => x.n * 0.5 ** ((t - x.t) / SEMAINE);
-function noterEcran({ sphere, onglet }) {
-  if (!sphere || !onglet || sphere.cache) return;
-  const r = lireRecents(), k = `${sphere.id}/${onglet.id}`, t = Date.now(); r[k] = { n: (r[k] ? noteEcran(r[k], t) : 0) + 1, t };
-  try { localStorage.setItem(CLE_RECENTS, JSON.stringify(r)); } catch { /* non gardé */ }
-}
 // Du 15 décembre au 31 janvier, l'accueil propose ma rétrospective ; le reste de l'année, elle est dans Journal › Souvenirs.
 function dessinerAnnee() {
   const zone = $('#annee-accueil'), j = dateLocale(), saison = j.slice(5) >= '12-15' || j.slice(5) <= '01-31'; if (!zone) return;
   const an = j.slice(5) <= '01-31' ? Number(j.slice(0, 4)) - 1 : Number(j.slice(0, 4)); zone.hidden = !saison;
   zone.innerHTML = saison ? `<a class="annee-carte" href="#/annee/bilan/${an}"><b>${an}</b><span>Mon année</span>${CHEVRON}</a>` : '';
 }
-function dessinerRecents() {
-  dessinerAnnee();
-  const zone = $('#recents'), t = Date.now(); if (!zone) return;
-  const l = Object.entries(lireRecents()).map(([k, x]) => { const [a, b] = k.split('/'), s = spheres.find((y) => y.id === a), o = s?.onglets.find((y) => y.id === b); return o && { k, s, o, n: noteEcran(x, t) }; }).filter(Boolean).sort((a, b) => b.n - a.n);
-  const garde = lireSpheres().recents ? l.slice(0, l.length >= 6 ? 6 : l.length >= 4 ? 4 : 0) : []; zone.hidden = !garde.length;   // à couper dans Paramètres › Accueil
-  zone.innerHTML = '<h2 class="groupe-titre">Ouverts souvent</h2>' + garde.map(({ k, s, o }) => `<a class="recent" href="#/${k}" data-sphere="${s.id}"><i>${svg(s.onglets.length > 1 ? o.icone : s.icone ?? s.id)}</i><b>${s.onglets.length > 1 && !['Stats', 'Journal'].includes(o.nom) ? o.nom : s.nom}</b></a>`).join('');
-}
-
 function dessinerSphere(sphere, onglet) {
   const vue = $('#sphere');
   vue.style.setProperty('--couleur', sphere.couleur);
@@ -744,7 +727,7 @@ function appliquer(nouvel) {
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
   if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
-  etat = nouvel; noterEcran(nouvel);
+  etat = nouvel;
 }
 
 function naviguer() {

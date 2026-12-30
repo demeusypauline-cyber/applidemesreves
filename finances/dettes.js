@@ -4,6 +4,7 @@ import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champHeure, champCompte, choisirType, maintenant } from './argent.js';
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
+import { brancherIntitule } from './intitules.js';
 import { nombre, reglementsPour } from './comptes.js';
 import { charger, euros, auj, montantEtDate, vide, erreurMontant } from './finances.js';
 
@@ -18,10 +19,10 @@ const phrase = (net) => (net > 0 ? 'Me doit' : 'Je lui dois');
 export async function ouvrirDette(svg, d, apres, plus = {}) {
   const { gens, cats, comptes } = await charger(), v0 = d ?? plus, sens = v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false, pret = sens === 'doit', argent = !pret && !compte;   // plus : ce qu'une phrase ou une page a déjà rempli
   // un prêt n'est pas mon achat : l'essentiel seulement. Un emprunt se remplit comme une dépense, avec qui a payé.
-  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v0.note ?? '')}"></label>${montantEtDate(v0.montant, v0.date)}
+  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `${montantEtDate(v0.montant, v0.date)}
     ${pret && comptes.length > 1 ? `<div class="fi-dates">${choixPersonne(gens, v0.personne, 'À qui')}${champCompte(comptes, v0.sur)}</div>` : pret ? choixPersonne(gens, v0.personne, 'À qui') : `<div class="fi-dates">${choixPersonne(gens, v0.personne, 'À qui je dois')}${champHeure(v0, !!d)}</div>${argent ? champCompte(comptes, v0.sur) : ''}`}
     ${pret ? '' : `${argent ? `<fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>` : ''}<div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Manger', v0.sous)}</div><label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v0.detail ?? '')}</textarea></label><label class="gr-champ">À rendre avant le<input name="rendre" type="date" value="${d?.rendre ?? ''}"></label>`}`, {
-    existant: !!d, apres, supprimer: () => supprimerAnnulable(d, 'Dette', svg),
+    intitule: v0.note ?? '', existant: !!d, apres, supprimer: () => supprimerAnnulable(d, 'Dette', svg),
     enregistrer: async (f) => {
       const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f);
       const personne = await personneChoisie(f); if (!personne && (!d || d.personne)) { f.dataset.refus = '1'; informer('Choisis une personne'); return false; }
@@ -29,8 +30,8 @@ export async function ouvrirDette(svg, d, apres, plus = {}) {
       await enregistrerObjet({ ...base, sens, montant, personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? base.sur ?? comptes[0]?.id ?? '' } : { rendre: f.rendre.value || '', detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...(achat ? categorieChoisie(f) : { categorie: base.categorie ?? '', sous: base.sous ?? '' }), modifie: Date.now() });
       const c = categorieChoisie(f); if (!d && plus.categorie && note && achat && (c.categorie !== plus.categorie || c.sous !== (plus.sous ?? ''))) await retenir([[note, `${c.categorie}/${c.sous}`]]);
     } });
-  if (pret) return; const f = document.querySelector('#fi-dlg-dette form'), voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
-  if (!d && !plus.categorie) f.note.addEventListener('change', async () => { const t = f.note.value.trim(); if (!t) return; const x = (await import('./phrase.js')).comprendre(t, { cats, auj: auj() }); if (x.categorie !== 'Autres achats') suivre(x.categorie, x.sous); });
+  const f = document.querySelector('#fi-dlg-dette form'); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' }); const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
+  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: d || plus.categorie ? null : suivre });
   f.addEventListener('change', voir); voir();
 }
 export async function rembourser(svg, p, apres, lu = {}) {

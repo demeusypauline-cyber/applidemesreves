@@ -5,6 +5,8 @@ import { echapper, supprimerAnnulable, preparerFenetre, informer } from '../gard
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { nombre } from './comptes.js';
+import { lireCategories } from './categories.js';
+import { brancherIntitule } from './intitules.js';
 import { charger, euros, auj, montantEtDate, erreurMontant } from './finances.js';
 import { carteBitcoin, brancherBitcoin } from './bitcoin.js';
 import { choixPersonne, personneChoisie } from './dettes.js';
@@ -74,8 +76,9 @@ function ouvrirVirement(svg, v, comptes, de, apres) {
 // ---------- Offert : ce qu'on m'a payé et que je n'ai pas à rendre ----------
 export function ouvrirOffert(svg, o, gens, apres, lu = {}) {
   const v = o ?? lu;
-  fenetre(svg, 'fi-dlg-offert', o ? 'Offert' : 'On m’a offert', `<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v.note ?? '')}"></label>${montantEtDate(v.montant, v.date)}${choixPersonne(gens, v.personne, 'Offert par')}`, { existant: !!o, apres, supprimer: () => supprimerAnnulable(o, 'Offert', svg),
+  fenetre(svg, 'fi-dlg-offert', o ? 'Offert' : 'On m’a offert', `${montantEtDate(v.montant, v.date)}${choixPersonne(gens, v.personne, 'Offert par')}`, { intitule: v.note ?? '', existant: !!o, apres, supprimer: () => supprimerAnnulable(o, 'Offert', svg),
     enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(o ?? { id: nouvelId(), nature: 'offert', heure: maintenant(), cree: Date.now() }), note: f.note.value.trim(), montant, date: f.date.value, personne: await personneChoisie(f), modifie: Date.now() }); } });
+  brancherIntitule(document.querySelector('#fi-dlg-offert form'), { svg, cats: lireCategories([]), genre: 'offert' });
 }
 export async function ouvrirOfferts(svg, apres) {
   const dlg = preparerFenetre('fi-dlg-offerts'); dlg.setAttribute('aria-labelledby', 'fi-offerts-t');
