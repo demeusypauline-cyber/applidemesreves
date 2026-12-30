@@ -1,5 +1,5 @@
 // Cadeaux : la trace de tout ce que j'ai reçu et offert. Rien n'est enregistré à part : c'est lu dans les fiches.
-// Reçu : idée de ma wishlist avec « Offert par », ou habit, livre… qui porte déjà « Offert par ». Offert : idée « Acheté » dans la liste de quelqu'un.
+// Reçu : ligne du registre « offert » (offerts.js), idée de ma wishlist avec « Offert par », ou habit, livre… qui porte déjà « Offert par ». Offert : idée « Acheté » dans la liste de quelqu'un.
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
 import { livresSepares, GENRES } from '../loisir/collection.js';
@@ -25,6 +25,7 @@ export async function cadeaux() {
     const c = donneur(o);
     recus.push({ id: o.id, page: o.nature === 'objet-maison' ? '#/maison/objets' : o.nature === 'livre' ? '#/cinematheque/livres' : '#/garde-robe/dressing', titre: o.intitule || o.etiquette || o.titre || o.nom, date: o.dateAchat || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : o.offertPar, photo: o.photoMaj ? o.id : null });
   }
+  for (const o of tous) if (o.nature === 'offert') { const c = contacts.get(o.personne); recus.push({ id: o.id, fiche: o, titre: o.note || 'Offert', date: o.date || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : '' }); }   // le registre en texte
   return { recus: trier(recus), offerts: trier(offerts) };
 }
 
@@ -41,11 +42,14 @@ export async function contactDe(valeur) {
   const nom = valeur.slice(8); return contacts.find((c) => bas(nomComplet(c)) === bas(nom)) ?? nouveauContact(nom);
 }
 
+const de = (qui) => (/^[aeiouyàâäéèêëîïôöûü]/i.test(qui) ? 'D’' : 'De ') + qui;
+// ce qui est noté en texte seulement : une ligne, sans photo ni montant
+const enTexte = (svg, l) => (l.length ? `<ul class="fi-liste">${l.map((x) => `<li><button type="button" class="fi-ligne" data-offert="${x.id}">${svg('cadeau')}<span>${echapper(x.titre)}<small>${echapper([x.qui && de(x.qui), dateCadeau(x.date)].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>` : '');
 const DEUX = [['recus', 'Reçus', 'De'], ['offerts', 'Offerts', 'Pour']];
 // les groupes demandés seulement ; un groupe vide n'apparaît que dans l'onglet Cadeaux (vide = true). Du plus récent (en haut) au plus ancien (en bas).
-export const htmlCadeaux = (svg, groupes, vide = true) => DEUX.map(([k, nom, mot]) => [nom, groupes[k], mot]).filter(([, l]) => l && (vide || l.length)).map(([nom, l, mot]) => `<section class="ev-cadeaux"><h2>${nom}</h2>${l.length ? `<ul class="ev-grille">${l.map((x) => `<li class="ev-carte"><button type="button" class="ev-vignette" ${x.idee ? `data-cadeau="${x.id}"` : `data-page="${x.page}"`} aria-label="${echapper(x.titre)}">
+export const htmlCadeaux = (svg, groupes, vide = true) => DEUX.map(([k, nom, mot]) => [nom, groupes[k], mot]).filter(([, l]) => l && (vide || l.length)).map(([nom, l, mot]) => `<section class="ev-cadeaux"><h2>${nom}</h2>${l.length ? `${enTexte(svg, l.filter((x) => x.fiche))}${l.some((x) => !x.fiche) ? `<ul class="ev-grille">${l.filter((x) => !x.fiche).map((x) => `<li class="ev-carte"><button type="button" class="ev-vignette" ${x.idee ? `data-cadeau="${x.id}"` : `data-page="${x.page}"`} aria-label="${echapper(x.titre)}">
   <span class="ev-photo${x.photo || x.photoUrl ? '' : ' ev-sans'}"${x.photo ? ` data-couv="${x.photo}"` : x.photoUrl ? ` data-url="${echapper(x.photoUrl)}"` : ''}>${svg('cadeau')}</span>
-  <span class="ev-legende"><b>${echapper(x.titre)}</b><small class="ev-sous">${mot === 'De' && /^[aeiouyàâäéèêëîïôöûü]/i.test(x.qui) ? 'D’' : `${mot} `}${echapper(x.qui)}</small>${x.date ? `<small class="ev-sous">${dateCadeau(x.date)}</small>` : ''}</span></button></li>`).join('')}</ul>` : '<p class="gr-vide">Rien de noté : appuie sur +.</p>'}</section>`).join('');
+  <span class="ev-legende"><b>${echapper(x.titre)}</b><small class="ev-sous">${echapper(mot === 'De' ? de(x.qui) : `${mot} ${x.qui}`)}</small>${x.date ? `<small class="ev-sous">${dateCadeau(x.date)}</small>` : ''}</span></button></li>`).join('')}</ul>` : ''}` : '<p class="gr-vide">Rien de noté : appuie sur +.</p>'}</section>`).join('');
 
 // + : noter un cadeau qui n'était dans aucune wishlist. listeDe(personne) donne la liste où le ranger.
 export async function ouvrirCadeau(svg, personne, listeDe, apres) {
@@ -70,7 +74,8 @@ export async function ouvrirCadeau(svg, personne, listeDe, apres) {
     const titre = f.titre.value.trim(); if (!titre) return;
     if (!f.contact.value) { etat.hidden = false; etat.textContent = 'Choisis une personne'; return; }
     f.dataset.envoi = '1'; const c = await contactDe(f.contact.value); if (!c) { delete f.dataset.envoi; return; }
-    const recu = f.sens.value === 'recu', l = await listeDe(recu ? 'moi' : c.id), t = Date.now(), id = nouvelId();
+    const recu = f.sens.value === 'recu'; if (recu && !photo) { await enregistrerObjet({ id: nouvelId(), nature: 'offert', note: titre, personne: c.id, date: f.date.value || aujourdhui(), heure: new Date().toTimeString().slice(0, 5), cree: Date.now(), modifie: Date.now() }); d.close(); apres?.(); return; }   // sans photo : une ligne du registre
+    const l = await listeDe(recu ? 'moi' : c.id), t = Date.now(), id = nouvelId();
     await enregistrerObjet({ id, nature: 'envie-idee', liste: l.id, titre, genre: 'precis', liens: [], notes: '', statut: 'achete', offert: true, offertLe: f.date.value || null, ...(recu ? { offertParId: c.id, offertPar: nomComplet(c) } : {}), coeurs: 0, tags: [], ...(photo ? { photoMaj: t } : {}), cree: t, modifie: t });
     if (photo) await enregistrerPhoto(id, photo);
     d.close(); apres?.();

@@ -33,8 +33,8 @@ export function groupesRanges(spheres) {
 const NATURES = {
   sante: ['sante-jour', 'sante-reglage', 'cycle', 'corps'], 'garde-robe': [undefined, 'tenue', 'port', 'capsule', 'marque', 'couleur'], beaute: ['beaute', 'beaute-jour', 'beaute-peau-config', 'beaute-routine'],
   sport: ['seance', 'seance-sport', 'exo-sport', 'programme-sport', 'sport-perso', 'reglages-sport'], journal: ['page-journal', 'memo', 'liste-perso', 'sujet', 'souvenir', 'reglages-journal'],
-  objectifs: ['objectif', 'projet', 'tache', 'vie'], habitudes: ['habitude', 'habitude-jour'], maison: ['tache-maison', 'article', 'repas-jour', 'recette', 'plante', 'objet-maison'], finances: ['depense', 'abonnement', 'epargne', 'enveloppe', 'finance-reglage', 'dette', 'reglement', 'finance-categories', 'revenu', 'offert', 'compte-argent', 'finance-bitcoin', 'virement', 'correction'],
-  voyages: ['voyage', 'voyage-type', 'voyage-reglage', 'pays-visites'], relations: ['contact', 'lien', 'envie-liste', 'envie-idee', 'envie-evite', 'envie-inspi'], cinematheque: ['livre', 'film', 'webtoon', 'couverture', 'reglages-loisir'], inspiration: ['idee', 'citation', 'planche', 'planche-element'],
+  objectifs: ['objectif', 'projet', 'tache', 'vie'], habitudes: ['habitude', 'habitude-jour'], maison: ['tache-maison', 'article', 'repas-jour', 'recette', 'plante', 'objet-maison'], finances: ['depense', 'abonnement', 'epargne', 'enveloppe', 'finance-reglage', 'dette', 'reglement', 'finance-categories', 'revenu', 'compte-argent', 'finance-bitcoin', 'cours-bitcoin', 'virement', 'correction'],
+  voyages: ['voyage', 'voyage-type', 'voyage-reglage', 'pays-visites'], relations: ['contact', 'lien', 'envie-liste', 'envie-idee', 'envie-evite', 'envie-inspi', 'offert'], cinematheque: ['livre', 'film', 'webtoon', 'couverture', 'reglages-loisir'], inspiration: ['idee', 'citation', 'planche', 'planche-element'],
 };
 export const fichesDe = (objets, id) => objets.filter((o) => !o.supprime && (NATURES[id] ?? []).includes(o.nature ?? undefined));
 const taille = (n) => (n > 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Go' : n > 1e6 ? Math.round(n / 1e6) + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko');

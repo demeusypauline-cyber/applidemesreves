@@ -8,7 +8,7 @@ const vps=[[390,844],[820,1180],[1180,820]];
   if(process.argv[2]&&process.argv[2]!==th+w) continue;   // une seule partie : node tests/crawl.js clair390
   const ctx=await b.newContext({viewport:{width:w,height:h},colorScheme:th==='sombre'?'dark':'light'});
   await ctx.addInitScript(t=>{try{localStorage.setItem('reves-theme',t)}catch{}},th);
-  const p=await ctx.newPage(); const errs=[];
+  await ctx.route(/api\.(kraken|coinbase)\.com/,(r)=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{error:[],result:{XXBTZEUR:{c:['50000','1']}}}})); const p=await ctx.newPage(); /* faux cours du bitcoin */ const errs=[];
   p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>m.type()==='error'&&errs.push('CE '+m.text()));
   p.on('requestfailed',r=>errs.push('RF '+r.url()));
   await p.goto(A); await p.waitForTimeout(500);

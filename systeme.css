@@ -417,6 +417,9 @@
   & .fi-compte:not(#s) { min-inline-size: 0; display: grid; justify-items: start; gap: 4px; padding: 12px; border: 0; border-radius: 12px; background: var(--sp-carte) !important; color: var(--sp-encre) !important; text-align: start; font: inherit; } & button.fi-compte { cursor: pointer; }
   & .fi-compte svg { inline-size: 20px; block-size: 20px; color: var(--sp-encre); } & .fi-compte span { max-inline-size: 100%; font-size: .78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } & .fi-compte b { font-size: .92rem; white-space: nowrap; }
   & .fi-gestes { display: flex; gap: 8px; }
+  & .fi-filtre { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px 0; } & .fi-filtre b { font-size: 1.1rem; } & .fi-filtre .gr-pilule svg:last-child { inline-size: 16px; block-size: 16px; } & .fi-signe:not(#s) { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; } & .ev-cadeaux .fi-liste { margin-block: 0 16px; } & #fi-voir { margin-block-start: 8px; }
+  & .fi-compte:not(#s) { align-content: start; } & .fi-cours:not(#s) { display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; font-size: .72rem; font-weight: 600; color: var(--sp-encre) !important; white-space: nowrap; font-variant-numeric: tabular-nums; } & .fi-solde .fi-cours:not(#s) { font-size: .9rem; } & .fi-cours span:not(#s) { font-size: inherit; }
+  & .fi-cours i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; border: 1.5px solid var(--sp-choix); } & .fi-direct i { background: var(--sp-choix); animation: fi-direct 2s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { & .fi-direct i { animation: none; } }
   & .onglets .onglet > span:not(#s) { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
   & .fi-case[style*="#FFFFF" i] { box-shadow: inset 0 0 0 1.5px var(--sp-trait); }
   /* classement : mêmes colonnes pour toutes les lignes, la mienne (sans crayon) comprise */
@@ -435,3 +438,5 @@
   & .fi-import { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; } & .fi-import li { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--sp-carte); } & .fi-import b { font-size: 1.1rem; } & .fi-import span { font-size: .72rem; font-weight: 600; }
 }
 @keyframes nfc-attente { 50% { transform: scale(1.1); opacity: .55; } }
+
+@keyframes fi-direct { 50% { opacity: .3; } }

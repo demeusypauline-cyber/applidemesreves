@@ -223,6 +223,7 @@ export async function afficherEnvies(conteneur, svg) {
     const sf = e.target.closest('[data-sphere-filtre]'); if (sf) { sphereVu = sphereVu === sf.dataset.sphereFiltre ? '' : sf.dataset.sphereFiltre; return dessiner(); }
     const g = e.target.closest('[data-genre]'); if (g) { genreVu = g.dataset.genre; choix = null; ecran.classList.remove('ev-choix'); ecran.querySelector('#ev-ajouter').innerHTML = svg('plus'); return dessiner(); }
     const pg = e.target.closest('[data-page]'); if (pg) { location.hash = pg.dataset.page; return; }
+    const of = e.target.closest('[data-offert]'); if (of) { const [{ ouvrirOffert }, contacts] = await Promise.all([import('./offerts.js'), contactsVisibles()]), x = (vus.recus ?? []).find((y) => y.id === of.dataset.offert); return ouvrirOffert(svg, x.fiche, contacts.map((c) => ({ id: c.id, nom: nomComplet(c) })), rouvrir); }
     const cd = e.target.closest('[data-cadeau]'); if (cd) { const x = [...(vus.recus ?? []), ...(vus.offerts ?? [])].find((y) => y.id === cd.dataset.cadeau); return ouvrirIdee(svg, x.idee, x.liste, async () => { miniatures.clear(); await rouvrir(); }); }
     const id = e.target.closest('[data-idee]'); if (id) { const i = idees.find((x) => x.id === id.dataset.idee); return ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i?.liste), async () => { miniatures.clear(); await rouvrir(); }); }
     if (e.target.closest('#ev-completer-bouton')) {
