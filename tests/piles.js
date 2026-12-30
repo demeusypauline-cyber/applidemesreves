@@ -2,7 +2,7 @@
 // Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/piles.js
 let echecs = 0, vues = 0;
 const { chromium } = require('playwright');
-const NOMS = { 'rgb(94, 27, 59)': 'wine', 'rgb(216, 27, 102)': 'framboise', 'rgb(255, 127, 174)': 'rose', 'rgb(255, 223, 234)': 'blush', 'rgb(255, 194, 184)': 'beurre', none: 'vide' };
+const NOMS = { 'rgb(165, 18, 79)': 'wine', 'rgb(219, 26, 110)': 'framboise', 'rgb(255, 95, 162)': 'rose', 'rgb(255, 220, 234)': 'blush', 'rgb(255, 156, 197)': 'beurre', none: 'vide' };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 800 } });
   p.on('pageerror', (e) => console.log('ERR', e.message));

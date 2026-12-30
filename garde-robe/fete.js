@@ -1,5 +1,5 @@
 // Petite fête : des ronds de la palette partent de l'élément quand un objectif ou un jalon est atteint. Rien si les animations sont réduites.
-const COULEURS = ['#D81B66', '#FF7FAE', '#FFC2B8', '#5E1B3B', '#FFDFEA'];
+const COULEURS = ['#DB1A6E', '#FF5FA2', '#FF9CC5', '#A5124F', '#FFDCEA'];
 export const sansMouvement = () => document.documentElement.dataset.mouvement === 'non' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function feter(element) {
   navigator.vibrate?.([20, 40, 20]); if (sansMouvement() || !element) return;

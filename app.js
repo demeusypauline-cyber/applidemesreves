@@ -589,8 +589,8 @@ function appliquerTheme(choix) {
   try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
   // couleur de la barre d'état du téléphone
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
-  clair.content = choix === 'sombre' ? '#000000' : '#FFF3F7';
-  sombre.content = choix === 'clair' ? '#FFF3F7' : '#000000';
+  clair.content = choix === 'sombre' ? '#000000' : '#FFFFFF';
+  sombre.content = choix === 'clair' ? '#FFFFFF' : '#000000';
   // Méthode des J suit le même thème
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
@@ -695,7 +695,7 @@ function appliquerStyle() {
   const racine = document.documentElement, avant = racine.dataset.style, choix = lireTheme(), oui = STYLE_SPOTIFY;
   if (oui) racine.dataset.style = 'spotify'; else delete racine.dataset.style;
   if (!oui && !avant) return;
-  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#FFC4D8', '#7A1F4B'] : ['#FFF3F7', '#000000'];   // la barre du téléphone continue le haut de la page
+  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#FF9CC5', '#C2185F'] : ['#FFFFFF', '#000000'];   // la barre du téléphone continue le haut de la page
   clair.content = choix === 'sombre' ? n : c; sombre.content = choix === 'clair' ? c : n;
 }
 
@@ -724,7 +724,7 @@ function appliquer(nouvel) {
   }
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
-  if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#FFF3F7' : '#FFFFFF';
+  if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#FFFFFF' : '#FFFFFF';
   if (nouvel.sphere) document.documentElement.dataset.sphere = nouvel.sphere.id; else delete document.documentElement.dataset.sphere;   // le rose de la sphère (rose.css)
   appliquerStyle();
   etat = nouvel;

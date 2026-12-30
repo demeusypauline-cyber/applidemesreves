@@ -43,18 +43,18 @@
   /* ---- boutons d'icône ---- */
   & #sphere .contenu :is(.gr-bouton-filtres, .ev-grouper, .sa-journal, .fi-colle .gr-rond, .fi-saisie .gr-rond):not(dialog *) { background: none !important; box-shadow: none !important; color: var(--sp-encre) !important; }
   & #sphere .contenu :is(.gr-bouton-filtres, .ev-grouper, .sa-journal):not(dialog *) svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; inline-size: 22px !important; block-size: 22px !important; }
-  & #sphere .contenu .ev-grouper[aria-pressed="true"] { background: var(--sp-choix) !important; } & #sphere .contenu .ev-grouper[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+  & #sphere .contenu .ev-grouper[aria-pressed="true"] { background: var(--sp-plein) !important; } & #sphere .contenu .ev-grouper[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
   & #sphere .contenu :is(.gr-icone, .gr-rond, .gr-plus):not(dialog *, .bt-ctx) > svg { inline-size: 22px !important; block-size: 22px !important; }
   /* un geste au bout d'une ligne : toujours le même rond à trait fin */
   & #sphere .contenu :is(.ci-reprendre .gr-icone-ronde, .lo-geste:not(:has(span, b), :not(:has(svg)))):not(dialog *) { inline-size: 40px !important; block-size: 40px !important; min-block-size: 0 !important; min-inline-size: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; flex: none !important; border-radius: 50% !important; background: none !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; color: var(--sp-encre) !important; }
   & #sphere .contenu .ci-reprendre .gr-icone-ronde svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; inline-size: 20px !important; block-size: 20px !important; }
-  & #sphere .contenu .lo-geste[aria-pressed="true"]:not(dialog *) { background: var(--sp-choix) !important; box-shadow: none !important; color: var(--sp-sur) !important; }
+  & #sphere .contenu .lo-geste[aria-pressed="true"]:not(dialog *) { background: var(--sp-plein) !important; box-shadow: none !important; color: var(--sp-sur) !important; }
 
   /* ---- lignes : posées sur la page, au bord du titre ---- */
   & #sphere .contenu .fi-ligne:not(dialog *) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; }
   & #sphere .contenu .vg-item:not(dialog *) { padding-inline: 0 !important; } & #sphere .contenu .vg-item:not(dialog *) label { padding-inline: 0 !important; }
   & #sphere .contenu .gr-sem-jour { box-shadow: none !important; background: var(--sp-voile) !important; border-radius: 8px !important; }
-  & #sphere .contenu .gr-sem-jour.gr-sem-auj { background: #FFC2B8 !important; }
+  & #sphere .contenu .gr-sem-jour.gr-sem-auj { background: #FF9CC5 !important; }
 }
 
 /* ---- finitions écran par écran ---- */
@@ -79,7 +79,7 @@
   /* objectifs : une carte pleine, sans contour */
   & #sphere .contenu .ob-bulle { background: var(--sp-carte) !important; box-shadow: none !important; border: 0 !important; border-radius: 12px !important; }
   & #sphere .contenu .ob-bulle .ob-anneau .ob-piste { stroke: var(--sp-page) !important; } & #sphere .contenu .ob-bulle .ob-grille i:not([data-fait]) { background: var(--sp-page) !important; }
-  & #sphere .contenu .ob-bulle[data-etat="Atteint"] { background: #FFC2B8 !important; }
+  & #sphere .contenu .ob-bulle[data-etat="Atteint"] { background: #FF9CC5 !important; }
   /* santé : le bouton d'export est à sa place, en bas des chiffres ; jours de la semaine sans capitales */
   & #sphere .contenu .sa-exporter { position: static !important; background: none !important; padding: 0 !important; inline-size: 100% !important; margin: 0 !important; }
   & #sphere .contenu :is(.sa-jours-tete, .sa-entete-jours, .sa-sem) { text-transform: none !important; letter-spacing: 0 !important; }
@@ -113,14 +113,14 @@
   & dialog textarea { resize: none !important; }
   & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) { align-items: center !important; min-block-size: 44px; } & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) > .gr-icone:last-child { margin-inline: auto -11px !important; } & #sphere .contenu .gr-titre-groupe:has(> .gr-icone) > * { margin-block: 0 !important; }
   & #sphere .contenu .bt-zone { text-transform: none !important; letter-spacing: 0 !important; font-size: .85rem !important; font-weight: 600 !important; color: var(--sp-doux) !important; }
-  & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] { background: var(--sp-choix) !important; } & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+  & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] { background: var(--sp-plein) !important; } & #sphere .contenu .bt-vues .gr-icone[aria-pressed="true"] svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & #sphere .contenu .sa-entete span { text-transform: lowercase !important; letter-spacing: 0 !important; font-size: .75rem !important; } & #sphere .contenu .sa-entete span::first-letter { text-transform: uppercase !important; }
   & #sphere .contenu .sv-ecran .gr-icone { background: none !important; } & #sphere .contenu .sv-ecran .gr-icone svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; }
   & #sphere .contenu .sv-ecran { padding-block-start: 0 !important; }
 }
-:root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #FFC2B8; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #FFC2B8; } }
+:root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #FF9CC5; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #FF9CC5; } }
 
 /* ---- coins ---- */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
@@ -172,7 +172,7 @@
 :root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--jaune-beurre) !important; }
 :root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile + .sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--rose-doux) !important; }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
-  & #sphere .contenu .sa-phases .sa-piste i { background: var(--sp-choix) !important; }   /* une barre rose pâle sur un fond rose pâle ne se voyait pas */
+  & #sphere .contenu .sa-phases .sa-piste i { background: var(--sp-plein) !important; }   /* une barre rose pâle sur un fond rose pâle ne se voyait pas */
   & #sphere .contenu .sa-ligne ~ .sa-val { paint-order: stroke; stroke: var(--sp-page) !important; stroke-width: 3px; stroke-linejoin: round; }
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] { & :is(#sphere .contenu, dialog) .jo-humeur .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; } }
@@ -186,16 +186,16 @@
 /* Budget, épargne, séries, idées, citations : la même chose en clair et en sombre, sans cadre ni bloc derrière */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & #sphere :is(.fi-env, .fi-carte, .hb-carte):not(#s) { background: none !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
-  & #sphere .fi-env .fi-piste:not(#s, #t) { background: var(--sp-carte) !important; } & #sphere .fi-env .fi-rempli:not(#s, #t) { background: var(--sp-choix) !important; }
+  & #sphere .fi-env .fi-piste:not(#s, #t) { background: var(--sp-carte) !important; } & #sphere .fi-env .fi-rempli:not(#s, #t) { background: var(--sp-plein) !important; }
   & #sphere .fi-env .fi-rempli.fi-depasse:not(#s, #t) { background: var(--sp-depasse, var(--wine)) !important; }
   & #sphere .hb-case:not(.hb-fait, .hb-repos, .hb-futur, #s, #t, #u) { background: var(--sp-carte) !important; box-shadow: none !important; }
   & #sphere .hb-case:is(.hb-repos, .hb-futur):not(#s, #t, #u) { background: none !important; box-shadow: inset 0 0 0 1px var(--sp-carte) !important; }
   & #sphere .hb-chiffres svg:not(#s, #t) { color: var(--sp-choix) !important; }
   & #sphere .fi-anneau circle:first-child:not(#s) { stroke: var(--sp-carte) !important; } & #sphere .fi-anneau circle + circle:not(#s) { stroke: var(--sp-choix) !important; }
   & #sphere .in-carte:not(#s) { background: var(--sp-carte) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; } & #sphere .in-carte small:not(#s) { color: var(--sp-doux) !important; }
-  &[data-theme="sombre"] { --sp-depasse: #FFC2B8; }
+  &[data-theme="sombre"] { --sp-depasse: #FF9CC5; }
 }
-@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-depasse: #FFC2B8; } }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-depasse: #FF9CC5; } }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & #sphere .vg-grand:not(#s) { border-radius: 12px !important; margin-block-end: 20px !important; } & #sphere .vg-grand b:not(#s) { font-weight: 800 !important; }
   @media (min-width: 720px) { & #sphere .hb-series:not(#s) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 32px !important; } }
@@ -221,12 +221,12 @@
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & #sphere .ob-bulle .ob-arc:not(#s, #t) { stroke: var(--sp-choix) !important; } & #sphere .ob-bulle:is([data-etat="En retard"], [data-etat="Dépassé"]) .ob-arc:not(#s, #t) { stroke: var(--sp-depasse, var(--wine)) !important; }
-  & #sphere .ob-bulle .ob-grille i[data-fait]:not(#s) { background: var(--sp-choix) !important; }
+  & #sphere .ob-bulle .ob-grille i[data-fait]:not(#s) { background: var(--sp-plein) !important; }
   & #sphere #re-agenda section + section { margin-block-start: 20px !important; } & #sphere #re-agenda .re-agenda-ligne:not(#s) { padding-inline: 0 !important; }
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & dialog :is(.ob-carte-fixe, .fi-ligne, .re-argent):not(#s) { background: none !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
-  & dialog .ob-carte-fixe .ob-grille i:not([data-fait], #s, #t) { background: var(--sp-carte) !important; } & dialog .ob-carte-fixe .ob-grille i[data-fait]:not(#s, #t) { background: var(--sp-choix) !important; } & dialog .ob-carte-fixe .ob-grille i[data-auj]:not(#s, #t) { box-shadow: inset 0 0 0 2px var(--sp-encre) !important; }
+  & dialog .ob-carte-fixe .ob-grille i:not([data-fait], #s, #t) { background: var(--sp-carte) !important; } & dialog .ob-carte-fixe .ob-grille i[data-fait]:not(#s, #t) { background: var(--sp-plein) !important; } & dialog .ob-carte-fixe .ob-grille i[data-auj]:not(#s, #t) { box-shadow: inset 0 0 0 2px var(--sp-encre) !important; }
   & dialog .ob-carte-fixe .ob-barre:not(#s) { background: var(--sp-carte) !important; }
   & #ob-dlg-objectif .gr-actions:not(#s) { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; } & #ob-dlg-objectif .gr-actions > :is(.ld, select, .ob-statut) { flex: 1 1 0 !important; min-inline-size: 0 !important; inline-size: auto !important; }
 }
@@ -267,7 +267,7 @@
   & .lo-choix .gr-puce[data-c="5"]:has(input:checked):not(#s, #t) { background: #B8E6E3 !important; color: #000 !important; }
   & .lo-choix .gr-puce[data-c="6"]:has(input:checked):not(#s, #t) { background: #F9CFA6 !important; color: #000 !important; }
   & .lo-choix .gr-puce[data-c="7"]:has(input:checked):not(#s, #t) { background: #D3D3E6 !important; color: #000 !important; }
-  & .lo-choix .gr-puce[data-c="8"]:has(input:checked):not(#s, #t) { background: #E6B8D4 !important; color: #000 !important; }
+  & .lo-choix .gr-puce[data-c="8"]:has(input:checked):not(#s, #t) { background: #FFC0DA !important; color: #000 !important; }
 }
 /* Je sens un parfum : la caméra dans l'appli, le déclencheur en bas au milieu */
 .pf-cam { position: relative; inline-size: 100%; block-size: min(40dvh, 26rem); border-radius: 16px; overflow: hidden; background: #000; }
@@ -347,12 +347,12 @@
 /* tons sur tons (30 décembre 2026) : mesurés sur les pixels de tous les écrans, clair et sombre */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   /* le visage bordeaux a ses traits en crème : en noir il ne se lisait pas */
-  & :is(#sphere, dialog, .an-humeurs) :is(.an-humeurs, .jo-humeur, .cy-mini-h, .sa-stats) .so-visage.so-v1:not(#s) :is(circle, path), & .an-humeurs .so-visage.so-v2:not(#s) :is(circle, path) { stroke: #FFF3F7 !important; }
-  & #sphere .contenu .jo-humeur .so-visage.so-v1:not(#s):not(#s) :is(circle, path) { stroke: #FFF3F7 !important; }
+  & :is(#sphere, dialog, .an-humeurs) :is(.an-humeurs, .jo-humeur, .cy-mini-h, .sa-stats) .so-visage.so-v1:not(#s) :is(circle, path), & .an-humeurs .so-visage.so-v2:not(#s) :is(circle, path) { stroke: #FFF0F6 !important; }
+  & #sphere .contenu .jo-humeur .so-visage.so-v1:not(#s):not(#s) :is(circle, path) { stroke: #FFF0F6 !important; }
   /* cœur, goutte et éclair : la couleur garde un contour, comme le visage et la batterie */
   & .sa-mode :is(.sa-i-coeur, .sa-i-larme, .sa-i-eclair) > svg:not(#s) { stroke: var(--sp-encre) !important; stroke-width: 1.6 !important; stroke-linejoin: round; }
   & .ma-arroser:not(.ma-soif, #s) { color: var(--sp-encre) !important; border-color: var(--sp-encre) !important; }
-  & .gr-dans-palette:not(#s), & .gr-dans-palette:not(#s) svg { color: #5E1B3B !important; stroke: #5E1B3B !important; }
+  & .gr-dans-palette:not(#s), & .gr-dans-palette:not(#s) svg { color: #A5124F !important; stroke: #A5124F !important; }
   & .sv-jour i:not(#s) { opacity: .85 !important; }
   & #bt-ajouter-extra:not(#s) svg, & #bt-ajouter-symptome:not(#s) svg, & #gr-choisir:not(#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
   /* champs et choix posés dans un encadré rose : fond de la page, sinon ils y disparaissent */
@@ -419,7 +419,7 @@
   & .fi-gestes { display: flex; gap: 8px; }
   & .fi-filtre { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px 0; } & .fi-filtre b { font-size: 1.1rem; } & .fi-filtre .gr-pilule svg:last-child { inline-size: 16px; block-size: 16px; } & .fi-signe:not(#s) { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; } & .ev-cadeaux .fi-liste { margin-block: 0 16px; } & #fi-voir { margin-block-start: 8px; }
   & .fi-compte:not(#s) { align-content: start; } & .fi-cours:not(#s) { display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; font-size: .72rem; font-weight: 600; color: var(--sp-encre) !important; white-space: nowrap; font-variant-numeric: tabular-nums; } & .fi-solde .fi-cours:not(#s) { font-size: .9rem; } & .fi-cours span:not(#s) { font-size: inherit; }
-  & .fi-cours i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; border: 1.5px solid var(--sp-choix); } & .fi-direct i { background: var(--sp-choix); animation: fi-direct 2s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { & .fi-direct i { animation: none; } }
+  & .fi-cours i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; border: 1.5px solid var(--sp-choix); } & .fi-direct i { background: var(--sp-plein); animation: fi-direct 2s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { & .fi-direct i { animation: none; } }
   & .onglets .onglet > span:not(#s) { overflow-wrap: normal !important; word-break: normal !important; hyphens: none !important; }
   & .fi-case[style*="#FFFFF" i] { box-shadow: inset 0 0 0 1.5px var(--sp-trait); }
   /* classement : mêmes colonnes pour toutes les lignes, la mienne (sans crayon) comprise */
@@ -432,7 +432,7 @@
   & dialog .fi-dates > .gr-champ:not(#s) { inline-size: 100% !important; justify-self: stretch !important; }
   & dialog .fi-dates :is(input, select):not(#s) { inline-size: 100% !important; max-inline-size: none !important; min-inline-size: 0; }
   & .fi-types { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } & .fi-type:not(#s) { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 12px; border: 0; border-radius: 16px; background: var(--sp-carte) !important; color: var(--sp-encre) !important; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; } & .fi-type svg { inline-size: 36px !important; block-size: 36px !important; color: var(--sp-encre) !important; }
-  & .fi-type:not(#s):active { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .fi-type:not(#s):active { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & .re-offert { margin: 0; } & .fi-ligne .fi-case:not(#s) { inline-size: 36px; block-size: 36px; }
   & .fi-solde-cashew { margin: 0; align-self: end; block-size: 48px; display: grid; align-items: center; font-weight: 700; }
   & .fi-import { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; } & .fi-import li { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--sp-carte); } & .fi-import b { font-size: 1.1rem; } & .fi-import span { font-size: .72rem; font-weight: 600; }

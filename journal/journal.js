@@ -174,7 +174,7 @@ export async function afficherMemos(conteneur, svg) {
 }
 
 const CASE = /^[☐☑]\s?/;
-const TEINTES_MEMO = [['', 'Aucune'], ['blush', 'Blush'], ['rose', 'Rose doux'], ['beurre', 'Pêche'], ['framboise', 'Framboise'], ['wine', 'Wine']];
+const TEINTES_MEMO = [['', 'Aucune'], ['blush', 'Blush'], ['rose', 'Rose doux'], ['beurre', 'Rose bonbon'], ['framboise', 'Framboise'], ['wine', 'Wine']];
 function ouvrirMemo(svg, memo, apres) {
   const dlg = preparerFenetre('jo-dlg-memo');
   const m = memo ?? { id: nouvelId(), nature: 'memo', titre: '', texte: '', epingle: false, cree: Date.now() };

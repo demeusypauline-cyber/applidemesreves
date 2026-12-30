@@ -2,13 +2,13 @@
    Pour revenir en arrière : retirer cette feuille de integration.js. */
 @font-face { font-family: Figtree; src: url(../fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 :is(#s #s #s, html).integre {
-  --sp-page: #FFF3F7; --sp-encre: #2A0A18; --sp-doux: #8A2F57; --sp-voile: #FFDFEA; --sp-carte: #fff; --sp-choix: #D81B66; --sp-sur: #fff; --sp-trait: #FFB3CC; --sp-tuile: #fff;
+  --sp-page: #fff; --sp-encre: #240612; --sp-doux: #A0144F; --sp-voile: #FFDCEA; --sp-carte: #FFF0F6; --sp-choix: #DB1A6E; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #FFC0DA; --sp-tuile: #FFF0F6;
   --police: Figtree, Roboto, system-ui, sans-serif; --ombre-carte: none;
   --bord: var(--sp-encre); --bord2: var(--sp-encre); --rose: var(--sp-choix); --rose2: var(--sp-voile); --rose3: var(--sp-page); --bg: var(--sp-page); --ink: var(--sp-encre); --muted: var(--sp-doux); --line: var(--sp-voile); --card: var(--sp-page);
-  --b-trait: var(--sp-trait); --b-texte: var(--sp-encre); --b-fond: var(--sp-page); --b-plein: var(--sp-choix); --b-sur-plein: var(--sp-sur); --b-piste: var(--sp-voile); --b-texte-2: var(--sp-doux); --b-encre: var(--sp-encre); --texte: var(--sp-encre);
+  --b-trait: var(--sp-trait); --b-texte: var(--sp-encre); --b-fond: var(--sp-page); --b-plein: var(--sp-plein); --b-sur-plein: var(--sp-sur); --b-piste: var(--sp-voile); --b-texte-2: var(--sp-doux); --b-encre: var(--sp-encre); --texte: var(--sp-encre);
 }
-:is(#s #s #s, html).integre.theme-sombre { color-scheme: dark !important; --sp-page: #140B10; --sp-encre: #FFF3F7; --sp-doux: #F0B6CC; --sp-voile: #38202C; --sp-carte: #26161E; --sp-choix: #FF7FAE; --sp-sur: #2A0A18; --sp-trait: #5A3044; --sp-tuile: #26161E; }
-@media (prefers-color-scheme: dark) { :is(#s #s #s, html).integre:not(.theme-clair) { color-scheme: dark !important; --sp-page: #140B10; --sp-encre: #FFF3F7; --sp-doux: #F0B6CC; --sp-voile: #38202C; --sp-carte: #26161E; --sp-choix: #FF7FAE; --sp-sur: #2A0A18; --sp-trait: #5A3044; --sp-tuile: #26161E; } }
+:is(#s #s #s, html).integre.theme-sombre { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; }
+@media (prefers-color-scheme: dark) { :is(#s #s #s, html).integre:not(.theme-clair) { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; } }
 :is(#s #s #s, html).integre {
   background: none !important; color-scheme: light;   /* la page laisse voir le dégradé de l'appli : même mode clair ou sombre des deux côtés */
   & body { background: none !important; color: var(--sp-encre) !important; }
@@ -20,7 +20,7 @@
   & :is(.scard, .hist, .drow) { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
   & .hist summary { color: var(--sp-encre) !important; }
   & .kpi3 { background: var(--sp-tuile) !important; color: var(--sp-encre) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; }
-  & .kpi3:first-child { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .kpi3:first-child { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & .kpi3 * { color: inherit !important; }
   & :is(.mrow, .mcard2, .exr) { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding-inline: 0 !important; color: var(--sp-encre) !important; }
   & .trk { background: var(--sp-voile) !important; }
@@ -28,26 +28,26 @@
   & .gl > span { background: none !important; color: var(--sp-doux) !important; }
   & .curs-n span:not(.fait) { color: var(--sp-encre) !important; }
   & .pill { background: var(--sp-voile) !important; color: var(--sp-encre) !important; }
-  & .pill.late { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .pill.late { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   /* boutons ronds du haut */
   & :is(#menuBtn, #filtBtn, .editbtn, header .icon) { background: var(--sp-page) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; }
   /* boutons */
-  & .fab { background: var(--sp-choix) !important; color: var(--sp-sur) !important; border-radius: 50% !important; box-shadow: none !important; }
+  & .fab { background: var(--sp-plein) !important; color: var(--sp-sur) !important; border-radius: 50% !important; box-shadow: none !important; }
   & :is(.primary, .plain, .btn) { border-radius: 999px !important; text-align: center; }
-  & .primary { background: var(--sp-choix) !important; color: var(--sp-sur) !important; border: 0 !important; }
+  & .primary { background: var(--sp-plein) !important; color: var(--sp-sur) !important; border: 0 !important; }
   & :is(.plain, .btn):not(.primary, .on) { background: none !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; box-shadow: none !important; }
   & :is(.abtn:not(.main), .chgo, .qbtn, .pn, .mpen) { background: none !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; box-shadow: none !important; }
   & .mpen { border: 0 !important; }
-  & .abtn.main { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .abtn.main { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & :is(.abtn, .chgo, .pn, .mpen) svg { color: inherit !important; stroke: currentColor; }
   & .stab { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; }
-  & .stab.on { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .stab.on { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   /* choix côte à côte et pastilles */
   & :is(.pseg, .seg) { background: var(--sp-voile) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; }
   & :is(.pseg, .seg) button { background: none !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; }
-  & :is(.pseg, .seg) button:is(.on, [aria-pressed="true"]) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & :is(.pseg, .seg) button:is(.on, [aria-pressed="true"]) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & :is(.mcard, .chip) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; border-radius: 999px !important; }
-  & :is(.mcard, .chip):is([aria-pressed="true"], .on) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & :is(.mcard, .chip):is([aria-pressed="true"], .on) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   /* champs */
   & :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { background-color: var(--sp-page) !important; color: var(--sp-encre) !important; border: 1px solid var(--sp-trait) !important; border-radius: 6px !important; box-shadow: none !important; }
   & ::placeholder { color: var(--sp-doux) !important; opacity: 1 !important; }
@@ -65,14 +65,14 @@
   & .ld-liste[hidden] { display: none; }
   & .ld-haut .ld-liste { inset-block-start: auto; inset-block-end: calc(100% + 6px); }
   & .ld-liste li { padding: 12px 14px; border-radius: 12px; cursor: pointer; }
-  & .ld-liste li[aria-selected="true"] { background: var(--sp-choix); color: var(--sp-sur); }
+  & .ld-liste li[aria-selected="true"] { background: var(--sp-plein); color: var(--sp-sur); }
 }
 
 /* barre de recherche : la même que dans l'appli (voir spotify.css à la racine) */
-html.integre { --rech-fond: #fff; } html.integre.theme-sombre { --rech-fond: #26161E; } @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --rech-fond: #26161E; } }
-html.integre #search#search#search#search { min-block-size: 48px !important; block-size: 48px; box-sizing: border-box; padding: 0 12px 0 46px !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; outline: 0 !important; background: var(--rech-fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D81B66' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6'/%3E%3C/svg%3E") 12px center / 24px no-repeat !important; color: var(--sp-encre) !important; caret-color: #D81B66; font-weight: 600 !important; font-size: 1rem !important; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
-html.integre #search#search#search#search:focus { box-shadow: inset 0 0 0 2px #D81B66 !important; } html.integre #search#search#search#search::placeholder { color: var(--sp-doux) !important; opacity: 1 !important; font-weight: 700 !important; }
-html.integre #search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; inline-size: 24px; block-size: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D81B66' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6l-12 12M6 6l12 12'/%3E%3C/svg%3E") center / 20px no-repeat; }
+html.integre { --rech-fond: #FFF0F6; } html.integre.theme-sombre { --rech-fond: #2B0D1B; } @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --rech-fond: #2B0D1B; } }
+html.integre #search#search#search#search { min-block-size: 48px !important; block-size: 48px; box-sizing: border-box; padding: 0 12px 0 46px !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; outline: 0 !important; background: var(--rech-fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23DB1A6E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6'/%3E%3C/svg%3E") 12px center / 24px no-repeat !important; color: var(--sp-encre) !important; caret-color: #DB1A6E; font-weight: 600 !important; font-size: 1rem !important; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
+html.integre #search#search#search#search:focus { box-shadow: inset 0 0 0 2px #DB1A6E !important; } html.integre #search#search#search#search::placeholder { color: var(--sp-doux) !important; opacity: 1 !important; font-weight: 700 !important; }
+html.integre #search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; inline-size: 24px; block-size: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23DB1A6E' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M18 6l-12 12M6 6l12 12'/%3E%3C/svg%3E") center / 20px no-repeat; }
 
 /* finitions (nuit du 28 décembre 2026) : textes lisibles sur le bordeaux, dates avec une seule majuscule. Visuel seulement. */
 :is(#s #s #s, html).integre {

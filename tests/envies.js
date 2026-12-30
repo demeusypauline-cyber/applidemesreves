@@ -71,7 +71,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   await p.click('#ev-retirer-photo'); await p.click('#ev-recuperer'); await p.waitForSelector('#ev-dlg-idee #ev-apercu img', { timeout: 5000 }); ok(true, 'Photo retirée : le bouton du lien la récupère de nouveau');
   ok(await p.evaluate(() => { const b = document.querySelector('#ev-recuperer').getBoundingClientRect(), t = document.querySelector('#ev-statut').getBoundingClientRect(); return t.top - b.bottom < 30 && t.top >= b.bottom - 10; }), 'Lien : le message est juste sous le bouton');
   const fond = await p.evaluate(async () => {
-    const t = document.createElement('canvas'); t.width = t.height = 40; const c = t.getContext('2d'); c.fillStyle = '#D81B66'; c.fillRect(15, 15, 10, 10);
+    const t = document.createElement('canvas'); t.width = t.height = 40; const c = t.getContext('2d'); c.fillStyle = '#DB1A6E'; c.fillRect(15, 15, 10, 10);
     const { reduirePhoto } = await import('./garde-robe/donnees.js'), i = await createImageBitmap(await reduirePhoto(await new Promise((k) => t.toBlob(k, 'image/png'))));
     c.clearRect(0, 0, 40, 40); c.drawImage(i, 0, 0); return [...c.getImageData(2, 2, 1, 1).data];
   });

@@ -16,7 +16,7 @@ const DONNEES = [piece(0, { couleurs: ['Rose'] }), piece(1, { categorie: 'Jeans'
 const releve = (theme) => {
   // Les graphiques (canvas, calendrier .habit, légende .gbar) ont droit au dégradé : non vérifiés.
   // Clair : fond gris, plus de crème. Sombre : crème pour le texte, pas de gris.
-  const permis = new Set(['255,243,247', '255,179,204', '255,196,216', '42,10,24', '138,47,87', '122,31,75', '20,11,16', '38,22,30', '56,32,44', '90,48,68', '240,182,204', '255,138,91', '242,182,50', '47,179,145', '74,163,240', '155,123,240', '220,208,251', '249,220,107', '255,223,234', '216,27,102', '94,27,59', '255,127,174', '255,194,184', '207,232,196', '240,194,154', '190,221,244', '0,0,0', '255,255,255', ...(theme === 'clair' ? ['217,212,212'] : [])]);   // gris des puces du curseur du jour (soleil/lune non choisis)
+  const permis = new Set(['255,111,170', '255,95,162', '238,58,133', '226,44,120', '214,36,109', '196,28,98', '174,23,84', '207,230,252', '255,240,246', '255,192,218', '255,192,218', '36,6,18', '160,20,79', '165,18,79', '18,5,11', '43,13,27', '72,23,46', '110,42,73', '255,179,210', '255,138,91', '242,182,50', '47,179,145', '74,163,240', '155,123,240', '207,230,252', '249,220,107', '255,220,234', '219,26,110', '165,18,79', '255,95,162', '255,156,197', '207,232,196', '240,194,154', '190,221,244', '0,0,0', '255,255,255', ...(theme === 'clair' ? ['217,212,212'] : [])]);   // gris des puces du curseur du jour (soleil/lune non choisis)
   const fautes = new Map();
   const docs = [document]; document.querySelectorAll('iframe').forEach((f) => { try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* autre origine */ } });
   const verifier = (el, ps, prop, v) => {
@@ -24,7 +24,7 @@ const releve = (theme) => {
       const p = m[1].split(/[\s,/]+/).map(Number); const a = p.length > 3 ? p[3] : 1;
       if (a === 0) continue;
       const cle = p.slice(0, 3).map(Math.round).join(',');
-      if (a < 1 && cle === '42,10,24') continue;   // l'ombre du + et des fenêtres
+      if (a < 1 && cle === '36,6,18') continue;   // l'ombre du + et des fenêtres
       if (!permis.has(cle) || a < 1) fautes.set(`${prop} rgb(${cle}${a < 1 ? ' / ' + a : ''})`, (el.className?.baseVal ?? el.className) + (ps || ''));
     }
   };
@@ -33,8 +33,8 @@ const releve = (theme) => {
     for (const ps of [null, '::before', '::after']) {
       const s = getComputedStyle(el, ps);
       if (ps && (s.content === 'none' || s.content === 'normal')) continue;
-      if (s.backgroundImage !== 'none' && !(ps === '::before' && el.matches('nav.onglets')) && !((el.id === 'sphere' || el === document.body) && document.documentElement.dataset.style === 'spotify') && !/^url\(/.test(s.backgroundImage)) fautes.set('dégradé', (el.className?.baseVal ?? el.className) + (ps || ''));
-      if (s.boxShadow !== 'none' && !/^rgba\(42, 10, 24/.test(s.boxShadow) && !/inset|0px 0px 0px [\d.]+px/.test(s.boxShadow)) fautes.set('ombre ' + s.boxShadow.slice(0, 40), (el.className?.baseVal ?? el.className) + (ps || ''));
+      if (s.backgroundImage !== 'none' && !el.matches('#accueil .zone') && !(ps === '::before' && el.matches('nav.onglets')) && !((el.id === 'sphere' || el === document.body) && document.documentElement.dataset.style === 'spotify') && !/^url\(/.test(s.backgroundImage)) fautes.set('dégradé', (el.className?.baseVal ?? el.className) + (ps || ''));
+      if (s.boxShadow !== 'none' && !/^rgba\(36, 6, 18/.test(s.boxShadow) && !/inset|0px 0px 0px [\d.]+px/.test(s.boxShadow)) fautes.set('ombre ' + s.boxShadow.slice(0, 40), (el.className?.baseVal ?? el.className) + (ps || ''));
       verifier(el, ps, 'fond', s.backgroundColor);
       if (el.textContent.trim() && !ps) verifier(el, ps, 'texte', s.color);
       for (const c of ['Top', 'Bottom', 'Left', 'Right']) if (parseFloat(s['border' + c + 'Width']) > 0 && s['border' + c + 'Style'] !== 'none') verifier(el, ps, 'bord', s['border' + c + 'Color']);

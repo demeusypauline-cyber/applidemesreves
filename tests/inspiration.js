@@ -38,7 +38,7 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   const trous = await p.evaluate(async () => { const m = await import('./inspiration/tableaux.js'); return Array.from({ length: 12 }, (_, i) => m.largeurs(i + 1)).every((l, i) => { if (l.length !== i + 1) return false; let t = 0; for (const x of l) { t += x; if (t > 6) return false; if (t === 6) t = 0; } return t === 0; }); });
   ok(trous, 'Mosaïque sans trou de 1 à 12 éléments');
   await p.goto(ADRESSE + '#/inspiration/tableaux'); await p.waitForTimeout(500); await p.click('[data-ajouter]'); await p.fill('#in-dlg-planche [name=titre]', 'Salon rêvé'); await p.click('#in-dlg-planche [type=submit]'); await p.waitForTimeout(600);
-  const png = Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#D81B66'; x.fillRect(0, 0, 40, 40); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+  const png = Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#DB1A6E'; x.fillRect(0, 0, 40, 40); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
   await p.setInputFiles('#in-photos', [{ name: 'a.png', mimeType: 'image/png', buffer: png }, { name: 'b.png', mimeType: 'image/png', buffer: png }]); await p.waitForTimeout(700);
   await p.click('#in-couleur'); await p.click('[data-nuance="Bordeaux"]'); await p.waitForTimeout(400);
   ok((await p.$$('[data-element]')).length === 3 && (await p.$$('[data-element] img')).length === 2, 'Deux photos et une couleur dans le tableau');

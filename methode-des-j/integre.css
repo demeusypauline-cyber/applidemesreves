@@ -17,7 +17,7 @@ html.integre header h1 { display: none; }
 html.integre .hbtns { margin-inline-start: auto; }
 
 /* Cartes éditoriales : contours fins, rayons maîtrisés, ombres discrètes. */
-html.integre { --ombre-carte: 0 6px 20px rgb(216 27 102 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04); }
+html.integre { --ombre-carte: 0 6px 20px rgb(219 26 110 / 0.10), 0 1px 3px rgb(72 23 46 / 0.04); }
 @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); } }
 html.integre.theme-sombre { --ombre-carte: 0 6px 20px rgb(0 0 0 / 0.25); }
 html.integre :is(.card, .kpi, .dcard) { border-radius: 18px !important; border: 1px solid var(--b-trait) !important; box-shadow: var(--ombre-carte) !important; }
@@ -26,11 +26,11 @@ html.integre dialog { border-radius: 22px; }
 html.integre .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; box-shadow:none !important; }
 
 /* Boutons : secondaires sur fond surface, actions principales framboise. */
-html.integre { --b-trait: rgb(216 27 102 / 0.28); --b-texte: #D81B66; --b-fond: #fff; --b-plein: #D81B66; --b-sur-plein: #fff; }
+html.integre { --b-trait: rgb(219 26 110 / 0.28); --b-texte: #DB1A6E; --b-fond: #fff; --b-plein: #DB1A6E; --b-sur-plein: #fff; }
 @media (prefers-color-scheme: dark) {
-  html.integre:not(.theme-clair) { --b-trait: rgb(216 27 102 / 0.35); --b-texte: #FF7FAE; --b-fond: #2B222B; }
+  html.integre:not(.theme-clair) { --b-trait: rgb(219 26 110 / 0.35); --b-texte: #FF5FA2; --b-fond: #2B0D1B; }
 }
-html.integre.theme-sombre { --b-trait: rgb(216 27 102 / 0.35); --b-texte: #FF7FAE; --b-fond: #2B222B; }
+html.integre.theme-sombre { --b-trait: rgb(219 26 110 / 0.35); --b-texte: #FF5FA2; --b-fond: #2B0D1B; }
 
 html.integre :is(header .icon, .abtn:not(.main), .chgo, .qbtn, .plain, .row, .btn, .chip, .seg button, .pen, .xbtn),
 html.integre #menuBtn, html.integre #filtBtn {
@@ -45,9 +45,9 @@ html.integre :is(.abtn.main, .primary, .fab, .chip[aria-pressed=true], .seg butt
 html.integre .danger { background: var(--b-fond) !important; }
 
 /* Fenêtres, champs et choix segmentés : composants cohérents avec l'application. */
-html.integre { --b-piste: #FFDFEA; --b-texte-2: #927783; --b-encre: #38252E; }
-@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; } }
-html.integre.theme-sombre { --b-piste: #432936; --b-texte-2: #BBA5B0; --b-encre: #F8EDF2; }
+html.integre { --b-piste: #FFDCEA; --b-texte-2: #927783; --b-encre: #48172E; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-piste: #48172E; --b-texte-2: #BBA5B0; --b-encre: #FFF0F6; } }
+html.integre.theme-sombre { --b-piste: #48172E; --b-texte-2: #BBA5B0; --b-encre: #FFF0F6; }
 
 /* Fenêtres : fond crème, contour fin et ombre sobre. */
 html.integre dialog { background: var(--b-fond) !important; color: var(--b-encre); border: 0 !important; box-shadow:none !important; }
@@ -73,15 +73,15 @@ html.integre .dhead .hh { margin: 0 !important; transform: scale(0.8); transform
 html.integre .dhead .dhd { font: 700 1.45rem/1.25 system-ui, sans-serif !important; letter-spacing: -0.01em !important; text-align: left !important; padding: 0 !important; white-space: normal !important; }
 
 /* Tenues de la Garde-robe dans le planning (affichage seulement) : rose de la sphère, point en anneau */
-.integre .pchip.pte { --pc: #D81B66; cursor: default; }
-.integre .pblk.pte { --pc: #D81B66; cursor: default; background: var(--p-blush); min-height: 0; align-items: center; }
+.integre .pchip.pte { --pc: #DB1A6E; cursor: default; }
+.integre .pblk.pte { --pc: #DB1A6E; cursor: default; background: var(--p-blush); min-height: 0; align-items: center; }
 .integre .pdots s.te { background: transparent; box-shadow:inset 0 0 0 1.5px var(--framboise); }
 
 /* Nouvelle DA (5 décembre 2026) : même voix que l'accueil de l'appli — titres en serif lie-de-vin, grands chiffres
    en serif, aplats sans dégradé, puces et boutons arrondis en pilule. Visuel seulement : aucun calcul touché. */
-html.integre { --b-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; --b-vin: #5E1B3B; }
-@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-vin: #F8EDF2; } }
-html.integre.theme-sombre { --b-vin: #F8EDF2; }
+html.integre { --b-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; --b-vin: #A5124F; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --b-vin: #FFF0F6; } }
+html.integre.theme-sombre { --b-vin: #FFF0F6; }
 html.integre :is(main h2, dialog h2, .card > h3) { font-family: var(--b-serif); font-weight: 600; color: var(--b-vin); letter-spacing: -.01em; }
 html.integre main h2 { font-size: 1.25rem; }
 html.integre .kpi b { font-family: var(--b-serif); color: var(--b-vin); }
@@ -106,9 +106,9 @@ html.integre :is(input, select, textarea):focus { border-color: var(--b-vin) !im
 /* Couche aplats (5 décembre 2026) : comme l'accueil et les autres sphères — cartes en aplat blush doux sans contour,
    coins 24 px, chiffres clés en aplats beurre / blush / rose, boutons secondaires en aplat, texte lie-de-vin.
    Visuel seulement : aucun calcul touché. */
-html.integre { --a-blush-doux: #FBE6EC; --a-blush: #FFDFEA; --a-beurre: #FFC2B8; --a-rose: #FF7FAE; --a-vin: #5E1B3B; --a-encre: #34232C; --a-texte-2: #806B75; }
-@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; } }
-html.integre.theme-sombre { --a-blush-doux: #36232D; --a-blush: #432936; --a-beurre: #4A3F28; --a-rose: #5A2F46; --a-vin: #F8EDF2; --a-encre: #F8EDF2; --a-texte-2: #BBA5B0; }
+html.integre { --a-blush-doux: #FFF0F6; --a-blush: #FFDCEA; --a-beurre: #FF9CC5; --a-rose: #FF5FA2; --a-vin: #A5124F; --a-encre: #34232C; --a-texte-2: #806B75; }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) { --a-blush-doux: #48172E; --a-blush: #48172E; --a-beurre: #4A3F28; --a-rose: #6E2A49; --a-vin: #FFF0F6; --a-encre: #FFF0F6; --a-texte-2: #BBA5B0; } }
+html.integre.theme-sombre { --a-blush-doux: #48172E; --a-blush: #48172E; --a-beurre: #4A3F28; --a-rose: #6E2A49; --a-vin: #FFF0F6; --a-encre: #FFF0F6; --a-texte-2: #BBA5B0; }
 html.integre { --ink: var(--a-encre) !important; --muted: var(--a-texte-2) !important; --bord2: var(--a-vin) !important; --b-vin: var(--a-vin); }
 html.integre :is(.card, .dcard) { background: var(--a-blush-doux) !important; border: 0 !important; border-radius: 24px !important; }
 html.integre .kpi { border: 0 !important; border-radius: 24px !important; background: var(--a-blush) !important; }
@@ -130,8 +130,8 @@ html.integre header .icon, html.integre #menuBtn { background: var(--a-rose) !im
 /* ===== Palette stricte (5 décembre 2026) : seulement crème, blush, framboise, wine, rose doux, jaune beurre, noir et blanc.
    Aucun mélange, aucun dégradé, aucune ombre. Jetons fixés ici, en dernier. Visuel seulement : aucun calcul touché. */
 html.integre {
-  --creme: #FFF3F7; --blush: #FFDFEA; --framboise: #D81B66; --wine: #5E1B3B; --rose-doux: #FF7FAE; --jaune-beurre: #FFC2B8;
-  --gris: #FFF3F7; --fond: var(--gris); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
+  --creme: #FFF0F6; --blush: #FFDCEA; --framboise: #DB1A6E; --wine: #A5124F; --rose-doux: #FF5FA2; --jaune-beurre: #FF9CC5;
+  --gris: #FFF0F6; --fond: var(--gris); --surface: #fff; --texte: #000; --texte-2: var(--wine); --p-blush: var(--blush); --p-rose: var(--rose-doux); --p-beurre: var(--jaune-beurre);
   --bord: var(--framboise) !important; --bord2: var(--wine) !important; --rose: var(--rose-doux) !important; --rose2: var(--blush) !important; --rose3: #fff !important;
   --bg: var(--gris) !important; --ink: #000 !important; --muted: var(--wine) !important; --line: var(--blush) !important; --ok: var(--wine) !important; --warn: var(--framboise) !important; --card: var(--blush) !important;
   --b-trait: transparent; --b-texte: var(--wine); --b-fond: #fff; --b-plein: var(--framboise); --b-sur-plein: #fff; --b-piste: var(--blush); --b-texte-2: var(--wine); --b-encre: #000; --b-vin: var(--wine);
@@ -194,7 +194,7 @@ html.integre.theme-sombre .pn { color: var(--creme) !important; }
 html.integre:not(.theme-sombre) .pl-resume { background: var(--jaune-beurre) !important; }
 html.integre:not(.theme-sombre) .pl-resume .bar { background: #fff !important; }
 /* Fenêtre ouverte : écran du dessous flouté et grisé (5 décembre 2026) */
-html.integre dialog::backdrop { background: rgb(255 243 247 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+html.integre dialog::backdrop { background: rgb(255 240 246 / .55) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
 html.integre.theme-sombre dialog::backdrop { background: rgb(0 0 0 / .55) !important; }
 
 /* ===== Moins de fioritures (5 décembre 2026, « trop de fioritures ») :
@@ -213,14 +213,14 @@ html.integre .drow:nth-child(4n + 3) .dic { background: var(--blush) !important;
 html.integre .drow:nth-child(4n) .dic { background: var(--framboise) !important; color: #fff !important; }
 
 /* Contraste : résumé « Historique » lisible en sombre */
-.theme-sombre .hist summary{color:var(--creme,#FFF3F7)}
+.theme-sombre .hist summary{color:var(--creme,#FFF0F6)}
 
 /* Chiffres clés centrés */
 html.integre :is(.kpi, .kpi3) { text-align: center; }
-@media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF3F7)}}
+@media (prefers-color-scheme: dark){html.integre:not(.theme-clair) .hist summary{color:var(--creme,#FFF0F6)}}
 /* Régularité : chaque case du calendrier a un contour fin, pour voir la grille même les jours vides (6 décembre 2026) */
 /* Grille de régularité : contour gris neutre sur chaque case, y compris les jours sans révision. */
-html.integre .hc{box-shadow:none;box-sizing:border-box;border:1px solid #FFF3F7;background-clip:border-box;background-origin:border-box;}
+html.integre .hc{box-shadow:none;box-sizing:border-box;border:1px solid #FFF0F6;background-clip:border-box;background-origin:border-box;}
 html.integre.theme-sombre .hc{border-color:#666}
 @media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .hc{border-color:#666} }
 
@@ -231,12 +231,12 @@ html.integre.theme-sombre .exr { background: #000 !important; }
 
 /* Planning : tenue du jour = petits ronds avec les photos des pièces (pas de noms) */
 .integre .ptph { display: flex; flex-wrap: wrap; gap: 4px; }
-.integre .ptph img { inline-size: 32px; block-size: 32px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1.5px var(--wine, #5E1B3B); }
+.integre .ptph img { inline-size: 32px; block-size: 32px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1.5px var(--wine, #A5124F); }
 
 /* Année : les jours sans rien de prévu apparaissent en gris (sinon les petits agendas disparaissent) */
 .integre .pmg i.l0, .integre .pmg i:not([class]) { background: #D9D4D4; }
-html.integre.theme-sombre .pmg i.l0, html.integre.theme-sombre .pmg i:not([class]) { background: rgb(255 243 247 / .22); }
-@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .pmg i.l0, html.integre:not(.theme-clair) .pmg i:not([class]) { background: rgb(255 243 247 / .22); } }
+html.integre.theme-sombre .pmg i.l0, html.integre.theme-sombre .pmg i:not([class]) { background: rgb(255 240 246 / .22); }
+@media (prefers-color-scheme: dark) { html.integre:not(.theme-clair) .pmg i.l0, html.integre:not(.theme-clair) .pmg i:not([class]) { background: rgb(255 240 246 / .22); } }
 
 /* === 15 décembre 2026 === */
 /* Chiffres clés : trois cartes pleines aux couleurs de l'appli, le chiffre s'adapte à la place */
@@ -298,8 +298,8 @@ html.integre .seg button.on, html.integre .seg .on { background: var(--creme) !i
 /* Exercices : matières qui défilent sur le côté */
 html.integre .mrow { display: flex; gap: 8px; padding: 4px 2px 10px; overflow-x: auto; scrollbar-width: none; }
 html.integre .mrow::-webkit-scrollbar { display: none; }
-html.integre .mcard { flex: none; white-space: nowrap; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--a-blush-doux, #FFDFEA); color: var(--wine, #5E1B3B); font: inherit; font-weight: 600; }
-html.integre .mcard[aria-pressed=true] { background: var(--wine, #5E1B3B); color: #FFF3F7; }
+html.integre .mcard { flex: none; white-space: nowrap; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--a-blush-doux, #FFDCEA); color: var(--wine, #A5124F); font: inherit; font-weight: 600; }
+html.integre .mcard[aria-pressed=true] { background: var(--wine, #A5124F); color: #FFF0F6; }
 
 /* À faire : niveaux en gris */
 html.integre :is(#v-today, #v-exam) .niv { background: #D9D4D4 !important; color: #000 !important; }
@@ -309,13 +309,13 @@ html.integre .acts .chrono:not(.on) { width: auto; }
 html.integre .acts .chrono:not(.on) .chgo { width: 46px !important; }
 html.integre .acts :is(.abtn.ico, .abtn.main, .chgo) svg { inline-size: 22px; block-size: 22px; }
 /* Courbe de l'oubli : curseur de « Tous » à « 6+ » (19 décembre 2026) : une pilule, la partie faite en framboise, une bulle avec le chiffre */
-html.integre .curs { position: relative; block-size: 30px; margin: 4px 0 12px; border-radius: 999px; background: var(--p-blush, #FFDFEA); }
-html.integre .curs-fond { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: #D81B66; pointer-events: none; }
+html.integre .curs { position: relative; block-size: 30px; margin: 4px 0 12px; border-radius: 999px; background: var(--p-blush, #FFDCEA); }
+html.integre .curs-fond { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: #DB1A6E; pointer-events: none; }
 html.integre .curs-n { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; pointer-events: none; font: 700 .8rem var(--police, inherit); }
-html.integre .curs-n span { inline-size: 34px; text-align: center; color: #5E1B3B; opacity: 1; }
+html.integre .curs-n span { inline-size: 34px; text-align: center; color: #A5124F; opacity: 1; }
 html.integre .curs-n span.fait { color: #fff; }
 html.integre .curs-n span.on { visibility: hidden; }
-html.integre .curs-bulle { position: absolute; inset-block-start: 50%; translate: -50% -50%; inline-size: 40px; block-size: 40px; border-radius: 50%; background: #D81B66; border: 2px solid #fff; color: #fff; display: grid; place-items: center; font: 800 .8rem var(--police, inherit); pointer-events: none; box-sizing: border-box; inline-size: 34px; block-size: 34px; }
+html.integre .curs-bulle { position: absolute; inset-block-start: 50%; translate: -50% -50%; inline-size: 40px; block-size: 40px; border-radius: 50%; background: #DB1A6E; border: 2px solid #fff; color: #fff; display: grid; place-items: center; font: 800 .8rem var(--police, inherit); pointer-events: none; box-sizing: border-box; inline-size: 34px; block-size: 34px; }
 html.integre .curs input[type=range] { position: absolute; inset: 0; -webkit-appearance: none; appearance: none; inline-size: 100%; block-size: 100%; background: transparent; margin: 0; opacity: 0.001; cursor: pointer; }
 html.integre .curs input[type=range]::-webkit-slider-runnable-track { background: transparent; block-size: 30px; }
 html.integre .curs input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 34px; block-size: 34px; }

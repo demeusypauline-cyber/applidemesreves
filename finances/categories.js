@@ -7,13 +7,13 @@ import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees
 // Les catégories de départ sont les miennes (celles de Cashew). « clé|icône|couleur », puis ses sous-catégories. Les noms de personnes et d'école n'y sont pas : ce dépôt est public.
 const DEPART = [['Manger|couverts|#EF5350', 'Crous|assiette|#EF5350', 'Fastfood|burger|#8D6E63', 'Course|panier|#FFA726', 'Snacks|cookie|#FFFFFE', 'Resto|bol|#AB47BC', 'Boisson|boisson|#FFB427'],
   ['Habillement|garderobe|#FFA726', 'Chaussures|chaussure|#26A69A', 'Lingerie|femme|#42A5F5', 'Bijoux|diamant|#26C6DA', 'Ongles|pinceau|#EF5350', 'Haut|cintre|#8D6E63', 'Bas|chaussette|#FF7043', 'Robe|garderobe|#FFBA85', 'Veste|veste|#EF92C1'],
-  ['Autres achats|boutique|#F5E8AA'], ['Dépenses fixes|carteBancaire|#78909C', 'Autre|carteBancaire|#78909C', 'Téléphone|telephone|#CD98FF', 'Abonnement|repetition|#7E57C2'],
+  ['Autres achats|boutique|#F48FB1'], ['Dépenses fixes|carteBancaire|#78909C', 'Autre|carteBancaire|#78909C', 'Téléphone|telephone|#CD98FF', 'Abonnement|repetition|#7E57C2'],
   ['Loisir|loisir|#26C6DA', 'Patinoire|patin|#42A5F5', 'Bowling|bowling|#AB47BC', 'Piscine|piscine|#26C6DA', 'Cinéma|film|#EF5350', 'Sortie organisée|sacados|#FF7043', 'Autres sorties|helico|#FFEE58', 'Livres|livre|#D5F6C2', 'Parc d’attraction|manege|#EF5350', 'Arcade|manette|#8D6E63', 'Spectacles|masques|#EF5350'],
   ['Maison|foyer|#C8BAE0', 'Papeterie|exercice|#26C6DA'], ['Beauté & hygiène|beaute|#EF5350', 'Maquillage|maquillage|#FF51B0', 'Hygiène|goutte|#D2A083', 'Skin care|skincare|#66BB6A', 'Soin cheveux|ciseaux|#8D6E63'],
   ['Transport|voiture|#FFA726', 'Vélo|velo|#42A5F5', 'Frais|ticket|#42A5F5', 'Train|train|#42A5F5', 'Transport en commun|tram|#EF5350'],
   ['Revenu|billets|#66BB6A', 'Occasionnel|pieces|#66BB6A', 'Salaire|billets|#FFA726']]
   .map((l) => { const [c, ...sous] = l.map((x) => { const [nom, icone, couleur] = x.split('|'); return { cle: nom, nom, icone, couleur }; }); return { ...c, sous, ...(c.cle === 'Revenu' ? { revenu: true } : {}) }; });   // « revenu » : proposée pour l'argent reçu, jamais pour une dépense
-const COULEURS = ['#EF5350', '#FF51B0', '#EF92C1', '#FF7043', '#FFA726', '#FFB427', '#F5E8AA', '#D5F6C2', '#66BB6A', '#26A69A', '#26C6DA', '#42A5F5', '#CD98FF', '#7E57C2', '#8D6E63', '#78909C'];
+const COULEURS = ['#EF5350', '#FF51B0', '#EF92C1', '#FF7043', '#FFA726', '#FFB427', '#F48FB1', '#D5F6C2', '#66BB6A', '#26A69A', '#26C6DA', '#42A5F5', '#CD98FF', '#7E57C2', '#8D6E63', '#78909C'];
 const ID = 'finance-categories', FOURRE_TOUT = 'Autres achats';
 export const plat = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9&]+/g, ' ').trim();
 
@@ -49,7 +49,7 @@ export function lireCategories(tous) {
   const deviner = (v) => { const x = loger(v), [c, s] = couper(x); return la(c, s) ? x : la(c) ? c + '/' : la(FOURRE_TOUT) ? FOURRE_TOUT + '/' : `${liste[0]?.cle ?? c}/`; };
   const contacts = tous.filter((o) => o.nature === 'contact' && !o.supprime), regles = fiche?.regles ?? {};
   const ranger = (o) => { if (o.categorie === GENS) return sansGens(o, contacts, regles[plat(o.note)] ? deviner(regles[plat(o.note)]) : (o.nature === 'revenu' ? 'Revenu/' : deviner(FOURRE_TOUT + '/'))); const [categorie, sous] = couper(loger(`${o.categorie || 'Autre'}/${o.sous ?? ''}`)); return categorie === o.categorie && sous === (o.sous ?? '') ? o : { ...o, categorie, sous }; };
-  return { fiche, liste, toutes, regles: Object.fromEntries(Object.entries(fiche?.regles ?? {}).map(([k, v]) => [k, loger(v)])), nom, nomSous, loger, deviner, ranger, icone: (cle, s) => sousDe(cle, s)?.icone ?? de(cle)?.icone ?? 'etoile', couleur: (cle, s) => sousDe(cle, s)?.couleur ?? de(cle)?.couleur ?? '#EF92C1', texte: (cle, s) => [nom(cle), nomSous(cle, s)].filter(Boolean).join(' › ') };
+  return { fiche, liste, toutes, regles: Object.fromEntries(Object.entries(fiche?.regles ?? {}).map(([k, v]) => [k, loger(v)])), nom, nomSous, loger, deviner, ranger, icone: (cle, s) => sousDe(cle, s)?.icone ?? de(cle)?.icone ?? 'etoile', couleur: (cle, s) => { const c = sousDe(cle, s)?.couleur ?? de(cle)?.couleur ?? '#F48FB1'; return c === '#F5E8AA' ? '#F48FB1' : c; }, texte: (cle, s) => [nom(cle), nomSous(cle, s)].filter(Boolean).join(' › ') };
 }
 // Son icône dans un carré à sa couleur
 export const pastille = (svg, cats, cle, s) => `<span class="fi-case" style="--c:${echapper(cats.couleur(cle, s))}">${svg(cats.icone(cle, s))}</span>`;

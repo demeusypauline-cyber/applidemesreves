@@ -2,9 +2,9 @@
    Dans toutes les sphères et à l'accueil, quand <html> porte data-style="spotify". Pour revenir en arrière : STYLE_SPOTIFY = false dans app.js.
    Le « :is(#s #s #s, …) » donne à ces règles la priorité sur design-system.css sans rien y changer. Seul dégradé : le haut de la page. */
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
-:root[data-style="spotify"] { --sp-haut: #FFC4D8; --sp-page: #FFF3F7; --sp-encre: #2A0A18; --sp-doux: #8A2F57; --sp-voile: #FFDFEA; --sp-carte: #fff; --sp-choix: #D81B66; --sp-sur: #fff; --sp-trait: #FFB3CC; --sp-vide: #FFDFEA; --sp-planche: #5E1B3B; --sp-tuile: #fff; }
-:root[data-style="spotify"][data-theme="sombre"] { --sp-mode: dark; --sp-haut: #7A1F4B; --sp-page: #140B10; --sp-encre: #FFF3F7; --sp-doux: #F0B6CC; --sp-voile: #38202C; --sp-carte: #26161E; --sp-choix: #FF7FAE; --sp-sur: #2A0A18; --sp-trait: #5A3044; --sp-vide: #38202C; --sp-planche: #FFF3F7; --sp-tuile: #26161E; }
-@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-mode: dark; --sp-haut: #7A1F4B; --sp-page: #140B10; --sp-encre: #FFF3F7; --sp-doux: #F0B6CC; --sp-voile: #38202C; --sp-carte: #26161E; --sp-choix: #FF7FAE; --sp-sur: #2A0A18; --sp-trait: #5A3044; --sp-vide: #38202C; --sp-planche: #FFF3F7; --sp-tuile: #26161E; } }
+:root[data-style="spotify"] { --sp-haut: #FF9CC5; --sp-page: #fff; --sp-encre: #240612; --sp-doux: #A0144F; --sp-voile: #FFDCEA; --sp-carte: #FFF0F6; --sp-choix: #DB1A6E; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #FFC0DA; --sp-vide: #FFDCEA; --sp-planche: #A5124F; --sp-tuile: #FFF0F6; }
+:root[data-style="spotify"][data-theme="sombre"] { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #FFF0F6; --sp-tuile: #2B0D1B; }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #FFF0F6; --sp-tuile: #2B0D1B; } }
 :is(#s #s #s, :root)[data-style="spotify"] {
   --police: Figtree, Roboto, system-ui, sans-serif; --anneau-blanc: none;
   background: var(--sp-page) !important;
@@ -35,15 +35,15 @@
   & #sphere .gr-tuile-icone { display: none !important; }
   & #sphere .gr-tuile h2 { font-size: .8rem !important; font-weight: 500 !important; margin: 0 !important; text-align: start !important; }
   & #sphere .gr-tuile b { font-size: 1.75rem !important; font-weight: 800 !important; letter-spacing: -.03em; text-align: start !important; }
-  & #sphere .gr-tuiles > .gr-tuile:first-child, & #sphere .gr > .gr-tuile { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #sphere .gr-tuiles > .gr-tuile:first-child, & #sphere .gr > .gr-tuile { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & #sphere .gr-tuile > * { justify-self: stretch !important; text-align: start !important; grid-column: 1 !important; }
-  & #sphere .gr-tuile .pj-barre { background: #5E1B3B !important; block-size: 4px !important; border-radius: 2px !important; }
-  & #sphere .gr-tuile .pj-barre i { background: #FFC2B8 !important; border-radius: 2px !important; }
+  & #sphere .gr-tuile .pj-barre { background: #A5124F !important; block-size: 4px !important; border-radius: 2px !important; }
+  & #sphere .gr-tuile .pj-barre i { background: #FF9CC5 !important; border-radius: 2px !important; }
 
   /* ---- pastilles ---- */
   & .gr-puce { background: var(--sp-voile) !important; color: var(--sp-encre) !important; border: 0 !important; box-shadow: none !important; font-weight: 500 !important; font-size: .875rem !important; }
   & .gr-puce :is(small, svg) { color: inherit !important; opacity: 1 !important; }
-  & .gr-puce:is([aria-pressed="true"], :has(input:checked)) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .gr-puce:is([aria-pressed="true"], :has(input:checked)) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
 
   /* ---- listes : image, titre, une ligne d'infos, un geste ---- */
   & .lo-cartes { gap: 0 !important; }
@@ -66,7 +66,7 @@
   & .lo-planche { border-block-end-color: var(--sp-planche) !important; }
   & .lo-couverture { box-shadow: none !important; }
   & .lo-bascule .gr-icone, & .lo-hasard-ligne .gr-icone { color: var(--sp-doux) !important; background: none !important; }
-  & .gr-plus { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & .gr-plus { background: var(--sp-plein) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
   & .gr-plus svg { stroke: var(--sp-sur) !important; color: var(--sp-sur) !important; }
   & .lo-courbe { background: var(--sp-carte) !important; border-radius: 12px !important; box-shadow: none !important; }
   & .lo-courbe text { fill: var(--sp-doux) !important; }
@@ -86,14 +86,14 @@
   /* choix côte à côte : une piste, le choix en couleur */
   & :is(.choix, .sa-onglets) { background: var(--sp-voile) !important; box-shadow: none !important; border: 0 !important; }
   & :is(.choix, .sa-onglets) button { background: none !important; box-shadow: none !important; color: var(--sp-encre) !important; }
-  & :is(.choix, .sa-onglets) button:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & :is(.choix, .sa-onglets) button:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
 
   /* boutons */
-  & #sphere .gr-pilule { border-radius: 999px !important; background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; border: 0 !important; }
+  & #sphere .gr-pilule { border-radius: 999px !important; background: var(--sp-plein) !important; color: var(--sp-sur) !important; box-shadow: none !important; border: 0 !important; }
   & #sphere .gr-pilule-claire { background: none !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; }
   & #sphere .gr-pilule * { color: inherit !important; }
   & #sphere .ma-repas-case { background: var(--sp-voile) !important; color: var(--sp-encre) !important; opacity: 1 !important; border-radius: 8px !important; }
-  & #sphere :is(.gr-bouton-filtres, .gr-rond, .sp-sport-ajouter, .gr-icone-ronde) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & #sphere :is(.gr-bouton-filtres, .gr-rond, .sp-sport-ajouter, .gr-icone-ronde) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
   & #sphere :is(.gr-bouton-filtres, .gr-rond, .sp-sport-ajouter, .gr-icone-ronde) svg { color: inherit !important; stroke: currentColor !important; }
 
   /* champs et recherche */
@@ -114,13 +114,13 @@
   & #sphere .ev-colle-champ { background: var(--sp-page) !important; border: 0 !important; border-radius: 8px !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; color: var(--sp-choix) !important; }
   & #sphere .ev-colle-champ input:not(#s, #t) { background: none !important; box-shadow: none !important; }
   & #sphere .gr-sem-jour { background: none !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; border: 0 !important; }
-  & #sphere .gr-sem-jour.gr-sem-auj { background: #FFC2B8 !important; color: #000 !important; }
+  & #sphere .gr-sem-jour.gr-sem-auj { background: #FF9CC5 !important; color: #000 !important; }
   & #sphere .gr-sem-jour :is(b, i) { color: inherit !important; }
-  & #sphere .fi-reste { background: var(--sp-choix) !important; color: var(--sp-sur) !important; border-radius: 12px !important; box-shadow: none !important; }
+  & #sphere .fi-reste { background: var(--sp-plein) !important; color: var(--sp-sur) !important; border-radius: 12px !important; box-shadow: none !important; }
   & #sphere .fi-reste :is(p, b, h2, small, button, svg) { color: inherit !important; }
-  & #sphere .sv-ouvert .sv-mois { color: #5E1B3B !important; }
+  & #sphere .sv-ouvert .sv-mois { color: #A5124F !important; }
   & #sphere .gr-icone-discrete { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--sp-doux) !important; }
-  & #sphere .gr-prop-action { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #sphere .gr-prop-action { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & #sphere .gr-prop-action :is(svg, span) { color: inherit !important; stroke: currentColor !important; }
   & #sphere .bt-photo { background: var(--sp-carte) !important; color: var(--sp-choix) !important; box-shadow: none !important; border-radius: 4px !important; }
   & #sphere .bt-etape input:not(:checked) ~ .bt-coche { background: none !important; box-shadow: inset 0 0 0 2px var(--sp-doux) !important; }
@@ -149,7 +149,7 @@
   & #sphere :is(.ev-colle > .gr-icone:last-child, #re-importer) { margin-inline-end: -10px !important; }
 
   /* ---- accueil ---- */
-  & body { background: linear-gradient(var(--sp-haut), var(--sp-page) 200px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & body { background: linear-gradient(var(--sp-haut), var(--sp-page) 210px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
   & #accueil { background: none !important; }
   & #accueil .marque, & #accueil .accroche { color: var(--sp-encre) !important; }
   & #accueil .bouton-parametres { color: var(--sp-encre) !important; }
@@ -171,7 +171,7 @@
   & #accueil :is(#jour-humeur, #jour-forme) .jour-choix { gap: 0 !important; }
   & #accueil :is(#jour-humeur, #jour-forme) .so-humeur { min-inline-size: 0 !important; min-block-size: 44px !important; padding: 0 !important; }
   & #accueil :is(#jour-humeur, #jour-forme) .so-humeur :is(svg, .so-visage) { inline-size: clamp(27px, 7.4vw, 40px) !important; block-size: clamp(27px, 7.4vw, 40px) !important; }
-  & #accueil .jour-barre i.fait { background: var(--sp-choix) !important; }
+  & #accueil .jour-barre i.fait { background: var(--sp-plein) !important; }
   & #accueil .jour-barre { background: var(--sp-voile) !important; }
   & #accueil .jour-barre-reste { background: var(--sp-page) !important; color: var(--sp-encre) !important; }
   & #accueil .raccourci { border-radius: 12px !important; box-shadow: none !important; }
@@ -184,7 +184,7 @@
   & dialog.gr-fenetre :is(h1, h2, legend, label, .gr-champ, b) { color: var(--sp-encre) !important; }
   & dialog.gr-fenetre .gr-form > .gr-actions { background: var(--sp-page) !important; box-shadow: none !important; }
   & dialog.gr-fenetre .gr-entete { background: var(--sp-page) !important; box-shadow: none !important; }
-  & dialog.gr-fenetre .gr-rond { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & dialog.gr-fenetre .gr-rond { background: var(--sp-plein) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
   & dialog.gr-fenetre .gr-rond svg { color: inherit !important; stroke: currentColor !important; }
   & dialog.gr-fenetre .re-avatar b { color: inherit !important; }
   & dialog.gr-fenetre :is(.re-arbre-ami, .re-figurant, .re-arbre-pers) { background: var(--sp-page) !important; color: var(--sp-encre) !important; }
@@ -196,10 +196,10 @@
   & dialog.gr-fenetre .gr-recherche input { background: none !important; }
   & dialog.gr-fenetre ::placeholder { color: var(--sp-doux) !important; }
   & dialog.gr-fenetre .gr-icone { background: none !important; color: var(--sp-encre) !important; box-shadow: none !important; }
-  & dialog.gr-fenetre .lo-ajout-photo { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & dialog.gr-fenetre .lo-ajout-photo { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & dialog.gr-fenetre .lo-apercu { background: var(--sp-carte) !important; color: var(--sp-choix) !important; border-radius: 4px !important; }
   & dialog.gr-fenetre .gr-pilule { background: none !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 1px var(--sp-trait) !important; border: 0 !important; border-radius: 999px !important; font-weight: 700 !important; }
-  & dialog.gr-fenetre .gr-pilule[type=submit] { background: var(--sp-choix) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
+  & dialog.gr-fenetre .gr-pilule[type=submit] { background: var(--sp-plein) !important; color: var(--sp-sur) !important; box-shadow: none !important; }
   & dialog.gr-fenetre .gr-pilule * { color: inherit !important; }
   & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file]), select, textarea) { padding-inline: 12px !important; }
   & dialog.gr-fenetre .gr-entete :is(input, h1) { background: none !important; padding-inline: 0 !important; font-weight: 800 !important; }
@@ -208,7 +208,7 @@
   & .lo-encadre .lo-resume { background: none !important; color: var(--sp-encre) !important; }
   & .lo-dates-mini i { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--sp-doux) !important; padding-inline: 0 !important; }
   & .lo-num { background: var(--sp-voile) !important; color: var(--sp-encre) !important; box-shadow: none !important; border: 0 !important; }
-  & .lo-num[data-s="fini"] { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .lo-num[data-s="fini"] { background: var(--sp-plein) !important; color: var(--sp-sur) !important; }
   & #lo-dlg-apercu .lo-annee h2, & #lo-dlg-apercu .lo-annee h2 small { color: var(--sp-doux) !important; opacity: 1; }
   & .lo-mini .lo-planche { border-block-end-color: var(--sp-planche) !important; }
 }
@@ -221,7 +221,7 @@
 /* ---- barres de recherche, comme Spotify : un bloc plein sans bordure, coins peu arrondis, grande loupe, texte en gras.
    Clair : blush ; sombre : blanc. L'encre est noire dans les deux. Dans une fiche, la case « chercher ou ajouter » prend la couleur des autres champs. Mêmes règles dans methode-des-j/spotify.css. ---- */
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & { --rech-fond: #FFDFEA; --rech-encre: #000; --rech-doux: #5E1B3B; }
+  & { --rech-fond: #FFDCEA; --rech-encre: #000; --rech-doux: #A5124F; }
   &[data-theme="sombre"] { --rech-fond: #fff; }
   @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) { --rech-fond: #fff; } }
   & :is(.lo-cherche-champ, .lo-nouvelle) { --rech-fond: var(--sp-voile); --rech-encre: var(--sp-encre); --rech-doux: var(--sp-doux); }
@@ -258,7 +258,7 @@
   /* agenda des dates : flèches de côté, jours aux couleurs de la page */
   & #sphere [data-annee="-1"] svg { rotate: -90deg; } & #sphere [data-annee="1"] svg { rotate: 90deg; }
   & #sphere .re-an-j { background: var(--sp-voile) !important; }
-  & #sphere .re-an-ev { background: var(--sp-choix) !important; }
+  & #sphere .re-an-ev { background: var(--sp-plein) !important; }
   & #sphere .re-an-mois small { color: var(--sp-doux) !important; }
   & #sphere .re-rangee { align-items: start !important; }
 
@@ -360,12 +360,12 @@
 .sp-semaines li { display: grid; grid-template-rows: auto minmax(4px, var(--h)); align-content: end; justify-items: center; gap: 4px; block-size: 100%; }
 .sp-semaines b { font-size: .75rem; }
 .sp-semaines i { inline-size: 100%; block-size: 100%; border-radius: 4px; background: var(--sp-carte); }
-.sp-semaines .sp-courante i { background: var(--sp-choix); }
+.sp-semaines .sp-courante i { background: var(--sp-plein); }
 .sp-enlever { display: grid; margin: 24px auto 0; }
 :is(#s #s #s, :root)[data-style="spotify"] {
   /* classement : ma ligne en couleur, lisible dans les deux modes */
   & #sphere .sp-cl-joueur { padding-inline: 0 !important; }
-  & #sphere .sp-cl-joueur.sp-cl-moi { background: var(--sp-choix) !important; border-radius: 12px !important; padding-inline: 12px !important; margin-inline: -12px !important; }
+  & #sphere .sp-cl-joueur.sp-cl-moi { background: var(--sp-plein) !important; border-radius: 12px !important; padding-inline: 12px !important; margin-inline: -12px !important; }
   & #sphere .sp-cl-joueur.sp-cl-moi :is(b, small, strong, .sp-cl-diff) { color: var(--sp-sur) !important; }
   & #sphere .sp-cl-joueur .sp-cl-rang { background: var(--sp-carte) !important; color: var(--sp-encre) !important; }
   & #sphere .sp-cl-joueur:not(.sp-cl-moi) .sp-cl-diff { color: var(--sp-encre) !important; }
@@ -405,7 +405,7 @@
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
   /* ma vie en semaines : le vécu et ce qui reste se distinguent aussi en sombre */
-  & #sphere .vie-grille i[data-e="vecue"]:not([style*="--c"]) { background: #FF7FAE !important; }
+  & #sphere .vie-grille i[data-e="vecue"]:not([style*="--c"]) { background: #FF5FA2 !important; }
   & #sphere .vie-grille i[data-e="maintenant"] { background: var(--sp-encre) !important; }
   /* réglages : un trait doux entre les parties */
   & #sphere .param-zone { border-color: var(--sp-carte) !important; }
@@ -424,7 +424,7 @@
 /* ---- mon année : de grands blocs de couleur, un chiffre, un classement ---- */
 :is(#s #s #s, :root)[data-style="spotify"] {
   & #accueil #annee-accueil { margin-block-start: 30px; }
-  & #accueil .annee-carte { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: #D81B66; color: #fff; text-decoration: none; }
+  & #accueil .annee-carte { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: #DB1A6E; color: #fff; text-decoration: none; }
   & #accueil .annee-carte b { font-size: 2.2rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
   & #accueil .annee-carte span { flex: 1; font-size: 1.05rem; font-weight: 700; }
   & #accueil .annee-carte svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -436,11 +436,11 @@
   & #sphere .an-blocs { columns: 1; column-gap: 14px; }
   @media (min-width: 700px) { & #sphere .an-blocs { columns: 2; } }
   @media (min-width: 1100px) { & #sphere .an-blocs { columns: 3; } }
-  & #sphere .an-bloc { --a-fond: #D81B66; --a-encre: #fff; --a-voile: #FF7FAE; break-inside: avoid; margin-block-end: 14px; padding: 20px 18px; border-radius: 16px; background: var(--a-fond); color: var(--a-encre); }
-  & #sphere .an-bloc:nth-child(5n + 2) { --a-fond: #FFC2B8; --a-encre: #000; --a-voile: #fff; }
-  & #sphere .an-bloc:nth-child(5n + 3) { --a-fond: #5E1B3B; --a-encre: #fff; --a-voile: #D81B66; }
-  & #sphere .an-bloc:nth-child(5n + 4) { --a-fond: #FF7FAE; --a-encre: #000; --a-voile: #FFDFEA; }
-  & #sphere .an-bloc:nth-child(5n + 5) { --a-fond: #FFDFEA; --a-encre: #000; --a-voile: #FF7FAE; }
+  & #sphere .an-bloc { --a-fond: #DB1A6E; --a-encre: #fff; --a-voile: #FF5FA2; break-inside: avoid; margin-block-end: 14px; padding: 20px 18px; border-radius: 16px; background: var(--a-fond); color: var(--a-encre); }
+  & #sphere .an-bloc:nth-child(5n + 2) { --a-fond: #FF9CC5; --a-encre: #000; --a-voile: #fff; }
+  & #sphere .an-bloc:nth-child(5n + 3) { --a-fond: #A5124F; --a-encre: #fff; --a-voile: #DB1A6E; }
+  & #sphere .an-bloc:nth-child(5n + 4) { --a-fond: #FF5FA2; --a-encre: #000; --a-voile: #FFDCEA; }
+  & #sphere .an-bloc:nth-child(5n + 5) { --a-fond: #FFDCEA; --a-encre: #000; --a-voile: #FF5FA2; }
   & #sphere .an-bloc * { color: var(--a-encre) !important; }
   & #sphere .an-lien { text-decoration: none; } & #sphere .an-bloc h3 { margin: 0; font-size: 1rem; font-weight: 700; }
   & #sphere .an-bloc strong { display: block; margin-block-start: 6px; font-size: clamp(3rem, 15vw, 4.2rem); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
@@ -463,9 +463,9 @@
 }
 /* ---- fenêtre d'un match : les joueurs dans les mêmes champs que le reste, lisibles dans les deux modes ---- */
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & .sp-match .sp-bande { min-block-size: 48px; padding: 0 12px; border-radius: 4px !important; background: #FFDFEA !important; }
-  &[data-theme="sombre"] .sp-match .sp-bande { background: #5E1B3B !important; }
-  @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) .sp-match .sp-bande { background: #5E1B3B !important; } }
+  & .sp-match .sp-bande { min-block-size: 48px; padding: 0 12px; border-radius: 4px !important; background: #FFDCEA !important; }
+  &[data-theme="sombre"] .sp-match .sp-bande { background: #A5124F !important; }
+  @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) .sp-match .sp-bande { background: #A5124F !important; } }
   & .sp-match .sp-bande input:not(#s) { min-block-size: 48px; padding: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
   & .sp-match .sp-bande:focus-within { box-shadow: 0 0 0 2px var(--sp-choix) !important; }
   & .sp-match .sp-bande :is(b, input, .sp-bande-elo, em):not(#s) { color: var(--sp-encre) !important; font-weight: 600; }
@@ -483,14 +483,14 @@
   &[data-theme="sombre"] { --case-coche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E"); }
   @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) { --case-coche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E"); } }
   & :is(.jo-element, .vg-item, .gr-regle, .re-fiche li) input[type="checkbox"]:not(#s) { appearance: none; -webkit-appearance: none; flex: none; inline-size: 24px !important; block-size: 24px !important; min-block-size: 0 !important; margin: 0; padding: 0; border: 0; border-radius: 50% !important; background: transparent !important; box-shadow: inset 0 0 0 2px var(--sp-choix) !important; cursor: pointer; }
-  & :is(.jo-element, .vg-item, .gr-regle, .re-fiche li) input[type="checkbox"]:checked:not(#s) { background: var(--sp-choix) var(--case-coche) center / 16px no-repeat !important; }
+  & :is(.jo-element, .vg-item, .gr-regle, .re-fiche li) input[type="checkbox"]:checked:not(#s) { background: var(--sp-plein) var(--case-coche) center / 16px no-repeat !important; }
   & .gr-puce .cy-pastille { box-shadow: 0 0 0 1.5px currentColor !important; }
   & #re-dlg-ecrire .lo-geste { display: grid !important; place-items: center !important; flex: none !important; inline-size: 40px !important; block-size: 40px !important; min-inline-size: 0 !important; min-block-size: 0 !important; padding: 0 !important; border-radius: 50% !important; }
   & .bt-edit-etape, & .bt-edit-etape > *, & .bt-edit-deux > * { min-inline-size: 0 !important; max-inline-size: 100% !important; }
   & .bt-edit-etape { grid-template-columns: minmax(0, 1fr) !important; } & .bt-edit-deux { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre:not(#s) { background: #000 !important; }
-:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre i:not(#s) { background: #FF7FAE !important; }
+:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre i:not(#s) { background: #FF5FA2 !important; }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] dialog .ob-barre em:not(#s) { background: #fff !important; }
 
 /* ---- Fenêtres : recherche, grille de vie, tâche, linge, titres longs ---- */
@@ -517,7 +517,7 @@
   & .ob-revue-nom:not(#s) { all: unset; flex: 1; min-inline-size: 0; min-block-size: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sp-encre) !important; }
   & .ob-revue-nom:focus-visible:not(#s) { box-shadow: 0 0 0 2px var(--sp-choix) !important; border-radius: 8px; }
 }
-:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] { & .fi-piste:not(#s) { background: #000 !important; } & .fi-rempli:not(#s) { background: var(--sp-choix) !important; } & .fi-rempli.fi-depasse:not(#s) { background: #FFC2B8 !important; } }
+:is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] { & .fi-piste:not(#s) { background: #000 !important; } & .fi-rempli:not(#s) { background: var(--sp-plein) !important; } & .fi-rempli.fi-depasse:not(#s) { background: #FF9CC5 !important; } }
 :is(#s #s #s, :root)[data-style="spotify"] {
   & .ma-vignette:not(#s), & .in-case:not([style*="background"], #s), & .in-apercu:not(#s) { background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
   & .ma-prix:not(#s) { color: var(--sp-encre) !important; }
@@ -537,8 +537,8 @@
   & .sp-guide .fi-piste:not(#s) { background: var(--sp-carte) !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & :is(.ci-piste):not(#s) { stroke: var(--sp-carte) !important; } & .ci-arc:not(#s) { stroke: var(--sp-choix) !important; } & .ci-notes i:not(#s) { background: var(--sp-carte) !important; } & .ci-notes em:not(#s) { background: var(--sp-choix) !important; }
-  & #sphere .lo-tri [aria-pressed="true"]:not(#s) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; } & #sphere .lo-tri [aria-pressed="true"]:not(#s) svg { color: inherit !important; stroke: currentColor !important; }
+  & :is(.ci-piste):not(#s) { stroke: var(--sp-carte) !important; } & .ci-arc:not(#s) { stroke: var(--sp-choix) !important; } & .ci-notes i:not(#s) { background: var(--sp-carte) !important; } & .ci-notes em:not(#s) { background: var(--sp-plein) !important; }
+  & #sphere .lo-tri [aria-pressed="true"]:not(#s) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; } & #sphere .lo-tri [aria-pressed="true"]:not(#s) svg { color: inherit !important; stroke: currentColor !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
   & #sphere .gr-stat.jo-memo[data-teinte]:not(.sa-carte, #s, #t) { background: var(--m) !important; } & #sphere .jo-memo[data-teinte]:not(#s) * { color: var(--mt) !important; }
@@ -549,17 +549,17 @@
   & #sphere .jo-memo .jo-ouvrir-memo:not(#s) { padding: 0 !important; } & #sphere .jo-memo[data-teinte] .jo-vu:not(#s, #t) svg { color: var(--mt) !important; stroke: var(--mt) !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & .vie-an i:not([style*="--c"], #s) { background: var(--sp-carte) !important; } & .vie-an i[data-e="vecue"]:not([style*="--c"], #s) { background: #FF7FAE !important; }
-  & .ob-b[data-p="1"] .ob-b-nom:not(#s)::before { background: var(--sp-choix) !important; } & dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
+  & .vie-an i:not([style*="--c"], #s) { background: var(--sp-carte) !important; } & .vie-an i[data-e="vecue"]:not([style*="--c"], #s) { background: #FF5FA2 !important; }
+  & .ob-b[data-p="1"] .ob-b-nom:not(#s)::before { background: var(--sp-plein) !important; } & dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & .ob-jalons:not(#s) { background: #FFDFEA; overflow: hidden; } & .ob-jalons i:not(#s) { background: var(--sp-choix) !important; } & dialog .ob-jalons u:not(#s) { background: #fff !important; } & dialog .ob-carte:not(#s) .ob-jalons em { background: var(--sp-encre) !important; }
+  & .ob-jalons:not(#s) { background: #FFDCEA; overflow: hidden; } & .ob-jalons i:not(#s) { background: var(--sp-plein) !important; } & dialog .ob-jalons u:not(#s) { background: #fff !important; } & dialog .ob-carte:not(#s) .ob-jalons em { background: var(--sp-encre) !important; }
   &[data-theme="sombre"] dialog .ob-jalons u:not(#s) { background: var(--sp-carte) !important; }
   & .ob-etat[data-etat="En avance"]:not(#s, #t) { color: #000 !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & .param-tailles button:not(#s) { background: var(--sp-carte); color: var(--sp-encre); } & .param-tailles [aria-checked="true"]:not(#s) { background: var(--sp-choix); color: var(--sp-sur); }
-  & .param-inter i:not(#s) { background: var(--sp-carte); } & .param-inter i:not(#s)::after { background: var(--sp-encre); } & .param-inter[aria-checked="true"] i:not(#s) { background: var(--sp-choix); } & .param-inter[aria-checked="true"] i:not(#s)::after { background: var(--sp-sur); }
+  & .param-tailles button:not(#s) { background: var(--sp-carte); color: var(--sp-encre); } & .param-tailles [aria-checked="true"]:not(#s) { background: var(--sp-plein); color: var(--sp-sur); }
+  & .param-inter i:not(#s) { background: var(--sp-carte); } & .param-inter i:not(#s)::after { background: var(--sp-encre); } & .param-inter[aria-checked="true"] i:not(#s) { background: var(--sp-plein); } & .param-inter[aria-checked="true"] i:not(#s)::after { background: var(--sp-sur); }
   & .param-tiree:not(#s) { background: var(--sp-voile); }
   /* contraste renforcé : plus aucun texte adouci, des contours plus épais */
   &[data-contraste="oui"] { --sp-doux: var(--sp-encre); }
@@ -569,22 +569,22 @@
 }
 /* plus de gris : les pistes et les cases vides prennent la couleur des cartes, une seule couleur de barres */
 :is(#s #s #s, :root)[data-style="spotify"] {
-  & .hb-piste:not(#s), & .hb-case:not(.hb-fait, .hb-repos, #s), & .re-an-j:not(.re-an-ev, .re-an-vide, #s) { background: var(--sp-carte) !important; } & .hb-barres .hb-barre .hb-rempli:not(#s) { background: var(--sp-choix) !important; }
-  & .hb-barre.hb-faible .hb-rempli:not(#s) { background: #FFC2B8 !important; } & .hb-barre.hb-forte .hb-rempli:not(#s) { background: var(--sp-choix) !important; } & .hb-heures .hb-barre:not(.hb-forte) .hb-rempli:not(#s) { background: #FF7FAE !important; }
-  & .hb-case.hb-repos:not(#s) { background: none !important; box-shadow: inset 0 0 0 1px var(--sp-carte) !important; } & .hb-case.hb-fait:not(#s) { background: var(--sp-choix) !important; }
-  &[data-theme="sombre"] .hb-heures .hb-barre:not(.hb-forte) .hb-rempli:not(#s) { background: #D81B66 !important; } &[data-theme="sombre"] .hb-valeur:not(#s) { color: #FF7FAE !important; }
-  &[data-theme="sombre"] .jour #liste-raccourcis li:nth-child(5n + 4) .raccourci-icone:not(#s) { background: #FFDFEA !important; color: #000 !important; }
+  & .hb-piste:not(#s), & .hb-case:not(.hb-fait, .hb-repos, #s), & .re-an-j:not(.re-an-ev, .re-an-vide, #s) { background: var(--sp-carte) !important; } & .hb-barres .hb-barre .hb-rempli:not(#s) { background: var(--sp-plein) !important; }
+  & .hb-barre.hb-faible .hb-rempli:not(#s) { background: #FF9CC5 !important; } & .hb-barre.hb-forte .hb-rempli:not(#s) { background: var(--sp-plein) !important; } & .hb-heures .hb-barre:not(.hb-forte) .hb-rempli:not(#s) { background: #FF5FA2 !important; }
+  & .hb-case.hb-repos:not(#s) { background: none !important; box-shadow: inset 0 0 0 1px var(--sp-carte) !important; } & .hb-case.hb-fait:not(#s) { background: var(--sp-plein) !important; }
+  &[data-theme="sombre"] .hb-heures .hb-barre:not(.hb-forte) .hb-rempli:not(#s) { background: #DB1A6E !important; } &[data-theme="sombre"] .hb-valeur:not(#s) { color: #FF5FA2 !important; }
+  &[data-theme="sombre"] .jour #liste-raccourcis li:nth-child(5n + 4) .raccourci-icone:not(#s) { background: #FFDCEA !important; color: #000 !important; }
 }
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] {
   & .hb-case:not(.hb-fait, .hb-repos, #s, #t) { background: #000 !important; } & .hb-case.hb-repos:not(#s, #t) { box-shadow: inset 0 0 0 1px #000 !important; }
-  & .hb :is(b, .hb-serie):not(#s) { color: #FF7FAE !important; }
+  & .hb :is(b, .hb-serie):not(#s) { color: #FF5FA2 !important; }
 }
 
 /* 29 décembre 2026 : lisible en sombre, deux colonnes sur tablette */
 :is(#s #s #s, :root)[data-style="spotify"][data-theme="sombre"] {
-  & .gr-anneau-vue path[style*="var(--wine)"]:not(#s) { fill: #5E1B3B !important; } & .gr-anneau-vue path[style*="#000"]:not(#s) { fill: #fff !important; }
-  & .gr-anneau-vue path.gr-part-foncee:not(#s) { stroke: #FFDFEA !important; stroke-width: .7 !important; }
-  & #sphere .hb-bilan b:not(#s) { color: var(--sp-choix) !important; } & .ma-semaine.fi-piste:not(#s):not(#t) { background: #5E1B3B !important; }
+  & .gr-anneau-vue path[style*="var(--wine)"]:not(#s) { fill: #A5124F !important; } & .gr-anneau-vue path[style*="#000"]:not(#s) { fill: #fff !important; }
+  & .gr-anneau-vue path.gr-part-foncee:not(#s) { stroke: #FFDCEA !important; stroke-width: .7 !important; }
+  & #sphere .hb-bilan b:not(#s) { color: var(--sp-choix) !important; } & .ma-semaine.fi-piste:not(#s):not(#t) { background: #A5124F !important; }
 }
 @media (min-width: 720px) {
   :is(#s #s #s, :root)[data-style="spotify"] #sphere #gr-liste.gr-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 28px !important; } :is(#s #s #s, :root)[data-style="spotify"] #sphere #gr-liste > .gr-vide { grid-column: 1 / -1; }

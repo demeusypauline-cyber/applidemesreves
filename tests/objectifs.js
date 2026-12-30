@@ -169,7 +169,7 @@ const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setMin
     await p.fill('#pj-dlg-projet [name=nom]', nom); await p.click(`#pj-dlg-projet .gr-puce:has-text("${teinte}")`);
     await p.click('#pj-dlg-projet button[type=submit]'); await p.waitForTimeout(300);
   };
-  await nouveauProjet('Thèse', 'Rose doux'); await nouveauProjet('Appli', 'Pêche');
+  await nouveauProjet('Thèse', 'Rose doux'); await nouveauProjet('Appli', 'Rose bonbon');
   let pj = (await tous(p)).filter((x) => x.nature === 'projet');
   ok(pj.length === 2 && pj.find((x) => x.nom === 'Thèse').teinte === 'var(--rose-doux)' && await p.$$eval('.pj-carte', (c) => c.length) === 2, 'Projets : deux projets créés avec leur teinte');
   const idDe = (nom) => pj.find((x) => x.nom === nom).id;

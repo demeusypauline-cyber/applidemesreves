@@ -2,27 +2,27 @@
 :root {
   color-scheme: light dark;
   /* Palette officielle — répartition indicative des surfaces et accents */
-  --creme: #FFF3F7;           /* 54 % — fond dominant */
-  --blush: #FFDFEA;           /* 20 % — surfaces douces */
-  --wine: #5E1B3B;            /* 10 % — titres et contrastes */
+  --creme: #FFF0F6;           /* 54 % — fond dominant */
+  --blush: #FFDCEA;           /* 20 % — surfaces douces */
+  --wine: #A5124F;            /* 10 % — titres et contrastes */
   --framboise-profond: var(--wine);
-  --framboise: #D81B66;       /* 8 % — actions et signature */
-  --rose-doux: #FF7FAE;        /* 4 % — accent secondaire */
-  --jaune-beurre: #FFC2B8;    /* 4 % — accent secondaire, même poids que le rose doux */
+  --framboise: #DB1A6E;       /* 8 % — actions et signature */
+  --rose-doux: #FF5FA2;        /* 4 % — accent secondaire */
+  --jaune-beurre: #FF9CC5;    /* 4 % — accent secondaire, même poids que le rose doux */
   --rose-sphere: var(--framboise);
 
   /* Thème clair */
   --fond: var(--creme);
   --surface: #FFFEFC;
   --surface-2: var(--blush);  /* blush : pistes, puces et surfaces secondaires */
-  --texte: #38252E;           /* encre prune */
+  --texte: #48172E;           /* encre prune */
   --texte-2: #927783;         /* prune doux */
-  --trait: rgb(56 37 46 / 0.07);
+  --trait: rgb(72 23 46 / 0.07);
   --accent: var(--framboise); /* framboise : action et sélection */
   --sur-accent: #FFFFFF;
-  --ombre: 0 6px 20px rgb(216 27 102 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04);
+  --ombre: 0 6px 20px rgb(219 26 110 / 0.10), 0 1px 3px rgb(72 23 46 / 0.04);
   --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
-  --fond-pastel: #FFF3F7;
+  --fond-pastel: #FFF0F6;
 
   --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --marge: 1.1rem;
@@ -39,15 +39,15 @@
 /* Thème sombre : prune très foncé, mêmes accents. Automatique ou forcé dans Paramètres › Général. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --fond: #201820; --surface: #2B222B; --surface-2: #432936;
-    --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(248 237 242 / 0.08);
-    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
+    --fond: #12050B; --surface: #2B0D1B; --surface-2: #48172E;
+    --texte: #FFF0F6; --texte-2: #BBA5B0; --trait: rgb(255 240 246 / 0.08);
+    --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B0D1B;
   }
 }
 :root[data-theme="sombre"] {
-  --fond: #201820; --surface: #2B222B; --surface-2: #432936;
-  --texte: #F8EDF2; --texte-2: #BBA5B0; --trait: rgb(248 237 242 / 0.08);
-  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B222B;
+  --fond: #12050B; --surface: #2B0D1B; --surface-2: #48172E;
+  --texte: #FFF0F6; --texte-2: #BBA5B0; --trait: rgb(255 240 246 / 0.08);
+  --ombre: 0 6px 20px rgb(0 0 0 / 0.25); --pastel-melange: 22%; --fond-pastel: #2B0D1B;
   color-scheme: dark;
 }
 :root[data-theme="clair"] { color-scheme: light; }
@@ -852,44 +852,44 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 
 /* ================= DA éditoriale framboise — décembre 2026 ================= */
 :root {
-  --framboise: #D81B66;
-  --rose-doux: #FF7FAE;
-  --blush: #FFDFEA;
-  --framboise-profond: #A8124C;
-  --jaune-beurre: #FFC2B8;
-  --creme: #FFF3F7;
+  --framboise: #DB1A6E;
+  --rose-doux: #FF5FA2;
+  --blush: #FFDCEA;
+  --framboise-profond: #A5124F;
+  --jaune-beurre: #FF9CC5;
+  --creme: #FFF0F6;
 
   --fond: var(--creme);
   --surface: #FFFFFF;
   --surface-2: var(--blush);
-  --texte: #38252E;
+  --texte: #48172E;
   --texte-2: #927783;
   --trait: rgb(90 43 62 / 0.10);
   --accent: var(--framboise);
   --sur-accent: #FFFFFF;
-  --ombre: 0 8px 26px rgb(168 18 76 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
+  --ombre: 0 8px 26px rgb(165 18 79 / 0.08), 0 1px 3px rgb(72 23 46 / 0.04);
   --rose-sphere: var(--framboise);
   --police-titre: Georgia, 'Times New Roman', serif;
   --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --fond: #201820;
-    --surface: #2B222B;
-    --surface-2: #432936;
-    --texte: #F8EDF2;
+    --fond: #12050B;
+    --surface: #2B0D1B;
+    --surface-2: #48172E;
+    --texte: #FFF0F6;
     --texte-2: #BBA5B0;
-    --trait: rgb(248 237 242 / 0.10);
+    --trait: rgb(255 240 246 / 0.10);
     --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
   }
 }
 :root[data-theme="sombre"] {
-  --fond: #201820;
-  --surface: #2B222B;
-  --surface-2: #432936;
-  --texte: #F8EDF2;
+  --fond: #12050B;
+  --surface: #2B0D1B;
+  --surface-2: #48172E;
+  --texte: #FFF0F6;
   --texte-2: #BBA5B0;
-  --trait: rgb(248 237 242 / 0.10);
+  --trait: rgb(255 240 246 / 0.10);
   --ombre: 0 8px 26px rgb(0 0 0 / 0.25);
 }
 h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025em; }
@@ -1163,39 +1163,39 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
    comme repères secondaires. Aucun comportement applicatif n'est modifié.
 */
 :root {
-  --fond: #FFF3F7;
+  --fond: #FFF0F6;
   --surface: #FFFFFF;
-  --surface-2: #F8E7ED;
-  --texte: #38252E;
+  --surface-2: #FFF0F6;
+  --texte: #48172E;
   --texte-2: #927783;
   --trait: rgb(90 43 62 / .11);
-  --accent: #D81B66;
+  --accent: #DB1A6E;
   --sur-accent: #FFFFFF;
-  --ombre: 0 10px 30px rgb(93 43 63 / .065), 0 2px 6px rgb(56 37 46 / .035);
-  --ombre-flottante: 0 14px 34px rgb(168 18 76 / .16);
+  --ombre: 0 10px 30px rgb(93 43 63 / .065), 0 2px 6px rgb(72 23 46 / .035);
+  --ombre-flottante: 0 14px 34px rgb(165 18 79 / .16);
   --rayon-int: 16px;
   --rayon: 24px;
   --police-titre: Georgia, 'Times New Roman', serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --fond: #201820;
-    --surface: #2B222B;
-    --surface-2: #432936;
-    --texte: #F8EDF2;
+    --fond: #12050B;
+    --surface: #2B0D1B;
+    --surface-2: #48172E;
+    --texte: #FFF0F6;
     --texte-2: #BBA5B0;
-    --trait: rgb(248 237 242 / .11);
+    --trait: rgb(255 240 246 / .11);
     --ombre: 0 10px 30px rgb(0 0 0 / .20);
     --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
   }
 }
 :root[data-theme="sombre"] {
-  --fond: #201820;
-  --surface: #2B222B;
-  --surface-2: #432936;
-  --texte: #F8EDF2;
+  --fond: #12050B;
+  --surface: #2B0D1B;
+  --surface-2: #48172E;
+  --texte: #FFF0F6;
   --texte-2: #BBA5B0;
-  --trait: rgb(248 237 242 / .11);
+  --trait: rgb(255 240 246 / .11);
   --ombre: 0 10px 30px rgb(0 0 0 / .20);
   --ombre-flottante: 0 14px 34px rgb(0 0 0 / .32);
 }
@@ -1491,7 +1491,7 @@ p { text-wrap: pretty; }
   --rose-sphere: var(--rose-doux);
   --fond-pastel: var(--creme);
   --pastel-melange: 18%;
-  --trait: rgb(168 18 76 / .13);
+  --trait: rgb(165 18 79 / .13);
 }
 :root[data-theme="sombre"] {
   --jaune: #8C7540;
@@ -1790,8 +1790,8 @@ p { text-wrap: pretty; }
 .cy-jour[data-p]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--rose-sphere); }
 .cy-jour[data-p="soir"]::before { clip-path: inset(50% 0 0 0); }
 .cy-jour[data-p="matin"]::before { clip-path: inset(0 0 50% 0); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; } }
-:root[data-theme="dark"] .cy-jour[data-p] { text-shadow: 0 0 2px #1d0f16, 0 0 3px #1d0f16, 0 0 5px #1d0f16; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cy-jour[data-p] { text-shadow: 0 0 2px #12050B, 0 0 3px #12050B, 0 0 5px #12050B; } }
+:root[data-theme="dark"] .cy-jour[data-p] { text-shadow: 0 0 2px #12050B, 0 0 3px #12050B, 0 0 5px #12050B; }
 .bt-puce-moment svg { inline-size: 1.2rem; block-size: 1.2rem; vertical-align: -0.25em; margin-inline-end: 4px; }
 .bt-moment-ico { display: inline-flex; align-items: center; gap: 4px; }
 .bt-moment-ico svg { inline-size: 1rem; block-size: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
@@ -2004,7 +2004,7 @@ p { text-wrap: pretty; }
 .lo-choix .gr-puce[data-c="5"]:has(input:checked) { background: #B8E6E3; }
 .lo-choix .gr-puce[data-c="6"]:has(input:checked) { background: #F9CFA6; }
 .lo-choix .gr-puce[data-c="7"]:has(input:checked) { background: #D3D3E6; }
-.lo-choix .gr-puce[data-c="8"]:has(input:checked) { background: #E6B8D4; }
+.lo-choix .gr-puce[data-c="8"]:has(input:checked) { background: #FFC0DA; }
 
 /* loupe : bouton rond sans texte ; le champ de recherche n'apparaît que liste ouverte */
 .lo-choix-bouton { inline-size: 36px; block-size: 36px; border-radius: 999px; background: var(--surface-2); }
