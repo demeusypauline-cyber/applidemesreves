@@ -6,7 +6,7 @@ import { tousLesObjets, ecrireObjet, enregistrerObjet, supprimerObjet } from '..
 import { charger, euros, auj } from './finances.js';
 import { choixPersonne } from './dettes.js';
 import { garder, plat } from './categories.js';
-import { nombre, mouvements, soldesParCompte, prochaineEcheance, plusJours } from './comptes.js';
+import { nombre, mouvements, soldesParCompte } from './comptes.js';
 
 // ---------- Lire un fichier SQLite ----------
 export function lireSqlite(tampon) {
@@ -91,9 +91,7 @@ export function convertir(T, cats, choix, aujourdhui) {
   const parNom = (l) => l.reduce((m, t) => m.set(t.name.trim(), [...(m.get(t.name.trim()) ?? []), t]), new Map()), prevus = parNom(les('prevu')), rythme = (t) => ({ tous: t.period_length || 1, periodicite: { 1: 'jour', 2: 'semaine', 3: 'mois', 4: 'an' }[t.reoccurrence] ?? 'mois' });
   const abonner = (nom, t, debut, sautes = []) => { fiches.push({ ...base(t), id: id('abo-' + plat(nom).replace(/ /g, '-')), nature: 'abonnement', nom, note: undefined, ...rang(t), ...rythme(t), debut, fin: t.end_date ? moment(t.end_date).date : '', date: undefined, sautes, personne: '', paye: 'moi', part: 0 }); compter('abonnements'); };
   for (const [nom, l] of prevus) { const t = l.find((x) => moment(x.date_created).date > aujourdhui.date) ?? l.at(-1); abonner(nom, t, moment(t.date_created).date, l.filter((x) => x !== t).map((x) => moment(x.date_created).date)); }
-  // plus rien de prévu dans Cashew, mais déjà payé comme abonnement : gardé, il reprend à sa prochaine date (les mois passés ne sont pas recomptés)
-  for (const [nom, l] of parNom(depenses.filter((t) => t.type === 1 && t.name.trim()))) { if ([...prevus.keys()].some((n) => plat(n) === plat(nom))) continue; const t = l.reduce((a, b) => (b.date_created > a.date_created ? b : a)); if (t.end_date && moment(t.end_date).date <= aujourdhui.date) continue;
-    const suite = prochaineEcheance({ ...rythme(t), debut: moment(t.date_created).date }, plusJours(aujourdhui.date, 1)); if (suite) abonner(nom, t, suite); }
+  // plus rien de prévu dans Cashew : l'abonnement n'est plus actif, seules ses anciennes dépenses arrivent (décision de Pauline)
   const regles = Object.fromEntries((T.associated_titles ?? []).map((r) => [plat(r.title), ou.get(r.category_fk)]).filter(([, v]) => v).map(([k, v]) => [k, v.join('/')]));
   return { fiches: fiches.map((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined))), liste, neuves, regles, n };
 }
