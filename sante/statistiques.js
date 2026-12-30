@@ -27,7 +27,7 @@ const carte = (titre, corps, icone, svg) => `<section class="sa-carte"><h2>${ico
 const vide = (t) => `<p class="sa-vide" role="status"><svg class="sa-vide-svg" viewBox="0 0 40 8" aria-hidden="true"><circle cx="8" cy="4" r="2.6"/><circle cx="20" cy="4" r="2.6"/><circle cx="32" cy="4" r="2.6"/></svg><span class="sr">${t}</span></p>`;
 
 // courbe lissée en tracé de Bézier (Catmull-Rom) pour la courbe de présence au lit
-function lisse(pts) {
+export function lisse(pts) {
   if (pts.length < 3) return pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -37,15 +37,15 @@ function lisse(pts) {
   }
   return d;
 }
-// courbe droite (peu lissée, pour garder la précision) ; les jours sans mesure ne sont pas reliés.
+// Courbe toujours lissée (elle passe par chaque point, sans jamais les dépasser) ; les jours sans mesure ne sont pas reliés.
 // Sous chaque tronçon : le même dégradé doux que la courbe de présence au lit (couleur de la courbe → transparent, jusqu'à la base).
-export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, lisser = false, paliers = null, sansPoints = false) {
-  let d = '', depuis = null; const troncons = []; let cours = [];
-  for (const p of pts) { if (p === null) { depuis = null; if (cours.length) troncons.push(cours); cours = []; continue; } d += `${depuis ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; depuis = p; cours.push(p); }
+export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, paliers = null, sansPoints = false) {
+  const troncons = []; let cours = [];
+  for (const p of pts) { if (p === null) { if (cours.length) troncons.push(cours); cours = []; continue; } cours.push(p); }
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur + (paliers ? '-humeur' : '');
-  if (lisser) d = troncons.map((t) => lisse(t)).join('');
-  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisser ? lisse(t) : t.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
+  const d = troncons.map(lisse).join('');
+  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisse(t)}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
   return `<defs>${paliers ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${paliers.haut}" x2="0" y2="${paliers.bas}">${paliers.couleurs.map((c, i, t) => `<stop offset="${(i / (t.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient>`}</defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.map((p, i) => p && (!sansPoints || (!pts[i - 1] && !pts[i + 1])) ? `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>` : '').join('')}`;
 }
 
@@ -271,7 +271,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
     if (niv.some((x) => x.m !== null)) selonForme = carte('Mon humeur selon ma forme', `<ul class="sa-barres sa-phases">${niv.map((x) => `<li><span class="sa-mini">${batterie(x.n)}</span><span class="sa-piste"><i style="inline-size:${x.m === null ? 0 : (x.m / 5) * 100}%;background:${x.m === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.m)))]}"></i></span><b>${x.m === null ? '—' : fr(x.m)}</b></li>`).join('')}</ul>`, 'sante', svg);
   }
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? vm(m7) : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', vm(m30), '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
-    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, champ === 'humeur', null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
+    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
     ${carte('Répartition', champ === 'humeur' ? regularite : `${barreReg('Tout', nuits.filter((j) => j[champ] > 0))}${barreReg('30 j', l30)}`, null, svg)}${plus_}${phasesHtml}${selonForme}`;
 }
 
@@ -285,7 +285,7 @@ function poidsAnnee(pesees, profil, svg) {
   const X = (d) => 44 + ((T(d) - t0) / ((t1 - t0) || 1)) * (L - 56), Y = (k) => H - bas - ((k - mn) / pas) * (H - bas - haut), p = l.map((x) => x.poids);
   return carte('Mon poids', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="Poids sur un an, de ${fr(Math.min(...p))} à ${fr(Math.max(...p))} kilos">${profil.zoneMin ? `<rect class="sa-zone" x="40" width="${L - 48}" y="${Y(profil.zoneMax).toFixed(1)}" height="${(Y(profil.zoneMin) - Y(profil.zoneMax)).toFixed(1)}" rx="6"/>` : ''}
     ${[...new Set([mn, mx])].map((k) => `<text class="sa-axe sa-axe-g" x="6" y="${(Y(k) + 4).toFixed(1)}">${fr(k)}</text>`).join('')}${l.map((x) => `<circle class="sa-nuage" cx="${X(x.date).toFixed(1)}" cy="${Y(x.poids).toFixed(1)}" r="3.5"/>`).join('')}
-    <path class="sa-ligne sa-l1" d="${moyenneMobile(l).map((x, i) => `${i ? 'L' : 'M'}${X(x.date).toFixed(1)},${Y(x.v).toFixed(1)}`).join('')}"/><text class="sa-axe sa-axe-g" x="44" y="${H - 4}">${dateCourte(l[0].date)}</text><text class="sa-axe sa-axe-d" x="${L - 8}" y="${H - 4}">${dateCourte(l.at(-1).date)}</text></svg>
+    <path class="sa-ligne sa-l1" d="${lisse(moyenneMobile(l).map((x) => [X(x.date), Y(x.v)]))}"/><text class="sa-axe sa-axe-g" x="44" y="${H - 4}">${dateCourte(l[0].date)}</text><text class="sa-axe sa-axe-d" x="${L - 8}" y="${H - 4}">${dateCourte(l.at(-1).date)}</text></svg>
     <ul class="sa-minmax"><li><span>Minimum</span><b>${fr(Math.min(...p))} kg</b></li><li><span>Maximum</span><b>${fr(Math.max(...p))} kg</b></li></ul>`, 'sante', svg);
 }
 // colonnes des 6 dernières valeurs (cycle ou règles) : la valeur dans la colonne, le mois dessous, une ligne en pointillé derrière pour la moyenne
@@ -312,7 +312,7 @@ export async function htmlCycle(jours, svg, partie = 'tout') {
     const yv = (v) => H - my - ((v - mn) / pas) * (H - 2 * my), niv = [mn, (mn + mx) / 2, mx];   // graduations grises, comme pour l'humeur
     const k = Math.floor((L - 70) / 110), repères = Array.from({ length: Math.max(0, k - 1) }, (_, i) => { const f = (i + 1) / k, t = t0 + (t1 - t0) * f, x = 58 + f * (L - 70); return `<text class="sa-axe" text-anchor="middle" x="${x.toFixed(1)}" y="${H + 8}">${points[0].x !== undefined ? fr(t, 0) + ' ans' : lib({ date: new Date(t).toISOString().slice(0, 10) }, t1 - t0 > 300 * 864e5)}</text>`; }).join('');
     const axeG = `<svg class="sa-axe-fixe" viewBox="0 0 54 ${H + 14}" aria-hidden="true">${niv.map((v) => `<text class="sa-axe sa-axe-g" x="10" y="${(yv(v) + 4).toFixed(1)}">${fr(v)}${unite ? ' ' + unite : ''}</text>`).join('')}</svg>`;
-    return `<div class="sa-courbe">${axeG}<div class="sa-courbe-defile"><svg class="sa-svg" style="inline-size:${L - 54}px" viewBox="54 0 ${L - 54} ${H + 14}" role="img" aria-label="${nom}">${niv.map((v) => `<line class="sa-grad" x1="54" x2="${L - 10}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}"/>`).join('')}${droite(pts, L, H, 'sa-l1', H - my, true)}<text class="sa-axe sa-axe-g" x="58" y="${H + 8}">${lib(points[0], t1 - t0 > 300 * 864e5)}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H + 8}">${lib(points.at(-1), t1 - t0 > 300 * 864e5)}</text>${repères}</svg></div></div>`;
+    return `<div class="sa-courbe">${axeG}<div class="sa-courbe-defile"><svg class="sa-svg" style="inline-size:${L - 54}px" viewBox="54 0 ${L - 54} ${H + 14}" role="img" aria-label="${nom}">${niv.map((v) => `<line class="sa-grad" x1="54" x2="${L - 10}" y1="${yv(v).toFixed(1)}" y2="${yv(v).toFixed(1)}"/>`).join('')}${droite(pts, L, H, 'sa-l1', H - my)}<text class="sa-axe sa-axe-g" x="58" y="${H + 8}">${lib(points[0], t1 - t0 > 300 * 864e5)}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H + 8}">${lib(points.at(-1), t1 - t0 > 300 * 864e5)}</text>${repères}</svg></div></div>`;
   };
   const dernier = pesees.at(-1);
   // poids affiché = moyenne des pesées des 10 derniers jours (à défaut, la dernière pesée)

@@ -1037,6 +1037,14 @@
   function decayAt(m, gap) { if (gap <= m.I || !isFinite(m.tau)) return m.a0; return m.a0 * Math.exp(-(gap - m.I) / m.tau); }
   function lateDays(x) { var d = Math.floor(TODAY() - revision(x)); return d > 0 ? d : 0; }
   /* niveau effectif (peut avoir une virgule) : le niveau affiché baisse avec le retard, d'après la courbe de décroissance */
+  /* tracé seulement : la courbe passe par chaque point, lissée, sans jamais dépasser deux points voisins (aucun calcul n'est changé) */
+  function tracerLisse(g, l, X, Y) {
+    var q = l.map(function (p) { return [X(p.x), Y(p.y)]; }); if (!q.length) return; g.moveTo(q[0][0], q[0][1]);
+    for (var i = 0; i < q.length - 1; i++) {
+      var a = q[i - 1] || q[i], b = q[i], c = q[i + 1], d = q[i + 2] || c, haut = Math.min(b[1], c[1]), bas = Math.max(b[1], c[1]);
+      g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, Math.min(bas, Math.max(haut, b[1] + (c[1] - a[1]) / 6)), c[0] - (d[0] - b[0]) / 6, Math.min(bas, Math.max(haut, c[1] - (d[1] - b[1]) / 6)), c[0], c[1]);
+    }
+  }
   /* LA courbe d'un niveau (celle affichée) : moyenne lissée de tous ses points, qui glisse vers l'estimation là où les points manquent.
      sel 0 à 5 : d = jours écoulés depuis la révision précédente ; sel 6 (« 6+ ») : d = jours depuis la date prévue */
   /* régression isotone : la courbe ne remonte jamais avec le temps (blocs fusionnés en moyenne pondérée) */
@@ -1112,11 +1120,11 @@
     if (pts.length > 1) {
       var runs = [], cur = [pts[0]]; for (var i = 1; i < pts.length; i++) { if (pts[i].pink !== pts[i - 1].pink || pts[i].x - pts[i - 1].x > 1) { cur.push(pts[i]); runs.push(cur); cur = [pts[i]]; } else cur.push(pts[i]); } runs.push(cur);
       /* un seul dégradé uniforme sous toute la courbe (traits pleins ou pointillés seulement) */
-      if (pts.length > 1) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.lineTo(X(pts[pts.length - 1].x), B); g.lineTo(X(pts[0].x), B); g.closePath();
+      if (pts.length > 1) { g.beginPath(); tracerLisse(g, pts, X, Y); g.lineTo(X(pts[pts.length - 1].x), B); g.lineTo(X(pts[0].x), B); g.closePath();
         var gr = g.createLinearGradient(0, Y(5), 0, B); gr.addColorStop(0, 'rgba(239,146,193,.85)'); gr.addColorStop(.6, 'rgba(239,146,193,.5)'); gr.addColorStop(1, 'rgba(239,146,193,.15)'); g.fillStyle = gr; g.fill(); } /* dégradé permis sur les graphiques */
       runs.forEach(function (run) {
         if (run.length < 2) return; var pk = run[0].pink;
-        g.strokeStyle = '#FFF8F4'; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(pk ? [] : [7, 6]); g.beginPath(); run.forEach(function (p, i) { if (i) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); }); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = '#FFF8F4'; g.lineWidth = 3; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash(pk ? [] : [7, 6]); g.beginPath(); tracerLisse(g, run, X, Y); g.stroke(); g.setLineDash([]);
       });
     }
   }

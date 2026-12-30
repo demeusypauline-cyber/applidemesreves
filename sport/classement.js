@@ -4,6 +4,7 @@
 // Simple (1 contre 1) : même calcul. Inégal (1 contre 2) : le duo part avec un avantage (10 % de l'Elo moyen des joueurs du match, soit environ 100 points) ; seul, on gagne donc plus en cas de victoire et on perd moins en cas de défaite.
 import { echapper, preparerFenetre, informer, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
+import { lisse } from '../sante/statistiques.js';
 
 const INITIAL = 1000;
 const K = 24;
@@ -98,7 +99,7 @@ function courbeElo(points, nom = 'Moi') {
   const L = 320, H = 130, my = 18, base = H - my;
   const mn = Math.min(...points.map((p) => p.elo)), mx = Math.max(...points.map((p) => p.elo)), pas = mx - mn || 1;
   const pts = points.map((p, i) => [12 + (i / (points.length - 1)) * (L - 24), H - my - ((p.elo - mn) / pas) * (H - 2 * my)]);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+  const d = lisse(pts);
   return `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${nom === 'Moi' ? 'Mon Elo' : 'Elo de ' + echapper(nom)} dans le temps">
     <defs><linearGradient id="sp-degrade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--framboise)" stop-opacity="1"/><stop offset="1" stop-color="var(--framboise)" stop-opacity=".45"/></linearGradient></defs>
     <text class="sa-axe sa-axe-g" x="10" y="12">${Math.round(mx)}</text><text class="sa-axe sa-axe-g" x="10" y="${H - 4}">${Math.round(mn)}</text>
