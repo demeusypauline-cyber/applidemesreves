@@ -28,7 +28,8 @@ export async function mosaique({ photo, svg }, pieces) {
 
 // Choix des pièces (fenêtre) : pièces au Dressing, plus celles déjà choisies.
 // accepte (facultatif) : ne garde que ces pièces (ex. les accessoires) et ajoute les envies à acheter.
-export function choisirPieces({ objets, photo, svg }, dejaChoisies, valider, accepte = null) {
+// unique : toucher une pièce la choisit et referme (une ligne du compositeur).
+export function choisirPieces({ objets, photo, svg }, dejaChoisies, valider, accepte = null, unique = false) {
 const dlgPieces = preparerFenetre('gr-dlg-pieces');
   const choisies = new Set(dejaChoisies);
   const possibles = objets.filter((o) => choisies.has(o.id) || (accepte ? accepte(o) && (o.statut === 'Dressing' || ENVIES.includes(o.statut)) : o.statut === 'Dressing'))
@@ -58,6 +59,7 @@ const dlgPieces = preparerFenetre('gr-dlg-pieces');
     dlgPieces.querySelector('#gr-choix').innerHTML = cartes.join('') || '<li class="gr-vide"><p>Aucune pièce.</p></li>';
   }
   dlgPieces.querySelector('#gr-choix').addEventListener('change', (e) => {
+    if (unique) { dlgPieces.close(); return valider([e.target.value]); }
     if (e.target.checked) choisies.add(e.target.value); else choisies.delete(e.target.value);
     compter();
   });

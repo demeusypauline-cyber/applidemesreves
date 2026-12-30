@@ -367,3 +367,28 @@
   & .lo-g-etat:not(#s) { margin: 0 !important; color: var(--sp-doux) !important; font-weight: 600; } & .lo-g-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; } & .lo-g-liste li { display: grid; gap: 7px; min-inline-size: 0; }
   & .pf-cam:not([data-prise], #s) { background: var(--sp-carte) !important; }
 }
+/* Tenues : l'atelier — les lignes à gauche (flèches, cadenas), la tenue posée à plat à droite (30 décembre 2026) */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .gr-atelier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-block: 4px 20px; }
+  & #sphere .gr-atelier .gr-compo:not(#s) { margin: 0 !important; gap: 8px !important; display: grid; grid-auto-rows: 1fr; }
+  & #sphere .gr-atelier .gr-compo-rangee:not(#s) { min-inline-size: 0; background: var(--sp-carte) !important; border-radius: 16px !important; padding: 3px 0 4px !important; }
+  & .gr-compo-tete { display: flex; align-items: center; justify-content: space-between; padding-inline: 12px 4px; }
+  & #sphere .gr-atelier .gr-compo-tete h2:not(#s) { margin: 0 !important; font-size: .9rem !important; }
+  & .gr-cadenas:not(#s) { inline-size: 36px; block-size: 32px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-doux) !important; cursor: pointer; } & .gr-cadenas svg { inline-size: 18px; block-size: 18px; }
+  & .gr-cadenas[aria-pressed="false"] svg:last-child, & .gr-cadenas[aria-pressed="true"] svg:first-child { display: none; } & .gr-cadenas[aria-pressed="true"]:not(#s) { color: var(--sp-choix) !important; }
+  & .gr-compo-ligne { position: relative; }
+  & #sphere .gr-atelier .gr-carrousel:not(#s) { --case: clamp(4rem, 17vw, 5.6rem); position: relative; padding-block: 0 2px !important; margin-inline: 30px; padding-inline: calc(50% - var(--case) / 2) !important; }
+  & #sphere .gr-atelier .gr-carrousel > li[aria-current="true"] .gr-photo:not(#s) { box-shadow: none !important; }
+  & #sphere .gr-atelier .gr-case b:not(#s) { min-block-size: 1.2em; font-size: .75rem !important; }
+  & .gr-pas:not(#s) { position: absolute; inset-block: 0; inline-size: 32px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-encre) !important; cursor: pointer; } & .gr-pas svg { inline-size: 20px; block-size: 20px; }
+  & .gr-pas[data-pas="-1"] { inset-inline-start: 0; } & .gr-pas[data-pas="1"] { inset-inline-end: 0; }
+  & .gr-plan { position: relative; display: flex; flex-direction: column; min-inline-size: 0; background: var(--sp-carte); border-radius: 16px; padding: 10px; }
+  & .gr-plan-details:not(#s) { position: absolute; inset-block-start: 6px; inset-inline-end: 4px; z-index: 1; inline-size: 36px; block-size: 36px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-doux) !important; cursor: pointer; } & .gr-plan-details svg { inline-size: 19px; block-size: 19px; } & .gr-plan-details[aria-pressed="true"]:not(#s) { color: var(--sp-choix) !important; }
+  & .gr-plan-corps { flex: 1; min-block-size: 0; display: grid; padding-block-start: 32px; }
+  & .gr-plan-pose { display: flex; flex-direction: column; gap: 8px; min-block-size: 0; } & .gr-plan-pose > div { flex: 1.25 1 0; min-block-size: 0; display: flex; gap: 8px; } & .gr-plan-pose > .gr-plan-r2 { flex-grow: 1.7; } & .gr-plan-pose > .gr-plan-r3 { flex-grow: .8; } & .gr-plan-pose > .gr-plan-robe { flex-grow: 2.6; }
+  & .gr-plan-pose span { position: relative; flex: 1; min-inline-size: 0; } & .gr-plan-pose :is(img, svg) { position: absolute; inset: 0; margin: auto; max-inline-size: 100%; max-block-size: 100%; border-radius: 10px; } & .gr-plan-pose svg { inline-size: 32px; block-size: 32px; color: var(--sp-doux); }
+  & .gr-plan-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-content: start; } & .gr-plan-liste li { display: grid; min-inline-size: 0; } & .gr-plan-liste b { font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; } & .gr-plan-liste span { font-size: .78rem; color: var(--sp-doux); }
+  & .gr-plan-pied { display: flex; align-items: center; gap: 4px; padding-block-start: 8px; } & .gr-plan-couleurs { flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; gap: 5px; } & .gr-plan-couleurs .gr-pastille { inline-size: 14px; block-size: 14px; margin: 0; }
+  & .gr-plan-garder:not(#s) { inline-size: 40px; block-size: 44px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-choix) !important; cursor: pointer; } & .gr-plan-garder svg { inline-size: 24px; block-size: 24px; }
+  @media (min-width: 700px) { & .gr-atelier { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; } & .gr-plan { padding: 18px; } }
+}

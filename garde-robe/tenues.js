@@ -1,13 +1,14 @@
 // Garde-robe › Tenues : une tenue = un ensemble de pièces du dressing, avec ses saisons et les listes où je la range (Soirées, Fac…).
 // L'écran est le compositeur (trois lignes qui défilent) ; le bouton « Mes tenues » ouvre la liste des tenues enregistrées.
-import { TEINTES_SAISON, SAISONS, STATUTS_TENUE, ENVIES, statutTenue, estAccessoire, estCollant, ROLES, role, TYPE_DE } from './listes.js';
+import { TEINTES_SAISON, SAISONS, STATUTS_TENUE, ENVIES, statutTenue, estAccessoire, estCollant, TYPE_DE, COULEURS } from './listes.js';
 import { saisonDuJour } from './propositions.js';
 import { echapper, puces, preparerFenetre, lireFiltres, garderFiltres, passeFiltres, plat, supprimerAnnulable } from './commun.js';
 import { objetsVisibles, tenuesVisibles, enregistrerObjet, nouvelId } from './donnees.js';
 import { lireVie, dateCourte, PRESENTE } from './vie.js';
 import { creerSemainier } from './semainier.js';
 import { journalVisible } from './donnees.js';
-import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces } from './pieces.js';
+import { cachePhotos, silhouette, ranger, htmlChampPieces, champPieces, choisirPieces } from './pieces.js';
+import { LIGNES, ligneDe, estVeste, melanger } from './melange.js';
 
 const CLE_FILTRES = 'reves-tenues-filtres';
 const GROUPES = [['statut', 'À acheter ou dressing'], ['saisons', 'Saison'], ['listes', 'Liste']];
@@ -105,6 +106,7 @@ export async function afficherTenues(conteneur, svg) {
     const t = tenue ?? { id: nouvelId(), nature: 'tenue', pieces: depart ?? [], saisons: [], listes: [] };
     const nouvelle = !tenue;
     const { principaux, accessoires } = ranger((t.pieces ?? []).map((id) => parId.get(id)).filter(Boolean));
+    { const i = accessoires.findIndex(estVeste); if (i >= 0) [principaux.veste] = accessoires.splice(i, 1); }
     zone.innerHTML = `
       <div id="gr-semainier-tenues"></div>
       <form class="gr-form gr-compositeur">
@@ -113,7 +115,12 @@ export async function afficherTenues(conteneur, svg) {
           <button type="button" class="gr-icone gr-icone-discrete" id="gr-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>
           <button type="button" class="gr-rond" id="gr-nouvelle" aria-label="Nouvelle tenue">${svg('plus')}</button>`}
           <button type="button" class="gr-bouton-filtres" id="gr-mes-tenues" aria-label="Mes tenues" title="Mes tenues">${svg('armoire')}<b>${tenues.length || ''}</b></button></div>
-        <div class="gr-compo">${ROLES.map(([r, nom]) => `<section class="gr-compo-rangee" data-role="${r}" aria-label="${nom}"><h2>${nom}</h2><ul class="gr-carrousel"></ul></section>`).join('')}</div>
+        <div class="gr-atelier">
+          <div class="gr-compo">${LIGNES.map(([r, nom]) => `<section class="gr-compo-rangee" data-role="${r}" aria-label="${nom}"><div class="gr-compo-tete"><h2>${nom}</h2><button type="button" class="gr-cadenas" data-cadenas aria-pressed="false" aria-label="Garder : ${nom.toLowerCase()}">${svg('cadenasOuvert')}${svg('cadenas')}</button></div>
+            <div class="gr-compo-ligne"><ul class="gr-carrousel"></ul><button type="button" class="gr-pas" data-pas="-1" aria-label="${nom} : pièce d’avant">${svg('gauche')}</button><button type="button" class="gr-pas" data-pas="1" aria-label="${nom} : pièce d’après">${svg('droite')}</button></div></section>`).join('')}</div>
+          <section class="gr-plan" aria-label="Aperçu"><button type="button" class="gr-plan-details" aria-pressed="false" aria-label="Détails">${svg('details')}</button><div class="gr-plan-corps"></div>
+            <div class="gr-plan-pied"><span class="gr-plan-couleurs"></span><button type="submit" class="gr-plan-garder" aria-label="Garder cette tenue">${svg('envie')}</button><button type="button" class="gr-rond" id="gr-melanger" aria-label="Mélanger">${svg('melanger')}</button></div></section>
+        </div>
         ${htmlChampPieces(svg, 'Accessoires')}
         <label class="gr-champ">Nom<input name="intitule" autocomplete="off" value="${echapper(t.intitule)}" placeholder="Tenue ${tenues.length + (nouvelle ? 1 : 0)}"></label>
         <fieldset class="gr-groupe"><legend>Saisons</legend>${puces('saisons', SAISONS, t.saisons)}</fieldset>
@@ -124,28 +131,45 @@ export async function afficherTenues(conteneur, svg) {
     const form = zone.querySelector('form');
     montrerSemainier();
     // une ligne par habit principal : pièces au Dressing (plus celle déjà choisie) ; Bas et Chaussures commencent par « Aucun »
-    const choisis = {};
-    for (const [r] of ROLES) {
+    const choisis = {}; let champ = null;
+    const poser = {};
+    for (const [r] of LIGNES) {
       const ul = form.querySelector(`[data-role="${r}"] .gr-carrousel`);
-      const possibles = objets.filter((o) => role(o.categorie) === r && (o.statut === 'Dressing' || ENVIES.includes(o.statut) || o.id === principaux[r]?.id))
+      const possibles = objets.filter((o) => ligneDe(o) === r && (o.statut === 'Dressing' || ENVIES.includes(o.statut) || o.id === principaux[r]?.id))
         .sort((a, b) => (a.categorie ?? '').localeCompare(b.categorie ?? '', 'fr') || (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
       const cases = [...(r === 'haut' ? [] : [null]), ...possibles];
       Promise.all(cases.map(async (o) => {
-        if (!o) return `<li data-id=""><span class="gr-case"><span class="gr-photo gr-aucun">Aucun</span><b>Aucun</b></span></li>`;
+        if (!o) return `<li data-id=""><span class="gr-case"><span class="gr-photo gr-aucun">${r === 'veste' ? 'Aucune' : 'Aucun'}</span><b></b></span></li>`;
         const u = await photo(o.id);
         return `<li data-id="${o.id}"><span class="gr-case"><span class="gr-photo">${u ? `<img src="${u}" alt="" loading="lazy">` : svg('garderobe')}</span><b>${echapper(o.intitule)}</b>${ENVIES.includes(o.statut) ? `<i class="gr-a-acheter" aria-label="À acheter">${svg('envie')}</i>` : ''}</span></li>`;
       })).then((html) => {
         ul.innerHTML = html.join('') || '<li class="gr-compo-vide">Rien au dressing</li>';
         // placer la ligne sur la pièce choisie (sinon : la première pièce ; une robe en haut laisse le bas sur « Aucun »)
         const robe = TYPE_DE[principaux.haut?.categorie] === 'robe';
-        const id = principaux[r]?.id ?? (r === 'bas' && robe ? '' : (cases.find(Boolean)?.id ?? ''));
+        const id = principaux[r]?.id ?? (r === 'veste' || (r === 'bas' && robe) ? '' : (cases.find(Boolean)?.id ?? ''));
         const li = ul.querySelector(`li[data-id="${id}"]`) ?? ul.firstElementChild;
         if (li) { ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2; marquer(ul); }
       });
       let attente = null;
       ul.addEventListener('scroll', () => { clearTimeout(attente); attente = setTimeout(() => marquer(ul), 60); }, { passive: true });
-      ul.addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (li) li.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); });
+      ul.addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (!li) return;
+        if (li.getAttribute('aria-current') !== 'true') return aller(ul, li);
+        choisirPieces(ctx(), li.dataset.id ? [li.dataset.id] : [], ([id]) => poser[r](id), (o) => possibles.includes(o), true); });   // toucher la pièce du milieu : toutes celles de la ligne, en grille
       choisis[r] = () => ul.querySelector('li[aria-current="true"]')?.dataset.id || '';
+      poser[r] = (id) => { const li = ul.querySelector(`li[data-id="${id}"]`); if (li) aller(ul, li); };
+      const rangee = ul.closest('.gr-compo-rangee');
+      rangee.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-cadenas]'), b = e.target.closest('[data-pas]');
+        if (c) return c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true');
+        if (!b) return; const l = [...ul.querySelectorAll('li[data-id]')]; if (l.length < 2) return;
+        aller(ul, l[(l.findIndex((x) => x.getAttribute('aria-current') === 'true') + +b.dataset.pas + l.length) % l.length]);
+      });
+    }
+    // amener une pièce au milieu : en douceur si elle est tout près, d'un coup sinon
+    function aller(ul, li) {
+      const x = li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, loin = Math.abs(x - ul.scrollLeft) > li.offsetWidth * 4;
+      ul.scrollTo({ left: x, behavior: loin || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      ul.querySelectorAll('li[aria-current]').forEach((l) => l.removeAttribute('aria-current')); li.setAttribute('aria-current', 'true'); apercu();
     }
     // la carte au centre de la ligne est la pièce choisie
     function marquer(ul) {
@@ -153,10 +177,31 @@ export async function afficherTenues(conteneur, svg) {
       let proche = null, ecart = Infinity;
       for (const li of ul.querySelectorAll('li[data-id]')) { const d = Math.abs(li.offsetLeft + li.offsetWidth / 2 - milieu); if (d < ecart) { ecart = d; proche = li; } }
       ul.querySelectorAll('li[aria-current]').forEach((li) => li.removeAttribute('aria-current'));
-      proche?.setAttribute('aria-current', 'true');
+      proche?.setAttribute('aria-current', 'true'); apercu();
     }
+    // l'aperçu : la tenue posée à plat, ses couleurs, ou le détail des pièces
+    const plan = form.querySelector('.gr-plan'); let tour = 0, vie = null;
+    async function apercu() {
+      const n = ++tour; await null; if (n !== tour || !form.isConnected) return;
+      const o = Object.fromEntries(LIGNES.map(([r]) => [r, parId.get(choisis[r]?.())])), acc = (champ?.ids() ?? []).map((id) => parId.get(id)).filter(Boolean), pieces = [...LIGNES.map(([r]) => o[r]), ...acc].filter(Boolean);
+      const details = plan.querySelector('.gr-plan-details').getAttribute('aria-pressed') === 'true'; vie ??= await lireVie();
+      const image = async (p, cls) => { if (!p) return ''; const u = await photo(p.id); return `<span class="gr-plan-${cls}">${u ? `<img src="${u}" alt="${echapper(p.intitule)}">` : svg('garderobe')}</span>`; };
+      const rang = async (cls, l) => { const h = (await Promise.all(l.map(([p, c]) => image(p, c)))).join(''); return h ? `<div class="gr-plan-${cls}">${h}</div>` : ''; };
+      const html = details ? `<ul class="gr-plan-liste">${pieces.map((p) => { const v = vie.pieces.get(p.id); return `<li><b>${echapper(p.intitule)}</b><span>${[p.marque, v ? `${v.n}× · ${dateCourte(v.derniere)}` : 'Jamais portée'].filter(Boolean).map(echapper).join(' · ')}</span></li>`; }).join('')}</ul>`
+        : `<div class="gr-plan-pose">${await rang(o.bas ? 'r1' : 'r1 gr-plan-robe', [[o.haut, 'haut'], [o.veste, 'veste']])}${await rang('r2', [[o.bas, 'bas']])}${await rang('r3', [[o.chaussures, 'chaussures'], ...acc.slice(0, 2).map((p) => [p, 'acc'])])}</div>`;
+      if (n !== tour) return;
+      plan.querySelector('.gr-plan-corps').innerHTML = html;
+      plan.querySelector('.gr-plan-couleurs').innerHTML = [...new Set(pieces.flatMap((p) => (p.couleurs ?? []).slice(0, 2)))].filter((c) => COULEURS[c]).slice(0, 5).map((c) => `<i class="gr-pastille" title="${echapper(c)}" style="--c:${COULEURS[c]}"></i>`).join('');
+    }
+    plan.querySelector('.gr-plan-details').addEventListener('click', (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); apercu(); });
+    form.addEventListener('gr-pieces-changees', apercu);
+    plan.querySelector('#gr-melanger').addEventListener('click', async () => {
+      vie ??= await lireVie(); const avant = Object.fromEntries(LIGNES.map(([r]) => [r, choisis[r]()]));
+      const fixes = Object.fromEntries(LIGNES.filter(([r]) => form.querySelector(`[data-role="${r}"] [data-cadenas]`).getAttribute('aria-pressed') === 'true').map(([r]) => [r, avant[r]]));
+      const t2 = melanger({ objets, vie, saison: saisonDuJour(), fixes, avant }); for (const [r] of LIGNES) if (!(r in fixes)) poser[r](t2[r]);
+    });
 
-    const champ = champPieces(ctx(), form, parId, accessoires.map((p) => p.id), estAccessoire);
+    champ = champPieces(ctx(), form, parId, accessoires.map((p) => p.id), estAccessoire);
     // collants : avec une jupe ou une robe, en automne et en hiver (ou si l'Hiver est coché), on les propose d'un toucher
     const suggererCollants = () => {
       const zoneC = form.querySelector('#gr-collants');
@@ -188,7 +233,7 @@ export async function afficherTenues(conteneur, svg) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = new FormData(e.target);
-      const principauxChoisis = ROLES.map(([r]) => choisis[r]()).filter(Boolean);
+      const principauxChoisis = LIGNES.map(([r]) => choisis[r]()).filter(Boolean);
       const pieces = [...new Set([...principauxChoisis, ...champ.ids()])];
       const fiche = {
         ...t, intitule: d.get('intitule').trim() || e.target.intitule.placeholder, pieces,
