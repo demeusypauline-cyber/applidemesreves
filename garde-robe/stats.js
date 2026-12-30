@@ -59,7 +59,7 @@ function anneauZoom(familles, nbPieces, { label }) {
 
 // Pages d'anneaux qui défilent de côté (Pauline, 6 décembre 2026) : 1. l'anneau général (familles ou types, un toucher zoome),
 // 2. l'anneau détaillé (les N premières couleurs ou catégories, le reste dans « Autres ») ; petits points dessous pour la page affichée
-const TEINTES_DETAIL = ['var(--framboise)', 'var(--wine)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)'];
+const TEINTES_DETAIL = ['var(--sp-choix)', 'var(--d-lavande)', 'var(--d-corail)', 'var(--d-menthe)', 'var(--d-miel)', 'var(--d-ciel)'];
 function detailAnneau(familles, max, { teintes = null, autres = 'var(--gr-autres)' } = {}) {
   const toutes = familles.flatMap((f) => f.nuances).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
   const n = toutes.length > max ? max - 1 : max;   // garde une place pour « Autres »
@@ -75,8 +75,8 @@ function pagesAnneau(general, parts, nbPieces, label) {
 }
 
 // Par occasion : anneau des occasions (part des pièces) ; toucher une occasion (part ou puce) montre en barres sa part des pièces possédées (rose) et sa part des ports (bleu).
-// palette stricte : les six couleurs puis le noir, sans mélange (au-delà, on recommence)
-const TEINTES_OCCASION = ['var(--framboise)', 'var(--wine)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)', '#000'];
+// les couleurs des données (rose.css) ; au-delà, on recommence
+const TEINTES_OCCASION = ['var(--sp-choix)', 'var(--d-lavande)', 'var(--d-corail)', 'var(--d-menthe)', 'var(--d-miel)', 'var(--d-ciel)'];
 function anneauOccasions(occasions, nbPieces) {
   const parts = occasions.map((o, i) => ({ ...o, hex: TEINTES_OCCASION[i % TEINTES_OCCASION.length] }));
   return `<div class="gr-anneau-zoom">
@@ -92,9 +92,9 @@ const barresPossedePorte = (o) => {
 };
 // mini anneau double (Par saison) : arc extérieur = part possédée, arc intérieur = part portée (en %)
 const miniAnneau = (o) => {
-  const arc = (r, v, couleur) => { const c = 2 * Math.PI * r; return `<circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--sp-voile, #F8D8E6)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`; };
-  return `<div class="gr-mini-anneau"><svg viewBox="0 0 80 80" role="img" aria-label="Possédé ${o.a} %, porté ${o.b} %">${arc(34, o.a, 'var(--framboise)')}${arc(22, o.b, 'var(--gr-porte, var(--wine))')}</svg>
-    <ul><li><i style="background:var(--framboise)"></i>Possédé <b>${o.a} %</b></li><li><i style="background:var(--gr-porte, var(--wine))"></i>Porté <b>${o.b} %</b></li></ul></div>`;
+  const arc = (r, v, couleur) => { const c = 2 * Math.PI * r; return `<circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--sp-voile, #FFDFEA)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, v) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`; };
+  return `<div class="gr-mini-anneau"><svg viewBox="0 0 80 80" role="img" aria-label="Possédé ${o.a} %, porté ${o.b} %">${arc(34, o.a, 'var(--framboise)')}${arc(22, o.b, 'var(--d-lavande)')}</svg>
+    <ul><li><i style="background:var(--framboise)"></i>Possédé <b>${o.a} %</b></li><li><i style="background:var(--d-lavande)"></i>Porté <b>${o.b} %</b></li></ul></div>`;
 };
 function choixBarres(lignes, defaut) {
   const choisi = lignes.some((l) => l.nom === defaut) ? defaut : lignes[0].nom;
@@ -141,7 +141,7 @@ function barreEmpilee(parts) {
 }
 
 // Catégories colorées par rôle (hauts, bas, chaussures, autres)
-const ROLES_COULEUR = { haut: ['Hauts', 'var(--accent)'], bas: ['Bas', 'var(--framboise-profond)'], chaussures: ['Chaussures', 'var(--rose-doux)'], accessoire: ['Autres', 'var(--jaune-beurre)'] };
+const ROLES_COULEUR = { haut: ['Hauts', 'var(--sp-choix)'], bas: ['Bas', 'var(--d-lavande)'], chaussures: ['Chaussures', 'var(--d-corail)'], accessoire: ['Autres', 'var(--d-menthe)'] };
 
 
 // Blocs repliables (Utilisation, Répartition, Argent) ; l'appareil se souvient de ceux qui sont ouverts (Utilisation ouvert au départ)

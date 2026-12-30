@@ -17,7 +17,7 @@ import { chercherLien, proposerLiens } from './trouver-lien.js';
 import { champContenance, brancherContenance, contenanceDuTexte, prixAux100 } from './contenance.js';
 import { MARQUES, nomPropre, typeDuTexte } from './lire-flacon.js';
 
-const TEINTES_FAMILLE = { 'Fraîche': '#F5E8AA', 'Fruitée': '#D5306D', Florale: '#EF92C1', Gourmande: '#72263D', 'Boisée': 'var(--pf-boise)', 'Ambrée': '#F8D8E6' };
+const TEINTES_FAMILLE = { 'Fraîche': 'var(--d-ciel)', 'Fruitée': 'var(--d-corail)', Florale: 'var(--sp-choix)', Gourmande: 'var(--d-miel)', 'Boisée': 'var(--d-menthe)', 'Ambrée': 'var(--d-lavande)' };
 const jourMeme = () => new Date().toLocaleDateString('sv-SE');
 // porté ce jour-là, ou retiré si je retouche ; les dates restent triées
 export const basculerPorte = (p, d = jourMeme()) => ({ ...p, portes: p.portes?.includes(d) ? p.portes.filter((x) => x !== d) : [...(p.portes ?? []), d].sort() });

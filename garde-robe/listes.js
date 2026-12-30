@@ -62,7 +62,7 @@ export const nuancesRangees = () => Object.keys(COULEURS).sort((a, b) => {
 
 export const SAISONS = ['Printemps', 'Été', 'Automne', 'Hiver'];
 // Une couleur par saison, hors DA (demande de Pauline, 9 décembre 2026) : vert clair, jaune beurre, orange doux, bleu bébé
-export const TEINTES_SAISON = { 'Printemps': 'var(--saison-printemps)', 'Été': 'var(--jaune-beurre)', 'Automne': 'var(--saison-automne)', 'Hiver': 'var(--saison-hiver)' };
+export const TEINTES_SAISON = { 'Printemps': 'var(--saison-printemps)', 'Été': 'var(--saison-ete)', 'Automne': 'var(--saison-automne)', 'Hiver': 'var(--saison-hiver)' };
 
 export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
 

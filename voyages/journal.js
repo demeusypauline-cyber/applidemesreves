@@ -15,7 +15,7 @@ export function carnetHtml(v) {
     return `<section><h2>Jour ${i + 1} · ${echapper(dateLongue(d))}</h2>${prevu ? `<ul>${prevu}</ul>` : ''}${texte ? `<p>${echapper(texte).replace(/\n/g, '<br>')}</p>` : '<p class="vide">—</p>'}</section>`;
   }).join('');
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${echapper(v.destination)} · carnet de voyage</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#000;background:#fff}h1{margin:0 0 .25rem}h2{font-size:1.05rem;margin:1.8rem 0 .4rem;padding-top:1rem;border-top:2px solid #EF92C1}.dates{color:#555;margin:0 0 1rem}ul{padding-left:1.2rem}.fait{text-decoration:line-through;color:#555}.vide{color:#999}</style></head>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#000;background:#fff}h1{margin:0 0 .25rem}h2{font-size:1.05rem;margin:1.8rem 0 .4rem;padding-top:1rem;border-top:2px solid #FF7FAE}.dates{color:#555;margin:0 0 1rem}ul{padding-left:1.2rem}.fait{text-decoration:line-through;color:#555}.vide{color:#999}</style></head>
 <body><h1>${echapper(v.destination)}</h1><p class="dates">${v.debut ? `${echapper(dateCourte(v.debut))}${v.fin ? ' → ' + echapper(dateCourte(v.fin)) : ''}` : ''}</p>${v.notes ? `<p>${echapper(v.notes)}</p>` : ''}${corps}</body></html>`;
 }
 

@@ -28,7 +28,7 @@ const ecrire = (p, objets) => p.evaluate(async (objets) => {
   ok(cols === 3, 'Trois colonnes de tuiles-icônes sur téléphone');
   const fonds = await p.$$eval('#zones .zone', (z) => z.map((e) => getComputedStyle(e).backgroundImage === 'none' ? getComputedStyle(e).backgroundColor : 'dégradé'));
   ok(!fonds.includes('dégradé') && new Set(fonds).size >= 4, 'Cartes en aplats, au moins 4 couleurs de la palette');
-  ok(await p.$eval('.zone[data-sphere="beaute"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
+  ok(await p.$eval('.zone[data-sphere="garde-robe"]', (e) => getComputedStyle(e).color === 'rgb(255, 255, 255)'), 'Texte blanc sur la carte framboise');
   ok(!(await p.$('#rappel')), 'Pas d’encadré « À ne pas oublier » (retiré le 5 décembre 2026)');
   await ecrire(p, [{ id: 'h1', nature: 'projet', nom: 'Piano', sessions: [] }]);
   await p.goto(ADRESSE + '#/objectifs/suivi'); await p.reload(); await p.waitForSelector('#sphere:not([hidden]) .pj-carte');

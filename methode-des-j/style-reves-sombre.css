@@ -1,6 +1,6 @@
 /* Généré par outils/style-reves.py — ne pas modifier à la main. Correspondance des couleurs : couleurs.md */
 
-:root{--bord:#F8EDF2;--bord2:#F8EDF2;--rose:#D5306D;--rose2:#432936;--rose3:#2B222B;--bg:#201820;--ink:#F8EDF2;--muted:#F8EDF2;--line:#f4eef214;--ok:#AA1945;--warn:#D5306D;--card:#2B222B}
+:root{--bord:#F8EDF2;--bord2:#F8EDF2;--rose:#D81B66;--rose2:#432936;--rose3:#2B222B;--bg:#201820;--ink:#F8EDF2;--muted:#F8EDF2;--line:#f4eef214;--ok:#A8124C;--warn:#D81B66;--card:#2B222B}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));padding-top:env(safe-area-inset-top,0px)}
@@ -711,7 +711,7 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .pday.today{border-color:var(--bord);box-shadow:none}
 .pdh{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:2px 0 6px;color:var(--bord2);text-transform:capitalize;min-height:36px}
 .pchip{border-left:5px solid var(--pc,var(--bord));background:var(--rose3);border-radius:8px;padding:7px 10px;margin:4px 0;font-size:.86rem;cursor:pointer;min-height:36px;overflow-wrap:anywhere}
-.pchip.done{text-decoration:line-through;opacity:.55}.pchip.pex{--pc:#D5306D;font-weight:600;cursor:default}
+.pchip.done{text-decoration:line-through;opacity:.55}.pchip.pex{--pc:#D81B66;font-weight:600;cursor:default}
 .pgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .pgh{text-align:center;font-size:.7rem;color:var(--muted)}
 .pcell{border:1.5px solid transparent;background:var(--rose3);border-radius:10px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:var(--ink);font-size:.82rem}
@@ -739,7 +739,7 @@ details.muez>summary{padding:8px 0;font-size:.86rem;color:var(--muted);cursor:po
 .exr .exm{width:100%;min-width:0}
 .exr .trk,.exr .trw{width:100%;min-width:0;box-sizing:border-box}
 .exr .exj{width:48px;min-width:0;box-sizing:border-box;justify-self:stretch}
-.exr .exj .jj{color:#72263D}
+.exr .exj .jj{color:#5E1B3B}
 .exr .exn{width:104px;min-width:0;box-sizing:border-box;justify-content:flex-end;justify-self:stretch}
 
 /* Anneau de succès : légende explicite et repères des deux niveaux de lecture. */

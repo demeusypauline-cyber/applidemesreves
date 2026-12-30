@@ -3,13 +3,13 @@
    définit une composition cohérente pour l'accueil et les sphères. */
 :root {
   /* Palette officielle Mes Rêves — proportions indicatives */
-  --creme: #FFF8F4;          /* 54 % */
-  --blush: #F8D8E6;          /* 20 % */
-  --wine: #72263D;           /* 10 % */
+  --creme: #FFF3F7;          /* 54 % */
+  --blush: #FFDFEA;          /* 20 % */
+  --wine: #5E1B3B;           /* 10 % */
   --framboise-profond: var(--wine);
-  --framboise: #D5306D;      /* 8 % */
-  --rose-doux: #EF92C1;      /* 4 % */
-  --jaune-beurre: #F5E8AA;   /* 4 % */
+  --framboise: #D81B66;      /* 8 % */
+  --rose-doux: #FF7FAE;      /* 4 % */
+  --jaune-beurre: #FFC2B8;   /* 4 % */
   --fond: var(--creme);
   --surface: #FFFEFC;
   --surface-2: var(--blush);
@@ -347,7 +347,7 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 /* Champs : aplat crème clair dans les fenêtres */
 .gr-champ :is(input, select, textarea) { border-color: transparent; background: var(--p-blush); }
 :is(.ob-carte, .vie-carte):nth-child(n) { background: var(--p-blush); }
-/* Palette complète en vrai (capture de Pauline) : rose doux #EF92C1 et jaune beurre #F5E8AA en aplats pleins, pas seulement éclaircis */
+/* Palette complète en vrai (capture de Pauline) : rose doux #FF7FAE et jaune beurre #FFC2B8 en aplats pleins, pas seulement éclaircis */
 :root { --z-rose-plein: var(--rose-doux); --z-beurre-plein: var(--jaune-beurre); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; } }
 :root[data-theme="sombre"] { --z-rose-plein: #5A2F46; --z-beurre-plein: #4A3F28; }
@@ -361,10 +361,10 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 .lo-icone { background: var(--p-rose) !important; }
 
 /* ===== Palette stricte (5 décembre 2026, demande de Pauline : « évite les dégradés, et n'invente pas d'autres couleurs sauf noir et blanc »).
-   Seules couleurs permises : crème #FFF8F4, blush #F8D8E6, framboise #D5306D, wine #72263D, rose doux #EF92C1, jaune beurre #F5E8AA, noir, blanc.
+   Seules couleurs permises : crème #FFF3F7, blush #FFDFEA, framboise #D81B66, wine #5E1B3B, rose doux #FF7FAE, jaune beurre #FFC2B8, noir, blanc.
    Aucun mélange (color-mix), aucune transparence de couleur, aucun dégradé, aucune ombre colorée. Ce bloc fixe tous les jetons ; il reste le dernier. */
 :root, :root[data-theme="clair"] {
-  --creme: #FFF8F4; --blush: #F8D8E6; --framboise: #D5306D; --wine: #72263D; --rose-doux: #EF92C1; --jaune-beurre: #F5E8AA; --noir: #000; --blanc: #fff;
+  --creme: #FFF3F7; --blush: #FFDFEA; --framboise: #D81B66; --wine: #5E1B3B; --rose-doux: #FF7FAE; --jaune-beurre: #FFC2B8; --noir: #000; --blanc: #fff;
   --framboise-profond: var(--wine); --jaune: var(--jaune-beurre); --accent: var(--framboise); --sur-accent: #fff; --rose-sphere: var(--framboise);
   --fond: var(--creme); --surface: #fff; --surface-2: var(--blush); --texte: #000; --texte-2: var(--wine);
   --trait: var(--blush); --filet: var(--blush); --fond-pastel: var(--blush); --pastel-melange: 100%; --ombre: none; --ombre-flottante: none;
@@ -395,12 +395,12 @@ body, #sphere, #sphere:has(.gr), #sphere:not(.avec-appli) { background: var(--fo
 #sphere:is([style*="framboise"], [style*="wine"]) #motif-sphere { color: #fff; }
 
 /* ===== DA graphique (5 décembre 2026, exemples de Pauline : tableau de bord NexaVerse, DesignAcademy, Little Planet…).
-   Fond gris #F0EDEE (comme les exemples), cartes blanches, grands aplats pleins de la palette, texte noir très gras (Inter), pilules à contour,
+   Fond gris #FFF3F7 (comme les exemples), cartes blanches, grands aplats pleins de la palette, texte noir très gras (Inter), pilules à contour,
    étiquettes pleines, recherche en pilule blanche, barre d'onglets wine. Toujours seulement la palette + noir et blanc. */
 @font-face { font-family: "Inter"; src: url("fonts/inter-variable-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --police: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --police-editoriale: var(--police); --police-titre: var(--police); --rayon: 20px; }
 /* Fond gris comme les exemples : plus de crème en fond (mode clair). */
-:root, :root[data-theme="clair"] { --gris: #F0EDEE; --fond: var(--gris); }
+:root, :root[data-theme="clair"] { --gris: #FFF3F7; --fond: var(--gris); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --fond: #000; } }
 :root[data-theme="sombre"] { --fond: #000; }
 .onglet[aria-current="page"] svg { fill: #fff; }
@@ -628,7 +628,7 @@ html:has(#accueil:not([hidden])), body:has(#accueil:not([hidden])) { background:
 /* Champs déroulants : même police et même taille que les autres champs */
 select, .gr select { font: inherit !important; font-size: 1rem !important; }
 /* Fenêtre ouverte : l'écran du dessous reste visible, juste flouté et grisé (5 décembre 2026, demande de Pauline) */
-.gr-fenetre::backdrop { background: rgb(240 237 238 / .55) !important; }
+.gr-fenetre::backdrop { background: rgb(255 243 247 / .55) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; } }
 :root[data-theme="sombre"] .gr-fenetre::backdrop { background: rgb(0 0 0 / .55) !important; }
 
@@ -1221,7 +1221,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 
 /* Barres de progression : piste grise au lieu du blush ; piste wine en thème sombre. */
-.gr-jauge, .so-piste { background: var(--gris, #F0EDEE) !important; }
+.gr-jauge, .so-piste { background: var(--gris, #FFF3F7) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.gr-jauge, .so-piste) { background: var(--wine) !important; } }
 :root[data-theme="sombre"] :is(.gr-jauge, .so-piste) { background: var(--wine) !important; }
 
@@ -1272,8 +1272,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ca-histo li > span:first-child { flex: 1; display: grid; }
 .ca-histo small { color: var(--wine); font-size: .74rem; }
 .ca-stat { font-weight: 700; display: grid; text-align: end; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .ca-carte { background: var(--wine); color: var(--creme); } :root:not([data-theme="clair"]) :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root:not([data-theme="clair"]) .ca-piste { background: rgb(255 248 244 / .2); } }
-:root[data-theme="sombre"] .ca-carte { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root[data-theme="sombre"] .ca-piste { background: rgb(255 248 244 / .2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .ca-carte { background: var(--wine); color: var(--creme); } :root:not([data-theme="clair"]) :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root:not([data-theme="clair"]) .ca-piste { background: rgb(255 243 247 / .2); } }
+:root[data-theme="sombre"] .ca-carte { background: var(--wine); color: var(--creme); } :root[data-theme="sombre"] :is(.ca-valeur small, .ca-quand, .ca-niveau small, .ca-histo small, .ca-famille h2) { color: var(--creme); } :root[data-theme="sombre"] .ca-piste { background: rgb(255 243 247 / .2); }
 
 /* Cartes du dressing et de la beauté : taille fixe, quelle que soit la largeur de la fenêtre */
 .gr-grille .gr-defile { grid-template-columns: repeat(auto-fill, 9.5rem); justify-content: start; gap: 12px; }
@@ -1336,8 +1336,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .re-an-grille i { aspect-ratio: 1; border-radius: 3px; display: block; }
 .re-an-j { background: #D9D4D4; } .re-an-ev { background: var(--framboise); } .re-an-vide { background: transparent; }
 .re-an-auj { box-shadow: inset 0 0 0 1.5px var(--wine); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .re-an-j { background: rgb(255 248 244 / .22); } :root:not([data-theme="clair"]) .re-an-mois small { color: var(--creme); } }
-:root[data-theme="sombre"] .re-an-j { background: rgb(255 248 244 / .22); } :root[data-theme="sombre"] .re-an-mois small { color: var(--creme); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .re-an-j { background: rgb(255 243 247 / .22); } :root:not([data-theme="clair"]) .re-an-mois small { color: var(--creme); } }
+:root[data-theme="sombre"] .re-an-j { background: rgb(255 243 247 / .22); } :root[data-theme="sombre"] .re-an-mois small { color: var(--creme); }
 .re-vues { margin-block-end: 8px; }
 
 /* Calisthénie : cartes plus petites et carrées, de taille fixe */
@@ -1404,7 +1404,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .bt-puce-extra { opacity: .9; outline: 2px dashed var(--framboise); }
 
 /* === Santé › Agenda (15 décembre 2026) : un seul écran ; poids et taille, agenda, statistiques === */
-.sa, .jour-cycle { --sa-puce: #fff; --sa-piste: #F0EDEE; --sa-accent: var(--framboise); --sa-ideal: var(--wine); --sa-l2: var(--wine); }
+.sa, .jour-cycle { --sa-puce: #fff; --sa-piste: #FFF3F7; --sa-accent: var(--framboise); --sa-ideal: var(--wine); --sa-l2: var(--wine); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--rose-doux); } }
 :root[data-theme="sombre"] :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--rose-doux); }
 .sa { display: grid; gap: 14px; }
@@ -1823,7 +1823,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .pf-sousnote { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pf-sousnote > span { font-weight: 600; }
 .pf-moyenne { margin: 6px 0 0; display: flex; justify-content: space-between; align-items: center; }
-.pf-moyenne b { color: var(--framboise, #D5306D); font-size: 1.3em; }
+.pf-moyenne b { color: var(--framboise, #D81B66); font-size: 1.3em; }
 
 /* Mise en page : petits défauts corrigés */
 .re-membre { inline-size: 72px; }
@@ -1837,7 +1837,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :root:root .lo-webtoon .lo-carte :is(p, span, small, b, h2, h3, svg) { color: inherit; }
 :root:root .lo-webtoon .lo-carte .lo-icone { background: var(--p-blush) !important; }
 :root:root .lo-webtoon .lo-carte :is(p, span, small, b, h2, h3, i, em, strong, button):not(.lo-geste, .lo-geste *) { color: #000 !important; }
-:root:root .lo-webtoon .lo-carte small { color: var(--wine, #72263D) !important; }
+:root:root .lo-webtoon .lo-carte small { color: var(--wine, #5E1B3B) !important; }
 :root:root .lo-webtoon .lo-carte .lo-icone svg { color: #000 !important; fill: currentColor; }
 
 /* Accueil : sphères en petites icônes d'application */
@@ -1860,10 +1860,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 #accueil .zones { --c: 5; --e: 10px; }
 #accueil .zones > li:last-child:nth-child(3n+2), #accueil .zones > li:nth-last-child(2):nth-child(3n+1), #accueil .zones > li:last-child:nth-child(3n+1), #accueil .zones > li { grid-column: auto !important; }
 #accueil .zone { block-size: calc((100cqi - 4 * 10px) / 5) !important; aspect-ratio: auto !important; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) body:has(#accueil:not([hidden])) { background: #F0EDEE; } }
-:root[data-theme="clair"] body:has(#accueil:not([hidden])) { background: #F0EDEE; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour { --j-fond: #fff; --j-puce: #F0EDEE; } }
-:root[data-theme="clair"] .jour { --j-fond: #fff; --j-puce: #F0EDEE; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) body:has(#accueil:not([hidden])) { background: #FFF3F7; } }
+:root[data-theme="clair"] body:has(#accueil:not([hidden])) { background: #FFF3F7; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour { --j-fond: #fff; --j-puce: #FFF3F7; } }
+:root[data-theme="clair"] .jour { --j-fond: #fff; --j-puce: #FFF3F7; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="sombre"]) .jour-cycle { background: #fff; } }
 :root[data-theme="clair"] .jour-cycle { background: #fff; }
 /* Santé : périodes des statistiques en onglets (piste blush, choix blanc) */
@@ -1877,7 +1877,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Contacts : cartes neutres, sans rotation de couleurs */
 :root:root .re .lo-carte { background-color: var(--surface) !important; color: #000 !important; }
 :root:root .re .lo-carte :is(p, span, small, b, h2, h3, i, em, strong):not(.re-avatar, .re-avatar *, .re-statut, .re-statut *) { color: #000 !important; }
-:root:root .re .lo-carte small { color: var(--wine, #72263D) !important; }
+:root:root .re .lo-carte small { color: var(--wine, #5E1B3B) !important; }
 /* Réveil : on voit tout de suite s'il est enclenché */
 :root:root #jour-reveil .so-humeur { border-radius: 50% !important; inline-size: 52px; block-size: 52px; transition: background .2s, color .2s; }
 :root:root #jour-reveil .so-humeur[aria-pressed="false"] { background: var(--j-puce) !important; color: #000 !important; opacity: .45; }
@@ -1952,7 +1952,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-reg-c { display: grid; place-items: center; aspect-ratio: 1; }
 .sa-reg-c svg { inline-size: 100%; block-size: 100%; }
 .sa-reg-vide::before { content: ''; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--blush); opacity: .6; }
-.sa-reg-barre { display: flex; block-size: 14px; border-radius: 7px; overflow: hidden; margin-block: 12px 10px; background: #F0EDEE; }
+.sa-reg-barre { display: flex; block-size: 14px; border-radius: 7px; overflow: hidden; margin-block: 12px 10px; background: #FFF3F7; }
 .sa-reg-barre i { display: block; min-inline-size: 4px; }
 .sa-reg-leg { list-style: none; display: flex; justify-content: space-between; margin: 0; padding: 0; }
 .sa-reg-leg li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .85rem; }
@@ -2305,10 +2305,10 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 /* Joueur : on tape, la liste se réduit */
 .sp-joueur { position: relative; display: block; }
 .sp-joueur input { inline-size: auto; border: 0; border-radius: 999px; background: transparent; color: #000; padding: 14px 18px; font: 700 1rem var(--police); }
-.sp-sugg { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #F0EDEE; display: grid; gap: 2px; }
+.sp-sugg { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 30; list-style: none; margin: 0; padding: 6px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 2px #FFF3F7; display: grid; gap: 2px; }
 .sp-sugg[hidden] { display: none; }
 .sp-sugg button { inline-size: 100%; text-align: start; border: 0; border-radius: 14px; background: none; padding: 10px 14px; font: 700 1rem var(--police); color: #000; display: flex; align-items: center; gap: 8px; }
-.sp-sugg button:active { background: #F0EDEE; }
+.sp-sugg button:active { background: #FFF3F7; }
 .sp-sugg-nouveau svg { inline-size: 18px; block-size: 18px; fill: none; stroke: var(--framboise); stroke-width: 2; }
 :root[data-theme="sombre"] .sp-joueur input { background: var(--wine); color: var(--creme); }
 :root[data-theme="sombre"] .sp-sugg { background: #000; box-shadow: inset 0 0 0 2px var(--wine); } :root[data-theme="sombre"] .sp-sugg button { color: var(--creme); }
@@ -2319,7 +2319,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sp-cl-joueur .sp-renommer svg { inline-size: 18px; block-size: 18px; }
 
 /* Bandes grises : le nom du joueur (qu'on tape) et son Elo, avant → après quand le match est joué */
-.sp-bande { position: relative; display: flex; align-items: center; gap: 10px; min-block-size: 52px; padding: 0 16px; border-radius: 999px; background: #F0EDEE; }
+.sp-bande { position: relative; display: flex; align-items: center; gap: 10px; min-block-size: 52px; padding: 0 16px; border-radius: 999px; background: #FFF3F7; }
 .sp-bande b, .sp-bande input { flex: 1; min-inline-size: 0; font: 700 1rem var(--police); color: #000; }
 .sp-bande input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; outline: none; }
 .sp-bande-elo { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--wine); }
@@ -2676,7 +2676,7 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .jo-cases i { flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border-radius: 7px; box-shadow: inset 0 0 0 2px currentColor; } .jo-cases i svg { inline-size: 16px; block-size: 16px; visibility: hidden; } .jo-cases [aria-checked="true"] i svg { visibility: visible; } .jo-cases [aria-checked="true"] span { text-decoration: line-through; opacity: .7; } .jo-cases span { overflow-wrap: anywhere; min-inline-size: 0; }
 .jo-memo-options { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .jo-teintes { display: flex; gap: 10px; } .jo-teintes label { position: relative; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--m); cursor: pointer; } .jo-teintes input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .jo-teintes label[data-teinte=""] { box-shadow: inset 0 0 0 2px var(--rose-doux); } .jo-teintes label:has(:checked)::after { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--mt); }
-[data-teinte=""] { --m: transparent; --mt: var(--framboise); } [data-teinte="blush"] { --m: #F8D8E6; --mt: #000; } [data-teinte="rose"] { --m: #EF92C1; --mt: #000; } [data-teinte="beurre"] { --m: #F5E8AA; --mt: #000; } [data-teinte="framboise"] { --m: #D5306D; --mt: #fff; } [data-teinte="wine"] { --m: #72263D; --mt: #fff; }
+[data-teinte=""] { --m: transparent; --mt: var(--framboise); } [data-teinte="blush"] { --m: #FFDFEA; --mt: #000; } [data-teinte="rose"] { --m: #FF7FAE; --mt: #000; } [data-teinte="beurre"] { --m: #FFC2B8; --mt: #000; } [data-teinte="framboise"] { --m: #D81B66; --mt: #fff; } [data-teinte="wine"] { --m: #5E1B3B; --mt: #fff; }
 /* Objectifs : jalons, priorité, report, fête ; Ma vie : une année jour par jour */
 .fete { position: fixed; inset: 0; pointer-events: none; z-index: 99; } .fete i { position: absolute; inline-size: 12px; block-size: 12px; border-radius: 50%; }
 .ob-b { touch-action: pan-y; } .ob-b[data-p="1"] .ob-b-nom::before { content: ''; display: inline-block; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--framboise); margin-inline-end: 6px; vertical-align: .05em; } .ob-b[data-p="-1"] { opacity: .75; }
@@ -2687,7 +2687,7 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 /* Paramètres : lecture, sphères, données, version */
 .param-tailles { display: flex; align-items: center; gap: 12px; margin-block-end: 8px; } .param-tailles button { flex: none; inline-size: 52px; block-size: 52px; border: 0; border-radius: 50%; background: var(--blush); color: #000; font: 700 16px var(--police); cursor: pointer; } .param-tailles button:nth-child(2) { font-size: 20px; } .param-tailles button:nth-child(3) { font-size: 25px; } .param-tailles [aria-checked="true"] { background: var(--framboise); color: #fff; }
 .param-inter { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 52px; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem var(--police); text-align: start; cursor: pointer; } .param-inter svg { flex: none; inline-size: 22px; block-size: 22px; } .param-inter span { flex: 1; }
-.param-inter i { flex: none; position: relative; inline-size: 48px; block-size: 28px; border-radius: 14px; background: var(--blush); transition: background .2s; } .param-inter i::after { content: ''; position: absolute; inset-block-start: 4px; inset-inline-start: 4px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: #72263D; transition: transform .2s; } .param-inter[aria-checked="true"] i { background: var(--framboise); } .param-inter[aria-checked="true"] i::after { transform: translateX(20px); background: #fff; }
+.param-inter i { flex: none; position: relative; inline-size: 48px; block-size: 28px; border-radius: 14px; background: var(--blush); transition: background .2s; } .param-inter i::after { content: ''; position: absolute; inset-block-start: 4px; inset-inline-start: 4px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: #5E1B3B; transition: transform .2s; } .param-inter[aria-checked="true"] i { background: var(--framboise); } .param-inter[aria-checked="true"] i::after { transform: translateX(20px); background: #fff; }
 .param-spheres { list-style: none; margin: 0; padding: 0; } .param-groupe h3 { margin: 14px 0 4px; font-size: 1rem; } .param-groupe:first-child h3 { margin-block-start: 0; }
 .param-sphere { display: flex; align-items: center; gap: 10px; min-block-size: 48px; border-radius: 8px; } .param-sphere > svg { flex: none; inline-size: 22px; block-size: 22px; } .param-sphere > span { flex: 1; min-inline-size: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .param-sphere[data-masquee] > :is(svg, span) { opacity: .5; } .param-poignee { cursor: grab; touch-action: none; } .param-tiree { background: var(--blush); }
 .param-faits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 8px; } .param-faits div { display: flex; flex-direction: column; justify-content: space-between; } .param-faits dt { font-size: .8rem; } .param-faits dd { margin: 0; font-size: 1.25rem; font-weight: 800; }

@@ -5,7 +5,7 @@ import { fenetre } from '../garde-robe/formulaire.js';
 import { tousLesObjets, ecrireObjet, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
 import { charger, euros, auj } from './finances.js';
 import { choixPersonne } from './dettes.js';
-import { garder, plat } from './categories.js';
+import { garder, plat, GENS } from './categories.js';
 import { nombre, mouvements, soldesParCompte } from './comptes.js';
 
 // ---------- Lire un fichier SQLite ----------
@@ -59,8 +59,8 @@ export function convertir(T, cats, choix, aujourdhui) {
   // mes catégories d'abord : celles de Cashew qui n'existent pas encore s'ajoutent, avec leur couleur
   const liste = structuredClone(cats.toutes), ou = new Map(); let neuves = 0;
   const technique = (c) => c.category_pk === '0';   // « Correction de l'équilibre »
-  for (const c of [...T.categories].filter((x) => !x.main_category_pk && !technique(x)).sort((a, b) => a.order - b.order)) { let x = liste.find((y) => plat(y.nom) === plat(c.name)); if (!x) { x = { cle: c.name, nom: c.name, icone: 'etoile', couleur: couleur(c.colour), sous: [], ...(c.income ? { revenu: true } : {}) }; liste.push(x); neuves++; } ou.set(c.category_pk, [x.cle, '']); }
-  for (const s of [...T.categories].filter((x) => x.main_category_pk).sort((a, b) => a.order - b.order)) { const x = liste.find((y) => y.cle === ou.get(s.main_category_pk)?.[0]); if (!x) continue; let y = x.sous.find((z) => plat(z.nom) === plat(s.name)); if (!y) { y = { cle: s.name, nom: s.name, icone: x.icone, couleur: couleur(s.colour) }; x.sous.push(y); neuves++; } ou.set(s.category_pk, [x.cle, y.cle]); }
+  for (const c of [...T.categories].filter((x) => !x.main_category_pk && !technique(x)).sort((a, b) => a.order - b.order)) { if (plat(c.name) === 'gens') { ou.set(c.category_pk, [GENS, '']); continue; } let x = liste.find((y) => plat(y.nom) === plat(c.name)); if (!x) { x = { cle: c.name, nom: c.name, icone: 'etoile', couleur: couleur(c.colour), sous: [], ...(c.income ? { revenu: true } : {}) }; liste.push(x); neuves++; } ou.set(c.category_pk, [x.cle, '']); }
+  for (const s of [...T.categories].filter((x) => x.main_category_pk).sort((a, b) => a.order - b.order)) { if (ou.get(s.main_category_pk)?.[0] === GENS) { ou.set(s.category_pk, [GENS, s.name]); continue; } const x = liste.find((y) => y.cle === ou.get(s.main_category_pk)?.[0]); if (!x) continue; let y = x.sous.find((z) => plat(z.nom) === plat(s.name)); if (!y) { y = { cle: s.name, nom: s.name, icone: x.icone, couleur: couleur(s.colour) }; x.sous.push(y); neuves++; } ou.set(s.category_pk, [x.cle, y.cle]); }
   const rang = (t) => { const [categorie, sous] = ou.get(t.sub_category_fk) ?? ou.get(t.category_fk) ?? ['Autres achats', '']; return { categorie, sous }; };
   const base = (t) => ({ id: id(t.transaction_pk), note: t.name.trim(), detail: t.note.trim(), montant: Math.abs(t.amount), ...moment(t.date_created), sur: sur(t), cree: t.date_created * 1000, modifie: (t.date_time_modified ?? t.date_created) * 1000 });
   const qui = (t) => choix.personnes[cleGens(t, K)] ?? '', faits = new Set(), genre = (t) => (choix.offert.has(t.wallet_fk) ? 'offert' : technique({ category_pk: t.category_fk }) ? 'solde' : t.type === 3 ? 'pret' : t.type === 4 ? 'emprunt' : t.type === 1 && !t.paid ? 'prevu' : t.amount > 0 ? 'revenu' : 'depense');

@@ -82,7 +82,7 @@ export const spheres = [
   ] },
   { id: 'finances', nom: 'Finances', icone: 'portefeuille', couleur: 'var(--jaune-beurre)', onglets: [
     { id: 'budget', nom: 'Budget', icone: 'stats', vue: 'finances-budget' },
-    { id: 'depenses', nom: 'Dépenses', icone: 'ticket', vue: 'finances-depenses' },
+    { id: 'depenses', nom: 'Transactions', icone: 'ticket', vue: 'finances-depenses' },
     { id: 'abonnements', nom: 'Abonnements', icone: 'repetition', vue: 'finances-abonnements' },
     { id: 'dettes', nom: 'Dettes', icone: 'echange', vue: 'finances-dettes' },
     { id: 'epargne', nom: 'Épargne', icone: 'tirelire', vue: 'finances-epargne' },
@@ -203,10 +203,6 @@ async function dessinerRaccourcis() {
     const { sorties, pageDuTitre } = await import('./loisir/suivi.js');   // un film, une série, un livre que j'attends sort aujourd'hui
     for (const o of sorties(tous.filter((x) => ['film', 'livre', 'webtoon'].includes(x.nature)), aujourd).filter((x) => x.sortie === aujourd).slice(0, 2)) actions.unshift({ id: 'sortie', page: `#/cinematheque/${pageDuTitre(o)}`, titre: o.titre, detail: 'Sort aujourd’hui', icone: 'ticket' });
     for (const m of tous.filter((x) => x.nature === 'memo' && x.rappel && x.rappel <= aujourd).sort((a, b) => a.rappel.localeCompare(b.rappel)).slice(0, 3)) actions.unshift({ id: 'memo', page: '#/journal/memos', titre: m.titre || String(m.texte ?? '').replace(/[☐☑]\s*/g, '').split('\n')[0].slice(0, 40) || 'Mémo', detail: 'Rappel', icone: 'epingle', alerte: true });
-    if (tous.some((o) => o.nature === 'dette' && o.rendre)) {   // une dette à rendre dans les 3 jours, ou déjà en retard
-      const { charger, euros } = await import('./finances/finances.js'), f = await charger(), dans = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(aujourd + 'T12:00:00')) / 864e5);
-      for (const p of f.soldes) for (const d of p.lignes.filter((x) => x.sens === 'dois' && x.reste && x.rendre && dans(x.rendre) <= 3).slice(0, 2)) actions.unshift({ id: 'dette', page: '#/finances/dettes', titre: `Rembourser ${f.gens.find((g) => g.id === p.personne)?.nom ?? ''}`, detail: euros(d.reste, f.reglage.masquer), icone: 'portefeuille', alerte: true });
-    }
     for (const { o, n } of aRendre) actions.unshift({ id: 'livre-rendre', livre: o.id, titre: `Rendre « ${o.titre} »`, detail: texteRendu(n), icone: 'attention', alerte: true });
   } catch { /* les nouvelles sphères n'ont pas encore de données */ }
   if (h >= 21 && !ecritAuj) actions.push({ id: 'soir-journal', page: '#/journal/pages', titre: 'Ma journée', detail: 'À écrire', icone: 'journal' });
@@ -593,8 +589,8 @@ function appliquerTheme(choix) {
   try { localStorage.setItem('reves-theme', choix); } catch { /* préférence non gardée */ }
   // couleur de la barre d'état du téléphone
   const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]');
-  clair.content = choix === 'sombre' ? '#000000' : '#F0EDEE';
-  sombre.content = choix === 'clair' ? '#F0EDEE' : '#000000';
+  clair.content = choix === 'sombre' ? '#000000' : '#FFF3F7';
+  sombre.content = choix === 'clair' ? '#FFF3F7' : '#000000';
   // Méthode des J suit le même thème
   const lien = $('#mdj').contentDocument?.querySelector('link[href="style-reves-sombre.css"]');
   if (lien) lien.media = choix === 'sombre' ? 'all' : choix === 'clair' ? 'not all' : '(prefers-color-scheme: dark)';
@@ -699,7 +695,7 @@ function appliquerStyle() {
   const racine = document.documentElement, avant = racine.dataset.style, choix = lireTheme(), oui = STYLE_SPOTIFY;
   if (oui) racine.dataset.style = 'spotify'; else delete racine.dataset.style;
   if (!oui && !avant) return;
-  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#F8D8E6', '#72263D'] : ['#F0EDEE', '#000000'];   // la barre du téléphone continue le haut de la page
+  const [clair, sombre] = document.querySelectorAll('meta[name="theme-color"]'), [c, n] = oui ? ['#FFC4D8', '#7A1F4B'] : ['#FFF3F7', '#000000'];   // la barre du téléphone continue le haut de la page
   clair.content = choix === 'sombre' ? n : c; sombre.content = choix === 'clair' ? c : n;
 }
 
@@ -728,7 +724,9 @@ function appliquer(nouvel) {
   }
   // barre d'état claire : gris dans les sphères (fond gris), blanc sur l'accueil (pas d'encadré blanc)
   const barre = document.querySelector('meta[name="theme-color"]');
-  if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#F0EDEE' : '#FFFFFF';
+  if (barre && !document.documentElement.dataset.style && document.documentElement.dataset.theme !== 'sombre') barre.content = nouvel.sphere ? '#FFF3F7' : '#FFFFFF';
+  if (nouvel.sphere) document.documentElement.dataset.sphere = nouvel.sphere.id; else delete document.documentElement.dataset.sphere;   // le rose de la sphère (rose.css)
+  appliquerStyle();
   etat = nouvel;
 }
 

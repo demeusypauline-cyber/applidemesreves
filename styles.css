@@ -2,13 +2,13 @@
 :root {
   color-scheme: light dark;
   /* Palette officielle — répartition indicative des surfaces et accents */
-  --creme: #FFF8F4;           /* 54 % — fond dominant */
-  --blush: #F8D8E6;           /* 20 % — surfaces douces */
-  --wine: #72263D;            /* 10 % — titres et contrastes */
+  --creme: #FFF3F7;           /* 54 % — fond dominant */
+  --blush: #FFDFEA;           /* 20 % — surfaces douces */
+  --wine: #5E1B3B;            /* 10 % — titres et contrastes */
   --framboise-profond: var(--wine);
-  --framboise: #D5306D;       /* 8 % — actions et signature */
-  --rose-doux: #EF92C1;        /* 4 % — accent secondaire */
-  --jaune-beurre: #F5E8AA;    /* 4 % — accent secondaire, même poids que le rose doux */
+  --framboise: #D81B66;       /* 8 % — actions et signature */
+  --rose-doux: #FF7FAE;        /* 4 % — accent secondaire */
+  --jaune-beurre: #FFC2B8;    /* 4 % — accent secondaire, même poids que le rose doux */
   --rose-sphere: var(--framboise);
 
   /* Thème clair */
@@ -20,9 +20,9 @@
   --trait: rgb(56 37 46 / 0.07);
   --accent: var(--framboise); /* framboise : action et sélection */
   --sur-accent: #FFFFFF;
-  --ombre: 0 6px 20px rgb(213 48 109 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04);
+  --ombre: 0 6px 20px rgb(216 27 102 / 0.10), 0 1px 3px rgb(56 37 46 / 0.04);
   --pastel-melange: 12%;      /* dose de la couleur de sphère dans son pastel */
-  --fond-pastel: #FFF8F4;
+  --fond-pastel: #FFF3F7;
 
   --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --marge: 1.1rem;
@@ -852,12 +852,12 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
 
 /* ================= DA éditoriale framboise — décembre 2026 ================= */
 :root {
-  --framboise: #D5306D;
-  --rose-doux: #EF92C1;
-  --blush: #F8D8E6;
-  --framboise-profond: #AA1945;
-  --jaune-beurre: #F5E8AA;
-  --creme: #FFF8F4;
+  --framboise: #D81B66;
+  --rose-doux: #FF7FAE;
+  --blush: #FFDFEA;
+  --framboise-profond: #A8124C;
+  --jaune-beurre: #FFC2B8;
+  --creme: #FFF3F7;
 
   --fond: var(--creme);
   --surface: #FFFFFF;
@@ -867,7 +867,7 @@ html:active-view-transition-type(fermeture)::view-transition-old(onglets) { anim
   --trait: rgb(90 43 62 / 0.10);
   --accent: var(--framboise);
   --sur-accent: #FFFFFF;
-  --ombre: 0 8px 26px rgb(170 25 69 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
+  --ombre: 0 8px 26px rgb(168 18 76 / 0.08), 0 1px 3px rgb(56 37 46 / 0.04);
   --rose-sphere: var(--framboise);
   --police-titre: Georgia, 'Times New Roman', serif;
   --police: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -1163,16 +1163,16 @@ h1 { font-family: var(--police-titre); font-weight: 600; letter-spacing: -0.025e
    comme repères secondaires. Aucun comportement applicatif n'est modifié.
 */
 :root {
-  --fond: #FFF8F4;
+  --fond: #FFF3F7;
   --surface: #FFFFFF;
   --surface-2: #F8E7ED;
   --texte: #38252E;
   --texte-2: #927783;
   --trait: rgb(90 43 62 / .11);
-  --accent: #D5306D;
+  --accent: #D81B66;
   --sur-accent: #FFFFFF;
   --ombre: 0 10px 30px rgb(93 43 63 / .065), 0 2px 6px rgb(56 37 46 / .035);
-  --ombre-flottante: 0 14px 34px rgb(170 25 69 / .16);
+  --ombre-flottante: 0 14px 34px rgb(168 18 76 / .16);
   --rayon-int: 16px;
   --rayon: 24px;
   --police-titre: Georgia, 'Times New Roman', serif;
@@ -1491,7 +1491,7 @@ p { text-wrap: pretty; }
   --rose-sphere: var(--rose-doux);
   --fond-pastel: var(--creme);
   --pastel-melange: 18%;
-  --trait: rgb(170 25 69 / .13);
+  --trait: rgb(168 18 76 / .13);
 }
 :root[data-theme="sombre"] {
   --jaune: #8C7540;

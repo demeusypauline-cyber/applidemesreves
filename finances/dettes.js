@@ -3,6 +3,7 @@ import { echapper, supprimerAnnulable, informer, annulable, preparerFenetre, sui
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champHeure, champCompte, choisirType, maintenant } from './argent.js';
+import { champPartage, brancherPartage, champOffert, lireOfferts } from './partage.js';
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
 import { brancherIntitule } from './intitules.js';
 import { nombre, reglementsPour } from './comptes.js';
@@ -17,22 +18,23 @@ export async function personneChoisie(form) {   // un nom nouveau crée sa fiche
 const phrase = (net) => (net > 0 ? 'Me doit' : 'Je lui dois');
 
 export async function ouvrirDette(svg, d, apres, plus = {}) {
-  const { gens, cats, comptes } = await charger(), v0 = d ?? plus, sens = v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false, pret = sens === 'doit', argent = !pret && !compte;   // plus : ce qu'une phrase ou une page a déjà rempli
-  // un prêt n'est pas mon achat : l'essentiel seulement. Un emprunt se remplit comme une dépense, avec qui a payé.
-  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `${montantEtDate(v0.montant, v0.date)}
-    ${pret && comptes.length > 1 ? `<div class="fi-dates">${choixPersonne(gens, v0.personne, 'À qui')}${champCompte(comptes, v0.sur)}</div>` : pret ? choixPersonne(gens, v0.personne, 'À qui') : `<div class="fi-dates">${choixPersonne(gens, v0.personne, 'À qui je dois')}${champHeure(v0, !!d)}</div>${argent ? champCompte(comptes, v0.sur) : ''}`}
-    ${pret ? '' : `${argent ? `<fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>` : ''}<div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Manger', v0.sous)}</div><label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v0.detail ?? '')}</textarea></label><label class="gr-champ">À rendre avant le<input name="rendre" type="date" value="${d?.rendre ?? ''}"></label>`}`, {
+  const { gens, cats, comptes } = await charger(), v0 = d ?? plus, sens = v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false, pret = sens === 'doit', argent = !pret && !compte; let partage, offert;   // plus : ce qu'une phrase ou une page a déjà rempli
+  // Un prêt n'est pas mon achat : des contacts, pas de catégorie. Un emprunt est quand même une de mes dépenses : des contacts et sa catégorie.
+  const titre = pret ? 'À qui' : 'À qui je dois', qui = d ? choixPersonne(gens, v0.personne, titre) : champPartage(titre), puces = `<fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
+  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `${montantEtDate(v0.montant, v0.date)}${qui}${(pret && (!d || comptes.length > 1)) || argent ? champCompte(comptes, v0.sur) : ''}
+    ${pret ? '' : `${argent ? puces : ''}<div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Manger', v0.sous)}${champOffert()}</div>${champHeure(v0, !!d)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v0.detail ?? '')}</textarea></label>`}`, {
     intitule: v0.note ?? '', existant: !!d, apres, supprimer: () => supprimerAnnulable(d, 'Dette', svg),
     enregistrer: async (f) => {
-      const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f);
-      const personne = await personneChoisie(f); if (!personne && (!d || d.personne)) { f.dataset.refus = '1'; informer('Choisis une personne'); return false; }
-      const achat = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), base = d ?? { id: nouvelId(), nature: 'dette', heure: maintenant(), cree: Date.now() };
-      await enregistrerObjet({ ...base, sens, montant, personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? base.sur ?? comptes[0]?.id ?? '' } : { rendre: f.rendre.value || '', detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...(achat ? categorieChoisie(f) : { categorie: base.categorie ?? '', sous: base.sous ?? '' }), modifie: Date.now() });
-      const c = categorieChoisie(f); if (!d && plus.categorie && note && achat && (c.categorie !== plus.categorie || c.sous !== (plus.sous ?? ''))) await retenir([[note, `${c.categorie}/${c.sous}`]]);
+      const refus = (texte) => { f.dataset.refus = '1'; informer(texte); return false; }, montant = nombre(f.montant.value), t = Date.now(); if (!(montant > 0)) return erreurMontant(f);
+      if (partage?.trop()) return refus('Les parts dépassent le montant');
+      const l = partage ? await partage.lire() : [{ personne: await personneChoisie(f), part: montant }]; if (!l.length || (!l[0].personne && (!d || d.personne))) return refus('Choisis une personne');
+      const achat = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), rang = achat ? categorieChoisie(f) : { categorie: d?.categorie ?? '', sous: d?.sous ?? '' };
+      for (const [i, x] of l.entries()) await enregistrerObjet({ ...(d ?? { id: nouvelId(), nature: 'dette', heure: maintenant(), cree: t + i }), sens, montant: x.part, personne: x.personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? d?.sur ?? comptes[0]?.id ?? '' } : { offertA: achat ? await lireOfferts(offert) : [], detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...rang, modifie: t });   // une ligne par personne
+      if (!d && plus.categorie && note && achat && (rang.categorie !== plus.categorie || rang.sous !== (plus.sous ?? ''))) await retenir([[note, `${rang.categorie}/${rang.sous}`]]);
     } });
-  const f = document.querySelector('#fi-dlg-dette form'); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' }); const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
-  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: d || plus.categorie ? null : suivre });
-  f.addEventListener('change', voir); voir();
+  const f = document.querySelector('#fi-dlg-dette form'); if (!d) partage = brancherPartage(f, { svg, gens, moi: false, parts: v0.personne ? [{ personne: v0.personne, part: 0, fixe: false }] : [] }); if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) }); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' });
+  const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
+  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: d || plus.categorie ? null : suivre }); f.addEventListener('change', voir); voir();
 }
 export async function rembourser(svg, p, apres, lu = {}) {
   const { comptes } = await charger();
@@ -70,8 +72,8 @@ export async function afficherDettes(conteneur, svg) {
   const { avatar } = await import('../relations/contacts.js');
   const dessiner = async () => {
     const { soldes, gens, contacts, reglage } = await charger(), m = reglage.masquer, dois = soldes.reduce((t, p) => t + Math.max(0, -p.net), 0), doit = soldes.reduce((t, p) => t + Math.max(0, p.net), 0);
-    const lignes = await Promise.all(soldes.map(async (p) => { const c = contacts.find((x) => x.id === p.personne), rendre = p.lignes.filter((x) => x.reste && x.rendre).map((x) => x.rendre).sort()[0];
-      return `<li><button type="button" class="fi-ligne${p.net ? '' : ' fi-solde-fait'}" data-personne="${p.personne}">${c ? await avatar(c) : svg('contacts')}<span>${echapper(gens.find((g) => g.id === p.personne)?.nom ?? (p.personne ? '?' : 'Autres'))}<small>${p.net ? phrase(p.net) : 'Quitte'}${rendre ? ` · avant le ${jourCourt(rendre)}` : ''}</small></span><b>${p.net ? euros(Math.abs(p.net), m) : svg('coche')}</b></button></li>`; }));
+    const lignes = await Promise.all(soldes.map(async (p) => { const c = contacts.find((x) => x.id === p.personne);
+      return `<li><button type="button" class="fi-ligne${p.net ? '' : ' fi-solde-fait'}" data-personne="${p.personne}">${c ? await avatar(c) : svg('contacts')}<span>${echapper(gens.find((g) => g.id === p.personne)?.nom ?? (p.personne ? '?' : 'Autres'))}<small>${p.net ? phrase(p.net) : 'Quitte'}</small></span><b>${p.net ? euros(Math.abs(p.net), m) : svg('coche')}</b></button></li>`; }));
     conteneur.innerHTML = `<div class="gr fi">${soldes.length ? `<section class="fi-reste fi-deux"><div><p>Je dois</p><b>${euros(dois, m)}</b></div><div><p>On me doit</p><b>${euros(doit, m)}</b></div></section><ul class="fi-liste">${lignes.join('')}</ul>` : vide(svg, 'Ma première dette')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une dette">${svg('plus')}</button></div>`;
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => choisirType(svg, ['emprunt', 'pret'], (t) => ouvrirDette(svg, null, dessiner, { sens: t === 'pret' ? 'doit' : 'dois' })); });

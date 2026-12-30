@@ -1,7 +1,7 @@
 // Finances › Bitcoin : un compte comme les autres (dépenses, revenus, virements, corrections), dont le solde suit le cours en direct.
 // Fiche « finance-bitcoin » {quantite, investi} : ce que j'avais avant le premier mouvement. Chaque mouvement est en euros ; « cours-bitcoin » {id « btc-<mouvement> », cours, jour} garde le cours du jour où il a eu lieu, donc combien de bitcoins sont partis ou arrivés.
 // Le cours vient de Kraken (échange en euros), et de Coinbase si Kraken ne répond pas. Seul le cours est demandé : ni ma quantité ni mes dates ne quittent l'appareil.
-import { echapper } from '../garde-robe/commun.js';
+import { echapper, informer } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, ecrireObjet, nouvelId } from '../garde-robe/donnees.js';
 import { nombre } from './comptes.js';
@@ -22,20 +22,36 @@ async function lirePasse() { try { const l = Object.values((await demander(PASSE
 export function compteBitcoin(tous, mouvs, auj) {
   const fiche = tous.find((o) => o.id === BITCOIN && !o.supprime), fixes = new Map(tous.filter((o) => o.nature === 'cours-bitcoin').map((o) => [o.id, o])), prix = dernierCours()?.prix ?? 0, manque = [];
   let quantite = nombre(fiche?.quantite), investi = nombre(fiche?.investi), bouge = 0;
-  for (const x of mouvs) { if (x.sur !== BITCOIN) continue; const f = fixes.get('btc-' + x.id), c = f?.jour === x.date ? f.cours : 0; if (!c) manque.push(x); if (c || prix) quantite += x.montant / (c || prix); if (x.genre !== 'correction') bouge += x.montant; }
+  for (const x of mouvs) { if (x.sur !== BITCOIN) continue; const f = fixes.get('btc-' + x.id), voulu = saisi(x), c = voulu ? (f?.cours === voulu ? voulu : 0) : f?.jour === x.date ? f.cours : 0; if (!c) manque.push(x); if (c || voulu || prix) quantite += x.montant / (c || voulu || prix); if (x.genre !== 'correction') bouge += x.montant; }
   if (manque.length) fixer(manque, auj);
-  return { id: BITCOIN, nom: 'Bitcoin', icone: 'bitcoin', fiche, quantite, investi: investi + bouge, bouge, neuf: !fiche && !mouvs.some((x) => x.sur === BITCOIN), valeur: quantite * prix };
+  return { id: BITCOIN, nom: fiche?.nom || 'Bitcoin', icone: 'bitcoin', fiche, quantite, investi: investi + bouge, bouge, neuf: !fiche && !mouvs.some((x) => x.sur === BITCOIN), valeur: quantite * prix };
 }
 let enCours = false;
 async function fixer(l, auj) {   // le cours d'un mouvement se note une seule fois : ensuite, le nombre de bitcoins ne bouge plus
   if (enCours) return; enCours = true;
   try {
     const direct = l.some((x) => x.date >= auj) ? await lireCours() : null, passe = l.some((x) => x.date < auj) ? await lirePasse() : []; let n = 0;
-    for (const x of l) { const cours = x.date >= auj ? direct?.prix : (passe.filter((p) => p.jour <= x.date).at(-1) ?? passe[0])?.prix; if (cours) { await noterCours(x.id, cours, x.date); n++; } }
+    for (const x of l) { const cours = saisi(x) || (x.date >= auj ? direct?.prix : (passe.filter((p) => p.jour <= x.date).at(-1) ?? passe[0])?.prix); if (cours) { await noterCours(x.id, cours, x.date); n++; } }
     if (n) document.dispatchEvent(new Event(FIXE));
   } finally { enCours = false; }
 }
 const noterCours = (id, cours, jour) => ecrireObjet({ id: 'btc-' + id, nature: 'cours-bitcoin', cours, jour, cree: Date.now(), modifie: Date.now() });
+
+// ---------- Écrire un montant en bitcoins ----------
+// Le champ « montant » reste en euros, au cours du moment : tout ce qui l'enregistre marche sans changement. Le cours utilisé est retenu, pour que le compte Bitcoin bouge exactement de la quantité écrite.
+let saisie = null;   // { prix, quand } : le cours du dernier montant écrit en bitcoins
+const saisi = (x) => (saisie && x.modifie >= saisie.quand && x.modifie <= saisie.quand + 10000 ? saisie.prix : 0);
+document.addEventListener('submit', (e) => { const btc = e.target.querySelector?.('.fi-btc'); if (e.target.querySelector?.('.fi-montant')) saisie = btc && !btc.hidden ? { prix: Number(btc.dataset.cours), quand: Date.now() } : null; }, true);
+document.addEventListener('click', async (e) => {
+  const bouton = e.target.closest?.('.fi-montant [data-unite]'); if (!bouton) return;
+  const cadre = bouton.closest('.fi-montant'), eur = cadre.querySelector('[name="montant"]'); let btc = cadre.querySelector('.fi-btc');
+  if (btc && !btc.hidden) { btc.hidden = true; btc.required = false; eur.hidden = false; eur.required = true; eur.value = nombre(eur.value) ? String(Math.round(nombre(eur.value) * 1000) / 1000).replace('.', ',') : ''; bouton.textContent = '€'; nommer(bouton, 'Écrire en bitcoins'); eur.focus(); return; }
+  const garde = dernierCours(), c = garde && Date.now() - garde.quand < 30000 ? garde : (await lireCours()) ?? garde; if (!c) { informer('Cours du bitcoin indisponible'); return; }
+  if (!btc) { btc = document.createElement('input'); btc.className = 'fi-btc'; btc.inputMode = 'decimal'; btc.autocomplete = 'off'; btc.setAttribute('aria-label', 'Montant en bitcoins'); eur.after(btc);
+    btc.addEventListener('input', () => { const p = Number(btc.dataset.cours), n = Math.round(nombre(btc.value) * p * 1e6) / 1e6; eur.value = n ? String(n).replace('.', ',') : ''; }); }
+  btc.dataset.cours = c.prix; btc.value = nombre(eur.value) ? quantite(nombre(eur.value) / c.prix).replace(/\s/g, '') : ''; eur.hidden = true; eur.required = false; btc.hidden = false; btc.required = true; bouton.textContent = '₿'; nommer(bouton, 'Écrire en euros'); btc.focus();
+});
+const nommer = (b, nom) => { b.title = nom; b.setAttribute('aria-label', nom); };
 
 // ---------- En direct ----------
 // Tant que l'écran est ouvert : un cours toutes les 5 secondes, rien quand l'appli est cachée. refaire : un cours passé vient d'être noté.
@@ -56,10 +72,10 @@ export const detailBitcoin = (compte, euros, m) => [m ? '' : `${quantite(compte.
 // ---------- Ma quantité et ce que j'ai investi : une quantité changée à la main se note comme une correction, comme pour un autre compte ----------
 export function modifierBitcoin(svg, compte, auj, heure, apres) {
   const avant = quantite(compte.quantite), mis = Math.round(compte.investi * 100) / 100;
-  fenetre(svg, 'fi-dlg-bitcoin', 'Bitcoin', `<label class="gr-champ">Mes bitcoins<input name="quantite" inputmode="decimal" autocomplete="off" value="${compte.neuf ? '' : echapper(avant)}"></label><label class="gr-champ">Somme investie<input name="investi" inputmode="decimal" autocomplete="off" value="${mis ? String(mis).replace('.', ',') : ''}"></label>`, { existant: !compte.neuf, apres,
+  fenetre(svg, 'fi-dlg-bitcoin', 'Compte', `<label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(compte.nom)}"></label><label class="gr-champ">Solde en bitcoins<input name="quantite" inputmode="decimal" autocomplete="off" value="${compte.neuf ? '' : echapper(avant)}"></label><label class="gr-champ">Somme investie<input name="investi" inputmode="decimal" autocomplete="off" value="${mis ? String(mis).replace('.', ',') : ''}"></label>`, { existant: !compte.neuf, apres,
     enregistrer: async (f) => {
       const t = Date.now(), n = nombre(f.quantite.value), cours = dernierCours(), change = f.quantite.value.trim() && quantite(n) !== avant, ecart = n - compte.quantite, noter = change && !compte.neuf && cours, fiche = compte.fiche ?? { id: BITCOIN, nature: 'finance-bitcoin', quantite: 0, investi: 0, cree: t };
       if (noter) { const id = nouvelId(); await noterCours(id, cours.prix, auj); await enregistrerObjet({ id, nature: 'correction', sur: BITCOIN, montant: ecart * cours.prix, note: 'Solde corrigé', date: auj, heure, cree: t, modifie: t }); }
       const investi = Math.abs(nombre(f.investi.value) - mis) < 0.005 ? nombre(fiche.investi) : nombre(f.investi.value) - compte.bouge;
-      await enregistrerObjet({ ...fiche, quantite: nombre(fiche.quantite) + (change && !noter ? ecart : 0), investi, modifie: t }); } });
+      await enregistrerObjet({ ...fiche, nom: f.nom.value.trim() || 'Bitcoin', quantite: nombre(fiche.quantite) + (change && !noter ? ecart : 0), investi, modifie: t }); } });
 }

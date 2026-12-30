@@ -54,7 +54,7 @@
   & #sphere .contenu .fi-ligne:not(dialog *) { background: none !important; box-shadow: none !important; padding-inline: 0 !important; }
   & #sphere .contenu .vg-item:not(dialog *) { padding-inline: 0 !important; } & #sphere .contenu .vg-item:not(dialog *) label { padding-inline: 0 !important; }
   & #sphere .contenu .gr-sem-jour { box-shadow: none !important; background: var(--sp-voile) !important; border-radius: 8px !important; }
-  & #sphere .contenu .gr-sem-jour.gr-sem-auj { background: #F5E8AA !important; }
+  & #sphere .contenu .gr-sem-jour.gr-sem-auj { background: #FFC2B8 !important; }
 }
 
 /* ---- finitions écran par écran ---- */
@@ -79,7 +79,7 @@
   /* objectifs : une carte pleine, sans contour */
   & #sphere .contenu .ob-bulle { background: var(--sp-carte) !important; box-shadow: none !important; border: 0 !important; border-radius: 12px !important; }
   & #sphere .contenu .ob-bulle .ob-anneau .ob-piste { stroke: var(--sp-page) !important; } & #sphere .contenu .ob-bulle .ob-grille i:not([data-fait]) { background: var(--sp-page) !important; }
-  & #sphere .contenu .ob-bulle[data-etat="Atteint"] { background: #F5E8AA !important; }
+  & #sphere .contenu .ob-bulle[data-etat="Atteint"] { background: #FFC2B8 !important; }
   /* santé : le bouton d'export est à sa place, en bas des chiffres ; jours de la semaine sans capitales */
   & #sphere .contenu .sa-exporter { position: static !important; background: none !important; padding: 0 !important; inline-size: 100% !important; margin: 0 !important; }
   & #sphere .contenu :is(.sa-jours-tete, .sa-entete-jours, .sa-sem) { text-transform: none !important; letter-spacing: 0 !important; }
@@ -120,7 +120,7 @@
   & #sphere .contenu .sv-ecran .gr-icone { background: none !important; } & #sphere .contenu .sv-ecran .gr-icone svg { color: var(--sp-encre) !important; stroke: var(--sp-encre) !important; }
   & #sphere .contenu .sv-ecran { padding-block-start: 0 !important; }
 }
-:root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #F5E8AA; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #F5E8AA; } }
+:root[data-style="spotify"][data-theme="sombre"] { --gr-porte: #FFC2B8; } @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --gr-porte: #FFC2B8; } }
 
 /* ---- coins ---- */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
@@ -193,9 +193,9 @@
   & #sphere .hb-chiffres svg:not(#s, #t) { color: var(--sp-choix) !important; }
   & #sphere .fi-anneau circle:first-child:not(#s) { stroke: var(--sp-carte) !important; } & #sphere .fi-anneau circle + circle:not(#s) { stroke: var(--sp-choix) !important; }
   & #sphere .in-carte:not(#s) { background: var(--sp-carte) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; } & #sphere .in-carte small:not(#s) { color: var(--sp-doux) !important; }
-  &[data-theme="sombre"] { --sp-depasse: #F5E8AA; }
+  &[data-theme="sombre"] { --sp-depasse: #FFC2B8; }
 }
-@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-depasse: #F5E8AA; } }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-depasse: #FFC2B8; } }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & #sphere .vg-grand:not(#s) { border-radius: 12px !important; margin-block-end: 20px !important; } & #sphere .vg-grand b:not(#s) { font-weight: 800 !important; }
   @media (min-width: 720px) { & #sphere .hb-series:not(#s) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 32px !important; } }
@@ -347,12 +347,12 @@
 /* tons sur tons (30 décembre 2026) : mesurés sur les pixels de tous les écrans, clair et sombre */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   /* le visage bordeaux a ses traits en crème : en noir il ne se lisait pas */
-  & :is(#sphere, dialog, .an-humeurs) :is(.an-humeurs, .jo-humeur, .cy-mini-h, .sa-stats) .so-visage.so-v1:not(#s) :is(circle, path), & .an-humeurs .so-visage.so-v2:not(#s) :is(circle, path) { stroke: #FFF8F4 !important; }
-  & #sphere .contenu .jo-humeur .so-visage.so-v1:not(#s):not(#s) :is(circle, path) { stroke: #FFF8F4 !important; }
+  & :is(#sphere, dialog, .an-humeurs) :is(.an-humeurs, .jo-humeur, .cy-mini-h, .sa-stats) .so-visage.so-v1:not(#s) :is(circle, path), & .an-humeurs .so-visage.so-v2:not(#s) :is(circle, path) { stroke: #FFF3F7 !important; }
+  & #sphere .contenu .jo-humeur .so-visage.so-v1:not(#s):not(#s) :is(circle, path) { stroke: #FFF3F7 !important; }
   /* cœur, goutte et éclair : la couleur garde un contour, comme le visage et la batterie */
   & .sa-mode :is(.sa-i-coeur, .sa-i-larme, .sa-i-eclair) > svg:not(#s) { stroke: var(--sp-encre) !important; stroke-width: 1.6 !important; stroke-linejoin: round; }
   & .ma-arroser:not(.ma-soif, #s) { color: var(--sp-encre) !important; border-color: var(--sp-encre) !important; }
-  & .gr-dans-palette:not(#s), & .gr-dans-palette:not(#s) svg { color: #72263D !important; stroke: #72263D !important; }
+  & .gr-dans-palette:not(#s), & .gr-dans-palette:not(#s) svg { color: #5E1B3B !important; stroke: #5E1B3B !important; }
   & .sv-jour i:not(#s) { opacity: .85 !important; }
   & #bt-ajouter-extra:not(#s) svg, & #bt-ajouter-symptome:not(#s) svg, & #gr-choisir:not(#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
   /* champs et choix posés dans un encadré rose : fond de la page, sinon ils y disparaissent */

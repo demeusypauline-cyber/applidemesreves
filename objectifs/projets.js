@@ -6,7 +6,7 @@ import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 // Palette stricte (framboise, rose doux, jaune beurre, wine, blush) ; les anciennes teintes sont reprises
-const TEINTES = [['Framboise', 'var(--framboise)'], ['Rose doux', 'var(--rose-doux)'], ['Jaune beurre', 'var(--jaune-beurre)'], ['Wine', 'var(--wine)'], ['Blush', 'var(--blush)']];
+const TEINTES = [['Framboise', 'var(--framboise)'], ['Rose doux', 'var(--rose-doux)'], ['Pêche', 'var(--jaune-beurre)'], ['Wine', 'var(--wine)'], ['Blush', 'var(--blush)'], ['Corail', 'var(--d-corail)'], ['Miel', 'var(--d-miel)'], ['Menthe', 'var(--d-menthe)'], ['Ciel', 'var(--d-ciel)'], ['Lavande', 'var(--d-lavande)']];
 const ANCIENNES = { 'var(--rose-sphere)': 0, 'var(--bleu)': 1, 'var(--menthe)': 2, 'var(--peche)': 3, 'var(--lavande)': 4, 'var(--jaune)': 2, 'var(--framboise-profond)': 3, 'var(--texte-2)': 4 };
 export const teinte = (t) => (t in ANCIENNES ? TEINTES[ANCIENNES[t]][1] : t);
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };

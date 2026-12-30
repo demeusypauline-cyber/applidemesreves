@@ -1,0 +1,36 @@
+// Partager une somme entre plusieurs personnes : une ligne par personne, une part égale d'office, que je peux changer. Ma part est ce qui reste.
+// Utilisé par les dépenses (les parts des autres deviennent des prêts, « avec » la dépense), les prêts et les abonnements.
+import { echapper } from '../garde-robe/commun.js';
+import { nombre } from './comptes.js';
+import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
+
+const mille = (n) => Math.round(n * 1000) / 1000, ecrire = (n) => (n ? String(mille(n)).replace('.', ',') : '0');
+export const champPartage = (titre, nom = 'partage') => `<div class="fi-parts"><label class="gr-champ">${titre}<select name="${nom}" data-recherche data-creer="contact"><option value=""></option></select></label><ul class="fi-parts-liste"></ul></div>`;
+// moi : je garde ce qui reste ; montants : faux pour « Offert à », juste des noms. total : la somme à partager. Rend { lire, total } ; lire() crée la fiche d'un nom nouveau.
+export function brancherPartage(form, { svg, gens, parts = [], moi = true, nom = 'partage', montants = true, change = () => {} }) {
+  const choix = form[nom], cadre = choix.closest('.fi-parts'), liste = cadre.querySelector('ul'), total = () => nombre(form.montant?.value);
+  choix.insertAdjacentHTML('beforeend', [...gens].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((g) => `<option value="${g.id}">${echapper(g.nom)}</option>`).join(''));
+  const l = parts.map((x) => ({ personne: x.personne, part: nombre(x.part), fixe: x.fixe !== false })), nomDe = (id) => (id.startsWith('nouveau:') ? id.slice(8) : gens.find((g) => g.id === id)?.nom ?? '?');
+  const somme = (f = () => true) => l.filter(f).reduce((t, x) => t + x.part, 0);
+  const repartir = () => { const libres = l.filter((x) => !x.fixe), reste = Math.max(0, total() - somme((x) => x.fixe)), n = libres.length + (moi ? 1 : 0); libres.forEach((x, i) => { x.part = mille(reste / n); if (!moi && i === libres.length - 1) x.part = mille(reste - mille(reste / n) * (n - 1)); }); };
+  if (!montants) cadre.classList.add('fi-parts-noms');
+  const maPart = () => mille(Math.max(0, total() - somme()));
+  const montrer = () => { liste.querySelectorAll('li[data-i]').forEach((li) => { const c = li.querySelector('input'); if (c && document.activeElement !== c) c.value = ecrire(l[li.dataset.i].part); }); const b = liste.querySelector('.fi-part-moi b'); if (b) b.textContent = `${ecrire(maPart())} €`; };
+  const dessiner = () => { repartir(); liste.innerHTML = l.map((x, i) => `<li data-i="${i}"><span>${echapper(nomDe(x.personne))}</span>${montants ? `<input inputmode="decimal" autocomplete="off" aria-label="Part de ${echapper(nomDe(x.personne))}" value="${ecrire(x.part)}">` : ''}<button type="button" class="gr-icone gr-icone-discrete" data-sans="${i}" aria-label="Retirer ${echapper(nomDe(x.personne))}">${svg('fermer')}</button></li>`).join('') + (montants && moi && l.length ? `<li class="fi-part-moi"><span>Moi</span><b>${ecrire(maPart())} €</b></li>` : ''); change(l); };
+  choix.addEventListener('change', () => { const v = choix.value; if (!v) return; if (!l.some((x) => x.personne === v)) l.push({ personne: v, part: 0, fixe: false }); choix.value = ''; dessiner(); });
+  liste.addEventListener('click', (e) => { const b = e.target.closest('[data-sans]'); if (b) { l.splice(Number(b.dataset.sans), 1); dessiner(); } });
+  liste.addEventListener('input', (e) => { e.stopPropagation(); const li = e.target.closest('li[data-i]'); if (!li) return; const x = l[li.dataset.i]; x.fixe = !!e.target.value.trim(); x.part = nombre(e.target.value); repartir(); montrer(); });
+  form.addEventListener('input', (e) => { if (e.target.closest('.fi-montant') || e.target === form.montant) { repartir(); montrer(); } });
+  dessiner();
+  return { trop: () => somme() > total() + 0.0005, lire: async (tous = false) => { const r = []; for (const x of l) { if (!tous && !(x.part > 0)) continue; let id = x.personne; if (id.startsWith('nouveau:')) id = (await (await import('../relations/contacts.js')).contactDeNom(id.slice(8)))?.id; if (id) r.push({ personne: id, part: mille(x.part) }); } return r; } };
+}
+// « Offert à » : pour qui j'ai dépensé, sans qu'on me doive rien. Rend les contacts choisis.
+export const lireOfferts = async (partage) => (await partage.lire(true)).map((x) => x.personne);
+export const champOffert = (titre = 'Offert à') => champPartage(titre, 'offert');
+// Une dépense partagée : elle garde ma part ; les parts des autres (ils me doivent) sont des prêts « avec » elle.
+export async function enregistrerTransaction({ d, liees = [], total, parts, offertA, choix, note, detail, date, ou }) {
+  const t = Date.now(), id = d?.id ?? nouvelId(), meme = (x, y) => x.personne === y.personne;
+  for (const x of liees) if (!parts.some((y) => meme(x, y))) await supprimerObjet(x.id);
+  for (const [i, x] of parts.entries()) await enregistrerObjet({ ...(liees.find((y) => meme(x, y)) ?? { id: nouvelId(), nature: 'dette', sens: 'doit', compte: false, categorie: '', sous: '', cree: t + i + 1 }), personne: x.personne, montant: x.part, avec: id, note, date, ...ou, modifie: t });
+  await enregistrerObjet({ ...(d ?? { id, nature: 'depense', cree: t }), montant: mille(total - parts.reduce((s, x) => s + x.part, 0)), ...choix, date, note, detail, offertA, qui: undefined, ...ou, modifie: t });
+}

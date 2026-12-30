@@ -42,7 +42,7 @@ export const notesMoyennes = (l) => FAMILLES.map(([nom, f]) => { const n = l.fil
 export const sorties = (titres, auj = aujourdhui()) => titres.filter((e) => e.sortie && e.sortie >= auj && e.statut === genreDuTitre(e).attente).sort((a, b) => a.sortie.localeCompare(b.sortie) || a.titre.localeCompare(b.titre, 'fr'));
 export const dansJours = (d, auj = aujourdhui()) => { const n = Math.round((new Date(d + 'T12:00:00') - new Date(auj + 'T12:00:00')) / 864e5); return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : `Dans ${n} jours`; };
 
-const TEINTES = ['#D5306D', '#EF92C1', '#72263D', '#F5E8AA', 'var(--pf-boise)', '#F8D8E6'];
+const TEINTES = ['var(--sp-choix)', 'var(--d-lavande)', 'var(--d-corail)', 'var(--d-menthe)', 'var(--d-miel)', 'var(--d-ciel)'];
 const anneau = (svg, icone, nom, n, but) => { const C = 2 * Math.PI * 26, p = Math.min(1, n / but);
   return `<button type="button" class="ci-but" data-but="${nom}" aria-label="${nom} : ${n} sur ${but}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ci-piste" cx="32" cy="32" r="26"/><circle class="ci-arc" cx="32" cy="32" r="26" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span class="ci-but-ico">${svg(icone)}</span><b>${n} / ${but}</b><small>${nom}</small></button>`; };
 

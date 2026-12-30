@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const A = 'http://localhost:8765/'; let echecs = 0; const ok = (v, t) => { console.log(`${v ? 'OK  ' : 'ÉCHEC'} ${t}`); if (!v) echecs++; };
 const code = fs.readFileSync(path.join(__dirname, '../outils/favori-wishlist.txt'), 'utf8').trim();
 ok(!/\n/.test(code) && !/[%#]/.test(code) && code.length < 4000, `Code du favori : une seule ligne, sans caractère que Chrome transforme (${code.length} signes)`);
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#D5306D"/></svg>';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#D81B66"/></svg>';
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 const PAGES = {
   '/bottes': `<title>Bottes | Boutique</title>${ld({ '@graph': [{ '@type': 'Product', name: 'Bottes fictives', image: ['https://images.exemple/b.svg'], offers: { '@type': 'Offer', price: '89.99', priceCurrency: 'EUR' } }] })}<h1>Bottes</h1>`,
@@ -19,7 +19,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(); let script = 0, reponse = { erreur: 'page', code: 403 };
   p.on('pageerror', (e) => ok(false, `erreur ${e.message}`));
   await p.route('https://boutique.exemple/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: PAGES[new URL(r.request().url()).pathname] ?? '' }));
-  await p.route('https://images.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: /130-F/.test(r.request().url()) ? SVG.replace('#D5306D', '#0000FF') : /130-M/.test(r.request().url()) ? SVG.replace('#D5306D', '#00FF00') : SVG }));
+  await p.route('https://images.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: /130-F/.test(r.request().url()) ? SVG.replace('#D81B66', '#0000FF') : /130-M/.test(r.request().url()) ? SVG.replace('#D81B66', '#00FF00') : SVG }));
   await p.route('https://ferme.exemple/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://autre.exemple' }, body: SVG }));
   await p.route('https://d1flfk77wl2xk4.cloudfront.net/**', (r) => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': 'https://autre.exemple' }, body: SVG }));   // comme YesStyle : visible, mais interdite de copie
   await p.route('https://script.google.com/**', (r) => { if (/"apercu"/.test(r.request().postData() ?? '')) script++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(/"apercu"/.test(r.request().postData() ?? '') ? reponse : { objets: [] }) }); });
@@ -41,7 +41,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const n = script; await favori('/bottes?coul=bleu'); ok(script === n, 'Favori complet : le script n’est pas dérangé');
   for (const [ch, t] of [['/haut?coul=130', 'Couleur changée sur la page'], ['/haut-sans-fiche', 'Page sans fiche']]) { await favori(ch); const h = (await idees()).find((x) => x.liens[0].endsWith(ch)); ok(h?.prix === 36.9 && h.px?.[2] > 200 && h.px[0] < 60 && h.px[1] < 60 && /^Haut (léger|simple)$/.test(h.titre), `${t} : la bonne photo, le vrai prix (pas celui d'un autre article), le bon nom (${h?.titre}, ${h?.prix}, ${h?.px})`); }
   // réparer un article mal lu : recliquer sur le favori remet le prix et la photo, mais garde une photo choisie par moi
-  const abimer = (perso) => p.evaluate(async (perso) => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => /coul=130/.test(x.liens?.[0])), c = new OffscreenCanvas(9, 9); const g = c.getContext('2d'); g.fillStyle = '#D5306D'; g.fillRect(0, 0, 9, 9); await d.enregistrerPhoto(o.id, await c.convertToBlob({ type: 'image/jpeg' })); await d.enregistrerObjet({ ...o, prix: 69.9, photoMaj: o.cree + (perso ? 36e5 : 100), modifie: Date.now() }); }, perso);
+  const abimer = (perso) => p.evaluate(async (perso) => { const d = await import('./garde-robe/donnees.js'), o = (await d.tousLesObjets()).find((x) => /coul=130/.test(x.liens?.[0])), c = new OffscreenCanvas(9, 9); const g = c.getContext('2d'); g.fillStyle = '#D81B66'; g.fillRect(0, 0, 9, 9); await d.enregistrerPhoto(o.id, await c.convertToBlob({ type: 'image/jpeg' })); await d.enregistrerObjet({ ...o, prix: 69.9, photoMaj: o.cree + (perso ? 36e5 : 100), modifie: Date.now() }); }, perso);
   const haut = async () => (await idees()).find((x) => /coul=130/.test(x.liens[0]));
   await p.goto(A); await abimer(false); await favori('/haut?coul=130'); let h2 = await haut(); ok(h2.prix === 36.9 && h2.px[2] > 200 && h2.px[0] < 60, 'Article mal lu : recliquer répare le prix et la photo');
   await p.goto(A); await abimer(true); await favori('/haut?coul=130'); h2 = await haut(); ok(h2.prix === 36.9 && h2.px[0] > 190, 'Photo choisie par moi : gardée, seul le prix suit');

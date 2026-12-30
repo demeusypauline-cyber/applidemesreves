@@ -10,7 +10,7 @@ let echecs = 0; const ok = (v, t) => { console.log(`${v ? 'OK  ' : 'ÉCHEC'} ${t
     const d = await import('./garde-robe/donnees.js'), t = Date.now(), image = (c) => new Promise((k) => { const e = document.createElement('canvas'); e.width = e.height = 40; const x = e.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 40, 40); e.toBlob(k, 'image/png'); });
     for (const o of [{ id: 'l1', nature: 'envie-liste', personne: 'moi', nom: 'Moi' }, { id: 'pf', nature: 'beaute', rayon: 'Parfum', nom: 'Fleur', etat: 'Essayé', envie: 'i1', photoMaj: t },
       { id: 'i1', nature: 'envie-idee', liste: 'l1', titre: 'Eau Fleur', genre: 'precis', statut: 'souhaite', liens: ['https://boutique.exemple/fleur'], prix: 30, sphere: 'parfum', lie: 'pf', photoMaj: t }]) await d.ecrireObjet({ cree: t, modifie: t, ...o });
-    await d.enregistrerPhoto('pf', await image('#D5306D')); await d.enregistrerPhoto('i1', await image('#000000'));
+    await d.enregistrerPhoto('pf', await image('#D81B66')); await d.enregistrerPhoto('i1', await image('#000000'));
   });
   const couleur = (s) => p.$eval(s, async (im) => { await im.decode(); const e = document.createElement('canvas'); e.width = e.height = 1; const x = e.getContext('2d'); x.drawImage(im, 0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; });
   await p.goto(ADRESSE + '#/relations/wishlist'); await p.reload(); await p.waitForSelector('[data-idee=i1] .ev-photo img');

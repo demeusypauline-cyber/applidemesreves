@@ -5,6 +5,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
 (async () => {
   const b = await chromium.launch(), erreurs = [], p = await (await b.newContext(devices['Pixel 7'])).newPage();
   p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
+  await p.route(/kraken|coinbase/, (r) => r.fulfill({ json: { result: { X: { c: ['50000'] } } } }));   // la carte du bitcoin lit le cours en direct
   await p.goto(ADRESSE + '#/parametres/apparence'); await p.waitForSelector('.param-inter');
   const lire = () => p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => !o.supprime));
   const relancer = async () => { await p.reload(); await p.waitForSelector('.param-inter'); };

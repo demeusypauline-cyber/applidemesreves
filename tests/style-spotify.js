@@ -26,7 +26,7 @@ const audit = () => { const out = new Set(), rgb = (c) => c.match(/[\d.]+/g).map
     ok(!fautes.size, `${theme} ${w} : tout se lit ${[...fautes].slice(0, 8).join(' | ')}`); ok(large, `${theme} ${w} : rien ne dépasse`);
     const etat = () => p.evaluate(() => ({ style: document.documentElement.dataset.style ?? '', theme: document.documentElement.dataset.theme ?? '', fond: getComputedStyle(document.body).backgroundColor, police: getComputedStyle(document.body).fontFamily.slice(0, 7), choix: localStorage.getItem('reves-theme') }));
     const la = await etat(); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(500); const ici = await etat();
-    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)') && ici.style === 'spotify' && ici.fond === la.fond && ici.theme === (noir ? 'sombre' : 'clair') && ici.police === 'Figtree' && ici.choix === theme, `${theme} ${w} : la sphère suit mon thème, l'accueil aussi ${JSON.stringify(ici)}`);
+    const noir = theme === 'sombre' || n === 3; ok(la.style === 'spotify' && la.fond === (noir ? 'rgb(20, 11, 16)' : 'rgb(255, 243, 247)') && ici.style === 'spotify' && ici.fond === la.fond && ici.theme === (noir ? 'sombre' : 'clair') && ici.police === 'Figtree' && ici.choix === theme, `${theme} ${w} : la sphère suit mon thème, l'accueil aussi ${JSON.stringify(ici)}`);
     ok(!err.length, `${theme} ${w} : aucune erreur ${err.join(' | ')}`);
   }));
   // toutes les autres sphères, page et fenêtre d'ajout, Méthode des J comprise

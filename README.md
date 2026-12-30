@@ -15,15 +15,16 @@ Ouvrir `index.html` via un petit serveur (par exemple `python3 -m http.server`),
 
 ## Identité visuelle — palette officielle
 
-| Couleur | Hexadécimal | Répartition indicative | Rôle |
-|---|---|---:|---|
-| Crème | `#FFF8F4` | 54 % | Fond dominant et respiration |
-| Blush | `#F8D8E6` | 20 % | Surfaces douces et fonds secondaires |
-| Wine | `#72263D` | 10 % | Titres, éléments forts et contrastes |
-| Framboise | `#D5306D` | 8 % | Actions principales et couleur signature |
-| Rose doux | `#EF92C1` | 4 % | Accent secondaire |
-| Jaune beurre | `#F5E8AA` | 4 % | Accent secondaire, à poids égal avec le rose doux |
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Page | `#FFF3F7` | `#140B10` |
+| Haut de page | `#FFC4D8` | `#7A1F4B` |
+| Cartes | `#FFFFFF` | `#26161E` |
+| Champs | `#FFDFEA` | `#38202C` |
+| Texte | `#2A0A18` | `#FFF3F7` |
+| Texte secondaire | `#8A2F57` | `#F0B6CC` |
+| Action, choix | `#D81B66` | `#FF7FAE` |
 
-Les pourcentages sont des repères de composition, pas une contrainte à appliquer à chaque écran. Le crème reste majoritaire ; le Blush structure les surfaces ; le Wine et le Framboise apportent la profondeur et l'identité. Le Rose doux et le Jaune beurre doivent apparaître avec une importance visuelle comparable, sans devenir des couleurs de fond dominantes.
+Données et pastilles : corail `#FF8A5B`, miel `#F2B632`, menthe `#2FB391`, ciel `#4AA3F0`, lavande `#9B7BF0`.
 
-Le Blush conserve sa teinte originale. Le Wine remplace l'ancien framboise profond `#AA1945`.
+Palette du 30 décembre 2026 (`rose.css`, `spotify.css`).

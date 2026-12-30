@@ -21,31 +21,28 @@ export const heureEtCompte = (comptes, v, existant) => `<div class="fi-dates">${
 export const lireHeureEtCompte = (f) => ({ heure: f.heure?.value ?? '', sur: f.sur?.value ?? '' });
 
 // ---------- La rangée de l'écran Budget ----------
-export const rangeeComptes = (svg, { comptes, soldesComptes, reglage, bitcoin }) => { const m = reglage.masquer, carte = (attr, icone, nom, n, sous = '') => `<button type="button" class="fi-compte" ${attr}>${svg(icone)}<span>${echapper(nom)}</span><b>${typeof n === 'string' ? n : euros(n, m)}</b>${sous}</button>`;
-  return `<section class="fi-comptes">${comptes.filter((c) => c.id !== BITCOIN).map((c) => carte(`data-compte="${c.id}"`, c.icone ?? 'portefeuille', c.nom, soldesComptes.get(c.id) ?? 0)).join('')}${carte(`data-compte="${BITCOIN}" id="fi-bitcoin"`, 'bitcoin', 'Bitcoin', valeurBitcoin(bitcoin, euros, m), coursEnDirect(euros))}</section>`; };
+export const rangeeComptes = (svg, { comptes, soldesComptes, reglage, bitcoin }) => { const m = reglage.masquer, carte = (attr, icone, nom, n) => `<button type="button" class="fi-compte" ${attr}>${svg(icone)}<span>${echapper(nom)}</span><b>${typeof n === 'string' ? n : euros(n, m)}</b></button>`;
+  return `<section class="fi-comptes">${comptes.filter((c) => c.id !== BITCOIN).map((c) => carte(`data-compte="${c.id}"`, c.icone ?? 'portefeuille', c.nom, soldesComptes.get(c.id) ?? 0)).join('')}${carte(`data-compte="${BITCOIN}" id="fi-bitcoin"`, 'bitcoin', bitcoin.nom, valeurBitcoin(bitcoin, euros, m))}</section>`; };
 export function brancherComptes(conteneur, svg, tout, apres) {
-  const btc = conteneur.querySelector('#fi-bitcoin'); if (btc) suivreCours(btc, (c, direct) => { btc.querySelector('b').textContent = valeurBitcoin(tout.bitcoin, euros, tout.reglage.masquer); montrerCours(btc, c, direct, euros); }, apres);
+  const btc = conteneur.querySelector('#fi-bitcoin'); if (btc) suivreCours(btc, () => { btc.querySelector('b').textContent = valeurBitcoin(tout.bitcoin, euros, tout.reglage.masquer); }, apres);
   conteneur.querySelectorAll('[data-compte]').forEach((b) => { b.onclick = () => ouvrirCompte(svg, b.dataset.compte, apres); });
 }
 
-// ---------- Un compte : son solde, ses mouvements ----------
+// ---------- Un compte : son solde et ses gestes ----------
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
 export const GENRES = { depense: 'ticket', revenu: 'billets', dette: 'portefeuille', reglement: 'coche', virement: 'echange', correction: 'crayon', abonnement: 'repetition' };
 export async function ouvrirCompte(svg, id, apres) {
-  const dlg = preparerFenetre('fi-dlg-compte'); dlg.setAttribute('aria-labelledby', 'fi-compte-t'); const MONTRES = 5;   // les derniers mouvements ; tout le reste est dans la liste des dépenses, filtrée
+  const dlg = preparerFenetre('fi-dlg-compte'); dlg.setAttribute('aria-labelledby', 'fi-compte-t');   // les transactions ne sont pas ici : le bouton ouvre la liste des dépenses, filtrée sur ce compte
   const dessiner = async () => {
     const d = await charger(), m = d.reglage.masquer, btc = id === BITCOIN, c = btc ? d.bitcoin : d.comptes.find((x) => x.id === id); if (!c) { if (dlg.open) dlg.close(); return; }
-    const l = d.mouvements.filter((x) => x.sur === id).sort((a, b) => b.date.localeCompare(a.date) || (b.heure ?? '').localeCompare(a.heure ?? ''));
     dlg.innerHTML = `<div class="gr-form">${entete(svg, 'fi-compte-t', c.nom)}
-      <section class="fi-solde"><b>${btc ? valeurBitcoin(c, euros, m) : euros(d.soldesComptes.get(id) ?? 0, m)}</b>${btc ? `<p id="fi-btc-detail">${detailBitcoin(c, euros, m)}</p>${coursEnDirect(euros)}` : ''}<div class="fi-gestes">${d.comptes.length > 1 ? `<button type="button" class="gr-icone gr-icone-discrete" id="fi-virer" aria-label="Faire un virement" title="Faire un virement">${svg('echange')}</button>` : ''}<button type="button" class="gr-icone gr-icone-discrete" id="fi-compte-modifier" aria-label="Modifier le compte" title="Modifier le compte">${svg('crayon')}</button></div>${l.length ? `<a class="gr-pilule" id="fi-voir" href="#/finances/depenses/${encodeURIComponent(id)}">${svg('ticket')}<span>Voir les transactions</span></a>` : ''}</section>
-      <ul class="fi-liste">${l.slice(0, MONTRES).map((x) => { const dedans = `${svg(GENRES[x.genre] ?? 'ticket')}<span>${echapper(x.note || (x.categorie ? d.cats.texte(x.categorie, x.sous) : ''))}<small>${quand(x)}</small></span><b>${signe(x.montant, m)}</b>`; return ['virement', 'correction'].includes(x.genre) ? `<li><button type="button" class="fi-ligne" data-mouvement="${x.id}">${dedans}</button></li>` : `<li class="fi-ligne">${dedans}</li>`; }).join('')}</ul>
+      <section class="fi-solde"><b>${btc ? valeurBitcoin(c, euros, m) : euros(d.soldesComptes.get(id) ?? 0, m)}</b>${btc ? `<p id="fi-btc-detail">${detailBitcoin(c, euros, m)}</p>${coursEnDirect(euros)}` : ''}<div class="fi-gestes">${d.comptes.length > 1 ? `<button type="button" class="gr-icone gr-icone-discrete" id="fi-virer" aria-label="Faire un virement" title="Faire un virement">${svg('echange')}</button>` : ''}<button type="button" class="gr-icone gr-icone-discrete" id="fi-compte-modifier" aria-label="Modifier le compte" title="Modifier le compte">${svg('crayon')}</button></div><a class="gr-pilule" id="fi-voir" href="#/finances/depenses/${encodeURIComponent(id)}">${svg('ticket')}<span>Voir les transactions</span></a></section>
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" id="fi-compte-plus" aria-label="Ajouter un compte">${svg('plus')}</button></div></div>`;
     const suite = async () => { await dessiner(); apres(); };
     const virer = dlg.querySelector('#fi-virer'); if (virer) virer.onclick = () => ouvrirVirement(svg, null, d.comptes, id, suite);
     const cadre = dlg.querySelector('.fi-solde'); if (btc) suivreCours(cadre, (k, direct) => { cadre.querySelector('b').textContent = valeurBitcoin(c, euros, m); cadre.querySelector('#fi-btc-detail').textContent = detailBitcoin(c, euros, m); montrerCours(cadre, k, direct, euros); }, dessiner);
     dlg.querySelector('#fi-compte-modifier').onclick = () => btc ? modifierBitcoin(svg, c, auj(), maintenant(), suite) : modifierCompte(svg, c, d.soldesComptes.get(id) ?? 0, suite);
     dlg.querySelector('#fi-compte-plus').onclick = () => modifierCompte(svg, null, 0, suite);
-    dlg.querySelectorAll('[data-mouvement]').forEach((b) => { b.onclick = () => { ouvrirMouvement(svg, d, b.dataset.mouvement, id, suite); }; });
   };
   await dessiner(); if (dlg.innerHTML && !dlg.open) dlg.showModal();
 }

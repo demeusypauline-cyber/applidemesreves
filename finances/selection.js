@@ -1,0 +1,50 @@
+// Sélectionner des transactions : appuyer 1 s sur la première, toucher les autres. Total, catégorie, compte, suppression, tout annulable.
+// Une ligne qui vient d'une autre sphère, d'un abonnement ou d'un remboursement se change là-bas : elle ne se sélectionne pas.
+import { informer, annulable } from '../garde-robe/commun.js';
+import { fenetre } from '../garde-robe/formulaire.js';
+import { tousLesObjets, enregistrerObjet, supprimerObjet } from '../garde-robe/donnees.js';
+import { champCompte } from './argent.js';
+import { nombre } from './comptes.js';
+import { choixCategorie, brancherCategorie, categorieChoisie } from './categories.js';
+
+export const APPUI = 1000;
+const idDe = (l) => l.dataset.dep ?? l.dataset.revenu ?? l.dataset.dette ?? l.dataset.mouvement;
+// tout(): { donnees, euros, redessiner }. Rend appliquer(), à rappeler après chaque dessin de la liste.
+export function brancherSelection(conteneur, svg, tout) {
+  let choisis = null, minuteur = 0, depart = null, avaler = false;
+  const lignes = () => [...conteneur.querySelectorAll('.fi-jour .fi-ligne')], cadre = () => conteneur.querySelector('.fi');
+  const montant = (id) => { const { donnees: d } = tout(), x = d.depenses.find((y) => y.id === id); if (x) return -nombre(x.montant) - d.dettes.filter((y) => y.avec === id).reduce((t, y) => t + (y.sens === 'doit' ? 1 : -1) * nombre(y.montant), 0); const r = d.revenus.find((y) => y.id === id); if (r) return nombre(r.montant); const e = d.dettes.find((y) => y.id === id); return e ? (e.sens === 'doit' ? -1 : 1) * nombre(e.montant) : 0; };   // un virement ne change pas le total
+  const fermer = () => { choisis = null; appliquer(); };
+  const appliquer = () => {
+    const c = cadre(); if (!c) return; c.classList.toggle('fi-choix', !!choisis); c.querySelector('.fi-barre-choix')?.remove();
+    lignes().forEach((l) => { if (choisis) l.setAttribute('aria-pressed', choisis.has(idDe(l))); else l.removeAttribute('aria-pressed'); });
+    if (!choisis) return;
+    const { euros, donnees } = tout(), n = choisis.size, somme = Math.round([...choisis].reduce((t, id) => t + montant(id), 0) * 1000) / 1000, b = document.createElement('div'); b.className = 'fi-barre-choix'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Transactions sélectionnées');
+    b.innerHTML = `<button type="button" class="gr-icone" data-lot="fermer" aria-label="Annuler la sélection">${svg('fermer')}</button><span aria-live="polite"><b>${n}</b><small>${euros(somme, donnees.reglage.masquer)}</small></span><button type="button" class="gr-icone" data-lot="categorie" aria-label="Changer la catégorie">${svg('tag')}</button>${donnees.comptes.length ? `<button type="button" class="gr-icone" data-lot="compte" aria-label="Changer le compte">${svg('portefeuille')}</button>` : ''}<button type="button" class="gr-icone" data-lot="supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`;
+    c.append(b); b.onclick = (e) => { const g = e.target.closest('[data-lot]')?.dataset.lot; if (g) actions[g](); };
+  };
+  const basculer = (l) => { const id = idDe(l); if (!id || !objetsConnus().has(id)) return informer('Se change dans sa page'); if (!choisis.delete(id)) choisis.add(id); if (!choisis.size) return fermer(); appliquer(); };
+  const objetsConnus = () => { const d = tout().donnees; return new Set([...d.depenses, ...d.revenus, ...d.dettes, ...d.virements, ...d.corrections].map((x) => x.id)); };
+  const lot = async (garder = () => true) => (await tousLesObjets()).filter((o) => !o.supprime && (choisis.has(o.id) || (o.nature === 'dette' && choisis.has(o.avec))) && garder(o));   // les parts avancées suivent leur dépense
+  const finir = (avant, texte) => { choisis = null; tout().redessiner(); annulable(texte, svg, async () => { for (const o of avant) await enregistrerObjet({ ...o, modifie: Date.now() }); tout().redessiner(); }, 5000); };
+  const changer = async (garder, nouveau, texte, rien) => { const l = await lot(garder); if (!l.length) { informer(rien); return; } const t = Date.now(); for (const o of l) await enregistrerObjet({ ...o, ...nouveau, modifie: t }); finir(l, texte); };
+  const classable = (o) => ['depense', 'revenu'].includes(o.nature) || (o.nature === 'dette' && o.sens !== 'doit' && !o.avec);
+  const actions = {
+    fermer,
+    categorie: async () => { const { donnees: { cats } } = tout(), v = (await lot(classable))[0]; if (!v) return informer('Pas de catégorie pour ces transactions');
+      fenetre(svg, 'fi-dlg-lot', 'Catégorie', choixCategorie(svg, cats, v.categorie || 'Manger', v.sous), { apres: () => {}, enregistrer: (f) => changer(classable, categorieChoisie(f), 'Catégorie changée', 'Pas de catégorie pour ces transactions') }); brancherCategorie(document.querySelector('#fi-dlg-lot form'), cats); },
+    compte: async () => { const { donnees: { comptes } } = tout(), a = (o) => ['depense', 'revenu', 'dette'].includes(o.nature), v = (await lot(a))[0]; if (!v) return informer('Pas de compte à changer');
+      fenetre(svg, 'fi-dlg-lot', 'Compte', champCompte(comptes, v.sur || undefined), { apres: () => {}, enregistrer: (f) => changer(a, { sur: f.sur.value }, 'Compte changé', 'Pas de compte à changer') }); },
+    supprimer: async () => { const l = await lot(), n = choisis.size; for (const o of l) await supprimerObjet(o.id); finir(l, n > 1 ? `${n} transactions supprimées` : 'Transaction supprimée'); },
+  };
+  const lacher = () => { clearTimeout(minuteur); minuteur = 0; depart = null; conteneur.querySelector('.fi-appui')?.classList.remove('fi-appui'); };
+  conteneur.addEventListener('pointerdown', (e) => { avaler = false; const l = e.target.closest('.fi-jour .fi-ligne'); if (!l || e.button || choisis) return; lacher(); depart = [e.clientX, e.clientY]; l.classList.add('fi-appui');
+    minuteur = setTimeout(() => { lacher(); avaler = true; choisis = new Set(); try { navigator.vibrate?.(15); } catch { /* ignoré */ } basculer(l); if (!choisis?.size) fermer(); }, APPUI); });
+  conteneur.addEventListener('pointermove', (e) => { if (depart && Math.hypot(e.clientX - depart[0], e.clientY - depart[1]) > 10) lacher(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) conteneur.addEventListener(t, lacher);
+  conteneur.addEventListener('contextmenu', (e) => { if (e.target.closest('.fi-jour .fi-ligne')) e.preventDefault(); });   // l'appui long ne doit pas ouvrir le menu du navigateur
+  conteneur.addEventListener('dragstart', (e) => { if (e.target.closest?.('.fi-jour .fi-ligne')) e.preventDefault(); });
+  conteneur.addEventListener('click', (e) => { const l = e.target.closest('.fi-jour .fi-ligne'); if (!l || (!choisis && !avaler)) return; e.preventDefault(); e.stopImmediatePropagation(); if (avaler) { avaler = false; return; } basculer(l); }, true);
+  const touche = (e) => { if (!conteneur.isConnected || !cadre()) return document.removeEventListener('keydown', touche); if (e.key === 'Escape' && choisis && !document.querySelector('dialog[open]')) fermer(); }; document.addEventListener('keydown', touche);
+  return () => { if (choisis) for (const id of [...choisis]) if (!objetsConnus().has(id)) choisis.delete(id); if (choisis && !choisis.size) choisis = null; appliquer(); };
+}

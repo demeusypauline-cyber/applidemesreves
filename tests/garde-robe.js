@@ -258,7 +258,7 @@ const DRESSING = [
   await p.click('.gr-carte[data-id="x-30"]'); await p.waitForSelector('#gr-dlg-objet[open]');
   for (const th of ['clair', 'sombre']) { const avant = await p.evaluate((th) => { const a = document.documentElement.dataset.theme; document.documentElement.dataset.theme = th; return a; }, th);
     const c = await p.evaluate(() => [...document.querySelectorAll('#gr-dlg-objet .gr-puce:has([name=saisons])')].map((e) => { e.style.transition = 'none'; const i = e.querySelector('input'), a = i.checked; i.checked = true; const f = getComputedStyle(e).backgroundColor; i.checked = false; const g = getComputedStyle(e); const r = [f, g.backgroundColor === f || g.color === f]; i.checked = a; return r; }));
-    ok(c.map((x) => x[0]).join() === 'rgb(207, 232, 196),rgb(245, 232, 170),rgb(240, 194, 154),rgb(190, 221, 244)' && c.every((x) => x[1]), `Saisons en couleur, choisies ou non (${th})`);
+    ok(c.map((x) => x[0]).join() === 'rgb(207, 232, 196),rgb(249, 220, 107),rgb(240, 194, 154),rgb(190, 221, 244)' && c.every((x) => x[1]), `Saisons en couleur, choisies ou non (${th})`);
     await p.evaluate((a) => { document.documentElement.dataset.theme = a; }, avant); }
   await p.click('#gr-dlg-objet [data-fermer]'); await p.waitForTimeout(300);
   await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-jour-vetements input');

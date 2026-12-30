@@ -11,8 +11,8 @@ import { annulable, echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 
 import { teinte } from './projets.js';
-const TEINTES = ['var(--framboise)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--wine)', 'var(--blush)'];
-const NOMS_TEINTES = ['Framboise', 'Rose doux', 'Jaune beurre', 'Wine', 'Blush'];
+const TEINTES = ['var(--framboise)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--wine)', 'var(--blush)', 'var(--d-corail)', 'var(--d-miel)', 'var(--d-menthe)', 'var(--d-ciel)', 'var(--d-lavande)'];
+const NOMS_TEINTES = ['Framboise', 'Rose doux', 'Pêche', 'Wine', 'Blush', 'Corail', 'Miel', 'Menthe', 'Ciel', 'Lavande'];
 const TYPES_DEPART = ['École', 'Études', 'Travail', 'Vacances', 'Projets perso'];
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const aujourdhui = () => iso(new Date());

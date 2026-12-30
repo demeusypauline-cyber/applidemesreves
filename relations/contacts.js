@@ -369,7 +369,7 @@ export async function ouvrirFiche(svg, contact, contacts, apres) {
     const jeu = [['Ensemble', partenaires(matchs)], ['Face à face', adversaires(matchs)]].map(([nom, l]) => { const x = l.filter((y) => trouverContact(contacts, y.nom)?.id === c.id); return { nom, joues: x.reduce((t, y) => t + y.joues, 0), gagnes: x.reduce((t, y) => t + y.gagnes, 0) }; }).filter((x) => x.joues);
     const souvenirs = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'souvenir' && (o.avec ?? []).includes(c.id)).sort((x, y) => y.date.localeCompare(x.date));
     const ensemble = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'film' && (o.avec ?? []).includes(c.id)).sort((x, y) => (y.fin ?? '').localeCompare(x.fin ?? ''));
-    const { charger: comptes, euros } = await import('../finances/finances.js'), argentTout = await comptes(), argent = argentTout.soldes.find((x) => x.personne === c.id), partages = argentTout.abonnements.filter((x) => x.personne === c.id);
+    const { charger: comptes, euros } = await import('../finances/finances.js'), argentTout = await comptes(), argent = argentTout.soldes.find((x) => x.personne === c.id), partages = argentTout.abonnements.filter((x) => x.personne === c.id || x.parts?.some((y) => y.personne === c.id));
     dlg.innerHTML = `<div class="gr-form re-fiche">
       <div class="gr-entete"><h1 id="re-titre-fiche">${echapper(nomComplet(c))}</h1>
         <button type="button" class="gr-icone gr-icone-discrete" id="re-modifier" aria-label="Modifier">${svg('crayon')}</button>

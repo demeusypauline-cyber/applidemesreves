@@ -1,0 +1,161 @@
+/* Le rose de l'appli (30 décembre 2026, carte blanche de Pauline). Chargé en dernier.
+   La base vient de Spotify : une page teintée, des surfaces en couches au lieu de gros aplats, un seul accent, de gros titres serrés, et tout en haut un dégradé à la couleur de ce qu'on regarde.
+   Tout est commun : dégradé, cartes, arrondis (16 px), chiffres, listes. Seule la mise en page change, d'après la grande appli du domaine :
+   Finances = Revolut · Santé = Flo · Sport = Strava · Garde-robe = Whering · Beauté = Sephora · Cinémathèque = Letterboxd · Voyages = Polarsteps
+   Journal = Day One · Habitudes = Streaks · Objectifs = Apple Forme · Maison = Things · Relations = Contacts d'Apple · Inspiration = Pinterest · Méthode des J = Notion */
+
+/* ---------- Les cinq roses de l'appli : les tuiles de l'accueil. Le dégradé du haut, les cartes, les arrondis et les chiffres sont les mêmes partout. ---------- */
+[data-sphere] { --teinte: #FF7FAE; --sur-teinte: #2A0A18; }
+[data-sphere]:is([data-sphere="garde-robe"], [data-sphere="habitudes"], [data-sphere="relations"]) { --teinte: #D81B66; --sur-teinte: #fff; }
+[data-sphere]:is([data-sphere="beaute"], [data-sphere="maison"], [data-sphere="inspiration"]) { --teinte: #FFB3CC; --sur-teinte: #2A0A18; }
+[data-sphere]:is([data-sphere="sport"], [data-sphere="voyages"]) { --teinte: #FFC2B8; --sur-teinte: #2A0A18; }
+[data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #5E1B3B; --sur-teinte: #fff; }
+:root[data-style="spotify"][data-theme="sombre"] [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #7A1F4B; }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #7A1F4B; } }
+
+/* Les couleurs des données : graphiques, étiquettes, pastilles. Jamais pour un bouton ni un fond, qui restent roses. */
+:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #DCD0FB; --saison-ete: #F9DC6B; }
+
+:is(#s #s #s #s #s #s #s, :root)[data-style="spotify"] {
+  /* ---------- La base ---------- */
+  & body:not(#s) { background: linear-gradient(var(--sp-haut), var(--sp-page) 280px) no-repeat var(--sp-page) !important; }
+  & #titre-sphere:not(#s) { font-size: 2rem !important; letter-spacing: -.035em !important; }
+  & .bouton-maison:not(#s) { background: color-mix(in srgb, var(--sp-page) 55%, transparent) !important; }
+  & nav.onglets:not(#s) { background: var(--sp-page) !important; } & nav.onglets:not(#s)::before { content: '' !important; display: block !important; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: 28px; background: linear-gradient(transparent, var(--sp-page) 28px); pointer-events: none; }
+  & nav.onglets .onglet[aria-current]:not(#s) { color: var(--sp-choix) !important; font-weight: 700 !important; }
+  & .gr-plus:not(#s) { box-shadow: 0 6px 20px rgb(42 10 24 / .28) !important; }
+  & #sphere .contenu :is(.gr-recherche, .ev-colle-champ, textarea, select, input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], .gr-recherche *, .ev-colle-champ *, .sp-match *)):not(dialog *, #s) { background-color: var(--sp-carte) !important; border-radius: 12px !important; }
+  & #sphere .contenu .gr-puce:not(:is([aria-pressed="true"], :has(input:checked)), #s) { background: var(--sp-voile) !important; }
+
+  /* ---------- Les chiffres du haut : une seule carte, de gros chiffres (Strava) ---------- */
+  & #sphere .gr-tuiles:not(#s) { gap: 0 !important; background: var(--sp-carte) !important; border-radius: 16px !important; overflow: hidden; }
+  & #sphere .gr-tuiles > .gr-tuile:not(#s) { background: none !important; color: var(--sp-encre) !important; border-radius: 0 !important; padding: 16px !important; position: relative; }
+  & #sphere .gr-tuiles > .gr-tuile + .gr-tuile:not(#s)::before { content: ''; position: absolute; inset-block: 18px; inset-inline-start: 0; inline-size: 1px; background: var(--sp-voile); }
+  & #sphere .gr-tuiles > .gr-tuile :is(h2, span):not(#s) { color: var(--sp-doux) !important; }
+  & #sphere .gr-tuiles > .gr-tuile b:not(#s) { color: var(--sp-encre) !important; font-size: 1.9rem !important; font-variant-numeric: tabular-nums; }
+  & #sphere .gr-tuiles > .gr-tuile:first-child b:not(#s) { color: var(--sp-choix) !important; }
+  & #sphere .gr-tuile .pj-barre:not(#s) { background: var(--sp-voile) !important; } & #sphere .gr-tuile .pj-barre i:not(#s) { background: var(--sp-choix) !important; }
+
+  & #sphere .gr-recherche input:not(#s) { color: var(--sp-encre) !important; } & #sphere .gr-recherche > input::placeholder { color: var(--sp-doux) !important; } & #sphere .gr-recherche svg:not(#s) { color: var(--sp-doux) !important; stroke: currentColor !important; }
+
+  /* ---------- Fenêtres ---------- */
+  & dialog.gr-fenetre:not(#s) { background: var(--sp-page) !important; box-shadow: 0 24px 60px rgb(42 10 24 / .35) !important; border-radius: 28px !important; }
+  & dialog.gr-fenetre:not(#s)::backdrop { background: rgb(42 10 24 / .55) !important; }
+
+  /* ---------- Accueil ---------- */
+  & #accueil .zones .zone:not(#s) { background: var(--teinte) !important; color: var(--sur-teinte) !important; border-radius: 14px !important; }
+  & #accueil .zones .zone .zone-nom:not(#s), & #accueil .zones .zone .motif:not(#s), & #accueil .zones .zone .motif svg:not(#s) { color: var(--sur-teinte) !important; }
+  & #accueil .annee-carte:not(#s) { border-radius: 16px !important; }
+
+  /* ---------- Finances, comme Revolut : le solde seul au milieu, trois gestes ronds, des cartes et des listes posées ---------- */
+  & #sphere .fi-reste:not(#s) { background: none !important; color: var(--sp-encre) !important; padding: 8px 0 4px !important; display: grid !important; justify-items: center !important; gap: 4px !important; text-align: center !important; }
+  & #sphere .fi-reste p:not(#s) { color: var(--sp-doux) !important; font-size: .9rem !important; font-weight: 600 !important; margin: 0 !important; padding: 0 !important; }
+  & #sphere .fi-reste b:not(#s) { color: var(--sp-encre) !important; font-size: 3.1rem !important; font-weight: 800 !important; letter-spacing: -.05em !important; line-height: 1.1 !important; font-variant-numeric: tabular-nums; }
+  & #sphere .fi-reste :is(small, small a):not(#s) { color: var(--sp-doux) !important; font-weight: 600 !important; }
+  & #sphere .fi-reste .fi-outils:not(#s) { position: static !important; display: flex !important; gap: 20px !important; margin-block-start: 16px !important; }
+  & #sphere .fi-reste .fi-outils button:not(#s) { inline-size: 52px !important; block-size: 52px !important; border-radius: 50% !important; background: var(--sp-carte) !important; color: var(--sp-choix) !important; }
+  & #sphere .fi-reste .fi-outils button[aria-pressed="true"]:not(#s) { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #sphere .fi-reste .fi-outils svg:not(#s) { color: inherit !important; stroke: currentColor !important; }
+  & .fi-compte:not(#s) { border-radius: 16px !important; padding: 14px 16px !important; } & .fi-compte svg:not(#s) { color: var(--sp-choix) !important; } & .fi-compte b:not(#s) { font-size: 1.1rem !important; font-weight: 800 !important; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  & #sphere :is(.fi-jour .fi-liste, #fi-env.fi-liste:has(li), .ev-cadeaux .fi-liste):not(#s) { background: var(--sp-carte) !important; border-radius: 16px !important; padding: 4px 14px !important; }
+  & .fi-ligne b:not(#s), & .fi-solde b:not(#s) { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+
+  /* ---------- Santé, comme Flo : deux grands ronds, puis le calendrier dans sa carte ---------- */
+  & #sphere #cy-resume:not(#s) { grid-template-columns: repeat(2, minmax(0, 220px)) !important; justify-content: center !important; }
+  & #sphere #cy-resume .sa-tuile:not(#s) { aspect-ratio: 1 !important; border-radius: 50% !important; align-content: center !important; background: var(--sp-carte) !important; color: var(--sp-encre) !important; box-shadow: inset 0 0 0 7px var(--sp-choix) !important; }
+  & #sphere #cy-resume .sa-tuile + .sa-tuile:not(#s) { box-shadow: inset 0 0 0 7px var(--sp-voile) !important; }
+  & #sphere #cy-resume .sa-tuile :is(h3, small):not(#s) { color: var(--sp-doux) !important; } & #sphere #cy-resume .sa-tuile b:not(#s) { color: var(--sp-encre) !important; font-weight: 800 !important; letter-spacing: -.03em; } & #sphere #cy-resume .sa-ico svg:not(#s) { color: var(--sp-choix) !important; }
+  & #sphere .sa-agenda:not(#s) { background: var(--sp-carte) !important; border-radius: 16px !important; padding: 8px 8px 14px !important; }
+
+  /* ---------- Garde-robe (Whering) et Beauté (Sephora) : trois colonnes serrées, la photo d'abord ---------- */
+  & #sphere .gr-grille .gr-defile:not(#s) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 16px 10px !important; justify-content: stretch !important; padding-inline: 0 !important; margin-inline: 0 !important; }
+  & #sphere .gr-grille .gr-defile > li:not(#s) { inline-size: auto !important; }
+  @media (min-width: 720px) { & #sphere .gr-grille .gr-defile:not(#s) { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; } }
+  & #sphere .ev-photo:not(#s) { border-radius: 16px !important; }
+
+  /* ---------- Objectifs, comme les anneaux d'Apple Forme ---------- */
+  & #sphere .contenu .ob-bulle:not(#s) { border-radius: 16px !important; }
+  & #sphere .contenu .ob-bulle .ob-anneau .ob-piste:not(#s) { stroke: var(--sp-voile) !important; fill: none !important; } & #sphere .contenu .ob-bulle .ob-grille i:not([data-fait], #s) { background: var(--sp-voile) !important; }
+
+  /* ---------- Habitudes, comme Streaks : de grands ronds à toucher ---------- */
+  & #sphere .hb .hb-liste:not(#s) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 20px 12px !important; }
+  @media (min-width: 720px) { & #sphere .hb .hb-liste:not(#s) { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important; } }
+
+  & #sphere .hb .hb-ligne:not(#s) { position: relative; display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; padding: 0 !important; text-align: center; }
+  & #sphere .hb .hb-coche:not(#s) { inline-size: 84px !important; block-size: 84px !important; border-width: 6px !important; border-color: var(--sp-voile) !important; background: var(--sp-carte) !important; color: var(--sp-choix) !important; font-size: 1.5rem !important; font-weight: 800 !important; }
+  & #sphere .hb .hb-coche[aria-pressed="true"]:not(#s) { border-color: var(--sp-choix) !important; background: var(--sp-choix) !important; color: var(--sp-sur) !important; } & #sphere .hb .hb-coche svg:not(#s) { inline-size: 34px !important; block-size: 34px !important; }
+  & #sphere .hb .hb-nom:not(#s) { font-size: .9rem !important; font-weight: 600 !important; justify-items: center; } & #sphere .hb .hb-serie:not(#s) { font-size: .85rem; }
+  & #sphere .hb .hb-ligne > .gr-icone:not(#s) { position: absolute !important; inset-block-start: -10px; inset-inline-end: -6px; }
+
+  /* ---------- Voyages, comme Polarsteps : une grande carte par voyage ---------- */
+  & #sphere .contenu .vg-carte:not(#s) { display: grid !important; align-content: space-between !important; justify-items: start !important; min-block-size: 168px !important; padding: 16px !important; border-radius: 16px !important; background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & #sphere .vg-carte .vg-rond:not(#s) { background: color-mix(in srgb, var(--sp-sur) 16%, transparent) !important; color: var(--sp-sur) !important; }
+  & #sphere .vg-carte .vg-texte :is(b, span):not(#s) { color: var(--sp-sur) !important; } & #sphere .vg-carte .vg-texte b:not(#s) { font-size: 1.75rem !important; font-weight: 800 !important; letter-spacing: -.03em; line-height: 1.15 !important; }
+  & #sphere .vg-liste:not(#s) { display: grid !important; gap: 12px !important; }
+
+  /* ---------- Sport, comme Strava ---------- */
+  & #sphere .sp-sports:not(#s) { background: var(--sp-carte) !important; border-radius: 16px !important; padding: 6px 14px !important; } & #sphere .sp-sport-icone:not(#s) { background: var(--sp-voile) !important; color: var(--sp-choix) !important; border-radius: 12px !important; } & #sphere .sp-sport-icone svg:not(#s) { color: inherit !important; stroke: currentColor !important; }
+
+  /* ---------- Journal, comme Day One : une page blanche ---------- */
+  & #sphere .jo-page textarea:not(#s) { border-radius: 16px !important; padding: 16px !important; font-size: 1.0625rem !important; line-height: 1.6 !important; }
+
+  /* ---------- Cinémathèque, comme Letterboxd : un mur d'affiches ---------- */
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes:not(#s) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 18px 10px !important; }
+  @media (min-width: 720px) { &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes:not(#s) { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important; } }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes > .lo-carte:not(#s) { display: grid !important; align-content: start !important; gap: 6px !important; min-inline-size: 0; }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-ouvrir:not(#s) { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; align-content: start !important; gap: 8px !important; padding: 0 !important; inline-size: 100% !important; text-align: start; }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-icone:not(#s) { inline-size: 100% !important; block-size: auto !important; aspect-ratio: 2 / 3 !important; border-radius: 10px !important; } &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-icone > svg:not(#s) { inline-size: 34px !important; block-size: 34px !important; }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-icone img:not(#s) { inline-size: 100% !important; block-size: 100% !important; object-fit: cover !important; }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-texte b:not(#s) { font-size: .875rem !important; font-weight: 600 !important; line-height: 1.25 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
+  &[data-sphere="cinematheque"] #sphere #lo-liste > .lo-cartes .lo-geste:not(#s) { justify-self: start !important; margin: 0 !important; }
+
+  /* ---------- Le même vocabulaire partout : cartes à 16 px, cases à 10 px ---------- */
+  & #sphere .gr-proposition:not(#s) { background: var(--sp-carte) !important; border-radius: 16px !important; padding: 14px !important; }
+  & #sphere .lo-carte .lo-icone:not(.re-avatar, #s) { border-radius: 10px !important; } & #sphere .sp-sport-icone:not(#s) { border-radius: 10px !important; }
+  & #sphere .sp-semaines i:not(#s) { background: var(--sp-voile) !important; } & #sphere .sp-semaines li:has(b) i:not(#s) { background: var(--sp-choix) !important; }
+  & #sphere .contenu .gr-recherche:not(dialog *, #s) { border-radius: 12px !important; }
+  & #sphere .ma .hb-coche:not(#s) { border-color: var(--sp-choix) !important; }
+
+  /* ---------- Les données en couleurs ---------- */
+  & #sphere .hb-series > .hb-carte:nth-child(6n + 1):not(#s) { --hb: var(--sp-choix); } & #sphere .hb-series > .hb-carte:nth-child(6n + 2):not(#s) { --hb: var(--d-lavande); } & #sphere .hb-series > .hb-carte:nth-child(6n + 3):not(#s) { --hb: var(--d-corail); }
+  & #sphere .hb-series > .hb-carte:nth-child(6n + 4):not(#s) { --hb: var(--d-menthe); } & #sphere .hb-series > .hb-carte:nth-child(6n + 5):not(#s) { --hb: var(--d-miel); } & #sphere .hb-series > .hb-carte:nth-child(6n):not(#s) { --hb: var(--d-ciel); }
+  & .ob-etat:is([data-etat="En retard"], [data-etat="Dépassé"]):not(#s, #t) { background: var(--d-corail) !important; color: #2A0A18 !important; }
+  & .ob-etat[data-etat="En avance"]:not(#s, #t) { background: var(--d-ciel) !important; color: #2A0A18 !important; } & .ob-etat[data-etat="Atteint"]:not(#s, #t) { background: var(--d-menthe) !important; color: #2A0A18 !important; }
+  & #sphere .contenu .ob-bulle[data-etat="Atteint"]:not(#s) { background: var(--sp-carte) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] :is(.ob-nom, .ob-quand):not(#s) { color: var(--sp-encre) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] .ob-anneau text:not(#s) { fill: var(--sp-encre) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] .ob-arc:not(#s, #t) { stroke: var(--d-menthe) !important; }
+  & .sa-j[data-bande="f"]:not(#s) { --bande: var(--d-lavande-pale) !important; } & .sa-j[data-t="ovulation"]:not([aria-current="date"]) .sa-n:not(#s) { --c: var(--d-lavande) !important; background: var(--d-lavande) !important; color: #2A0A18 !important; } & .sa-j[data-t="ovulation"]:not([aria-current="date"]) .sa-n:not(#s)::before { background: var(--d-lavande) !important; } & .cy-pastille[data-t="ovulation"]:not(#s) { background: var(--d-lavande) !important; } & .cy-pastille[data-t="fertile"]:not(#s) { background: var(--d-lavande-pale) !important; }
+  & #sphere .lo-etiq:not(#s) { background: var(--d-lavande-pale) !important; color: #2A0A18 !important; border-radius: 999px !important; padding-inline: 8px !important; }
+  & .sa-mode:not(#s) { background: transparent !important; } & .sv-feuille:not(#s) { background: #fff !important; }
+
+  /* ---------- Montant : € par défaut, ou ₿ ---------- */
+  & .fi-montant { position: relative; min-inline-size: 0; } & .fi-montant input:not(#s) { padding-inline-end: 52px !important; } & .fi-montant [hidden] { display: none !important; }
+  & .fi-montant .fi-unite:not(#s) { position: absolute; inset-inline-end: 4px; inset-block-end: 4px; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--sp-choix); color: var(--sp-sur); font: 700 1.05rem var(--police); cursor: pointer; }
+
+  /* ---------- Partager une somme : une ligne par personne ---------- */
+  & .fi-parts { display: grid; gap: 4px; min-inline-size: 0; } & .fi-parts-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+  & .fi-parts-liste li { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 44px; align-items: center; gap: 8px; min-block-size: 52px; font-weight: 600; } & .fi-parts-liste li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .fi-parts-noms li { grid-template-columns: minmax(0, 1fr) 44px !important; }
+  & .fi-parts-liste input:not(#s) { inline-size: 100% !important; block-size: 44px !important; text-align: end; font-variant-numeric: tabular-nums; } & .fi-part-moi b { text-align: end; padding-inline-end: 12px; font-variant-numeric: tabular-nums; }
+
+  & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file], [type=range], [type=color], .gr-recherche *, .lo-cherche *, .fi-intitule *), select, textarea, .gr-recherche, .lo-cherche, .ld > button):not(#s) { border-radius: 12px !important; }
+
+  /* ---------- Sélectionner des transactions : appui d'une seconde ---------- */
+  & .fi-jour .fi-ligne { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; } & .fi-jour .fi-ligne.fi-appui:not(#s) { transform: scale(.98); transition: transform .9s ease !important; }
+  & .fi-choix .fi-ligne[aria-pressed="true"]:not(#s) { background: var(--sp-voile) !important; box-shadow: 0 0 0 7px var(--sp-voile) !important; outline: 2px solid var(--sp-choix) !important; outline-offset: 7px; border-radius: 6px !important; } & .fi-choix :is(.gr-plus, #fi-phrase):not(#s) { display: none !important; }
+  & .fi-barre-choix:not(#s) { position: fixed; z-index: 30; inset-block-end: calc(84px + env(safe-area-inset-bottom)); inset-inline: 0; margin: 0 auto !important; inline-size: min(calc(100% - 32px), 460px); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 16px; background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .fi-barre-choix > span { flex: 1; min-inline-size: 0; display: flex; align-items: baseline; gap: 8px; } & .fi-barre-choix :is(span, b, small):not(#s) { color: var(--sp-sur) !important; font-variant-numeric: tabular-nums; } & .fi-barre-choix b { font-size: 1.2rem; } & .fi-barre-choix small { font-size: .95rem; font-weight: 600; }
+  & #sphere .fi-barre-choix .gr-icone:not(#s) { inline-size: 44px !important; block-size: 44px !important; background: transparent !important; color: var(--sp-sur) !important; } & #sphere .fi-barre-choix .gr-icone:not(#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+
+  /* Transactions serrées (demande du 30 décembre 2026 : « trop d'espace ») */
+  & #sphere .contenu .fi-jour:not(#s) { padding-block: 0 !important; }
+  & #sphere .contenu .fi-jour h2:not(#s) { margin: 0 0 4px !important; } & #sphere .contenu .fi-jour + .fi-jour:not(#s) { margin-block-start: -4px !important; }
+  & #sphere .contenu .fi-jour .fi-liste:not(#s) { margin: 0 !important; padding: 2px 12px !important; gap: 0 !important; } & #sphere .contenu .fi-jour .fi-ligne:not(#s) { min-block-size: 52px !important; padding-block: 6px !important; gap: 12px !important; line-height: 1.25 !important; }
+  & #sphere .contenu .fi-jour .fi-ligne small:not(#s) { margin-block-start: 1px !important; line-height: 1.25 !important; }
+
+  /* ---------- « Ajouter » : comme les cartes « Parcourir » de Spotify, qui remplissent la fenêtre ---------- */
+  & dialog .gr-form:has(> .fi-types):not(#s) { display: flex !important; flex-direction: column !important; min-block-size: 100% !important; box-sizing: border-box; }
+  & dialog .fi-types:not(#s) { flex: 1; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: minmax(84px, 1fr) !important; gap: 12px !important; margin: 0 0 18px !important; }
+  & dialog .fi-type:not(#s) { position: relative; overflow: hidden; aspect-ratio: auto !important; block-size: auto !important; min-block-size: 0 !important; display: flex !important; align-items: flex-start !important; justify-content: flex-start !important; padding: 16px !important; border-radius: 16px !important; text-align: start !important; background: var(--c) !important; color: var(--e) !important; }
+  & dialog .fi-type:not(#s) > span { display: block; color: var(--e) !important; font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em; line-height: 1.1; }
+  & dialog .fi-type:not(#s) > svg { position: absolute; inset-inline-end: 6px; inset-block-end: -6px; inline-size: 92px !important; block-size: 92px !important; margin: 0 !important; transform: rotate(-14deg); stroke-width: 1.5 !important; color: var(--e) !important; stroke: var(--e) !important; }
+  & dialog .fi-type[data-type="depense"] { --c: #D81B66; --e: #fff; } & dialog .fi-type[data-type="revenu"] { --c: #FF7FAE; --e: #2A0A18; } & dialog .fi-type[data-type="emprunt"] { --c: #FFB3CC; --e: #2A0A18; } & dialog .fi-type[data-type="pret"] { --c: #5E1B3B; --e: #fff; }
+}
