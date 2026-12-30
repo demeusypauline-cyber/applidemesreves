@@ -120,17 +120,18 @@ const DRESSING = [
 
   // ---- Mes listes ----
   await semer(p, [...DRESSING, { id: 't-1', nature: 'tenue', statut: 'Faite', pieces: ['x-0'], occasions: ['Études'], modifie: 1, cree: 1 }], [], '#/parametres/garde-robe');
-  await p.waitForSelector('.gr-ligne-liste');
+  await p.waitForSelector('.ml-ligne');
+  const ouvrir = async (liste, v) => { await p.click(`[data-partie=${liste}]`); await p.click(`[data-ouvre="${liste}:${v}"]`); };   // une ligne touchée s'ouvre
   const nom = (liste, v) => `.gr-ligne-liste[data-liste="${liste}"]:has([name=nom][value="${v}"])`;
-  const renommer = async (liste, ancien, nouveau) => { const e = await p.$(`${nom(liste, ancien)} [name=nom]`); await e.fill(nouveau); await e.press('Tab'); await p.waitForTimeout(300); };
+  const renommer = async (liste, ancien, nouveau) => { await ouvrir(liste, ancien); const e = await p.$(`${nom(liste, ancien)} [name=nom]`); await e.fill(nouveau); await e.press('Tab'); await p.waitForTimeout(300); };
   await renommer('categories', 'Pull', 'Pull-over');
   ok((await lire(p, 'x-0')).categorie === 'Pull-over', 'Mes listes : renommer une catégorie met à jour les pièces');
-  await p.click(`${nom('categories', 'Jeans')} [data-action=supprimer]`); await p.waitForTimeout(300);
+  await ouvrir('categories', 'Jeans'); await p.click(`${nom('categories', 'Jeans')} [data-action=supprimer]`); await p.waitForTimeout(300);
   ok((await p.$eval('#gr-etat-listes', (e) => e.textContent)).includes('1 pièce') && await p.$(nom('categories', 'Jeans')) !== null, 'Mes listes : une catégorie utilisée ne se supprime pas');
   await renommer('occasions', 'Études', 'Cours');
   ok((await lire(p, 't-1')).occasions[0] === 'Cours' && (await lire(p, 'x-1')).occasions.includes('Cours'), 'Mes listes : renommer une occasion met à jour pièces et tenues');
-  await p.fill('.gr-ajout-liste[data-liste="regles-haut"] input', 'Matière naturelle'); await p.press('.gr-ajout-liste[data-liste="regles-haut"] input', 'Enter'); await p.waitForTimeout(300);
-  await p.fill('[name=objectif]', '70'); await p.press('[name=objectif]', 'Tab'); await p.waitForTimeout(300);
+  await p.click('[data-partie=regles]'); await p.fill('.gr-ajout-liste[data-liste="regles-haut"] input', 'Matière naturelle'); await p.press('.gr-ajout-liste[data-liste="regles-haut"] input', 'Enter'); await p.waitForTimeout(300);
+  await p.click('[data-partie=seuils]'); await p.fill('[name=objectif]', '70'); await p.press('[name=objectif]', 'Tab'); await p.waitForTimeout(300);
   const reglages = await lire(p, 'reglages-garde-robe');
   ok(reglages?.nature === 'reglages' && reglages.objectif === 70 && reglages.regles.haut.includes('Matière naturelle'), 'Mes listes : enregistrées avec les objets (synchronisées)');
   ok(await debord(p) <= 0, 'Mes listes : pas de défilement de côté');
@@ -140,7 +141,7 @@ const DRESSING = [
   // ---- Import : ajouter ou remplacer tout ----
   const sauvegarde = Buffer.from(JSON.stringify({ format: 'garde-robe-1', objets: [piece(0, { intitule: 'Ancien pull', modifie: 5 }), piece(9, { intitule: 'Pièce de la sauvegarde' })], photos: {} }));
   const importer = async (choix) => {
-    await semer(p, [piece(0, { intitule: 'Pull actuel', modifie: Date.now() }), piece(8, { intitule: 'Seulement ici' })], [], '#/parametres/garde-robe');
+    await semer(p, [piece(0, { intitule: 'Pull actuel', modifie: Date.now() }), piece(8, { intitule: 'Seulement ici' })], [], '#/parametres/sauvegarde');
     await p.waitForSelector('#gr-importer', { state: 'attached' });
     await p.setInputFiles('#gr-importer', { name: 'sauvegarde.json', mimeType: 'application/json', buffer: sauvegarde });
     await p.waitForTimeout(500);

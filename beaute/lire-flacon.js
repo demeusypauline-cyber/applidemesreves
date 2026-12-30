@@ -78,28 +78,32 @@ function chercher(noms, lignes, marque = '') {   // marque : « Chanel » lu de 
 const DECOR = /^(eau|de|parfum|parfums|toilette|paris|london|new york|milano|natural|spray|vaporisateur|naturel|made in.*|pour (femme|homme)|for (her|him|women|men)|ml|fl|oz|e|intense|extrait|brume|testeur|tester|not for sale|perfume|fragrance|the|le|la|by)$/;
 const titreCasse = (t) => (t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (x, a, l) => a + l.toUpperCase()) : t);
 
-export function analyserFlacon(lignes, mesMarques = []) {
+export function analyserFlacon(lignes, mesMarques = [], { connues = MARQUES, autres = AUTRES_ECRITURES, parfums = CONNUS, joindre = false, seules = [] } = {}) {   // seules : marques qui sont aussi un mot courant, crues seulement si elles ont leur propre ligne
   const l = lignes.filter((x) => lettres(x.texte).length > 1), tout = l.map((x) => x.texte).join('\n'), type = typeDuTexte(tout);
-  const ecritures = new Map([...MARQUES.map((m) => [m, m]), ...Object.entries(AUTRES_ECRITURES), ...mesMarques.map((m) => [m, m])]);
+  const ecritures = new Map([...connues.map((m) => [m, m]), ...Object.entries(autres), ...mesMarques.map((m) => [m, m])]);
+  for (const x of seules) if (!l.some((y) => lettres(y.texte) === lettres(x))) ecritures.delete(x);
   const m = chercher([...ecritures.keys()], l); let marque = m ? ecritures.get(m.nom) : '';
   let nom = '';
-  if (marque) nom = chercher(CONNUS[marque] ?? [], l, marque)?.nom ?? '';
+  if (marque) nom = chercher(parfums[marque] ?? [], l, marque)?.nom ?? '';
   // sans marque sûre : un parfum connu au nom assez long pour ne pas être un hasard
-  if (!marque) for (const [k, noms] of Object.entries(CONNUS)) { const x = chercher(noms.filter((n) => lettres(n).length >= 7), l); if (x && (!nom || x.score > lettres(nom).length)) { nom = x.nom; marque = k; } }
+  if (!marque) for (const [k, noms] of Object.entries(parfums)) { const x = chercher(noms.filter((n) => lettres(n).length >= 7), l); if (x && (!nom || x.score > lettres(nom).length)) { nom = x.nom; marque = k; } }
   if (!nom) {   // parfum inconnu : la plus grande écriture bien lue qui n'est ni la marque, ni le type, ni du décor
     const mk = lettres(m?.nom);
     const c = l.filter((x) => { const t = simple(x.texte).replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim(), nu = lettres(t);
-      return x.sur >= 70 && nu.length >= 4 && nu.length <= 32 && /[aeiouy]/.test(nu) && nu.replace(/\d/g, '').length >= nu.length * 0.6 && !DECOR.test(t) && !t.split(' ').every((w) => DECOR.test(w)) && !typeDuTexte(t) && !/\b\d+ ?(ml|fl|oz)\b|www|http|\d{5}/.test(t) && !(mk && (approche(nu, mk) <= tolerance(nu.length) || approche(mk, nu) <= tolerance(mk.length) && nu.length <= mk.length + 3)); });
-    const g = c.sort((a, b) => b.taille * b.sur - a.taille * a.sur)[0]; if (g) nom = titreCasse(g.texte.replace(/[^\p{L}\d'’&° -]/gu, ' ').replace(/\s+/g, ' ').trim());
+      return x.sur >= (joindre ? 50 : 70) && nu.length >= 4 && nu.length <= 32 && /[aeiouy]/.test(nu) && nu.replace(/\d/g, '').length >= nu.length * 0.6 && !DECOR.test(t) && !t.split(' ').every((w) => DECOR.test(w)) && !typeDuTexte(t) && !/\b\d+ ?(ml|fl|oz)\b|www|http|\d{5}/.test(t) && !(mk && (approche(nu, mk) <= tolerance(nu.length) || approche(mk, nu) <= tolerance(mk.length) && nu.length <= mk.length + 3)); });
+    const g = c.sort((a, b) => b.taille * b.sur - a.taille * a.sur)[0]; if (g) {   // un nom écrit sur deux ou trois lignes de même taille
+      const suite = joindre ? c.filter((x) => x.vue === g.vue && x.taille >= g.taille * 0.7 && x.taille <= g.taille * 1.4 && Math.abs(x.y - g.y) <= g.taille * 3.4).sort((a, b) => a.y - b.y).slice(0, 3) : [g];
+      nom = titreCasse(suite.map((x) => x.texte).join(' ').replace(/[^\p{L}\d'’&°%+ -]/gu, ' ').replace(/\s+/g, ' ').trim());
+    }
   }
   return { nom, marque, type };
 }
 
-export async function lireFlacon(fichier, mesMarques = []) {
+export async function lireFlacon(fichier, mesMarques = [], options = {}) {
   const vues = []; let r = { nom: '', marque: '', type: null };
   for (const inverse of [false, true]) {   // écriture foncée, puis écriture claire ou dorée sur fond foncé
-    const lues = await lireLignes(await preparerImage(fichier, inverse), '11'); vues.push(...lues.map((x) => ({ texte: x.text.trim(), taille: x.bbox.y1 - x.bbox.y0, sur: x.confidence })).filter((x) => x.sur >= 30));
-    r = analyserFlacon(vues, mesMarques); if (r.marque && r.type && r.nom && (CONNUS[r.marque] ?? []).includes(r.nom)) break;
+    const lues = await lireLignes(await preparerImage(fichier, inverse), '11'); vues.push(...lues.map((x) => ({ texte: x.text.trim(), taille: x.bbox.y1 - x.bbox.y0, y: x.bbox.y0, vue: inverse, sur: x.confidence })).filter((x) => x.sur >= 30));
+    r = { ...analyserFlacon(vues, mesMarques, options), texte: vues.map((x) => x.texte).join('\n') }; if (r.marque && r.type && r.nom && (CONNUS[r.marque] ?? []).includes(r.nom)) break;
   }
   return r;
 }

@@ -30,14 +30,14 @@ export function isbnDe(lien) {
   const dix = u.match(/\/(?:dp|gp\/product|isbn)\/(\d{9}[\dX])(?![\dA-Z])/i)?.[1]?.toUpperCase();
   return dix && [...dix].reduce((s, c, i) => s + (c === 'X' ? 10 : +c) * (10 - i), 0) % 11 === 0 ? dix : null;
 }
-const mots = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) ?? [];
+export const mots = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) ?? [];
 const memeTitre = (a, b) => { const x = mots(a).join(' '), y = mots(b).join(' '); return !!x && !!y && (x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ')); };
 
-async function openLibrary(chemin) {
+export async function openLibrary(chemin) {
   const r = await fetch('https://openlibrary.org/' + chemin, { signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error('Open Library'); return r.json();
 }
-async function chercherLivre(isbn, titre, page) {
+export async function chercherLivre(isbn, titre, page) {
   if (isbn) {
     const l = Object.values(await openLibrary('api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn).catch(() => ({})))[0];
     if (l?.title) return { titre: l.title, auteur: (l.authors ?? []).map((a) => a.name).join(', '), pages: l.number_of_pages, fiche: l.cover && l.url };

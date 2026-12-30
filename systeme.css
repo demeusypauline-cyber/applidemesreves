@@ -293,3 +293,72 @@
 .pf-verifier > b { grid-column: 1; } .pf-verifier > span { grid-column: 1; grid-row: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; } .pf-verifier > .gr-rond { grid-row: 1 / span 2; display: grid; place-items: center; }
 .pf-a-verifier { font-weight: 700; } #pf-statut a { color: inherit; font-weight: 700; }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] .pf-verifier > .gr-rond:not(#s) { inline-size: 36px !important; block-size: 36px !important; min-inline-size: 36px !important; min-block-size: 36px !important; padding: 0 !important; } .pf-verifier > a.gr-rond svg:not(#s) { inline-size: 18px !important; block-size: 18px !important; }
+/* accueil (30 décembre 2026) : tout s'aligne aux deux bords, mêmes espaces, plus de gris ni de blanc sur blanc */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  /* chaque groupe de sphères remplit sa ligne : 3 grandes tuiles ou 5 petites, jamais de trou */
+  & #accueil .zones:not([hidden]) { display: grid !important; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)) !important; gap: 10px !important; }
+  & #accueil .zones .zone:not(#s) { aspect-ratio: auto !important; min-block-size: 0 !important; block-size: clamp(64px, 13vw, 104px) !important; inline-size: 100% !important; }
+  & #accueil .zones .zone:not(#s) { padding: 0 !important; display: grid !important; place-items: center !important; } & #accueil .zones .zone .motif:not(#s) { inline-size: auto !important; block-size: auto !important; display: grid !important; place-items: center !important; margin: 0 !important; }
+  & #accueil .zones .zone .motif svg:not(#s) { inline-size: clamp(28px, 5vw, 40px) !important; block-size: clamp(28px, 5vw, 40px) !important; }
+  /* temps libre : la piste de la barre, sans gris */
+  & #accueil .jour-barre i.libre:not(#s) { background: none !important; }
+  /* à faire maintenant : le nom sous chaque rond, cinq par ligne */
+  & #accueil #liste-raccourcis:not([hidden]) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 14px 8px !important; justify-content: stretch !important; }
+  & #accueil #liste-raccourcis .raccourci:not(#s) { aspect-ratio: auto !important; block-size: auto !important; inline-size: 100% !important; display: flex !important; flex-direction: column; align-items: center !important; justify-content: flex-start !important; gap: 6px !important; padding: 0 !important; background: none !important; }
+  & #accueil #liste-raccourcis .raccourci-icone:not(#s) { inline-size: 52px !important; block-size: 52px !important; } & #accueil #liste-raccourcis .raccourci-icone svg:not(#s) { inline-size: 24px !important; block-size: 24px !important; }
+  & #accueil #liste-raccourcis .raccourci-texte:not(#s) { position: static !important; inline-size: 100% !important; block-size: auto !important; clip-path: none !important; white-space: normal !important; text-align: center !important; overflow: visible !important; }
+  & #accueil #liste-raccourcis .raccourci-texte b:not(#s) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal !important; overflow-wrap: break-word; hyphens: auto; font-size: .75rem !important; font-weight: 700 !important; line-height: 1.2 !important; color: var(--sp-encre) !important; }
+  & #accueil #liste-raccourcis .raccourci-texte small:not(#s) { display: block; font-size: .7rem !important; opacity: 1 !important; color: var(--sp-doux) !important; line-height: 1.25; }
+  & #accueil #recents .groupe-titre:not(#s) { grid-column: 1 / -1; margin: 0 0 4px !important; font-weight: 800 !important; }
+  & #accueil #annee-accueil:not(#s) { margin-block: 30px 8px !important; }
+  /* rappel important : rond framboise, icône blanche */
+  & #accueil .raccourci-alerte:not([data-raccourci="anniversaire"]) .raccourci-icone:not(#s) { background: var(--framboise) !important; color: #fff !important; } & #accueil .raccourci-alerte:not([data-raccourci="anniversaire"]) svg:not(#s) { stroke: #fff !important; }
+  /* aujourd'hui, pendant les règles : rond blanc sur la bande */
+  & .sa-j[aria-current="date"][data-bande="r"]:not([data-p]) .sa-n:not(#s) { --c: #fff !important; background: none !important; color: var(--framboise) !important; font-size: 1rem !important; }
+  /* réveil pas encore disponible : lisible quand même */
+  & #accueil #jour-reveil .so-humeur:not(#s):disabled { opacity: 1 !important; background: none !important; }
+}
+
+/* Paramètres (30 décembre 2026) : un menu court, une page par sujet */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .param-page { display: flex; flex-direction: column; gap: 12px; max-inline-size: 720px; } & .param-page .param-titre:not(#s) { margin: 16px 0 0 !important; font-size: 1.15rem !important; font-weight: 800 !important; color: var(--sp-encre) !important; } & .param-page > .param-titre:first-child:not(#s) { margin-block-start: 0 !important; }
+  & .param-page .choix:not(#s) { margin: 0 !important; } & #param-sp > .param-inter { margin-block-end: 12px; } & .ml-parties:not(#s) { display: grid !important; grid-template-columns: repeat(4, auto); gap: 6px !important; } & .ml-parties .gr-puce:not(#s) { inline-size: 100%; padding-inline: 6px !important; justify-content: center; font-size: clamp(.72rem, 3.5vw, .95rem) !important; }
+  & .param-page[data-page="general"] { max-inline-size: none; }
+  & .param-menu { list-style: none; margin: 0; padding: 0; } & .param-menu a { display: flex; align-items: center; gap: 18px; min-block-size: 68px; color: var(--sp-encre) !important; text-decoration: none; -webkit-tap-highlight-color: transparent; } & .param-menu a:active { opacity: .6; }
+  & .param-menu svg { flex: none; inline-size: 26px; block-size: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } & .param-menu .chevron { inline-size: 20px; block-size: 20px; stroke-width: 2; color: var(--sp-doux); }
+  & .param-menu span { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; } & .param-menu b { font-size: 1.05rem; font-weight: 700; } & .param-menu small { font-size: .85rem; color: var(--sp-doux) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  & .param-page #param-ve .param-rang { align-items: center; } & .param-page #param-ve .param-rang > span { font-size: .85rem; font-weight: 500; color: var(--sp-doux); }
+  & .param-page .param-inter > svg { inline-size: 24px; block-size: 24px; } & .param-page .param-inter { gap: 16px; } & .param-page .param-tailles { margin: 0 0 4px; }
+  & .param-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; } & .param-deux > .gr-pilule:not(#s) { inline-size: 100% !important; margin: 0 !important; }
+  & .param-page .gr-pile { max-inline-size: none; } & .param-page .gr-message:empty { display: none; }
+  & .ml-parties { margin-block-end: 16px; } & .param-page .gr-liste-modifiable { gap: 0 !important; margin: 0 0 12px !important; }
+  & .ml-ligne button { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 48px; padding: 0; border: 0; background: none; color: var(--sp-encre); font: 600 1rem var(--police); text-align: start; cursor: pointer; } & .ml-ligne button:active { opacity: .6; }
+  & .ml-ligne b { flex: 1; min-inline-size: 0; font-weight: 600; } & .ml-ligne small { font-size: .85rem; color: var(--sp-doux); } & .ml-ligne svg { inline-size: 18px; block-size: 18px; fill: none; stroke: var(--sp-doux); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & .param-page .gr-ligne-liste { padding-block: 6px; }
+}
+/* fiches : lien, statut et propositions */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .pi-zone { display: contents; } & .pi-lire[aria-busy="true"] svg { opacity: .4; }
+  & .bt-contenance { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; } & .bt-contenance .gr-champ { flex: 1 1 7rem; } & .bt-contenance .gr-puces { flex: none; flex-wrap: nowrap; padding-block-end: 4px; } & .bt-prix100 { flex: 1 0 100%; font-weight: 700; font-size: .95rem; color: var(--sp-encre); } & .bt-prix100:empty { display: none; }
+  & .bt-aux100 { font-size: .75rem; color: var(--sp-doux); }
+  & .gr-appareil { display: flex; flex-direction: column; } & .pf-cam-pleine:not(#s) { flex: 1; min-block-size: 50dvh; aspect-ratio: auto !important; block-size: auto !important; }
+}
+/* tons sur tons (30 décembre 2026) : mesurés sur les pixels de tous les écrans, clair et sombre */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  /* le visage bordeaux a ses traits en crème : en noir il ne se lisait pas */
+  & :is(#sphere, dialog, .an-humeurs) :is(.an-humeurs, .jo-humeur, .cy-mini-h, .sa-stats) .so-visage.so-v1:not(#s) :is(circle, path), & .an-humeurs .so-visage.so-v2:not(#s) :is(circle, path) { stroke: #FFF8F4 !important; }
+  & #sphere .contenu .jo-humeur .so-visage.so-v1:not(#s):not(#s) :is(circle, path) { stroke: #FFF8F4 !important; }
+  /* cœur, goutte et éclair : la couleur garde un contour, comme le visage et la batterie */
+  & .sa-mode :is(.sa-i-coeur, .sa-i-larme, .sa-i-eclair) > svg:not(#s) { stroke: var(--sp-encre) !important; stroke-width: 1.6 !important; stroke-linejoin: round; }
+  & .ma-arroser:not(.ma-soif, #s) { color: var(--sp-encre) !important; border-color: var(--sp-encre) !important; }
+  & .gr-dans-palette:not(#s), & .gr-dans-palette:not(#s) svg { color: #72263D !important; stroke: #72263D !important; }
+  & .sv-jour i:not(#s) { opacity: .85 !important; }
+  & #bt-ajouter-extra:not(#s) svg, & #bt-ajouter-symptome:not(#s) svg, & #gr-choisir:not(#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+  /* champs et choix posés dans un encadré rose : fond de la page, sinon ils y disparaissent */
+  & .lo-encadre :is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea, select, .ld-bouton, .gr-recherche):not(#s), & .lo-encadre .gr-puce:not(:has(input:checked), [aria-pressed="true"], #s) { background: var(--sp-page) !important; }
+  /* graphiques en sombre : la courbe framboise se perdait dans la carte bordeaux */
+  &[data-theme="sombre"] :is(.lo-courbe, .sa-svg):not(#s) { --framboise: var(--rose-doux); }
+  &[data-theme="sombre"] .ob-attendu:not(#s) { stroke: #fff !important; } & .gr-piste-anneau:not(#s) { stroke: var(--sp-carte) !important; }
+  & .sa-entete:not(#s) { opacity: 1 !important; color: var(--sp-doux) !important; } & .sa-entete:not(#s) > * { color: inherit !important; } & .sa-svg .sa-axe:not(#s) { opacity: 1 !important; }
+  & .pf-cam:not([data-prise], #s) { background: var(--sp-carte) !important; }
+}

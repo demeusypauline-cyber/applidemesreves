@@ -7,9 +7,9 @@ const propre = (t) => t.trim().replace(/\s+/g, ' ');
 
 export async function afficherMesListes(conteneur, svg) {
   await chargerReglages();
-  let r = listesActuelles();
+  let r = listesActuelles(), partie = 'categories', ouverte = null;   // une partie à la fois ; une ligne touchée s'ouvre pour être modifiée
 
-  const ligneNom = (liste, i, x, avecType) => `<li class="gr-ligne-liste" data-liste="${liste}" data-i="${i}">
+  const ligneNom = (liste, i, x, avecType) => ouverte !== `${liste}:${x.nom}` ? `<li class="ml-ligne"><button type="button" data-ouvre="${echapper(`${liste}:${x.nom}`)}" aria-label="Modifier ${echapper(x.nom)}"><b>${echapper(x.nom)}</b>${x.horsStats ? svg('horsstats') : ''}${avecType ? `<small>${TYPES_CATEGORIE.find(([v]) => v === x.type)?.[1] ?? ''}</small>` : ''}</button></li>` : `<li class="gr-ligne-liste" data-liste="${liste}" data-i="${i}">
     <input type="text" class="gr-saisie" name="nom" value="${echapper(x.nom)}" aria-label="Nom" autocomplete="off">
     ${avecType ? `<select class="gr-saisie" name="type" aria-label="Type">${TYPES_CATEGORIE.map(([v, n]) => `<option value="${v}" ${x.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
     <span class="gr-actions-liste">
@@ -23,31 +23,15 @@ export async function afficherMesListes(conteneur, svg) {
   const ajout = (liste, nom) => `<form class="gr-ajout-liste" data-liste="${liste}"><input type="text" class="gr-saisie" name="nouveau" aria-label="Ajouter : ${nom}" placeholder="${nom}" autocomplete="off" required><button type="submit" class="gr-rond" aria-label="Ajouter">${svg('plus')}</button></form>`;
 
   function dessiner() {
-    conteneur.innerHTML = `
-      <div class="panneau gr-mes-listes" data-onglet="garde-robe-listes">
-        <h2>Catégories</h2>
-        <ul class="gr-liste-modifiable">${r.categories.map((c, i) => ligneNom('categories', i, c, true)).join('')}</ul>
-        ${ajout('categories', 'Nouvelle catégorie')}
-      </div>
-      <div class="panneau gr-mes-listes">
-        <h2>Occasions</h2>
-        <ul class="gr-liste-modifiable">${r.occasions.map((o, i) => ligneNom('occasions', i, o, false)).join('')}</ul>
-        ${ajout('occasions', 'Nouvelle occasion')}
-      </div>
-      <div class="panneau gr-mes-listes">
-        <h2>Règles de shopping</h2>
-        ${[['haut', 'Hauts'], ['bas', 'Bas']].map(([cote, titre]) => `<h3>${titre}</h3>
-          <ul class="gr-liste-modifiable">${r.regles[cote].map((t, i) => ligneRegle(cote, i, t)).join('')}</ul>
-          ${ajout('regles-' + cote, 'Nouvelle règle')}`).join('')}
-      </div>
-      <div class="panneau gr-mes-listes">
-        <h2>Réglages</h2>
-        <div class="gr-deux">
-          <label class="gr-champ">Objectif d’utilisation (%)<input type="number" name="objectif" min="50" max="100" step="1" inputmode="numeric" value="${r.objectif}"></label>
-          <label class="gr-champ">À trier après (mois)<input type="number" name="moisTrier" min="1" max="24" step="1" inputmode="numeric" value="${r.moisTrier}"></label>
-        </div>
-      </div>
-      <p class="gr-message gr-message-listes" id="gr-etat-listes" role="status"></p>`;
+    const liste = (l, vide, avecType) => `<ul class="gr-liste-modifiable">${r[l].map((x, i) => ligneNom(l, i, x, avecType)).join('')}</ul>${ajout(l, vide)}`;
+    const corps = {
+      categories: () => liste('categories', 'Nouvelle catégorie', true), occasions: () => liste('occasions', 'Nouvelle occasion', false),
+      regles: () => [['haut', 'Hauts'], ['bas', 'Bas']].map(([cote, titre]) => `<h2 class="param-titre">${titre}</h2><ul class="gr-liste-modifiable">${r.regles[cote].map((x, i) => ligneRegle(cote, i, x)).join('')}</ul>${ajout('regles-' + cote, 'Nouvelle règle')}`).join(''),
+      seuils: () => `<div class="param-deux"><label class="gr-champ">Objectif d’utilisation (%)<input type="number" name="objectif" min="50" max="100" step="1" inputmode="numeric" value="${r.objectif}"></label>
+          <label class="gr-champ">À trier après (mois)<input type="number" name="moisTrier" min="1" max="24" step="1" inputmode="numeric" value="${r.moisTrier}"></label></div>`,
+    };
+    conteneur.innerHTML = `<div class="gr-puces ml-parties" role="group" aria-label="Partie">${[['categories', 'Catégories'], ['occasions', 'Occasions'], ['regles', 'Shopping'], ['seuils', 'Seuils']].map(([k, n]) => `<button type="button" class="gr-puce" data-partie="${k}" aria-pressed="${k === partie}"><span>${n}</span></button>`).join('')}</div>
+      <div class="gr-mes-listes">${corps[partie]()}</div><p class="gr-message gr-message-listes" id="gr-etat-listes" role="status"></p>`;
   }
   const dire = (t) => { const e = conteneur.querySelector('#gr-etat-listes'); if (e) e.textContent = t; };
   const tableau = (liste) => (liste.startsWith('regles-') ? r.regles[liste.slice(7)] : r[liste]);
@@ -56,6 +40,9 @@ export async function afficherMesListes(conteneur, svg) {
   const existe = (liste, nom, sauf = -1) => tableau(liste).some((x, i) => i !== sauf && (x.nom ?? x).toLowerCase() === nom.toLowerCase());
 
   conteneur.addEventListener('click', async (e) => {
+    const p = e.target.closest('[data-partie]'), l = e.target.closest('[data-ouvre]');
+    if (p) { partie = p.dataset.partie; ouverte = null; dessiner(); return conteneur.querySelector(`[data-partie="${partie}"]`).focus(); }
+    if (l) { ouverte = l.dataset.ouvre; dessiner(); return conteneur.querySelector('.gr-ligne-liste [name=nom]')?.focus({ preventScroll: true }); }
     const b = e.target.closest('[data-action]'); if (!b) return;
     const li = b.closest('[data-liste]'); const liste = li.dataset.liste; const i = Number(li.dataset.i); const t = tableau(liste);
     if (b.dataset.action === 'hors') { t[i].horsStats = !t[i].horsStats; return sauver(); }
@@ -84,7 +71,7 @@ export async function afficherMesListes(conteneur, svg) {
       const ancien = t[i].nom; const nouveau = propre(el.value);
       if (!nouveau || nouveau === ancien) { el.value = ancien; return; }
       if (existe(liste, nouveau, i)) { el.value = ancien; return dire(`« ${nouveau} » existe déjà.`); }
-      t[i].nom = nouveau;
+      t[i].nom = nouveau; if (ouverte === `${liste}:${ancien}`) ouverte = `${liste}:${nouveau}`;
       const n = await renommerPartout(champ(liste), ancien, nouveau);
       return sauver(n ? `${n} fiche${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour.` : '');
     }

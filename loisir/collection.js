@@ -5,6 +5,7 @@
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
 import { annulable, echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
+import { assister, apiPhoto } from '../garde-robe/photo-infos.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
@@ -437,6 +438,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     <div class="gr-deux lo-dates"><label class="gr-champ lo-debut">Commencé le<input name="debut" type="date" value="${e.debut ?? ''}"></label>
       <label class="gr-champ lo-fin"><span>${genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="fin" type="date" value="${e.fin ?? ''}"></label></div>
     <div class="gr-deux lo-en-plus"><label class="gr-champ lo-sortie">Sort le<input name="sortie" type="date" value="${e.sortie ?? ''}"></label>${genre.types ? `<label class="gr-champ">Durée (min)<input name="duree" type="number" min="1" max="999" inputmode="numeric" value="${e.duree ?? ''}"></label>` : ''}</div>
+    <label class="gr-champ">Lien<input name="lien" type="url" inputmode="url" autocomplete="off" value="${echapper(e.lien ?? '')}"></label>
     ${genre.types ? `<div class="lo-avec"><label class="gr-champ">Avec<select name="avec" data-recherche data-creer="contact"><option value=""></option>${personnes.map((c) => `<option value="${c.id}">${echapper(nomPers(c))}</option>`).join('')}</select></label><div class="gr-puces lo-avec-liste"></div></div>` : ''}
     <div class="lo-global">    <fieldset class="gr-groupe lo-note-globale"><legend>Ma note</legend><div class="lo-etoiles" data-principal data-n="${e.note ?? 0}">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="note" value="${i}" ${e.note === i ? 'checked' : ''}><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
     <label class="gr-champ">Mon avis<textarea name="avis" rows="3">${echapper(e.avis ?? '')}</textarea></label></div>
@@ -746,9 +748,15 @@ export function ouvrirElement(svg, genre, element, apres) {
   }
   form.addEventListener('change', ajuster);
   // pochette : choisie dans mes photos, réduite, gardée avec le titre
+  let aide = null, lireTitre = (t) => t;
   if (genre.photo) {
     const apercu = form.querySelector('#lo-apercu'), retirer = form.querySelector('#lo-retirer-photo');
     const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg(genre.icone); retirer.hidden = !url; };
+    aide = assister(form, svg, { o: e, champs: genre.nature === 'livre' ? { nom: 'titre', auteur: 'auteur', pages: 'pagesTotales' } : { nom: 'titre' }, entree: form.querySelector('#lo-fichier'), recherche: genre.nature === 'livre' ? 'livre' : genre.types ? '' : 'webtoon',
+      photo: apiPhoto(apercu, e, () => pochette, (v) => { pochette = v; if (parties[1]) delete parties[1].couv; }, montrer), nettoyer: (t) => lireTitre(t),
+      ...(genre.nature === 'livre' ? { lire: async (f) => (await import('./lire-couverture.js')).lireCouverture(f), trouver: async (t, a) => (await import('./lire-couverture.js')).lienLivre(t, a),
+        enrichir: async (n, url) => { const p = await import('./partage.js'), l = await p.chercherLivre(p.isbnDe(url), n.nom, n.texte).catch(() => null); return l ? { ...n, nom: l.titre || n.nom, auteur: l.auteur, pages: l.pages } : n; } } : {}) });
+    import('./partage.js').then((p) => { lireTitre = p.titreSeul; });
     voirPochette = () => photoTome(1).then((b) => montrer(b ? URL.createObjectURL(b) : '')); voirPochette();
     form.querySelector('#lo-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (!f) return; pochette = await reduirePhoto(f, 600); if (parties[1]) delete parties[1].couv; montrer(URL.createObjectURL(pochette)); });
     retirer.addEventListener('click', () => { pochette = 'retirer'; if (parties[1]) delete parties[1].couv; montrer(''); });
@@ -764,7 +772,7 @@ export function ouvrirElement(svg, genre, element, apres) {
       genre: form.genre.value || null, ...(genre.nature === 'livre' ? lireOrigine(possession, noms, e) : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
-      debut: form.debut.value || null, fin: form.fin.value || null, sortie: form.sortie.value || null, ...(genre.types ? { duree: Number(form.duree.value) || null, avec } : {}),
+      debut: form.debut.value || null, fin: form.fin.value || null, sortie: form.sortie.value || null, lien: form.lien.value.trim(), ...(aide?.garder() ?? {}), ...(genre.types ? { duree: Number(form.duree.value) || null, avec } : {}),
       ...(genre.sansParties ? { episode: form.dernierEp.value === '' ? null : Number(form.dernierEp.value), ...(Number(form.dernierEp.value) !== (e.episode ?? 0) ? { dernierLu: aujourdhui() } : {}) } : {}),
       ...(pochette === 'retirer' ? { photoMaj: null } : pochette ? { photoMaj: Date.now() } : {}) };
     return n;

@@ -1,4 +1,5 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
+import { assister, apiPhoto, SANS_NOM } from './photo-infos.js';
 import { ajouterCategorie } from './reglages.js';
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, aDuLinge, nuancesRangees } from './listes.js';
 import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
@@ -28,7 +29,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       </div>
       ${nouveau ? '' : '<section class="gr-vie" id="gr-vie" aria-label="Vie de la pièce"></section>'}
       <fieldset class="gr-groupe gr-groupe-linge" id="gr-linge" ${aDuLinge(o.type, o.categorie) ? '' : 'hidden'}><legend>Linge</legend>${puces('linge', LINGE, [lingeDe(o)], { type: 'radio' })}</fieldset>
-      <label class="gr-champ">Intitulé<input name="intitule" required autocomplete="off" value="${echapper(o.intitule)}"></label>
+      <label class="gr-champ">Intitulé<input name="intitule" autocomplete="off" value="${echapper(o.sansNom ? '' : o.intitule)}"></label>
       <fieldset class="gr-groupe"><legend>Type</legend>${puces('type', TYPES, [o.type], { type: 'radio' })}</fieldset>
       <div class="gr-deux">
         <label class="gr-champ">Catégorie<select name="categorie" data-recherche data-creer="texte"><option value=""></option>${[...CATEGORIES, ...(o.categorie && !CATEGORIES.includes(o.categorie) ? [o.categorie] : [])].map((c) => `<option ${o.categorie === c ? 'selected' : ''}>${echapper(c)}</option>`).join('')}</select></label>
@@ -127,7 +128,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
     dlgObjet.querySelector('#gr-texte-photo').textContent = url ? 'Changer la photo' : 'Ajouter une photo';
     dlgObjet.querySelector('#gr-retirer-photo').hidden = !url;
   };
-  vignette(o).then((u) => { if (!nouveau && u) montrerPhoto(u); });
+  const aide = assister(dlgObjet.querySelector('form'), svg, { o, champs: { nom: 'intitule', marque: 'marque', prix: 'prix' }, entree: dlgObjet.querySelector('#gr-fichier'), photo: apiPhoto(apercu, o, () => photo, (v) => { photo = v; }, montrerPhoto) });
+  vignette(o).then((u) => { if (!nouveau && u && !photo) montrerPhoto(u); });
   dlgObjet.querySelector('#gr-fichier').addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
     photo = await reduirePhoto(f); montrerPhoto(URL.createObjectURL(photo));
@@ -139,9 +141,10 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
   dlgObjet.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = new FormData(e.target);
+    if (nouveau && !photo && !['intitule', 'marque', 'lien', 'taille', 'prix'].some((k) => d.get(k)?.trim())) return dlgObjet.close();   // rien de rempli : rien à garder
     const nombre = (k) => (d.get(k) === '' ? null : Number(d.get(k)));
     const fiche = {
-      ...o, intitule: d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'), linge: aDuLinge(d.get('type'), d.get('categorie')) ? d.get('linge') ?? lingeDe(o) : o.linge,
+      ...o, intitule: d.get('intitule').trim() || SANS_NOM, sansNom: !d.get('intitule').trim(), type: d.get('type'), categorie: d.get('categorie'), statut: d.get('statut'), linge: aDuLinge(d.get('type'), d.get('categorie')) ? d.get('linge') ?? lingeDe(o) : o.linge,
       couleurs: d.getAll('couleurs'), matieres: lireMatieres(dlgObjet), saisons: d.getAll('saisons'), occasions: d.getAll('occasions'),
       marque: d.get('marque').trim(), taille: d.get('taille').trim(), prix: nombre('prix'), prixSuggere: nombre('prixSuggere'),
       prixVente: nombre('prixVente'), dateVente: d.get('dateVente') || null, plateforme: d.get('plateforme').trim(),

@@ -14,6 +14,7 @@ import { anneauSimple } from '../garde-robe/stats.js';
 import { champSens, brancherSens, lireSens, champPrefere, brancherPrefere, lirePrefere } from './je-sens.js';
 import { sentirParfum, lirePhotoFlacon, SANS_NOM } from './flacon-rapide.js';
 import { chercherLien, proposerLiens } from './trouver-lien.js';
+import { champContenance, brancherContenance, contenanceDuTexte, prixAux100 } from './contenance.js';
 import { MARQUES, nomPropre, typeDuTexte } from './lire-flacon.js';
 
 const TEINTES_FAMILLE = { 'Fraîche': '#F5E8AA', 'Fruitée': '#D5306D', Florale: '#EF92C1', Gourmande: '#72263D', 'Boisée': 'var(--pf-boise)', 'Ambrée': '#F8D8E6' };
@@ -114,7 +115,7 @@ export async function afficherParfums(conteneur, svg) {
       const sous = [p.marque, p.type].filter(Boolean).join(' · ') || (p.sansNom ? new Date(p.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${p.id}">
         <span class="lo-icone${p.photoMaj ? ' lo-couv' : ''}"${p.photoMaj ? ` data-couv="${p.id}"` : ''}>${svg('beaute')}</span>
-        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.lienPropose && !p.lien ? '<small class="pf-a-verifier">Vérifier le lien</small>' : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
+        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${prixAux100(p) ? `<small class="bt-aux100">${prixAux100(p)}</small>` : ''}${p.lienPropose && !p.lien ? '<small class="pf-a-verifier">Vérifier le lien</small>' : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
     }).join('')}</ul>` : `<div class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier parfum</span></button>`}</div>`;
     chargerPochettes();
   }
@@ -176,6 +177,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       <button type="button" class="gr-icone" id="pf-lire-photo" aria-label="Lire le nom sur la photo" title="Lire le nom sur la photo" hidden>${svg('scanner')}</button>
       <button type="button" class="gr-icone gr-icone-discrete" id="pf-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${p.prix ?? ''}"></label>
+    ${champContenance(p)}
     <fieldset class="gr-groupe"><legend>Type</legend>${radios('type', RAYONS.Parfum, p.type)}</fieldset>
     <fieldset class="gr-groupe"><legend>Statut</legend>${radios('etat', STATUTS, statutParfum(p))}</fieldset>
     ${NIVEAUX_NOTES.map(niveau).join('')}
@@ -187,7 +189,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     <fieldset class="gr-groupe"><legend>Saisons</legend>${cases('saison', SAISONS, p.saisons ?? [], TEINTES_SAISON)}</fieldset>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="pf-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
-  const form = dlg.querySelector('form'); brancherSens(form, svg); brancherPrefere(form);
+  const form = dlg.querySelector('form'); brancherContenance(form); brancherSens(form, svg); brancherPrefere(form);
   form.querySelector('#pf-porte')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; Object.assign(p, basculerPorte(p)); b.setAttribute('aria-pressed', String(p.portes.includes(jourMeme()))); if (navigator.vibrate) navigator.vibrate(10); await enregistrerObjet({ ...element, portes: p.portes, modifie: Date.now() }); await apres(); });
 
   // notes : on ne voit que ce qui est choisi ; toucher le champ déplie la liste, taper filtre, Entrée ajoute une note qui n'existe pas encore
@@ -284,7 +286,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     try {
       const r = await apercuLien(url, {}), neuf = { nom: r.titre ? nomPropre(r.titre, r.marque).slice(0, 160) : '', marque: r.marque ?? '', type: typeDuTexte(r.titre ?? ''), prix: Number(r.prix) > 0 ? r.prix : '' };
       if (r.data && r.data !== photoDuLien) { photoDuLien = r.data; const b = await reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 900); neuf.photo = { photo: b, url: URL.createObjectURL(b) }; }
-      const trouve = proposer(neuf);
+      const trouve = proposer(neuf), ml = contenanceDuTexte(r.titre); if (ml && !form.contenance.value) { form.contenance.value = ml.n; form.contenance.dispatchEvent(new Event('input', { bubbles: true })); trouve.push('contenance'); }
       const notes = notesDuTexte(r.parfum, [...connues, ...Object.keys(SYNONYMES)], canon);
       if (notes && NIVEAUX_NOTES.map(([k]) => remplir[k](notes[k])).some(Boolean)) trouve.push('notes');
       dire(r.parfum === undefined ? 'Notes : le script Drive doit être mis à jour' : trouve.length ? `Trouvé : ${trouve.join(', ')}` : notes ? 'Rien de nouveau trouvé sur cette page' : 'Cette page ne donne pas ses notes');
@@ -297,7 +299,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     if (!element && !photo && contenu() === depart) return dlg.close();   // rien de rempli : rien à garder
     const nom = form.nom.value.trim();
     const coche = (n) => [...form.querySelectorAll(`[name=${n}]:checked`)].map((c) => c.value);
-    const n = { ...p, nom: nom || SANS_NOM, sansNom: !nom, rapide: !!p.rapide && !(nom && form.lien.value.trim()), prefere: lirePrefere(form), sens: lireSens(form), marque: form.marque.value.trim(), lien: form.lien.value.trim(), prix: form.prix.value === '' ? null : Number(form.prix.value), type: form.type.value, etat: form.etat.value,
+    const n = { ...p, nom: nom || SANS_NOM, sansNom: !nom, rapide: !!p.rapide && !(nom && form.lien.value.trim()), prefere: lirePrefere(form), sens: lireSens(form), marque: form.marque.value.trim(), lien: form.lien.value.trim(), contenance: Number(form.contenance.value) || null, unite: form.unite.value, prix: form.prix.value === '' ? null : Number(form.prix.value), type: form.type.value, etat: form.etat.value,
       tete: coche('tete'), coeur: coche('coeur'), fond: coche('fond'), notes: lireNotes(), note: moyenneNotes(lireNotes()), avis: form.avis.value.trim(),
       tenue: form.tenue.value.trim(), occasions: coche('occasion'), saisons: coche('saison'), modifie: Date.now(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };

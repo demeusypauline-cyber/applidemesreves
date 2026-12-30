@@ -1,6 +1,7 @@
 // Sphère Maison › Courses, Repas et Recettes.
 // Natures : « article » {nom, coche, prix, magasin} · « repas-jour » {jour, moment, nom, ingredients, recette} · « recette » {nom, ingredients, preparation, minutes, lien, photoMaj}
 //   « courses-reglage » (id fixe) {rayons (mon ordre), prix {article: dernier prix}, fois {article: nombre d'ajouts}}
+import { assister } from '../garde-robe/photo-infos.js';
 import { echapper, supprimerAnnulable, annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
@@ -166,6 +167,7 @@ async function afficherRecettes(conteneur, svg) {
         existant: !!r, apres: dessiner, supprimer: () => supprimerAnnulable(r, r.nom, svg),
         enregistrer: async (f) => { if (!f.nom.value.trim()) return false; await enregistrerObjet({ ...o, nom: f.nom.value.trim(), minutes: Math.round(Number(f.minutes.value)) || null, ingredients: f.ingredients.value.trim(), preparation: f.preparation.value.trim(), lien: f.lien.value.trim(), ...(await photo.garder()), modifie: Date.now() }); } });
       const photo = champPhoto(document.querySelector('#ma-dlg-recette [data-champ-photo]'), o, svg, 'couverts');
+      assister(document.querySelector('#ma-dlg-recette form'), svg, { o, champs: { nom: 'nom' }, photo: photo.api, recherche: 'recette' });
     };
     conteneur.querySelectorAll('#ma-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-recette]').forEach((b) => { b.onclick = () => ouvrir(toutes.find((x) => x.id === b.dataset.recette)); });

@@ -1,5 +1,6 @@
 // Maison › Objets : ce que j'ai chez moi (déco, meubles, cuisine…), rangé par pièce. Un achat de la wishlist lié à « Maison » arrive ici.
 // Nature « objet-maison » {nom, piece, prix, dateAchat, offertParId, offertPar, lien, note, photoMaj, envie}
+import { assister, apiPhoto, SANS_NOM } from '../garde-robe/photo-infos.js';
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { champContact, contactDe } from '../relations/cadeaux.js';
@@ -42,7 +43,7 @@ async function ouvrirObjet(svg, element, objets, apres, piece = null) {
   const pieces = [...new Set([...PIECES, ...objets.map((x) => x.piece)].filter(Boolean))], dlg = preparerFenetre('mo-dlg');
   dlg.setAttribute('aria-labelledby', 'mo-titre');
   dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="mo-titre">${element ? echapper(o.nom) : 'Nouvel objet'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(o.nom)}"></label>
+    <label class="gr-champ">Nom<input name="nom" autocomplete="off" value="${echapper(o.sansNom ? '' : o.nom)}"></label>
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="mo-apercu">${svg('lampe')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="mo-fichier" hidden></label>
       <button type="button" class="gr-icone gr-icone-discrete" id="mo-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
@@ -56,14 +57,15 @@ async function ouvrirObjet(svg, element, objets, apres, piece = null) {
   dlg.querySelector('[data-contact]').replaceWith(champContact(contacts, o.offertParId, 'Offert par'));
   const form = dlg.querySelector('form'), apercu = form.querySelector('#mo-apercu'), retirer = form.querySelector('#mo-retirer-photo'); let photo = null;   // nouvelle image (Blob) ou 'retirer'
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('lampe'); retirer.hidden = !url; };
+  const aide = assister(form, svg, { o, champs: { nom: 'nom', prix: 'prix' }, entree: form.querySelector('#mo-fichier'), photo: apiPhoto(apercu, o, () => photo, (v) => { photo = v; }, montrer) });
   if (o.photoMaj) lirePhoto(o.id).then((b) => { if (b && !photo) montrer(URL.createObjectURL(b)); }).catch(() => {});
   form.querySelector('#mo-fichier').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 600); montrer(URL.createObjectURL(photo)); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); const nom = form.nom.value.trim(); if (!nom || form.dataset.envoi) return; form.dataset.envoi = '1';
+    e.preventDefault(); const nom = form.nom.value.trim(); if (!element && !nom && !photo && !form.lien.value.trim() && !form.note.value.trim()) return dlg.close(); if (form.dataset.envoi) return; form.dataset.envoi = '1';
     const c = await contactDe(form.contact.value), prix = Number(form.prix.value.replace(/[^\d,.]/g, '').replace(',', '.')) || null;
     if (photo === 'retirer') await enregistrerPhoto(o.id, null); else if (photo) await enregistrerPhoto(o.id, photo);
-    const fiche = { ...o, nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : '', lien: form.lien.value.trim(), note: form.note.value.trim(),
+    const fiche = { ...o, nom: nom || SANS_NOM, sansNom: !nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : '', lien: form.lien.value.trim(), note: form.note.value.trim(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}), modifie: Date.now() };
     await enregistrerObjet(fiche); dlg.close(); apres(element ? undefined : fiche);
   });

@@ -10,7 +10,8 @@ export function champPhoto(zone, o, svg, icone) {
   if (o.photoMaj) lirePhoto(o.id).then((b) => { if (b && !photo) montrer(b); }).catch(() => {});
   zone.querySelector('input').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 800); montrer(photo); });
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(null); });
-  return { async garder() { if (!photo) return {}; await enregistrerPhoto(o.id, photo === 'retirer' ? null : photo); return { photoMaj: photo === 'retirer' ? null : Date.now() }; } };
+  const api = { voir: () => apercu.querySelector('img')?.src ?? '', lire: () => ({ photo, url: apercu.querySelector('img')?.src ?? '' }), poser: (v) => { if (v instanceof Blob) { photo = v; montrer(v); } else { photo = v.photo; apercu.innerHTML = v.url ? `<img src="${v.url}" alt="">` : svg(icone); retirer.hidden = !v.url; } } };
+  return { api, async garder() { if (!photo) return {}; await enregistrerPhoto(o.id, photo === 'retirer' ? null : photo); return { photoMaj: photo === 'retirer' ? null : Date.now() }; } };
 }
 // Remplit les vignettes [data-photo] d'une liste
 export async function poserPhotos(conteneur) {

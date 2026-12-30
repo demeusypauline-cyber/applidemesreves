@@ -6,7 +6,7 @@ import { tousLesObjets, enregistrerObjet } from '../garde-robe/donnees.js';
 const SERVICE = 'https://world.openbeautyfacts.org/', VIDES = new Set('eau de du parfum toilette cologne extrait brume spray vapo vaporisateur edp edt ml oz fl for women men femme homme pour the le la les l d by natural'.split(' '));
 const mots = (t) => plat(String(t ?? '')).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 // Tous les mots du nom et de la marque doivent y être ; la page qui a le moins de mots en trop gagne (« Good Girl » avant « Good Girl Blush »)
-export function meilleur(produits, nom, marque) {
+export function meilleur(produits, nom, marque, enTrop = 1) {
   const n = mots(nom), m = mots(marque); if (!n.length || !m.length) return null; let mieux = null;
   for (const x of produits ?? []) {
     let url; try { url = new URL(x.url); } catch { continue; } if (url.origin + '/' !== SERVICE) continue;
@@ -15,12 +15,18 @@ export function meilleur(produits, nom, marque) {
     const trop = titre.filter((w) => !n.includes(w) && !m.includes(w) && !VIDES.has(w) && !/^\d+(ml|oz)?$/.test(w)).length;
     if (!mieux || trop < mieux.trop) mieux = { url: url.href, titre: String(x.product_name).replace(/\s+/g, ' ').trim().slice(0, 120), trop };
   }
-  return mieux && mieux.trop <= 1 ? { url: mieux.url, titre: mieux.titre } : null;   // deux mots en trop : sans doute un autre parfum
+  return mieux && mieux.trop <= enTrop ? { url: mieux.url, titre: mieux.titre } : null;   // deux mots en trop : sans doute un autre parfum
 }
-export async function chercherLien(nom, marque) {
+export async function chercherLien(nom, marque, enTrop = 1) {
   const q = new URLSearchParams({ search_terms: [marque, nom].join(' '), search_simple: 1, action: 'process', json: 1, page_size: 20, fields: 'product_name,brands,url' });
   const r = await fetch(SERVICE + 'cgi/search.pl?' + q, { signal: AbortSignal.timeout(15000), referrerPolicy: 'no-referrer', credentials: 'omit' }); if (!r.ok) throw new Error('recherche ' + r.status);
-  return meilleur((await r.json()).products, nom, marque);
+  return meilleur((await r.json()).products, nom, marque, enTrop);
+}
+// Code-barres d'un produit : la base donne son nom, sa marque et sa page
+export async function produitDuCode(code) {
+  const r = await fetch(SERVICE + 'api/v2/product/' + encodeURIComponent(code) + '?fields=product_name,product_name_fr,brands', { signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer', credentials: 'omit' }); if (!r.ok) return null;
+  const p = (await r.json()).product, nom = (p?.product_name_fr || p?.product_name || '').trim(); if (!nom) return null;
+  return { nom, marque: String(p.brands ?? '').split(',')[0].trim(), lien: { url: SERVICE + 'product/' + code, titre: nom } };
 }
 // Parfums sentis en magasin, nom et marque connus, sans lien : trois au plus par ouverture de l'écran, une seule recherche par parfum
 let enCours = false;

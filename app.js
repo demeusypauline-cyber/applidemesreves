@@ -104,8 +104,12 @@ export const spheres = [
   ] },
   { id: 'parametres', nom: 'Paramètres', icone: 'reglages', couleur: 'var(--rose-doux)', cache: true, onglets: [
     { id: 'general', nom: 'Général', icone: 'reglages' },
-    { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe', vue: 'parametres-garde-robe' },
+    { id: 'apparence', nom: 'Apparence', icone: 'palette' },
+    { id: 'accueil', nom: 'Accueil', icone: 'grille' },
+    { id: 'garde-robe', nom: 'Garde-robe', icone: 'garderobe' },
     { id: 'methode-des-j', nom: 'Méthode des J', icone: 'methodej', mdj: 'set' },
+    { id: 'synchro', nom: 'Synchronisation', icone: 'synchro' },
+    { id: 'sauvegarde', nom: 'Sauvegarde', icone: 'donnees' },
   ] },
 ];
 
@@ -369,7 +373,7 @@ function dessinerAccueil() {
   $('#zones').innerHTML = groupes.filter(([, l]) => l.length).map(([nom, liste], g) => `
     <section class="groupe" data-groupe="${g}">
       <h2 class="groupe-titre"><button type="button" class="groupe-bascule" aria-expanded="${!replies.includes(nom)}" data-nom="${nom}"><span>${nom}</span>${svg('monter')}</button></h2>
-      <ul class="zones"${replies.includes(nom) ? ' hidden' : ''}>${liste.map((s) => `
+      <ul class="zones" style="--n:${liste.length}"${replies.includes(nom) ? ' hidden' : ''}>${liste.map((s) => `
         <li style="--i:${rang}" data-c="${rang++ % 5}">
           <a class="zone" href="#/${s.id}" data-sphere="${s.id}" style="--couleur:${s.couleur}" aria-label="${s.nom}" title="${s.nom}">
             <span class="motif">${svg(s.icone ?? s.id)}</span>
@@ -422,8 +426,8 @@ function dessinerRecents() {
   dessinerAnnee();
   const zone = $('#recents'), t = Date.now(); if (!zone) return;
   const l = Object.entries(lireRecents()).map(([k, x]) => { const [a, b] = k.split('/'), s = spheres.find((y) => y.id === a), o = s?.onglets.find((y) => y.id === b); return o && { k, s, o, n: noteEcran(x, t) }; }).filter(Boolean).sort((a, b) => b.n - a.n);
-  const garde = l.slice(0, l.length >= 6 ? 6 : l.length >= 4 ? 4 : 0); zone.hidden = !garde.length;
-  zone.innerHTML = garde.map(({ k, s, o }) => `<a class="recent" href="#/${k}" data-sphere="${s.id}"><i>${svg(s.onglets.length > 1 ? o.icone : s.icone ?? s.id)}</i><b>${s.onglets.length > 1 && !['Stats', 'Journal'].includes(o.nom) ? o.nom : s.nom}</b></a>`).join('');
+  const garde = lireSpheres().recents ? l.slice(0, l.length >= 6 ? 6 : l.length >= 4 ? 4 : 0) : []; zone.hidden = !garde.length;   // à couper dans Paramètres › Accueil
+  zone.innerHTML = '<h2 class="groupe-titre">Ouverts souvent</h2>' + garde.map(({ k, s, o }) => `<a class="recent" href="#/${k}" data-sphere="${s.id}"><i>${svg(s.onglets.length > 1 ? o.icone : s.icone ?? s.id)}</i><b>${s.onglets.length > 1 && !['Stats', 'Journal'].includes(o.nom) ? o.nom : s.nom}</b></a>`).join('');
 }
 
 function dessinerSphere(sphere, onglet) {
@@ -465,7 +469,6 @@ const VUES = {
   'stats': avecCouleurs((c) => import('./garde-robe/stats.js').then((m) => m.afficherStats(c, svg))),
   'wishlist': avecCouleurs((c) => import('./garde-robe/wishlist.js').then((m) => m.afficherWishlist(c, svg))),
   'vente': avecCouleurs((c) => import('./garde-robe/vente.js').then((m) => m.afficherVente(c, svg))),
-  'parametres-garde-robe': (c) => dessinerParametresGardeRobe(c),
   // Relations : une fiche d'identité par personne, rangées par tags
   'contacts': (c) => import('./relations/contacts.js').then((m) => m.afficherContacts(c, svg)),
   'agenda-relations': (c) => import('./relations/contacts.js').then((m) => m.afficherAgenda(c, svg)),
@@ -528,32 +531,15 @@ function afficherVue(nom) {
   Promise.resolve().then(() => VUES[nom]?.(cadre)).catch(() => { cadre.innerHTML = '<div class="panneau"><p class="vide">Impossible d’ouvrir cette partie.</p></div>'; });
 }
 
-// ---------- Paramètres › Garde-robe : sauvegarde ----------
-function dessinerParametresGardeRobe(c) {
-  const cibleListes = c.querySelector('#gr-mes-listes');
-  import('./garde-robe/mes-listes.js').then((m) => { if (cibleListes.isConnected) m.afficherMesListes(cibleListes, svg); });
-}
-// Paramètres › Synchronisation et sauvegarde : un seul endroit pour toutes les sphères
+// ---------- Paramètres › Synchronisation : un seul endroit pour toutes les sphères ----------
 function dessinerParametresSynchro(c) {
   c.innerHTML = `
-    <div class="panneau">
-      <h2>Synchronisation Drive</h2>
       <form class="gr-pile" id="gr-form-synchro">
         <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
         <label class="gr-champ">Clé secrète<input type="password" id="gr-cle" autocomplete="off" spellcheck="false"></label>
         <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
         <p class="gr-message" id="gr-etat-synchro" role="status"></p>
-      </form>
-    </div>
-    <div class="panneau">
-      <h2>Sauvegarde de toute l’appli</h2>
-      <div class="gr-pile">
-        <label class="gr-champ">Mot de passe de la sauvegarde (facultatif : chiffre le fichier)<input type="password" id="gr-mdp" autocomplete="new-password" spellcheck="false"></label>
-        <button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter toute l’appli</span></button>
-        <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer une sauvegarde</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label>
-        <p class="gr-message" id="gr-message" role="status"></p>
-      </div>
-    </div>`;
+      </form>`;
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
@@ -583,13 +569,23 @@ function dessinerParametresSynchro(c) {
     $('#gr-form-synchro').addEventListener('change', garder);   // gardé dès la saisie, même sans toucher le bouton
     $('#gr-form-synchro').addEventListener('submit', (e) => { e.preventDefault(); if (!garder()) return; if (s.adresse()) suivre(); else etat.textContent = ''; });
   });
+}
+// ---------- Paramètres › Sauvegarde : un fichier avec toute l'appli ----------
+function dessinerParametresSauvegarde(c, apres) {
+  c.innerHTML = `
+      <div class="gr-pile">
+        <label class="gr-champ">Mot de passe du fichier<input type="password" id="gr-mdp" placeholder="Facultatif" autocomplete="new-password" spellcheck="false"></label>
+        <div class="param-deux"><button type="button" class="gr-pilule" id="gr-exporter">${svg('exporter')}<span>Exporter</span></button>
+        <label class="gr-pilule gr-pilule-claire">${svg('importer')}<span>Importer</span><input type="file" accept=".json,application/json" id="gr-importer" hidden></label></div>
+        <p class="gr-message" id="gr-message" role="status"></p>
+      </div>`;
   $('#gr-exporter').addEventListener('click', async () => {
     const { exporter } = await import('./garde-robe/donnees.js');
     const lien = document.createElement('a');
     lien.href = URL.createObjectURL(await exporter($('#gr-mdp').value));
     lien.download = `appli-de-mes-reves-${dateLocale()}.json`;
     lien.click();
-    $('#gr-message').textContent = 'Sauvegarde téléchargée.'; (await import('./garde-robe/appareil.js')).noterSauvegarde();
+    $('#gr-message').textContent = 'Sauvegarde téléchargée.'; (await import('./garde-robe/appareil.js')).noterSauvegarde(); apres();
   });
   // Importer : on ajoute toujours à la garde-robe (fusion, le plus récent l'emporte) ; jamais de remplacement
   $('#gr-importer').addEventListener('change', async (e) => {
@@ -621,30 +617,41 @@ function appliquerTheme(choix) {
   // Méthode des J recharge ses couleurs (le code qui dessine les graphiques a une version claire et une sombre)
   if ($('#mdj').getAttribute('src')) $('#mdj').contentWindow?.location.reload();
 }
-// Paramètres : une seule liste défilante, des titres et des traits entre les zones (plus d'onglets)
-function dessinerParametres(ancre) {
-  const actuel = lireTheme();
-  const zone = (id, titre, corps) => `<section class="param-zone" id="param-${id}" aria-labelledby="param-t-${id}"><h2 class="param-titre" id="param-t-${id}">${titre}</h2>${corps}</section>`;
-  $('#contenu').innerHTML = `<div class="param-liste">
-    ${zone('apparence', 'Apparence', `<div class="choix" role="radiogroup" aria-label="Thème">
-      ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === actuel}" data-theme-choix="${v}">${nom}</button>`).join('')}
-    </div>`)}
-    ${zone('lecture', 'Lecture', '<div id="param-le"></div>')}
-    ${zone('spheres', 'Sphères', '<div id="param-sp"></div>')}
-    ${zone('synchro', 'Synchronisation et sauvegarde', '<div id="param-sy"></div>')}
-    ${zone('garde-robe', 'Garde-robe', '<div id="param-gr"><div id="gr-mes-listes"></div></div>')}
-    ${zone('methode-des-j', 'Méthode des J', `<a class="param-inter" href="#/parametres/methode-des-j">${svg('planning')}<span>Planning, niveaux et règles</span></a>`)}
-    ${zone('donnees', 'Données', '<div id="param-do"></div>')}
-    ${zone('version', 'Version', '<div id="param-ve"></div>')}
-  </div>`;
-  import('./garde-robe/appareil.js').then((m) => { m.afficherLecture($('#param-le'), svg); m.afficherSpheres($('#param-sp'), svg, spheres, () => { dessinerAccueil(); dessinerRaccourcis(); }); m.afficherDonnees($('#param-do'), svg, spheres); m.afficherVersion($('#param-ve'), svg); });
-  $('#contenu').querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
-    appliquerTheme(b.dataset.themeChoix);
-    $('#contenu').querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-  }));
-  dessinerParametresSynchro($('#param-sy'));
-  dessinerParametresGardeRobe($('#param-gr'));
-  if (ancre && ancre !== 'general') requestAnimationFrame(() => $('#param-' + (ancre === 'garde-robe' ? 'synchro' : ancre))?.scrollIntoView({ block: 'start' }));
+// Paramètres : un menu court, une page par sujet. Chaque ligne dit déjà où j'en suis ; la flèche ramène au menu.
+function dessinerParametres(page) {
+  const c = $('#contenu'), o = etatOnglet('parametres', page), reglages = import('./garde-robe/appareil.js');
+  c.innerHTML = `<div class="param-page" data-page="${page}"></div>`; const z = c.firstElementChild;
+  if (page === 'general') return dessinerMenuParametres(z, reglages);
+  $('#titre-sphere').textContent = o.nom; $('#titre-sphere').classList.toggle('titre-long', o.nom.length > 13); $('#motif-sphere').innerHTML = svg(o.icone);
+  if (page === 'apparence') {
+    z.innerHTML = `<h2 class="param-titre">Thème</h2><div class="choix" role="radiogroup" aria-label="Thème">
+      ${THEMES.map(([v, nom]) => `<button type="button" role="radio" aria-checked="${v === lireTheme()}" data-theme-choix="${v}">${nom}</button>`).join('')}</div><h2 class="param-titre">Texte</h2><div id="param-le"></div>`;
+    z.querySelectorAll('[data-theme-choix]').forEach((b) => b.addEventListener('click', () => {
+      appliquerTheme(b.dataset.themeChoix); z.querySelectorAll('[data-theme-choix]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    }));
+    reglages.then((m) => m.afficherLecture($('#param-le'), svg));
+  } else if (page === 'accueil') {
+    z.innerHTML = '<div id="param-sp"></div>'; reglages.then((m) => m.afficherSpheres($('#param-sp'), svg, spheres, () => { dessinerAccueil(); dessinerRaccourcis(); }));
+  } else if (page === 'garde-robe') {
+    z.innerHTML = '<div id="gr-mes-listes"></div>'; const l = z.firstElementChild; import('./garde-robe/mes-listes.js').then((m) => { if (l.isConnected) m.afficherMesListes(l, svg); });
+  } else if (page === 'synchro') dessinerParametresSynchro(z);
+  else {
+    z.innerHTML = '<div id="param-sy"></div><h2 class="param-titre">Données</h2><div id="param-do"></div>';
+    const chiffres = () => reglages.then((m) => { if (z.isConnected) m.afficherDonnees($('#param-do'), svg, spheres); }); dessinerParametresSauvegarde($('#param-sy'), chiffres); chiffres();
+  }
+}
+const etatOnglet = (sphere, id) => spheres.find((s) => s.id === sphere).onglets.find((o) => o.id === id);
+async function dessinerMenuParametres(z, reglages) {
+  const detail = { apparence: THEMES.find(([v]) => v === lireTheme())?.[1] ?? '', 'garde-robe': 'Catégories, occasions, règles', 'methode-des-j': 'Planning, niveaux et règles' };
+  const quand = (t, sinon) => { if (!t) return sinon; const d = new Date(t), j = d.toDateString() === new Date().toDateString(); return j ? `Aujourd’hui à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `Le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`; };
+  z.innerHTML = `<ul class="param-menu">${spheres.find((s) => s.id === 'parametres').onglets.filter((o) => o.id !== 'general').map((o) => `<li><a href="#/parametres/${o.id}" data-param="${o.id}">${svg(o.icone)}<span><b>${o.nom}</b><small>${detail[o.id] ?? '&nbsp;'}</small></span>${CHEVRON}</a></li>`).join('')}</ul><div id="param-ve"></div>`;
+  z.onclick = (e) => { const a = e.target.closest('a[data-param]'); if (!a || e.ctrlKey || e.metaKey) return; e.preventDefault(); history.pushState({ depuisListe: true }, '', a.getAttribute('href')); naviguer(); window.scrollTo(0, 0); };
+  const dire = (id, t) => { const s = z.querySelector(`[data-param="${id}"] small`); if (s) s.textContent = t; };
+  const [m, s] = await Promise.all([reglages, import('./garde-robe/synchro.js')]); if (!z.isConnected) return;
+  const n = spheres.filter((x) => !x.cache).length, caches = m.lireSpheres().masquees.length;
+  dire('accueil', caches ? `${n - caches} sphères, ${caches} cachée${caches > 1 ? 's' : ''}` : `${n} sphères`);
+  dire('synchro', s.adresse() ? quand(s.derniereSynchro(), 'Jamais faite') : 'À configurer'); dire('sauvegarde', quand(m.derniereSauvegarde(), 'Jamais faite'));
+  m.afficherVersion(z.querySelector('#param-ve'), svg);
 }
 
 // ---------- Méthode des J (version 197, copiée telle quelle dans methode-des-j/) ----------
@@ -785,7 +792,7 @@ function remplacerAdresse(adresse) {
 }
 
 $('#bouton-maison').addEventListener('click', () => {
-  if (etat.sphere?.id === 'parametres' && etat.onglet?.mdj) { remplacerAdresse('#/parametres/general'); return; }   // des réglages de Méthode des J vers la liste
+  if (etat.sphere?.id === 'parametres' && etat.onglet?.id !== 'general') { if (history.state?.depuisListe) history.back(); else remplacerAdresse('#/parametres/general'); return; }   // d'une page de réglages vers le menu
   if (etat.sphere?.id === 'sport' && location.hash.split('/')[3]) { if (history.state?.depuisListe) history.back(); else remplacerAdresse('#/sport/sports'); return; }   // d'un sport vers la liste
   if (history.state?.depuisAccueil) history.back();
   else location.replace('#/');
@@ -931,6 +938,8 @@ import('./sante/rappel-coucher.js').then((m) => m.surveillerRappel()).catch(() =
 { let derniere = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== derniere) { derniere = h; if ([3, 4, 5, 6, 12, 18, 21].includes(h)) dessinerRaccourcis(); } }, 60000); }
 // « / » : la recherche globale s'ouvre au clavier, sauf pendant que j'écris
 document.addEventListener('keydown', (e) => { if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return; e.preventDefault(); import('./garde-robe/recherche.js').then((m) => m.ouvrirRecherche(svg, spheres)); });
+
+import('./garde-robe/camera.js').then((m) => m.brancherAppareil(svg)).catch(() => {});   // la caméra dans l'appli, partout où une photo s'ajoute
 
 // Double appui sur « enregistrer », dans toutes les fenêtres : le même formulaire avec les mêmes réponses ne part qu'une fois par demi-seconde.
 const dernierEnvoi = new WeakMap();

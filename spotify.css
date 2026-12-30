@@ -149,7 +149,7 @@
   & #sphere :is(.ev-colle > .gr-icone:last-child, #re-importer) { margin-inline-end: -10px !important; }
 
   /* ---- accueil ---- */
-  & body { background: linear-gradient(var(--sp-haut), var(--sp-page) 300px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
+  & body { background: linear-gradient(var(--sp-haut), var(--sp-page) 200px) no-repeat var(--sp-page) !important; min-block-size: 100dvh; }
   & #accueil { background: none !important; }
   & #accueil .marque, & #accueil .accroche { color: var(--sp-encre) !important; }
   & #accueil .bouton-parametres { color: var(--sp-encre) !important; }
@@ -243,17 +243,17 @@
   & #accueil .jours { margin-block: 22px 0 !important; }
   & #accueil #recents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block-start: 30px; }
   & #accueil #recents[hidden] { display: none; }
-  @media (min-width: 700px) { & #accueil #recents { grid-template-columns: repeat(3, minmax(0, 1fr)); } & #accueil #recents:not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 700px) { & #accueil #recents { grid-template-columns: repeat(3, minmax(0, 1fr)); } & #accueil #recents:not(:has(> :nth-child(6))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   & #accueil .recent { display: flex; align-items: center; gap: 10px; min-inline-size: 0; block-size: 56px; overflow: hidden; border-radius: 6px; background: var(--sp-voile); color: var(--sp-encre); text-decoration: none; }
   & #accueil .recent i { flex: none; display: grid; place-items: center; inline-size: 56px; block-size: 56px; background: var(--r-fond); color: var(--r-encre); }
   & #accueil .recent svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   & #accueil .recent b { min-inline-size: 0; padding-inline-end: 8px; font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   & #accueil .recent { --r-fond: #D5306D; --r-encre: #fff; }
-  & #accueil .recent:nth-child(6n + 2), & #accueil .recent:nth-child(6n + 6) { --r-fond: #F5E8AA; --r-encre: #000; }
-  & #accueil .recent:nth-child(6n + 3) { --r-fond: #EF92C1; --r-encre: #000; }
-  & #accueil .recent:nth-child(6n + 4) { --r-fond: #72263D; --r-encre: #fff; }
-  &[data-theme="sombre"] #accueil .recent:nth-child(6n + 4) { --r-fond: #F8D8E6; --r-encre: #000; }
-  @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) #accueil .recent:nth-child(6n + 4) { --r-fond: #F8D8E6; --r-encre: #000; } }
+  & #accueil .recent:nth-child(6n + 2 of .recent), & #accueil .recent:nth-child(6n + 6 of .recent) { --r-fond: #F5E8AA; --r-encre: #000; }
+  & #accueil .recent:nth-child(6n + 3 of .recent) { --r-fond: #EF92C1; --r-encre: #000; }
+  & #accueil .recent:nth-child(6n + 4 of .recent) { --r-fond: #72263D; --r-encre: #fff; }
+  &[data-theme="sombre"] #accueil .recent:nth-child(6n + 4 of .recent) { --r-fond: #F8D8E6; --r-encre: #000; }
+  @media (prefers-color-scheme: dark) { &:not([data-theme="clair"]) #accueil .recent:nth-child(6n + 4 of .recent) { --r-fond: #F8D8E6; --r-encre: #000; } }
   & #accueil .recent:active, & #accueil .zone:active { opacity: .7; }
   & #accueil #zones { margin-block-start: 30px !important; }
 
