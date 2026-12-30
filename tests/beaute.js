@@ -45,6 +45,7 @@ const tous = (p) => p.evaluate(async () => {
   // Fiche : passer un produit à Fini, il va dans « Finis »
   await p.click('.gr-carte'); await p.waitForSelector('#bt-dlg-produit[open]');
   ok(await p.$('#bt-dlg-produit [name=actifs]') !== null, 'Fiche skin care : actifs et zone');
+  ok(await p.$$eval('#bt-dlg-produit [name=actifs]', (l) => { const n = l.map((x) => x.value); return n.length > 5 && n.every((x, i) => !i || n[i - 1].localeCompare(x, 'fr') <= 0); }), 'Actifs par ordre alphabétique');
   await p.click('#bt-dlg-produit .gr-puce[title="Matin"]'); await p.click('#bt-dlg-produit .gr-puce[title="Soir"]');
   await p.click('#bt-dlg-produit .gr-puce:has(input[value="Fini"])'); await p.click('#bt-dlg-produit [value=enregistrer]'); await p.waitForTimeout(400);
   ok((await p.$$eval('.gr-titre-groupe h2', (l) => l.map((e) => e.textContent))).at(-1) === 'Finis', 'Produit fini : rangé à la fin, dans « Finis »');
