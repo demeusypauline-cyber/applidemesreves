@@ -1522,7 +1522,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-tuiles > .gr-tuile { flex: 1 1 9.5rem; text-align: center; }
 
 /* Toutes les fenêtres ont la même taille (standard) et ne se ferment que par la croix */
-.gr-fenetre { inline-size: min(calc(100vw - 24px), 34rem) !important; block-size: min(calc(100dvh - 48px), 46rem) !important; max-block-size: none !important; overflow-y: auto; }
+.gr-fenetre { inline-size: min(calc(100vw - 24px), 34rem) !important; block-size: min(calc(100dvh - 48px), 62rem) !important; max-block-size: none !important; overflow-y: auto; }
 .jour-budget-lien { display: block; color: inherit; text-decoration: none; }
 
 /* Accueil et agenda : animations discrètes ; aujourd'hui en gras, plus grand, bordeaux ; icônes plus grandes dans leurs boutons (15 décembre 2026) */

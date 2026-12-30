@@ -14,7 +14,7 @@
 @media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #7A1F4B; } }
 
 /* Les couleurs des données : graphiques, étiquettes, pastilles. Jamais pour un bouton ni un fond, qui restent roses. */
-:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #DCD0FB; --saison-ete: #F9DC6B; }
+:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #DCD0FB; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; }
 
 :is(#s #s #s #s #s #s #s, :root)[data-style="spotify"] {
   /* ---------- La base ---------- */
@@ -140,9 +140,9 @@
 
   /* ---------- Sélectionner des transactions : appui d'une seconde ---------- */
   & .fi-jour .fi-ligne { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; } & .fi-jour .fi-ligne.fi-appui:not(#s) { transform: scale(.98); transition: transform .9s ease !important; }
-  & .fi-choix .fi-ligne[aria-pressed="true"]:not(#s) { background: var(--sp-voile) !important; box-shadow: 0 0 0 7px var(--sp-voile) !important; outline: 2px solid var(--sp-choix) !important; outline-offset: 7px; border-radius: 6px !important; } & .fi-choix :is(.gr-plus, #fi-phrase):not(#s) { display: none !important; }
+  & .fi-choix .fi-ligne[aria-pressed="true"]:not(#s) { background: var(--sp-voile) !important; box-shadow: 0 0 0 4px var(--sp-voile) !important; outline: 2px solid var(--sp-choix) !important; outline-offset: 4px; border-radius: 6px !important; } & .fi-choix :is(.gr-plus, #fi-phrase):not(#s) { display: none !important; }
   & .fi-barre-choix:not(#s) { position: fixed; z-index: 30; inset-block-end: calc(84px + env(safe-area-inset-bottom)); inset-inline: 0; margin: 0 auto !important; inline-size: min(calc(100% - 32px), 460px); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 16px; background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
-  & .fi-barre-choix > span { flex: 1; min-inline-size: 0; display: flex; align-items: baseline; gap: 8px; } & .fi-barre-choix :is(span, b, small):not(#s) { color: var(--sp-sur) !important; font-variant-numeric: tabular-nums; } & .fi-barre-choix b { font-size: 1.2rem; } & .fi-barre-choix small { font-size: .95rem; font-weight: 600; }
+  & .fi-barre-choix > span { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; } & .fi-barre-choix :is(span, b, small):not(#s) { color: var(--sp-sur) !important; font-variant-numeric: tabular-nums; } & .fi-barre-choix b { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; } & .fi-barre-choix small:not(#s) { font-size: .85rem; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: 99px; background: var(--sp-sur) !important; color: var(--sp-choix) !important; }
   & #sphere .fi-barre-choix .gr-icone:not(#s) { inline-size: 44px !important; block-size: 44px !important; background: transparent !important; color: var(--sp-sur) !important; } & #sphere .fi-barre-choix .gr-icone:not(#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
 
   /* Transactions serrées (demande du 30 décembre 2026 : « trop d'espace ») */
@@ -158,4 +158,14 @@
   & dialog .fi-type:not(#s) > span { display: block; color: var(--e) !important; font-size: 1.35rem !important; font-weight: 800 !important; letter-spacing: -.02em; line-height: 1.1; }
   & dialog .fi-type:not(#s) > svg { position: absolute; inset-inline-end: 6px; inset-block-end: -6px; inline-size: 92px !important; block-size: 92px !important; margin: 0 !important; transform: rotate(-14deg); stroke-width: 1.5 !important; color: var(--e) !important; stroke: var(--e) !important; }
   & dialog .fi-type[data-type="depense"] { --c: #D81B66; --e: #fff; } & dialog .fi-type[data-type="revenu"] { --c: #FF7FAE; --e: #2A0A18; } & dialog .fi-type[data-type="emprunt"] { --c: #FFB3CC; --e: #2A0A18; } & dialog .fi-type[data-type="pret"] { --c: #5E1B3B; --e: #fff; }
+
+  /* ---------- Types de transactions : une étiquette de couleur ; ce qui entre est en vert ---------- */
+  & .fi-genre:not(#s) { display: inline-block; margin-inline-end: 6px; padding: 2px 7px; border-radius: 6px; font-style: normal; font-size: .7rem !important; font-weight: 700 !important; line-height: 1.3; vertical-align: 1px; background: var(--g, var(--sp-voile)) !important; color: var(--ge, #2A0A18) !important; }
+  & [data-genre="revenu"] { --g: var(--d-menthe); } & [data-genre="emprunt"] { --g: var(--d-miel); } & [data-genre="pret"] { --g: var(--d-ciel); } & [data-genre="reglement"] { --g: var(--d-corail); } & [data-genre="virement"] { --g: var(--d-lavande-pale); } & [data-genre="abonnement"] { --g: #FFB3CC; } & [data-genre="correction"] { --ge: var(--sp-encre); }
+  & #sphere .contenu .fi-jour .fi-ligne[data-genre="revenu"] > b:not(#s) { color: var(--d-entree) !important; }
+  /* ---------- Fenêtres : le titre et le × restent en haut, ✓ en bas, seul le milieu défile ---------- */
+  & dialog.gr-fenetre .gr-form > .gr-entete:not(#s) { position: sticky !important; inset-block-start: 0 !important; z-index: 6; margin: -20px -18px -8px !important; padding: 20px 14px 8px 18px !important; background: var(--sp-page) !important; }
+  & .fi-choix:not(#s) { padding-block-end: 150px !important; }
 }
+/* l'argent reçu : un vert lisible sur chaque fond */
+:root[data-theme="sombre"] { --d-entree: #2FB391; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; } }

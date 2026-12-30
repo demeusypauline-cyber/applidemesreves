@@ -30,6 +30,13 @@ export function brancherComptes(conteneur, svg, tout, apres) {
 
 // ---------- Un compte : son solde et ses gestes ----------
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
+// Le type d'une ligne de Transactions : une étiquette de couleur, sauf pour une simple dépense
+const TYPE = { revenu: 'Revenu', emprunt: 'Emprunt', pret: 'Prêt', reglement: 'Remboursement', virement: 'Virement', correction: 'Correction', abonnement: 'Abonnement' };
+export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? 'depense' : d.genre === 'dette' ? (d.montant > 0 ? 'emprunt' : 'pret') : d.genre);
+export function marquerTypes(lignes, affichees) {
+  lignes.forEach((l, i) => { const t = affichees[i] && typeDe(affichees[i]); if (!t) return; l.dataset.genre = t; if (!TYPE[t]) return; const texte = l.querySelector(':scope > span:not(.fi-case, .fi-signe)'); let s = texte?.querySelector('small'); if (!texte) return; if (!s) { s = document.createElement('small'); texte.append(s); } for (const n of [...s.childNodes]) if (n.nodeType === 3) n.data = n.data.split(' · ').filter((m) => m.trim() !== TYPE[t]).join(' · ');   // pas deux fois « Revenu »
+    const e = document.createElement('i'); e.className = 'fi-genre'; e.textContent = TYPE[t]; s.prepend(e); });
+}
 export const GENRES = { depense: 'ticket', revenu: 'billets', dette: 'portefeuille', reglement: 'coche', virement: 'echange', correction: 'crayon', abonnement: 'repetition' };
 export async function ouvrirCompte(svg, id, apres) {
   const dlg = preparerFenetre('fi-dlg-compte'); dlg.setAttribute('aria-labelledby', 'fi-compte-t');   // les transactions ne sont pas ici : le bouton ouvre la liste des dépenses, filtrée sur ce compte

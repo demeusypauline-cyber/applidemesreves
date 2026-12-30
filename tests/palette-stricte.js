@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const racine = path.join(__dirname, '..');
 const AUTORISEES = new Set([
-  '#26161E', '#140B10', '#2A0A18', '#8A2F57', '#FFB3CC', '#FFC4D8', '#7A1F4B', '#F0B6CC', '#38202C', '#5A3044', '#FF8A5B', '#F2B632', '#2FB391', '#4AA3F0', '#9B7BF0', '#DCD0FB', '#F9DC6B',   // la palette du 30 décembre 2026 (carte blanche, « je veux que ça soit rose »)
+  '#26161E', '#140B10', '#2A0A18', '#8A2F57', '#FFB3CC', '#FFC4D8', '#7A1F4B', '#F0B6CC', '#38202C', '#5A3044', '#FF8A5B', '#F2B632', '#2FB391', '#0F7A5E', '#4AA3F0', '#9B7BF0', '#DCD0FB', '#F9DC6B',   // la palette du 30 décembre 2026 (carte blanche, « je veux que ça soit rose »)
   '#000',
   '#1D0F16',
   '#201820',
