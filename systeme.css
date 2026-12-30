@@ -360,5 +360,7 @@
   &[data-theme="sombre"] :is(.lo-courbe, .sa-svg):not(#s) { --framboise: var(--rose-doux); }
   &[data-theme="sombre"] .ob-attendu:not(#s) { stroke: #fff !important; } & .gr-piste-anneau:not(#s) { stroke: var(--sp-carte) !important; }
   & .sa-entete:not(#s) { opacity: 1 !important; color: var(--sp-doux) !important; } & .sa-entete:not(#s) > * { color: inherit !important; } & .sa-svg .sa-axe:not(#s) { opacity: 1 !important; }
+  /* composeur de tenues : les pièces voisines restent en retrait, mais lisibles */
+  & .gr-carrousel > li:not([aria-current="true"], #s) .gr-case { opacity: .7 !important; }
   & .pf-cam:not([data-prise], #s) { background: var(--sp-carte) !important; }
 }
