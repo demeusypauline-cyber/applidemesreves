@@ -2,9 +2,10 @@
 import { assister, apiPhoto, SANS_NOM } from './photo-infos.js';
 import { ajouterCategorie } from './reglages.js';
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, aDuLinge, nuancesRangees } from './listes.js';
-import { echapper, puces, preparerFenetre, supprimerAnnulable } from './commun.js';
-import { tousLesObjets, enregistrerObjet, enregistrerPhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
+import { echapper, puces, preparerFenetre, supprimerAnnulable, informer } from './commun.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, tenuesVisibles } from './donnees.js';
 import { lireVie, dateCourte } from './vie.js';
+import { detourer, cleOrigine } from './fond.js';
 import { ajouterCouleur } from './couleurs.js';
 import { htmlMatieres, brancherMatieres, lireMatieres } from './matieres.js';
 
@@ -25,6 +26,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <div class="gr-zone-photo">
         <span class="gr-photo grande" id="gr-apercu">${svg('garderobe')}</span>
         <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="gr-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="gr-fichier" hidden></label>
+        <button type="button" class="gr-icone gr-icone-discrete" id="gr-fond" aria-label="Enlever le fond" title="Enlever le fond" aria-pressed="false" hidden>${svg('fond')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
       </div>
       ${nouveau ? '' : '<section class="gr-vie" id="gr-vie" aria-label="Vie de la pièce"></section>'}
@@ -126,15 +128,24 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
   const montrerPhoto = (url) => {
     apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('garderobe');
     dlgObjet.querySelector('#gr-texte-photo').textContent = url ? 'Changer la photo' : 'Ajouter une photo';
-    dlgObjet.querySelector('#gr-retirer-photo').hidden = !url;
+    dlgObjet.querySelector('#gr-retirer-photo').hidden = !url; boutonFond.hidden = !url;
   };
-  const aide = assister(dlgObjet.querySelector('form'), svg, { o, champs: { nom: 'intitule', marque: 'marque', prix: 'prix' }, entree: dlgObjet.querySelector('#gr-fichier'), photo: apiPhoto(apercu, o, () => photo, (v) => { photo = v; }, montrerPhoto) });
+  // le fond : une nouvelle photo le perd toute seule quand il est uni ; le bouton l'enlève ou le remet
+  const boutonFond = dlgObjet.querySelector('#gr-fond'); let origine = null, tour = 0; const marquer = (oui) => { boutonFond.setAttribute('aria-pressed', String(oui)); const t = oui ? 'Remettre le fond' : 'Enlever le fond'; boutonFond.setAttribute('aria-label', t); boutonFond.title = t; };
+  marquer(!!o.photoOrigine);
+  const sansFond = async (blob, seul) => { const n = ++tour; boutonFond.setAttribute('aria-busy', 'true'); const r = await detourer(blob).catch(() => null); if (n !== tour) return; boutonFond.removeAttribute('aria-busy'); if (!r) { if (!seul) informer('Fond trop chargé pour l’enlever'); return; } origine = blob; photo = r; montrerPhoto(URL.createObjectURL(r)); marquer(true); };
+  const changerPhoto = (v) => { tour++; photo = v; origine = null; boutonFond.removeAttribute('aria-busy'); marquer(false); if (v instanceof Blob) sansFond(v, true); };
+  boutonFond.addEventListener('click', async () => {
+    if (boutonFond.getAttribute('aria-pressed') === 'true') { const p = origine ?? await lirePhoto(cleOrigine(o.id)); if (!p) return informer('Photo d’origine sur l’autre appareil'); tour++; photo = p; origine = null; montrerPhoto(URL.createObjectURL(p)); return marquer(false); }
+    const p = photo instanceof Blob ? photo : await lirePhoto(o.id); if (p) sansFond(p, false);
+  });
+  const aide = assister(dlgObjet.querySelector('form'), svg, { o, champs: { nom: 'intitule', marque: 'marque', prix: 'prix' }, entree: dlgObjet.querySelector('#gr-fichier'), photo: apiPhoto(apercu, o, () => photo, changerPhoto, montrerPhoto) });
   vignette(o).then((u) => { if (!nouveau && u && !photo) montrerPhoto(u); });
   dlgObjet.querySelector('#gr-fichier').addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    photo = await reduirePhoto(f); montrerPhoto(URL.createObjectURL(photo));
+    const p = await reduirePhoto(f); montrerPhoto(URL.createObjectURL(p)); changerPhoto(p);
   });
-  dlgObjet.querySelector('#gr-retirer-photo').addEventListener('click', () => { photo = 'retirer'; montrerPhoto(''); });
+  dlgObjet.querySelector('#gr-retirer-photo').addEventListener('click', () => { changerPhoto('retirer'); montrerPhoto(''); });
   dlgObjet.querySelector('#gr-supprimer')?.addEventListener('click', async () => {
     dlgObjet.close(); await supprimerAnnulable(o, o.intitule || 'Objet', svg); supprime(o.id);
   });
@@ -151,6 +162,8 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       offertPar: d.get('offertPar').trim(), offertParId: personnes.find((c) => nomPers(c).toLocaleLowerCase('fr') === d.get('offertPar').trim().toLocaleLowerCase('fr'))?.id ?? null, dateAchat: d.get('dateAchat') || null, lien: d.get('lien').trim(), cree: o.cree ?? Date.now(), modifie: Date.now(),
       ...(photo ? { photoMaj: Date.now() } : {}),
     };
+    if (photo) fiche.photoOrigine = origine ? cleOrigine(o.id) : null;
+    if (photo && origine) await enregistrerPhoto(cleOrigine(o.id), origine);
     if (photo === 'retirer') await enregistrerPhoto(o.id, null);
     else if (photo) await enregistrerPhoto(o.id, photo);
     if (fiche.offertPar && !fiche.offertParId) { const c = await (await import('../relations/contacts.js')).contactDeNom(fiche.offertPar); fiche.offertParId = c.id; fiche.offertPar = nomPers(c); }   // toute personne nommée a sa fiche dans Contacts

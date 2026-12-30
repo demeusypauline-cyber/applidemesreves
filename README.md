@@ -17,13 +17,14 @@ Ouvrir `index.html` via un petit serveur (par exemple `python3 -m http.server`),
 
 | Rôle | Clair | Sombre |
 |---|---|---|
-| Page | `#FFF3F7` | `#140B10` |
-| Haut de page | `#FFC4D8` | `#7A1F4B` |
-| Cartes | `#FFFFFF` | `#26161E` |
-| Champs | `#FFDFEA` | `#38202C` |
-| Texte | `#2A0A18` | `#FFF3F7` |
-| Texte secondaire | `#8A2F57` | `#F0B6CC` |
-| Action, choix | `#D81B66` | `#FF7FAE` |
+| Page | `#FFFFFF` | `#12050B` |
+| Haut de page | `#FF9CC5` | `#C2185F` |
+| Cartes, champs | `#FFF0F6` | `#2B0D1B` |
+| Voile | `#FFDCEA` | `#48172E` |
+| Texte | `#240612` | `#FFF0F6` |
+| Texte secondaire | `#A0144F` | `#FFB3D2` |
+| Texte d’accent | `#DB1A6E` | `#FF6FAA` |
+| Boutons, choix (texte foncé) | `#FF5FA2` | `#FF5FA2` |
 
 Données et pastilles : corail `#FF8A5B`, miel `#F2B632`, menthe `#2FB391`, ciel `#4AA3F0`, lavande `#9B7BF0`.
 
