@@ -288,3 +288,8 @@
 }
 /* petit écran : la photo du parfum garde sa largeur, les boutons se serrent */
 @media (max-width: 359px) { #pf-dlg .lo-zone-photo { gap: 6px; } #pf-dlg .lo-zone-photo > :first-child { flex: 0 0 72px; } #pf-dlg .lo-zone-photo > .gr-icone:not(#s) { inline-size: 36px !important; block-size: 36px !important; min-inline-size: 36px !important; flex: none; } }
+/* lien trouvé par l'appli : à vérifier */
+.pf-verifier { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); align-items: center; gap: 2px 8px; margin-block: 4px 16px; } .pf-verifier[hidden] { display: none; }
+.pf-verifier > b { grid-column: 1; } .pf-verifier > span { grid-column: 1; grid-row: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; } .pf-verifier > .gr-rond { grid-row: 1 / span 2; display: grid; place-items: center; }
+.pf-a-verifier { font-weight: 700; } #pf-statut a { color: inherit; font-weight: 700; }
+:is(#s #s #s #s #s, :root)[data-style="spotify"] .pf-verifier > .gr-rond:not(#s) { inline-size: 36px !important; block-size: 36px !important; min-inline-size: 36px !important; min-block-size: 36px !important; padding: 0 !important; } .pf-verifier > a.gr-rond svg:not(#s) { inline-size: 18px !important; block-size: 18px !important; }

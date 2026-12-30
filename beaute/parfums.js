@@ -13,6 +13,7 @@ import { compterFamilles } from './familles-parfum.js';
 import { anneauSimple } from '../garde-robe/stats.js';
 import { champSens, brancherSens, lireSens, champPrefere, brancherPrefere, lirePrefere } from './je-sens.js';
 import { sentirParfum, lirePhotoFlacon, SANS_NOM } from './flacon-rapide.js';
+import { chercherLien, proposerLiens } from './trouver-lien.js';
 import { MARQUES, nomPropre, typeDuTexte } from './lire-flacon.js';
 
 const TEINTES_FAMILLE = { 'Fraîche': '#F5E8AA', 'Fruitée': '#D5306D', Florale: '#EF92C1', Gourmande: '#72263D', 'Boisée': 'var(--pf-boise)', 'Ambrée': '#F8D8E6' };
@@ -113,7 +114,7 @@ export async function afficherParfums(conteneur, svg) {
       const sous = [p.marque, p.type].filter(Boolean).join(' · ') || (p.sansNom ? new Date(p.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '');
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${p.id}">
         <span class="lo-icone${p.photoMaj ? ' lo-couv' : ''}"${p.photoMaj ? ` data-couv="${p.id}"` : ''}>${svg('beaute')}</span>
-        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
+        <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${p.lienPropose && !p.lien ? '<small class="pf-a-verifier">Vérifier le lien</small>' : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
     }).join('')}</ul>` : `<div class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier parfum</span></button>`}</div>`;
     chargerPochettes();
   }
@@ -123,7 +124,7 @@ export async function afficherParfums(conteneur, svg) {
       if (blob && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
     }
   }
-  const recharger = async () => { await charger(); dessiner(); };
+  const recharger = async () => { await charger(); dessiner(); proposerLiens(parfums, () => { if (ecran.isConnected) recharger(); }); };
   ecran.querySelector('#pf-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });
   ecran.addEventListener('click', (e) => {
     const on = e.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; try { sessionStorage.setItem('reves-onglet-parfums', onglet); } catch { /* non gardé */ } return dessiner(); }
@@ -139,7 +140,7 @@ export async function afficherParfums(conteneur, svg) {
   window.addEventListener('gr-synchronise', surSynchro);
   let aOuvrir = null; try { aOuvrir = sessionStorage.getItem('reves-parfum-ouvrir'); sessionStorage.removeItem('reves-parfum-ouvrir'); } catch { /* ignoré */ }
   const vise = aOuvrir && parfums.find((p) => p.id === aOuvrir); if (vise) onglet = ongletDe(vise);   // venu de la wishlist
-  dessiner(); if (vise) ouvrirParfum(svg, vise, parfums, recharger);
+  dessiner(); proposerLiens(parfums, () => { if (ecran.isConnected) recharger(); }); if (vise) ouvrirParfum(svg, vise, parfums, recharger);
 }
 
 const marquesDe = (l) => [...new Set([...l.map((p) => p.marque).filter(Boolean), ...MARQUES])].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -167,6 +168,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       <button type="button" class="gr-rond" id="pf-chercher" aria-label="Chercher ce parfum sur internet" title="Chercher sur internet">${svg('recherche')}</button>
       <button type="button" class="gr-rond" id="pf-recuperer" aria-label="Récupérer les notes, la marque et la photo du lien">${svg('synchro')}</button></span></label>
     <p class="ev-statut" id="pf-statut" role="status" aria-live="polite" hidden></p>
+    <div class="pf-verifier" id="pf-verifier" hidden></div>
     <fieldset class="gr-groupe pf-remplacer" hidden><legend>Remplacer</legend><div class="gr-puces"></div></fieldset>
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="pf-apercu">${svg('beaute')}</span>
       <label class="gr-icone lo-ajout-photo" aria-label="Prendre une photo">${svg('appareil')}<input type="file" accept="image/*" capture="environment" id="pf-appareil" hidden></label>
@@ -229,7 +231,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
 
   // ---------- compléter ou remplacer ----------
   // Un champ vide est rempli. Un champ déjà rempli a son bouton : un toucher met la nouvelle valeur, un autre remet l'ancienne.
-  // Un parfum senti en magasin (jamais complété) est remplacé d'office, et peut revenir en arrière de la même façon.
+  // Rien n'est jamais remplacé sans moi.
   let typeTouche = false; form.addEventListener('change', (e) => { if (e.target.name === 'type') typeTouche = true; });
   const CHAMPS = { photo: ['Photo', () => (apercu.querySelector('img') ? { photo, url: apercu.querySelector('img').src } : null), (v) => { photo = v.photo; montrer(v.url); }],
     nom: ['Nom', () => form.nom.value.trim(), (v) => { form.nom.value = v; }], marque: ['Marque', () => form.marque.value.trim(), (v) => { form.marque.value = v; }],
@@ -242,11 +244,27 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       if (k !== 'photo' && plat(String(avant)) === plat(String(neuf)) || (k === 'prix' && Number(avant) === Number(neuf))) continue;
       const b = document.createElement('button'), mettre = (oui) => { b.setAttribute('aria-pressed', String(oui)); ecrire(oui ? neuf : avant); };
       b.type = 'button'; b.className = 'gr-puce'; b.dataset.remplacer = k; b.innerHTML = `<span>${titre}${k === 'photo' ? '' : ' : ' + echapper(k === 'prix' ? String(neuf).replace('.', ',') + ' €' : neuf)}</span>`; b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => mettre(b.getAttribute('aria-pressed') !== 'true')); puces.append(b); if (p.rapide) { mettre(true); trouve.push(titre.toLowerCase()); }
+      b.addEventListener('click', () => mettre(b.getAttribute('aria-pressed') !== 'true')); puces.append(b);
     }
     zone.hidden = !puces.childElementCount; return trouve;
   };
-  form.querySelector('#pf-chercher').addEventListener('click', () => { const q = [form.marque.value.trim(), form.nom.value.trim()].filter(Boolean).join(' '); if (!q) return informer('Écris d’abord le nom ou la marque'); window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' parfum'), '_blank', 'noopener'); });
+  // Lien trouvé par l'appli : à ouvrir, puis à garder ou à refuser. Il ne remplit et ne remplace rien.
+  const verifier = () => {
+    const z = form.querySelector('#pf-verifier'), l = p.lienPropose; z.hidden = !l; if (!l) return z.replaceChildren();
+    z.innerHTML = `<b>Vérifie le lien</b><span>${echapper(l.titre)}</span><a class="gr-rond" href="${echapper(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le lien">${svg('lien')}</a><button type="button" class="gr-rond" data-lien="oui" aria-label="Garder ce lien">${svg('coche')}</button><button type="button" class="gr-rond" data-lien="non" aria-label="Refuser ce lien">${svg('fermer')}</button>`;
+  };
+  form.querySelector('#pf-verifier').addEventListener('click', (e) => { const b = e.target.closest('[data-lien]'); if (!b) return; if (b.dataset.lien === 'oui') form.lien.value = p.lienPropose.url; p.lienPropose = null; verifier(); });
+  if (!p.lien) verifier();
+  form.querySelector('#pf-chercher').addEventListener('click', (ev) => {
+    const nom = form.nom.value.trim(), marque = form.marque.value.trim(), etat = form.querySelector('#pf-statut'), dire = (t) => { etat.hidden = !t; etat.textContent = t; };
+    if (!nom && !marque) return informer('Écris d’abord le nom et la marque');
+    lancer(ev.currentTarget, async () => {
+      dire('Je cherche un lien…'); let l = null, panne = false; if (nom && marque) l = await chercherLien(nom, marque).catch(() => { panne = true; return null; });
+      if (nom && marque && !panne) p.lienCherche = Date.now();
+      if (l) { p.lienPropose = l; dire(''); return verifier(); }
+      etat.hidden = false; etat.innerHTML = `${panne ? 'La recherche ne répond pas' : 'Aucun lien sûr trouvé'}. <a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent([marque, nom, 'parfum'].filter(Boolean).join(' '))}">Chercher sur Google</a>`;
+    });
+  });
   async function lireLaPhoto() {
     const dire = (t) => { const e = form.querySelector('#pf-statut'); e.hidden = !t; e.textContent = t; };
     dire('Je lis la photo…'); const r = original && await lirePhotoFlacon(original, marquesDe(parfums)).catch(() => null);
@@ -285,7 +303,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}) };
     // notes ou marque arrivées de la boutique pendant que la fiche était ouverte : je ne les efface pas
     const la = element && (await tousLesObjets()).find((o) => o.id === p.id && !o.supprime);
-    if (la) { for (const k of ['tete', 'coeur', 'fond']) if (!(p[k] ?? []).length && !n[k].length && la[k]?.length) n[k] = la[k]; if (!p.marque && !n.marque && la.marque) n.marque = la.marque; }
+    if (la) { for (const k of ['tete', 'coeur', 'fond']) if (!(p[k] ?? []).length && !n[k].length && la[k]?.length) n[k] = la[k]; if (!p.marque && !n.marque && la.marque) n.marque = la.marque; if (la.lienPropose && p.lienPropose === undefined && !n.lien) Object.assign(n, { lienPropose: la.lienPropose, lienCherche: la.lienCherche }); }
     await enregistrerObjet(n);
     if (photo === 'retirer') await enregistrerPhoto(p.id, null); else if (photo) await enregistrerPhoto(p.id, photo);
     dlg.close(); apres();
