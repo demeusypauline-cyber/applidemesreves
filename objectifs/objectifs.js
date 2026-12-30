@@ -96,11 +96,11 @@ export async function afficherObjectifs(conteneur, svg) {
     const enCours = racines.filter((o) => o.statut === 'En cours').sort((a, b) => a.echeance.localeCompare(b.echeance));
     const finis = racines.filter((o) => o.statut !== 'En cours').sort((a, b) => (b.modifie ?? 0) - (a.modifie ?? 0));
     const etats = enCours.map((o) => avancement(o, undefined, objectifs).etat);
-    const tuile = (nom, n, teinte, icone) => `<div class="gr-tuile gr-tuile-teinte" style="--t:${teinte}"><span class="gr-tuile-icone">${svg(icone)}</span><h2>${nom}</h2><b>${n}</b></div>`;
+    const tuile = (nom, n, teinte, icone, ton) => `<div class="gr-tuile gr-tuile-teinte" style="--t:${teinte}"><span class="gr-tuile-icone">${svg(icone)}</span><h2>${nom}</h2><b${ton && n ? ` data-ton="${ton}"` : ''}>${n}</b></div>`;
     ecran.querySelector('#ob-resume').innerHTML = objectifs.length ? [
       tuile('En cours', enCours.length, 'var(--jaune-beurre)', 'cible'),
-      tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--rose-doux)', 'suivi'),
-      tuile('Atteints', objectifs.filter((o) => o.statut === 'Atteint').length, 'var(--framboise-profond)', 'afaire'),
+      tuile('En retard', etats.filter((e) => e === 'En retard' || e === 'Dépassé').length, 'var(--rose-doux)', 'suivi', 'mal'),
+      tuile('Atteints', objectifs.filter((o) => o.statut === 'Atteint').length, 'var(--framboise-profond)', 'afaire', 'bien'),
     ].join('') : '';
     const pause = objectifsEnPause(objectifs, taches, aujourdhui());
     ecran.querySelector('#ob-revue').innerHTML = pause.length ? `<div class="gr-titre-groupe"><h2>En pause</h2><span>${pause.length}</span></div><ul class="hb-liste ob-revue">${pause.map((o) => `<li class="hb-ligne"><button type="button" class="hb-nom ob-revue-nom" data-revoir="${o.id}">${echapper(o.intitule)}</button>

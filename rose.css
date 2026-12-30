@@ -12,7 +12,7 @@
 [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #AE1754; --teinte-haut: #D42A72; }
 
 /* Les couleurs des données : graphiques, étiquettes, pastilles. Jamais pour un bouton ni un fond, qui restent roses. */
-:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; }
+:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; --d-sortie: #B3400E; --d-attention: #8A5A00; }
 
 :is(#s #s #s #s #s #s #s, :root)[data-style="spotify"] {
   /* ---------- La base ---------- */
@@ -31,7 +31,6 @@
   & #sphere .gr-tuiles > .gr-tuile + .gr-tuile:not(#s)::before { content: ''; position: absolute; inset-block: 18px; inset-inline-start: 0; inline-size: 1px; background: var(--sp-voile); }
   & #sphere .gr-tuiles > .gr-tuile :is(h2, span):not(#s) { color: var(--sp-doux) !important; }
   & #sphere .gr-tuiles > .gr-tuile b:not(#s) { color: var(--sp-encre) !important; font-size: 1.9rem !important; font-variant-numeric: tabular-nums; }
-  & #sphere .gr-tuiles > .gr-tuile:first-child b:not(#s) { color: var(--sp-choix) !important; }
   & #sphere .gr-tuile .pj-barre:not(#s) { background: var(--sp-voile) !important; } & #sphere .gr-tuile .pj-barre i:not(#s) { background: var(--sp-plein) !important; }
 
   & #sphere .gr-recherche input:not(#s) { color: var(--sp-encre) !important; } & #sphere .gr-recherche > input::placeholder { color: var(--sp-doux) !important; } & #sphere .gr-recherche svg:not(#s) { color: var(--sp-doux) !important; stroke: currentColor !important; }
@@ -122,6 +121,33 @@
   & #sphere .contenu .ob-bulle[data-etat="Atteint"]:not(#s) { background: var(--sp-carte) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] :is(.ob-nom, .ob-quand):not(#s) { color: var(--sp-encre) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] .ob-anneau text:not(#s) { fill: var(--sp-encre) !important; } & #sphere .contenu .ob-bulle[data-etat="Atteint"] .ob-arc:not(#s, #t) { stroke: var(--d-menthe) !important; }
   & .sa-j[data-bande="f"]:not(#s) { --bande: var(--d-lavande-pale) !important; } & .sa-j[data-t="ovulation"]:not([aria-current="date"]) .sa-n:not(#s) { --c: var(--d-ciel) !important; background: var(--d-ciel) !important; color: #240612 !important; } & .sa-j[data-t="ovulation"]:not([aria-current="date"]) .sa-n:not(#s)::before { background: var(--d-ciel) !important; } & .cy-pastille[data-t="ovulation"]:not(#s) { background: var(--d-ciel) !important; } & .cy-pastille[data-t="fertile"]:not(#s) { background: var(--d-lavande-pale) !important; }
   & #sphere .lo-etiq:not(#s) { background: var(--d-lavande-pale) !important; color: #240612 !important; border-radius: 999px !important; padding-inline: 8px !important; }
+  /* Deux états opposés ne se ressemblent jamais : menthe = gagné, fait, on me doit ; corail = perdu, en retard, je dois ; miel = attention ; ciel = en cours. L'interface reste rose. */
+  & :is(b, small, span, em)[data-ton="bien"]:not(#s) { color: var(--d-entree) !important; } & :is(b, small, span, em)[data-ton="mal"]:not(#s) { color: var(--d-sortie) !important; } & :is(b, small, span, em)[data-ton="alerte"]:not(#s) { color: var(--d-attention) !important; }
+  & #sphere .fi-reste b[data-ton="bien"]:not(#s#s), & #sphere .gr-tuiles .gr-tuile b[data-ton="bien"]:not(#s#s) { color: var(--d-entree) !important; } & #sphere .fi-reste b[data-ton="mal"]:not(#s#s), & #sphere .gr-tuiles .gr-tuile b[data-ton="mal"]:not(#s#s) { color: var(--d-sortie) !important; }
+  & #sphere .sp-mon-elo:not(#s#s) { background: var(--sp-carte) !important; } & #sphere .sp-mon-elo :is(b, small):not(#s#s) { color: var(--sp-encre) !important; }
+  & [data-ton]:not(#s) svg { stroke: currentColor !important; color: inherit !important; }
+  & #sphere .sp-resultat:not(#s#s) { color: #240612 !important; background: var(--d-corail) !important; } & #sphere .sp-resultat-gagne:not(#s#s) { background: var(--d-menthe) !important; }
+  & .sp-scores[data-resultat="gagne"] .sp-score-a input:not(#s#s), & .sp-scores[data-resultat="perdu"] .sp-score-b input:not(#s#s) { background: var(--d-menthe) !important; color: #240612 !important; }
+  & .sp-scores[data-resultat="gagne"] .sp-score-b input:not(#s#s), & .sp-scores[data-resultat="perdu"] .sp-score-a input:not(#s#s) { background: var(--d-corail) !important; color: #240612 !important; }
+  & .sa-piste.sp-partage:not(#s) { display: flex !important; gap: 2px; } & .sa-piste.sp-partage i:not(#s#s) { border-radius: 0 !important; background: var(--d-corail) !important; } & .sa-piste.sp-partage i[data-ton="bien"]:not(#s#s) { background: var(--d-menthe) !important; }
+  & #sphere .sp-cl-joueur:not(.sp-cl-moi) .sp-cl-diff.positif:not(#s#s), & :is(.sp-bande-elo, .sp-delta) em.gain:not(#s#s) { color: var(--d-entree) !important; } & #sphere .sp-cl-joueur:not(.sp-cl-moi) .sp-cl-diff.negatif:not(#s#s), & :is(.sp-bande-elo, .sp-delta) em.perte:not(#s#s) { color: var(--d-sortie) !important; }
+  & .sp-cl-joueur.sp-cl-moi [data-ton]:not(#s#s) { color: inherit !important; }
+  & #sphere .fi-reste b.fi-negatif:not(#s#s) { color: var(--d-sortie) !important; } & #sphere .contenu .fi-rempli.fi-depasse:not(#s#s) { background: var(--d-corail) !important; }
+  & .gr-linge[data-linge="1"]:not(#s#s) { background: var(--d-miel) !important; color: #240612 !important; } & .gr-linge[data-linge="2"]:not(#s#s) { background: var(--d-ciel) !important; color: #240612 !important; }
+  & .gr-etiquette:is([data-statut="2"], .gr-depasse):not(#s#s) { background: var(--d-corail) !important; color: #240612 !important; } & .gr-etiquette:is([data-statut="1"], .gr-a-rajuster):not(#s#s) { background: var(--d-miel) !important; color: #240612 !important; }
+  & .ev-baisse:not(#s#s) { background: var(--d-menthe) !important; color: #240612 !important; } & .lo-emprunt.lo-alerte:not(#s#s) { background: var(--d-corail) !important; color: #240612 !important; }
+  & .ob-prevision[data-retard="true"]:not(#s#s) { color: var(--d-sortie) !important; } & .ob-prevision[data-retard="false"]:not(#s#s) { color: var(--d-entree) !important; }
+  & #sphere .ob-bulle:is([data-etat="En retard"], [data-etat="Dépassé"]) .ob-arc:not(#s#s) { stroke: var(--d-corail) !important; } & #sphere .ob-bulle[data-etat="Atteint"] .ob-arc:not(#s#s) { stroke: var(--d-menthe) !important; }
+  & .sa-i-eclair:not(#s) { color: var(--d-miel) !important; }
+  /* Clarté (Pauline, 30 décembre 2026) : le rose vif veut dire « ça se touche » ou « c'est choisi ». Le reste (textes secondaires, onglets non choisis, chiffres, ronds) est neutre. */
+  & { --texte-2: var(--sp-doux) !important; }
+  & #sphere .gr-barre-piste + b:not(#s#s) { color: var(--sp-encre) !important; }
+  & .re-avatar:not(#s#s) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; } & .re-avatar:not(#s#s) :is(b, span, svg):not(#s#s) { color: var(--sp-encre) !important; }
+  & #accueil .raccourci .raccourci-icone:not(#s#s) { background: var(--sp-voile) !important; color: var(--sp-encre) !important; } & #accueil .raccourci-alerte .raccourci-icone:not(#s#s) { background: var(--d-miel) !important; color: #240612 !important; }
+  & #accueil .jour-barre i.fait:not(#s#s) { background: var(--d-menthe) !important; }
+  /* Santé : aujourd'hui est un anneau, les règles sont framboise, l'ovulation est bleue (même prévue), comme la légende */
+  & .sa-j[data-t="ovulation-prevue"] .sa-n:not(#s#s) { --c: var(--d-ciel) !important; background: var(--d-ciel) !important; color: #240612 !important; border: 0 !important; }
+  & .sa-j[aria-current="date"]:not([data-t="regles"], [data-t^="ovulation"]) .sa-n:not(#s#s) { --c: transparent !important; background: none !important; color: var(--sp-encre) !important; } & .sa-j[aria-current="date"] .sa-n:not(#s#s) { outline: 3px solid var(--sp-encre) !important; outline-offset: -3px; }
   /* photos de la garde-robe : bord à bord */
   & :is(#sphere, dialog) :is(.gr-photo, .gr-prop-photo, .gr-vignette-photo):has(img):not(#s) { background: #FFDCEA !important; border: 0 !important; }
   & .gr-barre-selection:not(#s, [hidden]) { justify-content: space-between; background: var(--sp-voile) !important; } & .gr-barre-selection .gr-pilule:not(#s) { display: flex !important; align-items: center; justify-content: center; gap: 8px; min-inline-size: 72px; } & .gr-barre-selection :is(button):disabled:not(#s) { opacity: .4; }
@@ -162,13 +188,15 @@
   & dialog .fi-type:not(#s) > svg { position: absolute; inset-inline-end: 6px; inset-block-end: -6px; inline-size: 92px !important; block-size: 92px !important; margin: 0 !important; transform: rotate(-14deg); stroke-width: 1.5 !important; color: var(--e) !important; stroke: var(--e) !important; }
   & dialog .fi-type[data-type="depense"] { --c: #DB1A6E; --e: #fff; } & dialog .fi-type[data-type="revenu"] { --c: #FF5FA2; --e: #240612; } & dialog .fi-type[data-type="emprunt"] { --c: #FFC0DA; --e: #240612; } & dialog .fi-type[data-type="pret"] { --c: #A5124F; --e: #fff; }
 
-  /* ---------- Types de transactions : une étiquette de couleur ; ce qui entre est en vert ---------- */
-  & .fi-genre:not(#s) { display: inline-block; margin-inline-end: 6px; padding: 2px 7px; border-radius: 6px; font-style: normal; font-size: .7rem !important; font-weight: 700 !important; line-height: 1.3; vertical-align: 1px; background: var(--g, var(--sp-voile)) !important; color: var(--ge, #240612) !important; }
-  & [data-genre="revenu"] { --g: var(--d-menthe); } & [data-genre="emprunt"] { --g: var(--d-miel); } & [data-genre="pret"] { --g: var(--d-ciel); } & [data-genre="reglement"] { --g: var(--d-corail); } & [data-genre="virement"] { --g: var(--d-lavande-pale); } & [data-genre="abonnement"] { --g: #FFC0DA; } & [data-genre="correction"] { --ge: var(--sp-encre); }
-  & #sphere .contenu .fi-jour .fi-ligne[data-genre="revenu"] > b:not(#s) { color: var(--d-entree) !important; }
+  /* ---------- Types de transactions : une flèche dans un rond de couleur ; ce qui entre est en vert ---------- */
+  & .fi-tete:not(#s#s) { position: relative; flex: none; display: block; inline-size: 36px; block-size: 36px; }
+  & :is(.fi-genre, .fi-signe):not(#s#s) { display: grid; place-items: center; background: var(--g, var(--sp-voile)) !important; color: #240612 !important; font-style: normal; } & .fi-genre:not(#s#s) { position: absolute; inset-inline-end: -7px; inset-block-end: -5px; inline-size: 20px; block-size: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sp-carte); } & .fi-signe:not(#s#s) { inline-size: 36px; block-size: 36px; border-radius: 10px; }
+  & :is(.fi-genre, .fi-signe):not(#s#s) svg { color: #240612 !important; stroke: #240612 !important; } & .fi-genre:not(#s#s) svg { inline-size: 14px !important; block-size: 14px !important; stroke-width: 2.6 !important; } & .fi-signe:not(#s#s) svg { inline-size: 22px !important; block-size: 22px !important; }
+  & [data-genre="revenu"] { --g: var(--d-menthe); } & [data-genre="emprunt"] { --g: var(--d-miel); } & :is([data-genre="pret"], [data-genre="partage"]) { --g: var(--d-ciel); } & [data-genre="reglement"] { --g: var(--d-lavande); } & [data-genre="virement"] { --g: var(--d-lavande-pale); } & [data-genre="abonnement"] { --g: #FF9CC5; } & [data-genre="correction"] { --g: #FFDCEA; }
+  & #sphere .contenu .fi-jour .fi-ligne > b:not(#s) { color: var(--sp-encre) !important; } & #sphere .contenu .fi-jour .fi-ligne:is([data-genre="revenu"], [data-genre="reglement"].fi-entree) > b:not(#s) { color: var(--d-entree) !important; }
   /* ---------- Fenêtres : le titre et le × restent en haut, ✓ en bas, seul le milieu défile ---------- */
   & dialog.gr-fenetre .gr-form > .gr-entete:not(#s) { position: sticky !important; inset-block-start: 0 !important; z-index: 6; margin: -20px -18px -8px !important; padding: 20px 14px 8px 18px !important; background: var(--sp-page) !important; }
   & .fi-choix:not(#s) { padding-block-end: 150px !important; }
 }
 /* l'argent reçu : un vert lisible sur chaque fond */
-:root[data-theme="sombre"] { --d-entree: #2FB391; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; } }
+:root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } }

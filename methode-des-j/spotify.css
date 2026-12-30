@@ -2,13 +2,13 @@
    Pour revenir en arrière : retirer cette feuille de integration.js. */
 @font-face { font-family: Figtree; src: url(../fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 :is(#s #s #s, html).integre {
-  --sp-page: #fff; --sp-encre: #240612; --sp-doux: #A0144F; --sp-voile: #FFDCEA; --sp-carte: #FFF0F6; --sp-choix: #DB1A6E; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #FFC0DA; --sp-tuile: #FFF0F6;
+  --sp-page: #fff; --sp-encre: #240612; --sp-doux: #6B4853; --sp-voile: #FFDCEA; --sp-carte: #FFF0F6; --sp-choix: #DB1A6E; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #FFC0DA; --sp-tuile: #FFF0F6;
   --police: Figtree, Roboto, system-ui, sans-serif; --ombre-carte: none;
   --bord: var(--sp-encre); --bord2: var(--sp-encre); --rose: var(--sp-choix); --rose2: var(--sp-voile); --rose3: var(--sp-page); --bg: var(--sp-page); --ink: var(--sp-encre); --muted: var(--sp-doux); --line: var(--sp-voile); --card: var(--sp-page);
-  --b-trait: var(--sp-trait); --b-texte: var(--sp-encre); --b-fond: var(--sp-page); --b-plein: var(--sp-plein); --b-sur-plein: var(--sp-sur); --b-piste: var(--sp-voile); --b-texte-2: var(--sp-doux); --b-encre: var(--sp-encre); --texte: var(--sp-encre);
+  --b-trait: var(--sp-trait); --b-texte: var(--sp-encre); --b-fond: var(--sp-page); --b-plein: var(--sp-plein); --b-sur-plein: var(--sp-sur); --b-piste: var(--sp-voile); --b-texte-2: var(--sp-doux); --texte-2: var(--sp-doux) !important; --b-encre: var(--sp-encre); --texte: var(--sp-encre);
 }
-:is(#s #s #s, html).integre.theme-sombre { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; }
-@media (prefers-color-scheme: dark) { :is(#s #s #s, html).integre:not(.theme-clair) { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #FFB3D2; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; } }
+:is(#s #s #s, html).integre.theme-sombre { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; }
+@media (prefers-color-scheme: dark) { :is(#s #s #s, html).integre:not(.theme-clair) { color-scheme: dark !important; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-tuile: #2B0D1B; } }
 :is(#s #s #s, html).integre {
   background: none !important; color-scheme: light;   /* la page laisse voir le dégradé de l'appli : même mode clair ou sombre des deux côtés */
   & body { background: none !important; color: var(--sp-encre) !important; }
@@ -152,5 +152,7 @@ html.integre #search::-webkit-search-cancel-button { -webkit-appearance: none; a
   & main .kpis3:not(#s) { gap: 0 !important; background: var(--sp-carte) !important; border-radius: 16px !important; overflow: hidden; }
   & main .kpis3 .kpi3:not(#s) { position: relative; background: none !important; color: var(--sp-encre) !important; border-radius: 0 !important; }
   & main .kpis3 .kpi3 + .kpi3:not(#s)::before { content: ''; position: absolute; inset-block: 18px; inset-inline-start: 0; inline-size: 1px; background: var(--sp-voile); }
-  & main .kpis3 .kpi3 small:not(#s) { color: var(--sp-doux) !important; } & main .kpis3 .kpi3:first-child b:not(#s) { color: var(--sp-choix) !important; }
+  & main .kpis3 .kpi3 small:not(#s) { color: var(--sp-doux) !important; } 
+  /* clarté : textes secondaires neutres, le rose reste aux données et aux boutons */
+  & main :is(.muted, .catchup, .hm, .hl span, .col .v, .col .l):not(#s#s, button *) { color: var(--sp-doux) !important; } & main .hcur:not(#s#s) { color: var(--sp-encre) !important; }
 }

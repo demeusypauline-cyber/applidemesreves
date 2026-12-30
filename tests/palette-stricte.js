@@ -60,7 +60,7 @@ const AUTORISEES = new Set([
   '#FFF',
   '#FFF0F6',
   '#FFFEFC',
-  '#FF6FAA', '#FF5FA2', '#C2185F', '#E22C78', '#F5579A', '#EE3A85', '#F75C9E', '#D6246D', '#F4498F', '#C41C62', '#E83580', '#AE1754', '#D42A72',   // le rose vif et les tuiles de l'accueil
+  '#6B4853', '#DDBFCB',   '#B3400E', '#8A5A00',   '#FF6FAA', '#FF5FA2', '#C2185F', '#E22C78', '#F5579A', '#EE3A85', '#F75C9E', '#D6246D', '#F4498F', '#C41C62', '#E83580', '#AE1754', '#D42A72',   // le rose vif et les tuiles de l'accueil
   '#FFFFFF'
 ]);
 const fichiers = ['design-system.css', 'styles.css', 'spotify.css', 'systeme.css', 'rose.css', 'methode-des-j/spotify.css'];

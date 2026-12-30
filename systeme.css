@@ -412,8 +412,8 @@
 }
 /* Finances : comptes, offert, et le choix du type avant d'ajouter (30 décembre 2026) */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
-  & .fi-comptes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 12px 16px; } & .fi-compte:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  @media (min-width: 700px) { & .fi-comptes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } & .fi-comptes .fi-compte:nth-child(n) { grid-column: auto; } }
+  /* portefeuilles : une seule ligne, qui défile au doigt jusqu'au bord de l'écran (Pauline, 31 décembre 2026) */
+  & .fi-comptes { display: flex; gap: 8px; margin-block: 12px 16px; margin-inline: calc(var(--fi-bord, 18px) * -1); padding-inline: var(--fi-bord, 18px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--fi-bord, 18px); scrollbar-width: none; } & .fi-comptes::-webkit-scrollbar { display: none; } & .fi-comptes .fi-compte:not(#s#s) { flex: 1 0 auto; min-inline-size: 41%; scroll-snap-align: start; } @media (min-width: 700px) { & .fi-comptes .fi-compte:not(#s#s) { min-inline-size: 22%; } }
   & .fi-compte:not(#s) { min-inline-size: 0; display: grid; justify-items: start; gap: 4px; padding: 12px; border: 0; border-radius: 12px; background: var(--sp-carte) !important; color: var(--sp-encre) !important; text-align: start; font: inherit; } & button.fi-compte { cursor: pointer; }
   & .fi-compte svg { inline-size: 20px; block-size: 20px; color: var(--sp-encre); } & .fi-compte span { max-inline-size: 100%; font-size: .78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } & .fi-compte b { font-size: .92rem; white-space: nowrap; }
   & .fi-gestes { display: flex; gap: 8px; }

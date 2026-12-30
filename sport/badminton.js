@@ -56,8 +56,8 @@ export async function afficherSport(conteneur, svg, vue = 'seances') {
     const r = resume(seances);
     const objectif = reglages.seancesParSemaine ?? 2;
     ecran.querySelector('#sp-resume').innerHTML = matchs
-      ? `<div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('coche')}</span><h2>Gagnés</h2><b>${r.gagnes}</b></div>
-         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('fermer')}</span><h2>Perdus</h2><b>${r.perdus}</b></div>`
+      ? `<div class="gr-tuile gr-tuile-teinte" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('coche')}</span><h2>Gagnés</h2><b data-ton="bien">${r.gagnes}</b></div>
+         <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('fermer')}</span><h2>Perdus</h2><b data-ton="mal">${r.perdus}</b></div>`
       : `<button type="button" class="gr-tuile gr-tuile-teinte" id="sp-objectif" style="--t:var(--jaune-beurre)"><span class="gr-tuile-icone">${svg('cible')}</span><h2>Cette semaine</h2><b>${r.semaine} / ${objectif}</b></button>
          <div class="gr-tuile gr-tuile-teinte" style="--t:var(--rose-doux)"><span class="gr-tuile-icone">${svg('chrono')}</span><h2>Ce mois</h2><b>${duree(r.minutesMois) || '0 h'}</b><span>${r.seancesMois} séance${r.seancesMois > 1 ? 's' : ''}</span></div>`;
     const liste = seances.filter((s) => !matchs || s.type === 'Match').sort((a, b) => b.date.localeCompare(a.date) || (b.heure ?? '').localeCompare(a.heure ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
@@ -160,6 +160,7 @@ async function ouvrirSeance(svg, seance, apres, type = 'Entraînement') {
     const nom = (n) => form.elements.namedItem(n)?.value.trim() ?? '';
     const A = ['Moi', nom('a2')].filter(Boolean), B = [nom('b1'), nom('b2')].filter(Boolean), pa = form.scoreA.value, pb = form.scoreB.value;
     detailElo = []; let moy = null;
+    const fini = pa !== '' && pb !== '' && Number(pa) !== Number(pb); form.querySelector('.sp-scores')?.setAttribute('data-resultat', !fini ? '' : Number(pa) > Number(pb) ? 'gagne' : 'perdu');   // la case du gagnant en vert, l'autre en orange
     if (B.length && pa !== '' && pb !== '' && Number(pa) !== Number(pb) && form.date.value) {
       calculer([...autresMatchs, { ...s, type: 'Match', date: form.date.value, heure: form.heure?.value || null, equipeA: A, equipeB: B, pointsA: Number(pa), pointsB: Number(pb), score: `${pa}-${pb}` }]);
       detailElo = calculer.detail.get(s.id) ?? []; moy = calculer.moyennes.get(s.id) ?? null;
