@@ -299,7 +299,7 @@
   /* toutes petites et de la même taille, quel que soit le nombre dans le groupe */
   & #accueil .zones:not([hidden]) { --zone: clamp(52px, 7vw, 60px); display: grid !important; grid-template-columns: repeat(auto-fill, var(--zone)) !important; gap: 12px !important; }
   & #accueil .zones .zone:not(#s) { aspect-ratio: auto !important; min-block-size: 0 !important; block-size: var(--zone) !important; inline-size: var(--zone) !important; padding: 0 !important; display: grid !important; place-items: center !important; } & #accueil .zones .zone .motif:not(#s) { inline-size: auto !important; block-size: auto !important; display: grid !important; place-items: center !important; margin: 0 !important; }
-  & #accueil .zones .zone .motif svg:not(#s) { inline-size: 34px !important; block-size: 34px !important; stroke-width: 2.1 !important; } & #accueil .zones .zone .motif svg:not(#s) * { stroke-width: inherit !important; }
+  & #accueil .zones .zone .motif svg:not(#s) { inline-size: 34px !important; block-size: 34px !important; stroke-width: 1.6 !important; } & #accueil .zones .zone .motif svg:not(#s) * { stroke-width: inherit !important; }
   /* temps libre : la piste de la barre, sans gris */
   & #accueil .jour-barre i.libre:not(#s) { background: none !important; }
   /* à faire maintenant : le nom sous chaque rond, cinq par ligne */
