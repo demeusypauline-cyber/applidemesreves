@@ -1,6 +1,7 @@
 // Finances : scanner un ticket de caisse. La photo est lue sur l'appareil (Tesseract, dossier ocr/) : elle ne part nulle part et n'est pas gardée.
 // 1. preparerImage : gris, ombres effacées. 2. lireTexte. 3. analyserTicket et classer : fonctions pures, testées avec des tickets inventés. 4. la fenêtre de vérification, puis une dépense par sous-catégorie.
 import { echapper, preparerFenetre, informer, annulable } from '../garde-robe/commun.js';
+import { champCompte, maintenant } from './argent.js';
 import { ecrireObjet, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { categorieDuLibelle } from './csv.js';
 import { plat, optionsCategories, couper, retenir } from './categories.js';
@@ -127,12 +128,12 @@ export async function scannerTicket(svg, fichier, apres) {
   dlg.innerHTML = `<div class="gr-form">${entete}<div class="fi-lecture" role="status">${svg('ticket')}<span class="fi-piste"><i class="fi-rempli" style="inline-size:4%"></i></span><span class="sr">Lecture du ticket</span></div></div>`; dlg.showModal();
   let t; try { t = await lireTicket(fichier, (p) => { const b = dlg.querySelector('.fi-lecture .fi-rempli'); if (b) b.style.inlineSize = `${Math.max(4, Math.round(p * 100))}%`; }); } catch (e) { console.warn('Ticket :', e); if (!ferme) dlg.close(); return informer('Ce ticket n’a pas pu être lu'); }
   if (ferme) return;
-  const { cats, gens } = await charger(), regles = cats.regles, connue = cats.deviner;
+  const { cats, gens, comptes } = await charger(), regles = cats.regles, connue = cats.deviner;
   const l = t.articles.map((a) => { const ou = connue(classer(a.nom, t.magasin, regles)); return { ...a, ou, devine: ou }; });
   dlg.innerHTML = `<form method="dialog" class="gr-form">${entete}<label class="gr-champ">Magasin<input name="magasin" autocomplete="off" value="${echapper(t.magasin)}"></label>
     <div class="fi-dates"><label class="gr-champ">Date<input name="date" type="date" required value="${t.date ?? auj()}"></label><label class="gr-champ">Total<input name="montant" required inputmode="decimal" autocomplete="off" value="${t.total ? t.total.toFixed(2).replace('.', ',') : ''}"></label></div>
     <ul class="fi-ticket"></ul><div class="gr-actions"><span></span><span></span><button type="button" class="gr-icone gr-icone-discrete" id="fi-article-plus" aria-label="Ajouter un article">${svg('plus')}</button></div>
-    ${choixPersonne(gens, '', 'Quelqu’un a payé pour moi')}<div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
+    ${champCompte(comptes)}${choixPersonne(gens, '', 'Quelqu’un a payé pour moi')}<div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
   const f = dlg.querySelector('form'), ul = f.querySelector('.fi-ticket'), reste = { nom: 'Non lu', ou: connue(categorieMagasin(t.magasin)), reste: true };
   const ligne = (a, i) => `<li data-i="${i}"${a.reste ? ' class="fi-non-lu"' : ''}>${a.reste ? '<b>Non lu</b>' : `<input data-nom aria-label="Article" autocomplete="off" value="${echapper(a.nom)}">`}${a.reste ? `<b class="fi-reste-prix"></b><span></span>` : `<input data-prix aria-label="Prix" inputmode="decimal" autocomplete="off" value="${a.prix ? a.prix.toFixed(2).replace('.', ',') : ''}"><button type="button" class="gr-icone gr-icone-discrete" data-oter aria-label="Retirer ${echapper(a.nom)}">${svg('fermer')}</button>`}<select data-ou data-liste aria-label="Catégorie">${optionsCategories(cats, a.ou)}</select></li>`;
   const ecart = () => rond(nombre(f.montant.value) - l.reduce((s, a) => s + (nombre(a.prix) || 0), 0));
@@ -149,7 +150,7 @@ export async function scannerTicket(svg, fichier, apres) {
     if (f.dataset.fait) return; f.dataset.fait = '1';
     const e = ecart(), tout = l.filter((a) => nombre(a.prix) > 0).map((a) => ({ ...a, nom: a.nom.trim() || 'Article' })); if (Math.abs(e) >= 0.005) tout.push({ nom: e < 0 ? 'Remise' : 'Non lu', prix: e, ou: reste.ou });
     const personne = await personneChoisie(f), ticket = nouvelId(), n = Date.now(), note = f.magasin.value.trim() || 'Ticket';
-    const fiches = grouper(tout).map((g, i) => ({ id: nouvelId(), nature: 'depense', montant: g.montant, categorie: couper(g.ou)[0], sous: couper(g.ou)[1], date: f.date.value, note, ticket, articles: g.articles, ...(personne ? { nature: 'dette', sens: 'dois', compte: true, personne } : {}), cree: n + i, modifie: n }));
+    const fiches = grouper(tout).map((g, i) => ({ id: nouvelId(), nature: 'depense', montant: g.montant, categorie: couper(g.ou)[0], sous: couper(g.ou)[1], date: f.date.value, heure: maintenant(), sur: f.sur?.value ?? '', note, ticket, articles: g.articles, ...(personne ? { nature: 'dette', sens: 'dois', compte: true, personne } : {}), cree: n + i, modifie: n }));
     for (const d of fiches.slice(1)) await ecrireObjet(d); if (fiches[0]) await enregistrerObjet(fiches[0]);
     await retenir(l.filter((a) => a.ou !== a.devine).map((a) => [a.nom, a.ou]));
     dlg.close(); await apres(); annulable('Ticket ajouté', svg, async () => { for (const d of fiches) await supprimerObjet(d.id); apres(); });

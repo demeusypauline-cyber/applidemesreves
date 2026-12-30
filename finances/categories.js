@@ -10,8 +10,9 @@ const DEPART = [['Manger|couverts|#EF5350', 'Crous|assiette|#EF5350', 'Fastfood|
   ['Gens|gens|#EF92C1'], ['Autres achats|boutique|#F5E8AA'], ['Dépenses fixes|carteBancaire|#78909C', 'Autre|carteBancaire|#78909C', 'Téléphone|telephone|#CD98FF', 'Abonnement|repetition|#7E57C2'],
   ['Loisir|loisir|#26C6DA', 'Patinoire|patin|#42A5F5', 'Bowling|bowling|#AB47BC', 'Piscine|piscine|#26C6DA', 'Cinéma|film|#EF5350', 'Sortie organisée|sacados|#FF7043', 'Autres sorties|helico|#FFEE58', 'Livres|livre|#D5F6C2', 'Parc d’attraction|manege|#EF5350', 'Arcade|manette|#8D6E63', 'Spectacles|masques|#EF5350'],
   ['Maison|foyer|#C8BAE0', 'Papeterie|exercice|#26C6DA'], ['Beauté & hygiène|beaute|#EF5350', 'Maquillage|maquillage|#FF51B0', 'Hygiène|goutte|#D2A083', 'Skin care|skincare|#66BB6A', 'Soin cheveux|ciseaux|#8D6E63'],
-  ['Transport|voiture|#FFA726', 'Vélo|velo|#42A5F5', 'Frais|ticket|#42A5F5', 'Train|train|#42A5F5', 'Transport en commun|tram|#EF5350']]
-  .map((l) => { const [c, ...sous] = l.map((x) => { const [nom, icone, couleur] = x.split('|'); return { cle: nom, nom, icone, couleur }; }); return { ...c, sous }; });
+  ['Transport|voiture|#FFA726', 'Vélo|velo|#42A5F5', 'Frais|ticket|#42A5F5', 'Train|train|#42A5F5', 'Transport en commun|tram|#EF5350'],
+  ['Revenu|billets|#66BB6A', 'Occasionnel|pieces|#66BB6A', 'Salaire|billets|#FFA726']]
+  .map((l) => { const [c, ...sous] = l.map((x) => { const [nom, icone, couleur] = x.split('|'); return { cle: nom, nom, icone, couleur }; }); return { ...c, sous, ...(c.cle === 'Revenu' ? { revenu: true } : {}) }; });   // « revenu » : proposée pour l'argent reçu, jamais pour une dépense
 const COULEURS = ['#EF5350', '#FF51B0', '#EF92C1', '#FF7043', '#FFA726', '#FFB427', '#F5E8AA', '#D5F6C2', '#66BB6A', '#26A69A', '#26C6DA', '#42A5F5', '#CD98FF', '#7E57C2', '#8D6E63', '#78909C'];
 const ID = 'finance-categories', FOURRE_TOUT = 'Autres achats';
 export const plat = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9&]+/g, ' ').trim();
@@ -34,18 +35,18 @@ function remplacer(liste) {
   return l;
 }
 export function lireCategories(tous) {
-  const fiche = tous.find((o) => o.id === ID && !o.supprime), liste = !fiche ? structuredClone(DEPART) : fiche.v === 2 ? fiche.liste : remplacer(fiche.liste ?? []), de = (cle) => liste.find((c) => c.cle === cle) ?? DEPART.find((c) => c.cle === cle);
-  const nom = (cle) => de(cle)?.nom ?? cle ?? FOURRE_TOUT, sousDe = (cle, s) => de(cle)?.sous.find((x) => x.cle === s), nomSous = (cle, s) => (s ? sousDe(cle, s)?.nom ?? s : ''), la = (c, s) => { const x = liste.find((y) => y.cle === c); return x && (!s || x.sous.some((y) => y.cle === s)); };
+  const fiche = tous.find((o) => o.id === ID && !o.supprime), toutes = !fiche ? structuredClone(DEPART) : fiche.v === 3 ? fiche.liste : fiche.v === 2 ? [...fiche.liste, ...structuredClone(DEPART.filter((c) => c.revenu && !fiche.liste.some((x) => x.cle === c.cle)))] : remplacer(fiche.liste ?? []), liste = toutes.filter((c) => !c.revenu), de = (cle) => toutes.find((c) => c.cle === cle) ?? DEPART.find((c) => c.cle === cle);
+  const nom = (cle) => de(cle)?.nom ?? cle ?? FOURRE_TOUT, sousDe = (cle, s) => de(cle)?.sous.find((x) => x.cle === s), nomSous = (cle, s) => (s ? sousDe(cle, s)?.nom ?? s : ''), la = (c, s) => { const x = toutes.find((y) => y.cle === c); return x && (!s || x.sous.some((y) => y.cle === s)); };
   // « catégorie/sous » : telle quelle si je l'ai encore, sinon sa nouvelle place
   const loger = (v) => { const [c, s] = couper(v || 'Autre/'); if (la(c, s)) return `${c}/${s}`; const n = (s && OU[`${c}/${s}`]) || (ANCIENNES[c] && !(la(c) && !ANCIENNES[c].split('|').includes(s)) ? OU[c + '/'] : null); if (!n) return v; const [c2, s2] = couper(n); return la(c2, s2) ? n : la(c2) ? c2 + '/' : la(FOURRE_TOUT) ? FOURRE_TOUT + '/' : `${liste.at(-1)?.cle ?? c}/`; };
   // un rangement deviné : toujours dans une catégorie que j'ai
   const deviner = (v) => { const x = loger(v), [c, s] = couper(x); return la(c, s) ? x : la(c) ? c + '/' : la(FOURRE_TOUT) ? FOURRE_TOUT + '/' : `${liste[0]?.cle ?? c}/`; };
   const ranger = (o) => { const [categorie, sous] = couper(loger(`${o.categorie || 'Autre'}/${o.sous ?? ''}`)); return categorie === o.categorie && sous === (o.sous ?? '') ? o : { ...o, categorie, sous }; };
-  return { fiche, liste, regles: Object.fromEntries(Object.entries(fiche?.regles ?? {}).map(([k, v]) => [k, loger(v)])), nom, nomSous, loger, deviner, ranger, icone: (cle, s) => sousDe(cle, s)?.icone ?? de(cle)?.icone ?? 'etoile', couleur: (cle, s) => sousDe(cle, s)?.couleur ?? de(cle)?.couleur ?? '#EF92C1', texte: (cle, s) => [nom(cle), nomSous(cle, s)].filter(Boolean).join(' › ') };
+  return { fiche, liste, toutes, regles: Object.fromEntries(Object.entries(fiche?.regles ?? {}).map(([k, v]) => [k, loger(v)])), nom, nomSous, loger, deviner, ranger, icone: (cle, s) => sousDe(cle, s)?.icone ?? de(cle)?.icone ?? 'etoile', couleur: (cle, s) => sousDe(cle, s)?.couleur ?? de(cle)?.couleur ?? '#EF92C1', texte: (cle, s) => [nom(cle), nomSous(cle, s)].filter(Boolean).join(' › ') };
 }
 // Son icône dans un carré à sa couleur
 export const pastille = (svg, cats, cle, s) => `<span class="fi-case" style="--c:${echapper(cats.couleur(cle, s))}">${svg(cats.icone(cle, s))}</span>`;
-const garder = async (plus) => { const c = lireCategories(await tousLesObjets()); await enregistrerObjet({ id: ID, nature: 'finance-categories', v: 2, liste: c.liste, regles: c.regles, cree: c.fiche?.cree ?? Date.now(), ...plus(c), modifie: Date.now() }); };
+export const garder = async (plus) => { const c = lireCategories(await tousLesObjets()); await enregistrerObjet({ id: ID, nature: 'finance-categories', v: 3, liste: c.toutes, regles: c.regles, cree: c.fiche?.cree ?? Date.now(), ...plus(c), modifie: Date.now() }); };
 // Une correction faite à la main est retenue : le même nom ira au même endroit la prochaine fois (500 au plus, les plus anciennes partent)
 export const retenir = (couples) => { const l = couples.map(([n, v]) => [plat(n), v]).filter(([n]) => n.length > 2); return l.length ? garder((c) => ({ regles: Object.fromEntries([...Object.entries(c.regles).filter(([k]) => !l.some(([n]) => n === k)), ...l].slice(-500)) })) : Promise.resolve(); };
 
@@ -53,10 +54,10 @@ export const retenir = (couples) => { const l = couples.map(([n, v]) => [plat(n)
 let dessin = null;
 // Un carré : l'icône sur sa couleur, le nom dessous
 const carre = (svg, cats, champ, cle, s, choisi) => { dessin = svg ?? dessin; const nom = s ? s.nom : cats.nom(cle); return `<label class="fi-carre" title="${echapper(nom)}"><input type="radio" name="${champ}" value="${echapper(s ? s.cle : cle)}"${choisi ? ' checked' : ''}>${pastille(dessin, cats, cle, s?.cle)}<span>${echapper(nom)}</span></label>`; };
-const pucesSous = (cats, cle, sous) => { const l = [...(cats.liste.find((c) => c.cle === cle)?.sous ?? [])]; if (sous && !l.some((s) => s.cle === sous)) l.push({ cle: sous, nom: sous });
+const pucesSous = (cats, cle, sous) => { const l = [...(cats.toutes.find((c) => c.cle === cle)?.sous ?? [])]; if (sous && !l.some((s) => s.cle === sous)) l.push({ cle: sous, nom: sous });
   return l.map((s) => carre(null, cats, 'sous', cle, s, s.cle === sous)).join(''); };
-export function choixCategorie(svg, cats, cle, sous = '') {
-  const l = cats.liste.some((c) => c.cle === cle) ? cats.liste : [...cats.liste, { cle, nom: cats.nom(cle), icone: cats.icone(cle) }];
+export function choixCategorie(svg, cats, cle, sous = '', revenu = false) {
+  const base = revenu ? [...cats.toutes.filter((c) => c.revenu), ...cats.liste] : cats.liste, l = base.some((c) => c.cle === cle) ? base : [...base, { cle, nom: cats.nom(cle), icone: cats.icone(cle) }];
   return `<fieldset class="gr-groupe fi-categories"><legend>Catégorie</legend><div class="fi-carres">${l.map((c) => carre(svg, cats, 'categorie', c.cle, null, c.cle === cle)).join('')}</div></fieldset>
     <fieldset class="gr-groupe fi-sous"><legend>Sous-catégorie</legend><div class="fi-carres">${pucesSous(cats, cle, sous)}</div></fieldset>`;
 }
@@ -80,11 +81,11 @@ export async function ouvrirCategories(svg, apres) {
   const dessiner = async () => {
     const cats = lireCategories(await tousLesObjets()), haut = dlg.querySelector('.fi-liste')?.parentElement.scrollTop ?? 0;
     dlg.innerHTML = `<div class="gr-form"><div class="gr-entete"><h1 id="fi-cats-t">Catégories</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-      <ul class="fi-liste">${cats.liste.map((c, i) => `<li class="fi-cat"><button type="button" class="fi-ligne" data-cat="${echapper(c.cle)}">${pastille(svg, cats, c.cle)}<span>${echapper(c.nom)}${c.sous.length ? `<small>${c.sous.map((s) => echapper(s.nom)).join(', ')}</small>` : ''}</span></button><button type="button" class="gr-icone gr-icone-discrete" data-monter="${echapper(c.cle)}" aria-label="Monter ${echapper(c.nom)}"${i ? '' : ' disabled'}>${svg('monter')}</button></li>`).join('')}</ul>
+      <ul class="fi-liste">${cats.toutes.map((c, i) => `<li class="fi-cat"><button type="button" class="fi-ligne" data-cat="${echapper(c.cle)}">${pastille(svg, cats, c.cle)}<span>${echapper(c.nom)}${c.sous.length ? `<small>${c.sous.map((s) => echapper(s.nom)).join(', ')}</small>` : ''}</span></button><button type="button" class="gr-icone gr-icone-discrete" data-monter="${echapper(c.cle)}" aria-label="Monter ${echapper(c.nom)}"${i ? '' : ' disabled'}>${svg('monter')}</button></li>`).join('')}</ul>
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" id="fi-cat-neuve" aria-label="Nouvelle catégorie">${svg('plus')}</button></div></div>`;
     dlg.querySelector('.gr-form').scrollTop = haut;
-    dlg.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => modifier(cats.liste.find((c) => c.cle === b.dataset.cat)); });
-    dlg.querySelectorAll('[data-monter]').forEach((b) => { b.onclick = async () => { await garder((x) => { const l = [...x.liste], i = l.findIndex((c) => c.cle === b.dataset.monter); if (i > 0) l.splice(i - 1, 0, ...l.splice(i, 1)); return { liste: l }; }); await suite(); }; });
+    dlg.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => modifier(cats.toutes.find((c) => c.cle === b.dataset.cat)); });
+    dlg.querySelectorAll('[data-monter]').forEach((b) => { b.onclick = async () => { await garder((x) => { const l = [...x.toutes], i = l.findIndex((c) => c.cle === b.dataset.monter); if (i > 0) l.splice(i - 1, 0, ...l.splice(i, 1)); return { liste: l }; }); await suite(); }; });
     dlg.querySelector('#fi-cat-neuve').onclick = () => modifier(null);
   };
   const suite = async () => { if (dlg.open) await dessiner(); apres(); };
@@ -97,9 +98,9 @@ export async function ouvrirCategories(svg, apres) {
       <fieldset class="gr-groupe fi-teintes"><legend>Couleur</legend><div class="gr-puces"></div></fieldset>
       <fieldset class="gr-groupe fi-icones"><legend>Icône</legend><div class="gr-puces">${ICONES.map((i) => `<label class="gr-puce"><input type="radio" name="icone" value="${i}" aria-label="${i}">${svg(i)}</label>`).join('')}</div></fieldset>`, {
       existant: !!c, apres: suite,
-      enregistrer: async (f) => { ajouter(); const nom = f.nom.value.trim(), neuve = { cle: c?.cle ?? nom, nom, icone: moi.icone, couleur: moi.couleur, sous: sous.filter((s) => s.nom.trim()).map((s) => ({ ...s, nom: s.nom.trim() })) }; if (!nom) return false;
-        await garder((x) => { if (!c && x.liste.some((y) => y.cle === neuve.cle)) neuve.cle = nouvelId(); return { liste: c ? x.liste.map((y) => (y.cle === c.cle ? neuve : y)) : [...x.liste, neuve] }; }); },
-      supprimer: () => garder((x) => ({ liste: x.liste.filter((y) => y.cle !== c.cle) })) });
+      enregistrer: async (f) => { ajouter(); const nom = f.nom.value.trim(), neuve = { cle: c?.cle ?? nom, nom, icone: moi.icone, couleur: moi.couleur, ...(c?.revenu ? { revenu: true } : {}), sous: sous.filter((s) => s.nom.trim()).map((s) => ({ ...s, nom: s.nom.trim() })) }; if (!nom) return false;
+        await garder((x) => { if (!c && x.toutes.some((y) => y.cle === neuve.cle)) neuve.cle = nouvelId(); return { liste: c ? x.toutes.map((y) => (y.cle === c.cle ? neuve : y)) : [...x.toutes, neuve] }; }); },
+      supprimer: () => garder((x) => ({ liste: x.toutes.filter((y) => y.cle !== c.cle) })) });
     const d = document.getElementById('fi-dlg-cat'), ul = d.querySelector('.fi-sous-liste'), champ = d.querySelector('#fi-sous-neuve'), teintes = d.querySelector('.fi-teintes .gr-puces'), icones = d.querySelector('.fi-icones'), grand = d.querySelector('#fi-cat-case');
     const montrer = () => {
       ul.innerHTML = sous.map((s, i) => `<li><button type="button" class="fi-case" data-case="${i}" aria-pressed="${s === cible}" aria-label="Icône de ${echapper(s.nom)}" style="--c:${echapper(s.couleur ?? moi.couleur)}">${svg(s.icone ?? moi.icone)}</button><input data-s="${i}" autocomplete="off" aria-label="Sous-catégorie" value="${echapper(s.nom)}"><button type="button" class="gr-icone gr-icone-discrete" data-oter="${i}" aria-label="Retirer ${echapper(s.nom)}">${svg('fermer')}</button></li>`).join('');

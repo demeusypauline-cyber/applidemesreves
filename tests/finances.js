@@ -23,7 +23,7 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
   ok(r.prog === 0.25, 'Progression de l’épargne : 25 % (' + r.prog + ')');
   ok(r.masque === '••••', 'Montant masqué par des points');
   await p.goto(ADRESSE + '#/finances/depenses'); await p.waitForTimeout(500);
-  await p.click('#fi-ajouter, [data-ajouter]'); await p.fill('#fi-dlg-dep input[name=montant]', '12,50'); await p.fill('#fi-dlg-dep input[name=note]', 'Pain');
+  await p.click('#fi-ajouter, [data-ajouter]'); await p.click('[data-type=depense]'); await p.fill('#fi-dlg-dep input[name=montant]', '12,50'); await p.fill('#fi-dlg-dep input[name=note]', 'Pain');
   await p.click('#fi-dlg-dep [type=submit]'); await p.waitForTimeout(400);
   ok(/12,50/.test(await p.textContent('.fi-ligne')), 'La dépense saisie apparaît');
   await p.goto(ADRESSE + '#/finances/budget'); await p.waitForTimeout(500);

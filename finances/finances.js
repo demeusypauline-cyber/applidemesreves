@@ -7,8 +7,10 @@ import { fenetre } from '../garde-robe/formulaire.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements } from './liens.js';
-import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois } from './comptes.js';
+import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois, mouvements, soldesParCompte } from './comptes.js';
 import { choixPersonne, personneChoisie, ouvrirDette, rembourser } from './dettes.js';
+import { heureEtCompte, lireHeureEtCompte, champCompte, rangeeComptes, brancherComptes, choisirType, ouvrirOffert } from './argent.js';
+import { ficheBitcoin } from './bitcoin.js';
 import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper, pastille } from './categories.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -33,12 +35,14 @@ export function rangerBudgets(liste, cats) {
 // Tout ce que montrent les écrans : mes dépenses (saisies, dettes, abonnements prélevés, achats des autres sphères), les dettes personne par personne, le reste à vivre
 export async function charger() {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime), par = (n) => tous.filter((o) => o.nature === n), date = auj(), mois = date.slice(0, 7), cats = lireCategories(tous);
-  const depenses = par('depense').map(cats.ranger), abonnements = par('abonnement').map(cats.ranger), dettes = par('dette').map(cats.ranger), reglements = par('reglement'), contacts = par('contact'), revenus = par('revenu'), ventes = ventesDesSpheres(tous);
+  const depenses = par('depense').map(cats.ranger), abonnements = par('abonnement').map(cats.ranger), dettes = par('dette').map(cats.ranger), reglements = par('reglement'), contacts = par('contact'), revenus = par('revenu'), offerts = par('offert'), virements = par('virement'), corrections = par('correction'), comptes = par('compte-argent').sort((a, b) => (a.cree ?? 0) - (b.cree ?? 0));
+  const ventes = ventesDesSpheres(tous).filter((v) => !revenus.some((r) => Math.abs(nombre(r.montant) - v.montant) < 0.005 && Math.abs(new Date(r.date) - new Date(v.date)) <= 3 * 864e5));   // une vente que j'ai aussi notée en revenu ne compte qu'une fois
   const reglage = tous.find((o) => o.id === 'finance-reglage') ?? { id: 'finance-reglage', nature: 'finance-reglage', revenu: 0, masquer: false };
   const toutesDettes = [...dettes, ...dettesDesAbonnements(abonnements, date)], abos = depensesDesAbonnements(abonnements, date), saisies = sansAbonnements([...depenses, ...depensesDesDettes(dettes)], abos);
   const toutes = [...toutesLesDepenses(saisies, achatsDesSpheres(tous).map(cats.ranger)), ...abos];
   const reste = nombre(reglage.revenu) + totalDepenses(duMois(ventes, mois)) + totalDepenses(duMois(revenus, mois)) - totalDepenses(duMois(toutes, mois)) - aVenir(abonnements, date) + fluxDuMois(toutesDettes, reglements, mois);
-  return { depenses, toutes, ventes, revenus, abonnements, dettes, reglements, contacts, reglage, reste, cats, gens: contacts.map((c) => ({ id: c.id, nom: [c.prenom, c.nom].filter(Boolean).join(' ') || c.surnom || '?' })), soldes: soldes(toutesDettes, reglements), enveloppes: rangerBudgets(par('enveloppe'), cats), epargnes: par('epargne') };
+  const gardees = new Set(saisies.map((s) => s.id)), mouvs = mouvements({ depenses: depenses.filter((d) => gardees.has(d.id)), revenus, dettes, reglements, abonnements, virements, corrections }, date);
+  return { bitcoin: ficheBitcoin(tous), offerts, virements, corrections, comptes, mouvements: mouvs, soldesComptes: soldesParCompte(mouvs), depenses, toutes, ventes, revenus, abonnements, dettes, reglements, contacts, reglage, reste, cats, gens: contacts.map((c) => ({ id: c.id, nom: [c.prenom, c.nom].filter(Boolean).join(' ') || c.surnom || '?' })), soldes: soldes(toutesDettes, reglements), enveloppes: rangerBudgets(par('enveloppe'), cats), epargnes: par('epargne') };
 }
 
 export const champMontant = (v, nom = 'Montant') => `<label class="gr-champ">${nom}<input name="montant" required inputmode="decimal" autocomplete="off" value="${v ? echapper(String(v).replace('.', ',')) : ''}"></label>`;
@@ -49,7 +53,7 @@ export const vide = (svg, texte, bouton) => `<div class="gr-vide"><button type="
 export async function afficherBudget(conteneur, svg) {
   let vu = auj().slice(0, 7);   // le mois affiché
   const dessiner = async () => {
-    const { toutes: depenses, ventes, revenus, enveloppes, reglage, reste, cats, soldes: gens } = await charger(), courant = auj().slice(0, 7), mois = vu, m = reglage.masquer, vendu = totalDepenses(duMois(ventes, mois)), recu = totalDepenses(duMois(revenus, mois));   // les achats et les ventes des autres sphères comptent aussi
+    const tout = await charger(), { toutes: depenses, ventes, revenus, enveloppes, reglage, reste, cats, soldes: gens } = tout, courant = auj().slice(0, 7), mois = vu, m = reglage.masquer, vendu = totalDepenses(duMois(ventes, mois)), recu = totalDepenses(duMois(revenus, mois));   // les achats et les ventes des autres sphères comptent aussi
     const duMoisListe = duMois(depenses, mois), dois = gens.reduce((t, p) => t + Math.max(0, -p.net), 0), doit = gens.reduce((t, p) => t + Math.max(0, p.net), 0);
     const cles = [...new Set([...cats.liste.map((c) => c.cle), ...duMoisListe.map((d) => d.categorie || 'Autres achats')])];
     const lignes = cles.map((c) => {
@@ -66,7 +70,7 @@ export async function afficherBudget(conteneur, svg) {
     conteneur.innerHTML = `<div class="gr fi">${autres.length ? `<div class="fi-mois"><button type="button" class="gr-icone gr-icone-discrete" data-mois="-1" aria-label="Mois précédent"${mois > autres[0] ? '' : ' disabled'}>${svg('monter')}</button><h2>${new Date(mois + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</h2><button type="button" class="gr-icone gr-icone-discrete" data-mois="1" aria-label="Mois suivant"${mois < courant ? '' : ' disabled'}>${svg('monter')}</button></div>` : ''}
       <section class="fi-reste"><p>${mois === courant ? 'Reste à vivre' : 'Dépensé'}</p><b class="${mois === courant && reste < 0 ? 'fi-negatif' : ''}">${euros(mois === courant ? reste : totalDepenses(duMoisListe), m)}</b>${recu ? `<small>+ ${euros(recu, m)} reçus</small>` : ''}${vendu ? `<small><a href="#/garde-robe/vente">+ ${euros(vendu, m)} de ventes</a></small>` : ''}${mois === courant && (dois || doit) ? `<small><a href="#/finances/dettes">${[dois && `Je dois ${euros(dois, m)}`, doit && `On me doit ${euros(doit, m)}`].filter(Boolean).join(' · ')}</a></small>` : ''}
       <div class="fi-outils"><button type="button" class="gr-icone gr-icone-discrete" id="fi-cats" aria-label="Mes catégories" title="Mes catégories">${svg('tag')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-revenu" aria-label="Mon revenu mensuel">${svg('crayon')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-masquer" aria-pressed="${m}" aria-label="Masquer les montants">${svg('filtre')}</button></div></section>
-      ${courbe}
+      ${rangeeComptes(svg, tout)}${courbe}
       <ul class="fi-liste" id="fi-env">${lignes || ''}</ul>${lignes ? '' : `<div class="gr-vide"><button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>${depenses.length ? "Ajouter une dépense" : "Ma première dépense"}</span></button></div>`}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-plus" id="fi-budget" aria-label="Fixer un budget">${svg('plus')}</button></div></div>`;
     conteneur.querySelectorAll('[data-mois]').forEach((b) => { b.onclick = () => { const d = new Date(vu + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + Number(b.dataset.mois)); vu = d.toISOString().slice(0, 7); dessiner(); }; });
@@ -83,6 +87,7 @@ export async function afficherBudget(conteneur, svg) {
             await enregistrerObjet({ id: 'env-' + cat + (s ? '/' + s : ''), nature: 'enveloppe', categorie: cat, sous: s, prevu: nombre(v), cree: avant?.cree ?? t, modifie: t }); } } });
       if (neuf) document.querySelector('#fi-dlg-env [name=categorie]').onchange = (e) => { document.getElementById('fi-dlg-env').close(); ouvrirEnv(e.target.value, true); };
     };
+    brancherComptes(conteneur, svg, tout, dessiner);
     conteneur.querySelector('#fi-cats').onclick = () => ouvrirCategories(svg, dessiner);
     conteneur.querySelector('#fi-budget').onclick = () => ouvrirEnv(cats.liste[0]?.cle ?? 'Manger', true);
     conteneur.querySelectorAll('[data-env]').forEach((b) => { b.onclick = () => ouvrirEnv(b.dataset.env); });
@@ -96,24 +101,22 @@ export async function afficherBudget(conteneur, svg) {
 export async function afficherDepenses(conteneur, svg) {
   let montres = 40;   // jours affichés ; la suite arrive en faisant défiler
   const dessiner = async () => {
-    const { depenses, toutes, revenus, reglage, cats, gens, dettes } = await charger(), m = reglage.masquer, qui = (id) => gens.find((g) => g.id === id)?.nom;
-    const tri = [...toutes, ...revenus.map((r) => ({ ...r, recu: true }))].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
+    const { depenses, toutes, revenus, reglage, cats, gens, dettes, comptes } = await charger(), m = reglage.masquer, qui = (id) => gens.find((g) => g.id === id)?.nom;
+    const tri = [...toutes, ...revenus.map((r) => ({ ...r, recu: true }))].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.heure ?? '').localeCompare(a.heure ?? '') || (b.cree ?? 0) - (a.cree ?? 0)), avances = new Map(); for (const d of dettes) if (d.avec) avances.set(d.avec, [...(avances.get(d.avec) ?? []), d]);
     const jours = [...new Set(tri.map((d) => d.date))];
-    conteneur.innerHTML = `<div class="gr fi"><form class="fi-entrees" id="fi-phrase" autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une dépense" placeholder="Écrire une dépense"><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque (.csv)" title="Importer un relevé de banque (.csv)">${svg('importer')}<input type="file" accept=".csv,text/csv" id="fi-releve" hidden></label></form>${tri.length ? jours.slice(0, montres).map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(j.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j && !d.recu)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => { if (d.recu) return `<li><button type="button" class="fi-ligne fi-entree" data-revenu="${d.id}">${svg('tirelire')}<span>${echapper(d.note || 'Argent reçu')}</span><b>+ ${euros(nombre(d.montant), m)}</b></button></li>`; const nom = d.note || cats.nom(d.categorie), petit = [d.note ? cats.texte(d.categorie || 'Autres achats', d.sous) : cats.nomSous(d.categorie, d.sous), d.dette && qui(d.personne) && `payé par ${qui(d.personne)}`].filter(Boolean).join(' · '), dedans = `${svg(cats.icone(d.categorie))}<span>${echapper(nom)}${petit ? `<small>${echapper(petit)}</small>` : ''}</span><b>${euros(nombre(d.montant), m)}</b>`;
+    conteneur.innerHTML = `<div class="gr fi"><form class="fi-entrees" id="fi-phrase" autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une dépense" placeholder="Écrire une dépense"><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque ou une sauvegarde Cashew" title="Importer un relevé de banque ou une sauvegarde Cashew">${svg('importer')}<input type="file" id="fi-releve" hidden></label></form>${tri.length ? jours.slice(0, montres).map((j) => `<section class="fi-jour"><h2>${new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(j.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) })}<small>${euros(totalDepenses(tri.filter((d) => d.date === j && !d.recu)), m)}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map((d) => { if (d.recu) return `<li><button type="button" class="fi-ligne fi-entree" data-revenu="${d.id}">${d.categorie ? pastille(svg, cats, d.categorie, d.sous) : svg('tirelire')}<span>${echapper(d.note || (d.categorie ? cats.nom(d.categorie) : 'Argent reçu'))}${d.categorie || d.heure ? `<small>${echapper([d.heure, d.categorie && cats.texte(d.categorie, d.sous)].filter(Boolean).join(' · '))}</small>` : ''}</span><b>+ ${euros(nombre(d.montant), m)}</b></button></li>`; const nom = d.note || cats.nom(d.categorie), petit = [d.heure, comptes.length > 1 && comptes.find((c) => c.id === d.sur)?.nom, d.note ? cats.texte(d.categorie || 'Autres achats', d.sous) : cats.nomSous(d.categorie, d.sous), d.dette && qui(d.personne) && `payé par ${qui(d.personne)}`, ...(avances.get(d.id) ?? []).map((x) => `+ ${euros(nombre(x.montant), m)} avancés${qui(x.personne) ? ` à ${qui(x.personne)}` : ''}`)].filter(Boolean).join(' · '), dedans = `${pastille(svg, cats, d.categorie || 'Autres achats', d.sous)}<span>${echapper(nom)}${petit ? `<small>${echapper(petit)}</small>` : ''}</span><b>${euros(nombre(d.montant), m)}</b>`;
       return d.lie ? `<li><a class="fi-ligne" href="#/${d.lien}">${dedans}</a></li>` : `<li><button type="button" class="fi-ligne" data-${d.dette ? 'dette' : 'dep'}="${d.id}">${dedans}</button></li>`; }).join('')}</ul></section>`).join('') + (jours.length > montres ? '<div id="fi-suite"></div>' : '') : vide(svg, 'Ma première dépense')}
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une dépense">${svg('plus')}</button></div>`;
-    const ouvrirRevenu = (r, lu) => { const v = r ?? lu; fenetre(svg, 'fi-dlg-recu', 'Argent reçu', `${montantEtDate(v?.montant, v?.date)}<label class="gr-champ">Note<input name="note" autocomplete="off" value="${echapper(v?.note ?? '')}"></label>`, { existant: !!r, apres: dessiner, supprimer: () => supprimerAnnulable(r, 'Argent reçu', svg),
-      enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { id: nouvelId(), nature: 'revenu', cree: Date.now() }), montant, note: f.note.value.trim(), date: f.date.value, modifie: Date.now() }); } }); };
+    const ouvrirRevenu = (r, lu) => { const v = r ?? lu; fenetre(svg, 'fi-dlg-recu', r ? 'Revenu' : 'Nouveau revenu', `<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v?.note ?? '')}"></label>${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, v, !!r)}${choixCategorie(svg, cats, v?.categorie || 'Revenu', v?.sous, true)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>`, { existant: !!r, apres: dessiner, supprimer: () => supprimerAnnulable(r, 'Argent reçu', svg),
+      enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { id: nouvelId(), nature: 'revenu', cree: Date.now() }), montant, note: f.note.value.trim(), ...categorieChoisie(f), ...lireHeureEtCompte(f), detail: f.detail.value.trim(), date: f.date.value, modifie: Date.now() }); } }); brancherCategorie(document.querySelector('#fi-dlg-recu form'), cats); };
     const ouvrir = (d, lu) => {   // lu : ce qu'une phrase a déjà rempli
       const v = d ?? lu;
-      fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v?.note ?? '')}"></label>${montantEtDate(v?.montant, v?.date)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}
-      <label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>${choixPersonne(gens, '', 'Quelqu’un a payé pour moi')}
+      fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `<label class="gr-champ">Intitulé<input name="note" autocomplete="off" value="${echapper(v?.note ?? '')}"></label>${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, v, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
       ${d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : ''}`, {
       existant: !!d, apres: dessiner,
       enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f);
-        const personne = await personneChoisie(f), choix = categorieChoisie(f), note = f.note.value.trim();
-        // payée par quelqu'un : c'est une dette, comptée en dépense toute seule (une seule ligne)
-        await enregistrerObjet({ ...(d ?? { id: nouvelId(), nature: 'depense', cree: Date.now() }), montant, ...choix, date: f.date.value, note, detail: f.detail.value.trim(), ...(personne ? { nature: 'dette', sens: 'dois', compte: true, personne } : {}), modifie: Date.now() });
+        const choix = categorieChoisie(f), note = f.note.value.trim();
+        await enregistrerObjet({ ...(d ?? { id: nouvelId(), nature: 'depense', cree: Date.now() }), montant, ...choix, date: f.date.value, note, detail: f.detail.value.trim(), ...lireHeureEtCompte(f), modifie: Date.now() });
         if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
       supprimer: () => supprimerAnnulable(d, 'Dépense', svg) });
       const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
@@ -125,17 +128,18 @@ export async function afficherDepenses(conteneur, svg) {
     conteneur.querySelector('#fi-phrase').onsubmit = async (ev) => {
       ev.preventDefault(); const champ = ev.target.phrase, texte = champ.value.trim(); if (!texte) return champ.focus();
       const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats, auj: auj() }); champ.value = ''; champ.blur();
-      if (lu.type === 'revenu') return ouvrirRevenu(null, lu); if (lu.type === 'depense') return ouvrir(null, lu); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu);
+      if (lu.type === 'revenu') return ouvrirRevenu(null, lu); if (lu.type === 'depense') return ouvrir(null, lu); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu); if (lu.type === 'offert') return ouvrirOffert(svg, null, gens, dessiner, lu);
       const p = (await charger()).soldes.find((x) => x.personne === lu.personne); if (!p?.net || (p.net > 0) !== (lu.sens === 'doit')) return informer('Rien à rembourser avec cette personne'); rembourser(svg, p, dessiner, lu);
     };
     conteneur.querySelector('#fi-ticket').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) (await import('./ticket.js')).scannerTicket(svg, f, dessiner); };
     conteneur.querySelectorAll('[data-dette]').forEach((b) => { b.onclick = () => ouvrirDette(svg, dettes.find((d) => d.id === b.dataset.dette), dessiner); });
-    conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
+    conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => choisirType(svg, ['depense', 'revenu', 'emprunt', 'pret'], (t) => (t === 'depense' ? ouvrir(null) : t === 'revenu' ? ouvrirRevenu(null) : ouvrirDette(svg, null, dessiner, { sens: t === 'pret' ? 'doit' : 'dois' }))); });
     conteneur.querySelector('#fi-releve').onchange = async (ev) => {
-      const f = ev.target.files[0]; if (!f) return;
+      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      if (/^SQLite format 3/.test(await f.slice(0, 16).text())) return (await import('./cashew.js')).ouvrirImport(svg, f, dessiner);   // une sauvegarde de Cashew
       const c = await import('./csv.js'), lues = c.lireReleve(await c.lireFichier(f)), neuves = c.nouvellesDepenses(lues, toutes);
       if (!neuves.length) return informer(lues.length ? 'Tout est déjà là' : 'Aucune dépense lue dans ce fichier');
-      const t = Date.now(), fiches = neuves.map((d) => { const [categorie, sous] = couper(cats.deviner(cats.regles[plat(d.note)] ?? d.categorie + '/')); return { ...d, categorie, sous }; }).map((d, i) => ({ ...d, id: nouvelId(), nature: 'depense', cree: t + i, modifie: t }));
+      const t = Date.now(), fiches = neuves.map((d) => { const [categorie, sous] = couper(cats.deviner(cats.regles[plat(d.note)] ?? d.categorie + '/')); return { ...d, categorie, sous }; }).map((d, i) => ({ ...d, id: nouvelId(), nature: 'depense', sur: comptes[0]?.id ?? '', cree: t + i, modifie: t }));
       for (const d of fiches.slice(1)) await enregistrerObjet(d); await enregistrerObjet(fiches[0]); await dessiner();
       annulable(`${fiches.length} dépense${fiches.length > 1 ? 's' : ''} ajoutée${fiches.length > 1 ? 's' : ''}`, svg, async () => { for (const d of fiches) await supprimerObjet(d.id); dessiner(); });
     };
@@ -149,7 +153,7 @@ const UNITES = [['jour', 'jour', 'jours'], ['semaine', 'semaine', 'semaines'], [
 const rythme = (a) => { const n = Math.max(1, Math.round(nombre(a.tous)) || 1), u = UNITES.find(([k]) => k === a.periodicite) ?? UNITES[2]; return n > 1 ? `tous les ${n} ${u[2]}` : u[0] === 'mois' ? '' : `par ${u[1]}`; };
 export async function afficherAbonnements(conteneur, svg) {
   const dessiner = async () => {
-    const { abonnements, reglage, cats, gens } = await charger(), m = reglage.masquer, date = auj();
+    const { abonnements, reglage, cats, gens, comptes } = await charger(), m = reglage.masquer, date = auj();
     const tous = abonnements.map((a) => ({ a, e: prochaineEcheance(a, date) })).sort((x, y) => (x.e ?? '9').localeCompare(y.e ?? '9')), actifs = tous.filter((x) => x.e);
     const mensuel = actifs.reduce((t, { a }) => t + coutMensuel(a), 0);
     const jMoins = (e) => Math.round((new Date(e + 'T12:00:00') - new Date(date + 'T12:00:00')) / 864e5), nomDe = (a) => gens.find((g) => g.id === a.personne)?.nom;
@@ -162,12 +166,12 @@ export async function afficherAbonnements(conteneur, svg) {
       <fieldset class="gr-groupe"><legend>Tous les</legend><div class="fi-rythme"><input name="tous" type="number" min="1" max="99" required aria-label="Nombre" value="${a?.tous ?? 1}"><div class="gr-puces">${UNITES.map(([v, , t]) => `<label class="gr-puce"><input type="radio" name="periodicite" value="${v}"${(a?.periodicite ?? 'mois') === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></div></fieldset>
       <div class="fi-dates"><label class="gr-champ">Premier paiement<input name="debut" type="date" required value="${debut}"></label><label class="gr-champ">Fin<input name="fin" type="date" value="${a?.fin ?? ''}"></label></div>
       ${suivante ? `<div class="gr-puces"><label class="gr-puce"><input type="checkbox" name="sauter"${a.sautes?.includes(suivante) ? ' checked' : ''}><span>Sauter le ${new Date(suivante + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span></label></div>` : ''}
-      ${choixCategorie(svg, cats, a?.categorie || (a ? 'Autres achats' : 'Dépenses fixes'), a?.sous)}${choixPersonne(gens, a?.personne, 'Partagé avec')}
+      ${choixCategorie(svg, cats, a?.categorie || (a ? 'Autres achats' : 'Dépenses fixes'), a?.sous)}${champCompte(comptes, a ? a.sur : undefined)}${choixPersonne(gens, a?.personne, 'Partagé avec')}
       <div class="fi-partage"><fieldset class="gr-groupe"><legend>Qui paie</legend><div class="gr-puces">${[['moi', 'Moi'], ['autre', 'L’autre personne']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="paye" value="${v}"${(a?.paye ?? 'moi') === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset><label class="gr-champ"><b class="fi-part-nom"></b><input name="part" inputmode="decimal" autocomplete="off" value="${a?.part || ''}"></label></div>`, {
       existant: !!a, apres: dessiner,
       enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); if (!f.nom.value.trim()) return false;
         const personne = await personneChoisie(f), part = personne ? Math.min(montant, nombre(f.part.value)) : 0, paye = f.paye.value, { jour, mois, ...garde } = a ?? { id: nouvelId(), nature: 'abonnement', cree: Date.now() };
-        const n = { ...garde, nom: f.nom.value.trim(), montant, tous: Math.max(1, Math.round(nombre(f.tous.value))), periodicite: f.periodicite.value, debut: f.debut.value, fin: f.fin.value || '', ...categorieChoisie(f), personne, paye, part, modifie: Date.now() };
+        const n = { ...garde, nom: f.nom.value.trim(), montant, tous: Math.max(1, Math.round(nombre(f.tous.value))), periodicite: f.periodicite.value, debut: f.debut.value, fin: f.fin.value || '', ...categorieChoisie(f), ...(f.sur ? { sur: f.sur.value } : {}), personne, paye, part, modifie: Date.now() };
         if (personne && personne !== a?.personne) n.partageDepuis = date;
         if (suivante) n.sautes = [...(a.sautes ?? []).filter((d) => d !== suivante), ...(f.sauter?.checked ? [suivante] : [])];
         // prix ou partage changé : les paiements déjà passés gardent l'ancien

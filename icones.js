@@ -62,6 +62,9 @@ export const icones = {
   gauche: '<path d="M15 6l-6 6l6 6" />', // chevron-left
   droite: '<path d="M9 6l6 6l-6 6" />', // chevron-right
   details: '<path d="M13 5h8" /> <path d="M13 9h5" /> <path d="M13 15h8" /> <path d="M13 19h5" /> <path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />', // list-details
+  bitcoin: '<path d="M6 6h8a3 3 0 0 1 0 6a3 3 0 0 1 0 6h-8" /> <path d="M8 6l0 12" /> <path d="M8 12l6 0" /> <path d="M9 3l0 3" /> <path d="M13 3l0 3" /> <path d="M9 18l0 3" /> <path d="M13 18l0 3" />', // currency-bitcoin
+  emprunt: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M12 18h-7a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4.5" /> <path d="M18 12h.01" /> <path d="M6 12h.01" /> <path d="M16 19h6" /> <path d="M19 16l-3 3l3 3" />', // cash-banknote-move-back
+  pret: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M12 18h-7a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4.5" /> <path d="M18 12h.01" /> <path d="M6 12h.01" /> <path d="M16 19h6" /> <path d="M19 16l3 3l-3 3" />', // cash-banknote-move
   billets: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8" /> <path d="M18 12h.01" /> <path d="M6 12h.01" />', // cash-banknote
   gens: '<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />', // users
   carteBancaire: '<path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8" /> <path d="M3 10l18 0" /> <path d="M7 15l.01 0" /> <path d="M11 15l2 0" />', // credit-card

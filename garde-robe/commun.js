@@ -125,12 +125,12 @@ export function informer(texte) {
 }
 
 // Un geste qui fait disparaître quelque chose : message avec « annuler » pendant 3 secondes
-export function annulable(texte, svg, annuler) {
+export function annulable(texte, svg, annuler, duree = 3000) {
   document.getElementById('gr-toast')?.remove();
   const t = document.createElement('div'); t.id = 'gr-toast'; t.className = 'gr-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
   t.innerHTML = `<span>${echapper(texte)}</span><button type="button" class="gr-icone" aria-label="Annuler">${svg('annuler')}</button>`;
   poserMessage(t);
-  const fin = setTimeout(() => t.remove(), 3000); t.querySelector('button').addEventListener('click', () => { clearTimeout(fin); t.remove(); annuler(); });
+  const fin = setTimeout(() => t.remove(), duree); t.querySelector('button').addEventListener('click', () => { clearTimeout(fin); t.remove(); annuler(); });
 }
 
 // Barre de filtres qui défile : la pastille choisie reste visible après un nouveau dessin

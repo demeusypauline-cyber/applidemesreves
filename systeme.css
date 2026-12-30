@@ -296,10 +296,10 @@
 /* accueil (30 décembre 2026) : tout s'aligne aux deux bords, mêmes espaces, plus de gris ni de blanc sur blanc */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   /* chaque groupe de sphères remplit sa ligne : 3 grandes tuiles ou 5 petites, jamais de trou */
-  & #accueil .zones:not([hidden]) { display: grid !important; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)) !important; gap: 10px !important; }
-  & #accueil .zones .zone:not(#s) { aspect-ratio: auto !important; min-block-size: 0 !important; block-size: clamp(64px, 13vw, 104px) !important; inline-size: 100% !important; }
-  & #accueil .zones .zone:not(#s) { padding: 0 !important; display: grid !important; place-items: center !important; } & #accueil .zones .zone .motif:not(#s) { inline-size: auto !important; block-size: auto !important; display: grid !important; place-items: center !important; margin: 0 !important; }
-  & #accueil .zones .zone .motif svg:not(#s) { inline-size: clamp(28px, 5vw, 40px) !important; block-size: clamp(28px, 5vw, 40px) !important; }
+  /* toutes petites et de la même taille, quel que soit le nombre dans le groupe */
+  & #accueil .zones:not([hidden]) { --zone: clamp(52px, 7vw, 60px); display: grid !important; grid-template-columns: repeat(auto-fill, var(--zone)) !important; gap: 12px !important; }
+  & #accueil .zones .zone:not(#s) { aspect-ratio: auto !important; min-block-size: 0 !important; block-size: var(--zone) !important; inline-size: var(--zone) !important; padding: 0 !important; display: grid !important; place-items: center !important; } & #accueil .zones .zone .motif:not(#s) { inline-size: auto !important; block-size: auto !important; display: grid !important; place-items: center !important; margin: 0 !important; }
+  & #accueil .zones .zone .motif svg:not(#s) { inline-size: 24px !important; block-size: 24px !important; }
   /* temps libre : la piste de la barre, sans gris */
   & #accueil .jour-barre i.libre:not(#s) { background: none !important; }
   /* à faire maintenant : le nom sous chaque rond, cinq par ligne */
@@ -396,11 +396,11 @@
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & .fi-case:not(#s) { flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--c) !important; color: #000 !important; } & .fi-case:not(#s) svg { inline-size: 22px !important; block-size: 22px !important; color: #000 !important; stroke: #000 !important; }
   & button.fi-case { cursor: pointer; } & button.fi-case[aria-pressed="true"]:not(#s) { outline: 2.5px solid var(--sp-encre); outline-offset: 2px; }
-  & .fi-carres { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
-  & .fi-carre { position: relative; aspect-ratio: 1; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; border-radius: 12px; background: var(--sp-carte); cursor: pointer; }
-  & .fi-carre input { position: absolute; inset: 0; opacity: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; } & .fi-carre .fi-case:not(#s) { inline-size: 32px; block-size: 32px; } & .fi-carre .fi-case:not(#s) svg { inline-size: 20px !important; block-size: 20px !important; }
-  & .fi-carre > span:last-child { max-inline-size: 100%; font-size: .68rem; font-weight: 600; line-height: 1.1; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--sp-encre); }
-  & .fi-carre:has(:checked):not(#s) { background: var(--sp-choix) !important; } & .fi-carre:has(:checked):not(#s) > span:last-child { color: var(--sp-sur) !important; } & .fi-carre:has(:focus-visible) { outline: 2px solid var(--sp-encre); outline-offset: 2px; }
+  & .fi-carres { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 14px 8px; }
+  & .fi-carre:not(#s) { position: relative; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; padding: 0; background: none !important; cursor: pointer; }
+  & .fi-carre input { position: absolute; inset: 0; opacity: 0; margin: 0; inline-size: 100%; block-size: 100%; cursor: pointer; } & .fi-carre .fi-case:not(#s) { inline-size: 52px; block-size: 52px; border-radius: 12px; } & .fi-carre .fi-case:not(#s) svg { inline-size: 26px !important; block-size: 26px !important; }
+  & .fi-carre > span:last-child { max-inline-size: 100%; font-size: .7rem; font-weight: 500; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--sp-encre); }
+  & .fi-carre:has(:checked) .fi-case:not(#s) { outline: 2.5px solid var(--sp-encre); outline-offset: 2px; } & .fi-carre:has(:checked) > span:last-child { font-weight: 800; } & .fi-carre:has(:focus-visible) .fi-case:not(#s) { outline: 2.5px solid var(--sp-choix); outline-offset: 2px; }
   & .fi-cat { display: flex; align-items: center; gap: 4px; } & .fi-cat .fi-ligne { flex: 1; min-inline-size: 0; } & .fi-cat [data-monter]:disabled { visibility: hidden; }
   & .fi-cat-nom { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: end; } & .fi-cat-nom .fi-case { inline-size: 48px; block-size: 48px; }
   & .fi-sous-liste li:has(.fi-case) { grid-template-columns: 40px minmax(0, 1fr) 44px; }
@@ -408,4 +408,19 @@
   & .fi-icones .gr-puces:not(#s) { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; } & .fi-icones .gr-puce:not(#s) { aspect-ratio: 1; border-radius: 10px !important; }
   & dialog .fi-dates:not(#s) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } & dialog .fi-dates input:not(#s) { block-size: 48px !important; box-sizing: border-box; }
   & dialog[id^="fi-dlg"] textarea:not(#s) { min-block-size: 64px; resize: none; }
+}
+/* Finances : comptes, offert, et le choix du type avant d'ajouter (30 décembre 2026) */
+:is(#s #s #s #s #s, :root)[data-style="spotify"] {
+  & .fi-comptes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 12px 16px; } & .fi-compte:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  @media (min-width: 700px) { & .fi-comptes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } & .fi-comptes .fi-compte:nth-child(n) { grid-column: auto; } }
+  & .fi-compte:not(#s) { min-inline-size: 0; display: grid; justify-items: start; gap: 4px; padding: 12px; border: 0; border-radius: 12px; background: var(--sp-carte) !important; color: var(--sp-encre) !important; text-align: start; font: inherit; } & button.fi-compte { cursor: pointer; }
+  & .fi-compte svg { inline-size: 20px; block-size: 20px; color: var(--sp-encre); } & .fi-compte span { max-inline-size: 100%; font-size: .78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } & .fi-compte b { font-size: .92rem; white-space: nowrap; }
+  & .fi-gestes { display: flex; gap: 8px; }
+  & dialog .fi-dates > .gr-champ:not(#s) { inline-size: 100% !important; justify-self: stretch !important; }
+  & dialog .fi-dates :is(input, select):not(#s) { inline-size: 100% !important; max-inline-size: none !important; min-inline-size: 0; }
+  & .fi-types { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } & .fi-type:not(#s) { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 12px; border: 0; border-radius: 16px; background: var(--sp-carte) !important; color: var(--sp-encre) !important; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; } & .fi-type svg { inline-size: 36px !important; block-size: 36px !important; color: var(--sp-encre) !important; }
+  & .fi-type:not(#s):active { background: var(--sp-choix) !important; color: var(--sp-sur) !important; }
+  & .re-offert { margin: 0; } & .fi-ligne .fi-case:not(#s) { inline-size: 36px; block-size: 36px; }
+  & .fi-solde-cashew { margin: 0; align-self: end; block-size: 48px; display: grid; align-items: center; font-weight: 700; }
+  & .fi-import { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; } & .fi-import li { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--sp-carte); } & .fi-import b { font-size: 1.1rem; } & .fi-import span { font-size: .72rem; font-weight: 600; }
 }

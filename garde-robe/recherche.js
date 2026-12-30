@@ -25,6 +25,7 @@ const routeDe = (o) => {
     case 'recette': return ['#/maison/repas', 'Recettes'];
     case 'article': return ['#/maison/courses', 'Courses'];
     case 'depense': case 'revenu': return ['#/finances/depenses', 'Dépenses'];
+    case 'offert': return ['#/finances/budget', 'Offert'];
     case 'dette': return ['#/finances/dettes', 'Dettes'];
     case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
     case 'epargne': return ['#/finances/epargne', 'Épargne'];

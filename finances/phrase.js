@@ -42,6 +42,7 @@ export function comprendre(texte, { gens = [], cats, auj }) {
   const RECU = s.match(/(?:^|\b(?:j'ai|on m'a) )(?:recu|gagne|touche|encaisse|donne|verse|vire|vendu)\b|^(?:salaire|paie|bourse|argent de poche|apl|caf)\b/);
   const regles = [
     [/ (?:qui )?m'a(?:vait)? rembourse\b/, 'avant', { type: 'rendu', sens: 'doit' }], [/\brembourse(?:e?s?)( .*?)? par /, 'apres', { type: 'rendu', sens: 'doit' }], [new RegExp(`${MOI}\\brembourse(?:r|e?s?)( .*?)? a `), 'apres', { type: 'rendu', sens: 'dois' }], [new RegExp(`${MOI}\\brembourse(?:r|e?s?)( )`), 'apres', { type: 'rendu', sens: 'dois' }, true],
+    [/ (?:qui )?m'a(?:vait)? offert\b/, 'avant', { type: 'offert' }], [/\boffert(?:e?s?)( .*?)? par /, 'apres', { type: 'offert' }],
     [/ (?:qui )?m'a(?:vait)? prete\b/, 'avant', { sens: 'dois', compte: false }], [/\bprete(?:e?s?)( .*?)? par /, 'apres', { sens: 'dois', compte: false }], [new RegExp(`${MOI}\\bemprunte(?:e?s?)( .*?)? a `), 'apres', { sens: 'dois', compte: false }], [new RegExp(`${MOI}\\bprete(?:e?s?)( .*?)? a `), 'apres', { sens: 'doit' }],
     [new RegExp(` (?:qui )?(?:m'a|m'avait|a|avait|nous a) (?:tout )?${PAYE}\\b`), 'avant', { sens: 'dois' }], [/ me doit\b/, 'avant', { sens: 'doit' }], [new RegExp(`\\b${PAYE}( .*?)? par `), 'apres', { sens: 'dois' }], [/\b(?:je )?dois( .*?)? a /, 'apres', { sens: 'dois' }], [/\b(?:je )?dois( )/, 'apres', { sens: 'dois' }, true],
     [new RegExp(`${MOI}\\bavance(?:e?s?|r)( .*?)? a `), 'apres', { sens: 'doit' }], [new RegExp(`${MOI}\\b${PAYE}( .*?)? pour `), 'apres', { sens: 'doit' }, true],
@@ -56,5 +57,6 @@ export function comprendre(texte, { gens = [], cats, auj }) {
   for (let x; note && (x = base(note).match(FIN));) note = note.slice(x[0].length); for (let x; (x = base(note).match(QUEUE));) note = note.slice(0, x.index); note = note.trim(); note = note.charAt(0).toUpperCase() + note.slice(1);
   const appris = cats?.regles?.[base(note).replace(/[^a-z0-9&]+/g, ' ').trim()]; let [categorie, sous] = couper(appris ?? MOTS.find(([, r]) => r.test(base(note)))?.[0] ?? classer(note, note, cats?.regles ?? {}));
   if (cats) [categorie, sous] = couper(cats.deviner(`${categorie}/${sous}`));
+  if (sens?.type === 'offert' && !note) sens = { type: 'revenu' };   // « mamie m'a offert 50 € » : de l'argent, pas quelque chose
   return { type: 'depense', montant, date: date ?? auj, note, categorie, sous, ...sens };
 }
