@@ -42,7 +42,7 @@ const AUTORISEES = new Set([
   '#D9C9D0',
   '#D9D4D4',
   '#D9D4D6',
-  '#FF9CC5',   // rose bonbon : marque-page des livres en cours, avatars, tuiles
+  '#E3C994',   // doré champagne, demandé : seulement pour le marque-page des livres en cours
   '#FFC0DA',
   '#ECDCDF',
   '#FFDCEA',

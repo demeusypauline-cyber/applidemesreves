@@ -11,6 +11,7 @@ import { ranger } from './pieces.js';
 import { tempsDuJour, icone as iconeTemps, ouvrirVille, maVille } from './ville.js';
 import { capsulesVisibles, capsulesDe, rangerEnCapsule } from './capsules.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
+import { remettreFonds } from './fond.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
 const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
@@ -31,6 +32,7 @@ function correspond(objet, filtres, recherche, capsules = []) {
 
 export async function afficherDressing(conteneur, svg) {
   const auDressing = async () => (await objetsVisibles()).filter((o) => AU_DRESSING.includes(o.statut));
+  await remettreFonds();
   let objets = await auDressing(), capsules = await capsulesVisibles();
   let filtres = lireFiltres();
   let recherche = '';
@@ -53,7 +55,6 @@ export async function afficherDressing(conteneur, svg) {
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-annuler-selection" aria-label="Annuler">${svg('fermer')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-capsule-selection" aria-label="Ranger dans une capsule" title="Ranger dans une capsule">${svg('valise')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" id="gr-fusionner" aria-label="Fusionner" title="Fusionner">${svg('fusion')}</button>
-        <button type="button" class="gr-icone gr-icone-discrete" id="gr-fonds" aria-label="Enlever le fond des photos" title="Enlever le fond">${svg('fond')}</button>
         <button type="button" class="gr-pilule" id="gr-valider-selection" aria-label="Créer la tenue" title="Créer la tenue" disabled>${svg('tenue')}<b></b></button>
       </div>
     </div>`;
@@ -176,18 +177,13 @@ export async function afficherDressing(conteneur, svg) {
     conteneur.querySelector('#gr-ajouter').hidden = !!selection;
     const valider = conteneur.querySelector('#gr-valider-selection');
     conteneur.querySelector('#gr-capsule-selection').disabled = !n; valider.disabled = !n; valider.querySelector('b').textContent = n || ''; valider.setAttribute('aria-label', n ? `Créer la tenue (${n})` : 'Créer la tenue');
-    conteneur.querySelector('#gr-fusionner').disabled = n < 2; conteneur.querySelector('#gr-fonds').disabled = !n;
+    conteneur.querySelector('#gr-fusionner').disabled = n < 2;
   }
   conteneur.querySelector('#gr-creer-tenue').addEventListener('click', () => { selection = new Set(); majSelection(); dessinerGrille(); });
   conteneur.querySelector('#gr-annuler-selection').addEventListener('click', () => { selection = null; majSelection(); dessinerGrille(); });
   conteneur.querySelector('#gr-capsule-selection').addEventListener('click', () => rangerEnCapsule(svg, [...selection ?? []], async () => { capsules = await capsulesVisibles(); selection = null; majSelection(); dessinerGrille(); }));
   const relu = async () => { objets = await auDressing(); capsules = await capsulesVisibles(); for (const u of urls.values()) if (u) URL.revokeObjectURL(u); urls.clear(); selection = null; if (!conteneur.querySelector('#gr-barre-selection')) return; majSelection(); await dessinerGrille(); };
   conteneur.querySelector('#gr-fusionner').addEventListener('click', async () => { const l = [...selection].map((id) => objets.find((o) => o.id === id)).filter(Boolean); (await import('./fusion.js')).ouvrirFusion(svg, l, vignette, relu); });
-  conteneur.querySelector('#gr-fonds').addEventListener('click', async (e) => {
-    const b = e.currentTarget, ids = [...selection]; if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true'); const { enleverFonds, remettreFonds } = await import('./fond.js');
-    const faits = await enleverFonds(ids); b.removeAttribute('aria-busy'); if (!faits.length) return informer('Fond trop chargé ou déjà enlevé'); await relu();
-    annulable(`Fond enlevé : ${faits.length} sur ${ids.length}`, svg, async () => { await remettreFonds(faits); await relu(); }, 8000);
-  });
   conteneur.querySelector('#gr-valider-selection').addEventListener('click', () => {
     try { sessionStorage.setItem('reves-tenue-brouillon', JSON.stringify([...selection])); } catch { /* ignoré */ }
     document.querySelector('#onglets a[href="#/garde-robe/tenues"]')?.click();
