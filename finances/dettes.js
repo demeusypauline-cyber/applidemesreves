@@ -7,6 +7,7 @@ import { champPartage, brancherPartage, champOffert, lireOfferts } from './parta
 import { choixCategorie, brancherCategorie, categorieChoisie, retenir, vague } from './categories.js';
 import { brancherIntitule } from './intitules.js';
 import { champType, brancherType, finirType, base } from './types.js';
+import { ouvrirUnite, montantEcrit, partEcrite, dessinerAuCours } from './bitcoin.js';
 import { nombre, reglementsPour } from './comptes.js';
 import { champRendu, brancherRendu, etatDe, ecrireRendus, basculerRendu, supprimerDettes } from './rendu.js';
 import { charger, euros, auj, montantEtDate, vide, erreurMontant } from './finances.js';
@@ -30,12 +31,12 @@ export async function ouvrirDette(svg, d, apres, plus = {}) {
       const refus = (texte) => { f.dataset.refus = '1'; informer(texte); return false; }, montant = nombre(f.montant.value), t = Date.now(); if (!(montant > 0)) return erreurMontant(f);
       if (partage?.trop()) return refus('Les parts dépassent le montant');
       const l = partage ? await partage.lire() : [{ personne: await personneChoisie(f), part: montant }]; if (!l.length || (!l[0].personne && (!d || d.personne))) return refus('Choisis une personne');
-      const achat = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), rang = achat ? categorieChoisie(f) : { categorie: d?.categorie ?? '', sous: d?.sous ?? '' };
-      const crees = []; for (const [i, x] of l.entries()) { const o = d ?? { heure: maintenant(), ...(i ? { id: nouvelId() } : {}), ...(i ? { cree: t + i } : base(plus.remplace)), nature: 'dette' }; crees.push(o.id); await enregistrerObjet({ ...o, sens, montant: x.part, personne: x.personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? d?.sur ?? comptes[0]?.id ?? '' } : { offertA: achat ? await lireOfferts(offert) : [], detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...rang, modifie: t }); }   // une ligne par personne
+      const achat = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), ecrit = montantEcrit(f, d), k = (x, i) => (l.length === 1 ? 1 : i === l.length - 1 && Math.abs(l.reduce((s, y) => s + y.part, 0) - montant) < 0.002 ? 1 - l.slice(0, -1).reduce((s, y) => s + y.part / montant, 0) : x.part / montant), rang = achat ? categorieChoisie(f) : { categorie: d?.categorie ?? '', sous: d?.sous ?? '' };
+      const crees = []; for (const [i, x] of l.entries()) { const o = d ?? { heure: maintenant(), ...(i ? { id: nouvelId() } : {}), ...(i ? { cree: t + i } : base(plus.remplace)), nature: 'dette' }; crees.push(o.id); await enregistrerObjet({ ...o, sens, ...partEcrite(ecrit, k(x, i), x.part), personne: x.personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? d?.sur ?? comptes[0]?.id ?? '' } : { offertA: achat ? await lireOfferts(offert) : [], detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...rang, modifie: t }); }   // une ligne par personne
       await finirRendu?.(svg, apres); await finirType(svg, plus.remplace, apres, crees);
       if (!d && plus.categorie && note && achat && (rang.categorie !== plus.categorie || rang.sous !== (plus.sous ?? ''))) await retenir([[note, `${rang.categorie}/${rang.sous}`]]);
     } });
-  const f = document.querySelector('#fi-dlg-dette form'); if (etat) finirRendu = brancherRendu(f, etat); if (!d) partage = brancherPartage(f, { svg, gens, moi: false, parts: (v0.personnes ?? [v0.personne]).filter(Boolean).map((personne) => ({ personne, part: 0, fixe: false })) }); brancherType(f, { svg, d, remplace: plus.remplace, apres, gens: () => partage?.personnes() ?? [f.personne.value] }); if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) }); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' });
+  const f = document.querySelector('#fi-dlg-dette form'); if (etat) finirRendu = brancherRendu(f, etat); if (!d) partage = brancherPartage(f, { svg, gens, moi: false, parts: (v0.personnes ?? [v0.personne]).filter(Boolean).map((personne) => ({ personne, part: 0, fixe: false })) }); ouvrirUnite(f, !etat?.rendu && d?.btc); brancherType(f, { svg, d, remplace: plus.remplace, apres, gens: () => partage?.personnes() ?? [f.personne.value] }); if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) }); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' });
   const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
   brancherIntitule(f, { svg, cats, genre: 'depense', suivre: v0.categorie && !vague(v0) ? null : suivre }); f.addEventListener('change', voir); voir();
 }
@@ -45,7 +46,7 @@ export async function rembourser(svg, p, apres, lu = {}) {
   fenetre(svg, 'fi-dlg-rendre', 'Remboursement', `${montantEtDate(lu.montant ?? (Math.abs(p.net) || ''), lu.date)}${champCompte(comptes)}`, { apres, enregistrer: async (f) => {
     const montant = nombre(f.montant.value), entier = montant >= Math.abs(p.net) - 0.005; if (!(montant > 0) && p.net) return erreurMontant(f);
     const reste = new Map(reglementsPour(p, montant).map((r) => [r.sens, r.montant])), cibles = [];
-    for (const x of [...p.lignes].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.cree ?? 0) - (b.cree ?? 0))) { const n = entier ? x.reste : Math.min(x.reste, reste.get(x.sens) ?? 0); if (n < 0.0005) continue; reste.set(x.sens, (reste.get(x.sens) ?? 0) - n); cibles.push({ id: x.id, montant: nombre(x.montant) - x.reste + n, date: f.date.value, sur: f.sur?.value ?? '' }); }
+    for (const x of [...p.lignes].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.cree ?? 0) - (b.cree ?? 0))) { const n = entier ? x.reste : Math.min(x.reste, reste.get(x.sens) ?? 0); if (n < 0.0005) continue; reste.set(x.sens, (reste.get(x.sens) ?? 0) - n); cibles.push({ id: x.id, montant: nombre(x.montant) - x.reste + n, tout: n > x.reste - 0.0005, date: f.date.value, sur: f.sur?.value ?? '' }); }
     const remettre = await ecrireRendus(cibles); annulable('Remboursé', svg, async () => { await remettre(); apres(); }, 5000);
   } });
   if (!p.net) { const m = document.querySelector('#fi-dlg-rendre [name=montant]'); m.required = false; m.value = '0'; }
@@ -101,5 +102,5 @@ export async function afficherDettes(conteneur, svg) {
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => choisirType(svg, ['emprunt', 'pret'], (t) => ouvrirDette(svg, null, dessiner, { sens: t === 'pret' ? 'doit' : 'dois' })); });
     conteneur.querySelectorAll('[data-personne]').forEach((b) => { b.onclick = () => ouvrirPersonne(svg, b.dataset.personne, dessiner); });
   };
-  await dessiner(); suivreSynchro(conteneur, dessiner);
+  await dessinerAuCours(conteneur, dessiner); suivreSynchro(conteneur, dessiner);
 }

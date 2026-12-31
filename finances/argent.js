@@ -9,7 +9,8 @@ import { nombre } from './comptes.js';
 import { pastille } from './categories.js';
 import { charger, euros, auj, montantEtDate, erreurMontant } from './finances.js';
 import { champType, brancherType, finirType, base } from './types.js';
-import { BITCOIN, suivreCours, coursEnDirect, montrerCours, valeurBitcoin, detailBitcoin, modifierBitcoin } from './bitcoin.js';
+import { BITCOIN, suivreCours, coursEnDirect, montrerCours, valeurBitcoin, detailBitcoin, modifierBitcoin, ouvrirUnite, montantEcrit } from './bitcoin.js';
+import { brute } from './rendu.js';
 
 export const maintenant = () => new Date().toTimeString().slice(0, 5);
 const jour = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) });
@@ -77,15 +78,15 @@ export function ouvrirMouvement(svg, d, mouvement, id, apres) {
 }
 export async function ouvrirCorrection(svg, k, apres) {
   const { comptes } = await charger();
-  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', `${champType('correction', comptes)}${montantEtDate(k.montant, k.date)}`, { intitule: k.note === 'Solde corrigé' ? '' : k.note ?? '', existant: true, apres, supprimer: () => supprimerAnnulable(k, 'Correction', svg),
-    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, montant, note: f.note.value.trim() || 'Solde corrigé', date: f.date.value, modifie: Date.now() }); } });
-  brancherType(document.querySelector('#fi-dlg-correction form'), { svg, d: k, apres });
+  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', `${champType('correction', comptes)}${montantEtDate(k.montant, k.date)}`, { intitule: k.note === 'Solde corrigé' ? '' : k.note ?? '', existant: true, apres, supprimer: () => brute(k).then((o) => supprimerAnnulable(o, 'Correction', svg)),
+    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, ...montantEcrit(f, k), note: f.note.value.trim() || 'Solde corrigé', date: f.date.value, modifie: Date.now() }); } });
+  ouvrirUnite(document.querySelector('#fi-dlg-correction form'), k.btc); brancherType(document.querySelector('#fi-dlg-correction form'), { svg, d: k, apres });
 }
 export function ouvrirVirement(svg, v, comptes, de, apres, { lu, remplace } = {}) {
-  const x = v ?? lu; fenetre(svg, 'fi-dlg-virement', 'Virement', `${v || remplace ? champType('virement', comptes) : ''}${montantEtDate(x?.montant, x?.date)}<div class="fi-dates">${champCompte(comptes, v?.de ?? de, 'de', 'De')}${champCompte(comptes, x?.vers ?? comptes.find((c) => c.id !== (de ?? comptes[0]?.id))?.id, 'vers', 'Vers')}</div>`, { intitule: x?.note === 'Virement' ? '' : x?.note ?? '', existant: !!v, apres, supprimer: () => supprimerAnnulable(v, 'Virement', svg),
+  const x = v ?? lu; fenetre(svg, 'fi-dlg-virement', 'Virement', `${v || remplace ? champType('virement', comptes) : ''}${montantEtDate(x?.montant, x?.date)}<div class="fi-dates">${champCompte(comptes, v?.de ?? de, 'de', 'De')}${champCompte(comptes, x?.vers ?? comptes.find((c) => c.id !== (de ?? comptes[0]?.id))?.id, 'vers', 'Vers')}</div>`, { intitule: x?.note === 'Virement' ? '' : x?.note ?? '', existant: !!v, apres, supprimer: () => brute(v).then((o) => supprimerAnnulable(o, 'Virement', svg)),
     enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); if (f.de.value === f.vers.value) { f.dataset.refus = '1'; informer('Choisis deux comptes différents'); return false; }
-      await enregistrerObjet({ ...(v ?? { heure: maintenant(), ...base(remplace), nature: 'virement' }), note: f.note.value.trim(), montant, de: f.de.value, vers: f.vers.value, date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
-  brancherType(document.querySelector('#fi-dlg-virement form'), { svg, d: v, remplace, apres });
+      await enregistrerObjet({ ...(v ?? { heure: maintenant(), ...base(remplace), nature: 'virement' }), note: f.note.value.trim(), ...montantEcrit(f, v), de: f.de.value, vers: f.vers.value, date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
+  ouvrirUnite(document.querySelector('#fi-dlg-virement form'), v?.btc); brancherType(document.querySelector('#fi-dlg-virement form'), { svg, d: v, remplace, apres });
 }
 
 // ---------- Le + : d'abord ce que c'est ----------

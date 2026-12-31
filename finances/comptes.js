@@ -43,19 +43,21 @@ export const depensesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees
 // ---------- Les comptes ----------
 // Tout ce qui entre ou sort vraiment d'un compte. Un emprunt pour un achat ne bouge rien avant le remboursement ; un prêt sort tout de suite et revient au remboursement.
 export function mouvements({ depenses = [], revenus = [], dettes = [], reglements = [], abonnements = [], virements = [], corrections = [] }, auj) {
-  const l = [], noter = (x, genre, sur, montant, note = x.note) => { if (sur && montant) l.push({ id: x.id, genre, sur, montant, note, sens: x.sens, date: x.date ?? '', heure: x.heure ?? '', categorie: x.categorie, sous: x.sous, modifie: x.modifie, ...(genre === 'revenu' ? { personne: x.personne, recuDe: x.recuDe } : {}) }); };
+  const l = [], noter = (x, genre, sur, montant, note = x.note, plus) => { if (sur && (montant || plus?.btc)) l.push({ id: x.id, genre, sur, montant, ...plus, note, sens: x.sens, date: x.date ?? '', heure: x.heure ?? '', categorie: x.categorie, sous: x.sous, modifie: x.modifie, ...(genre === 'revenu' ? { personne: x.personne, recuDe: x.recuDe } : {}) }); };
   // une transaction partagée : ma part, ce que j'ai avancé et ce qu'un autre a payé ne font qu'une ligne, ce qui est vraiment sorti du compte
-  const achats = new Map(depenses.map((d) => [d.id, d])), avec = new Map(), lie = (d) => d.avec && achats.get(d.avec)?.sur === d.sur && (d.sens === 'doit' || d.compte === false); for (const d of dettes) if (lie(d)) avec.set(d.avec, (avec.get(d.avec) ?? 0) + (d.sens === 'doit' ? -1 : 1) * nombre(d.montant));
-  for (const d of depenses) noter(d, 'depense', d.sur, rond((avec.get(d.id) ?? 0) - nombre(d.montant)));
-  for (const r of revenus) noter(r, 'revenu', r.sur, nombre(r.montant));
-  for (const d of dettes) { if (lie(d)) continue; if (d.sens === 'doit') noter(d, 'dette', d.sur, -nombre(d.montant)); else if (d.compte === false) noter(d, 'dette', d.sur, nombre(d.montant)); else if (d.entre) { noter(d, 'dette', d.entre, nombre(d.montant)); noter(d, 'dette', d.sur, -nombre(d.montant)); } }   // entre : l'argent emprunté est arrivé sur un autre compte que celui qui a payé
+  const achats = new Map(depenses.map((d) => [d.id, d])), avec = new Map(), parts = new Map(), lie = (d) => d.avec && achats.get(d.avec)?.sur === d.sur && (d.sens === 'doit' || d.compte === false); for (const d of dettes) if (lie(d)) parts.set(d.avec, [...(parts.get(d.avec) ?? []), [d, d.sens === 'doit' ? -1 : 1]]), avec.set(d.avec, (avec.get(d.avec) ?? 0) + (d.sens === 'doit' ? -1 : 1) * nombre(d.montant));
+  // écrit en bitcoins : « montant » suit le cours ; « fixe », les euros du jour où je l'ai écrit, fait le solde d'un compte en euros ; « btc », la quantité, celui du compte Bitcoin
+  const suit = (...f) => { if (!f.some(([o]) => o.fige !== undefined)) return undefined; const s = (v) => f.reduce((t, [o, n]) => t + n * v(o), 0); return { fixe: rond(s((o) => nombre(o.fige ?? o.montant))), ...(f.every(([o]) => nombre(o.btc) || !nombre(o.montant)) ? { btc: s((o) => nombre(o.btc)) } : {}) }; };
+  for (const d of depenses) noter(d, 'depense', d.sur, rond((avec.get(d.id) ?? 0) - nombre(d.montant)), d.note, suit([d, -1], ...(parts.get(d.id) ?? [])));
+  for (const r of revenus) noter(r, 'revenu', r.sur, nombre(r.montant), r.note, suit([r, 1]));
+  for (const d of dettes) { if (lie(d)) continue; const n = nombre(d.montant), plus = suit([d, 1]), moins = suit([d, -1]); if (d.sens === 'doit') noter(d, 'dette', d.sur, -n, d.note, moins); else if (d.compte === false) noter(d, 'dette', d.sur, n, d.note, plus); else if (d.entre) { noter(d, 'dette', d.entre, n, d.note, plus); noter(d, 'dette', d.sur, -n, d.note, moins); } }   // entre : l'argent emprunté est arrivé sur un autre compte que celui qui a payé
   for (const r of reglements) noter(r, 'reglement', r.sur, (r.sens === 'doit' ? 1 : -1) * nombre(r.montant), r.note || 'Remboursement');
   for (const a of abonnements) for (const date of passees(a, auj)) { const v = aLaDate(a, date); if (v.paye !== 'autre' || !v.personne) noter({ ...v, id: `abo-${a.id}-${date}`, date }, 'abonnement', a.sur, -nombre(v.montant), a.nom); }
-  for (const v of virements) { noter(v, 'virement', v.de, -nombre(v.montant), v.note || 'Virement'); noter(v, 'virement', v.vers, nombre(v.montant), v.note || 'Virement'); }
-  for (const k of corrections) noter(k, 'correction', k.sur, nombre(k.montant), k.note || 'Solde corrigé');
+  for (const v of virements) { noter(v, 'virement', v.de, -nombre(v.montant), v.note || 'Virement', suit([v, -1])); noter(v, 'virement', v.vers, nombre(v.montant), v.note || 'Virement', suit([v, 1])); }
+  for (const k of corrections) noter(k, 'correction', k.sur, nombre(k.montant), k.note || 'Solde corrigé', suit([k, 1]));
   return l;
 }
-export const soldesParCompte = (l) => { const m = new Map(); for (const x of l) m.set(x.sur, (m.get(x.sur) ?? 0) + x.montant); return m; };
+export const soldesParCompte = (l) => { const m = new Map(); for (const x of l) m.set(x.sur, (m.get(x.sur) ?? 0) + (x.fixe ?? x.montant)); return m; };
 // Ce qui sortira encore de mon compte d'ici la fin du mois
 export const aVenir = (abos, auj) => abos.flatMap((a) => echeances(a, [plusJours(auj, 1), a.debut ?? ''].sort()[1], auj.slice(0, 7) + '-31').filter((d) => !a.sautes?.includes(d)).map((d) => aLaDate(a, d))).reduce((t, a) => t + (a.paye === 'autre' ? maPart(a) : nombre(a.montant)), 0);
 

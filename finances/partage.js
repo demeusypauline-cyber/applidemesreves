@@ -4,6 +4,7 @@ import { echapper } from '../garde-robe/commun.js';
 import { nombre } from './comptes.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { avecRendus } from './rendu.js';
+import { partEcrite } from './bitcoin.js';
 
 const mille = (n) => Math.round(n * 1000) / 1000, ecrire = (n) => (n ? String(mille(n)).replace('.', ',') : '0');
 export const champPartage = (titre, nom = 'partage') => `<div class="fi-parts"><label class="gr-champ">${titre}<select name="${nom}" data-recherche data-creer="contact"><option value=""></option></select></label><ul class="fi-parts-liste"></ul></div>`;
@@ -22,7 +23,7 @@ export function brancherPartage(form, { svg, gens, parts = [], moi = true, nom =
   choix.addEventListener('change', () => { const v = choix.value; if (!v) return; if (!l.some((x) => x.personne === v)) l.push({ personne: v, part: 0, fixe: false }); choix.value = ''; dessiner(); });
   liste.addEventListener('click', (e) => { const r = e.target.closest('[data-rendu]'); if (r) { const x = l[r.dataset.rendu]; x.rendu = !x.rendu; r.setAttribute('aria-pressed', x.rendu); return; } const b = e.target.closest('[data-sans]'); if (b) { l.splice(Number(b.dataset.sans), 1); dessiner(); } });
   liste.addEventListener('input', (e) => { e.stopPropagation(); const li = e.target.closest('li[data-i]'); if (!li) return; const x = l[li.dataset.i]; x.fixe = !!e.target.value.trim(); x.part = nombre(e.target.value); repartir(); montrer(); });
-  form.addEventListener('input', (e) => { if (e.target.closest('.fi-montant') || e.target === form.montant) { repartir(); montrer(); } });
+  let vu = total(); form.addEventListener('input', (e) => { if (!e.target.closest('.fi-montant') && e.target !== form.montant) return; const n = total(); if (vu > 0 && form.querySelector('.fi-btc')?.dataset.calcul === 'cours') l.forEach((x) => { x.part *= n / vu; }); vu = n; repartir(); montrer(); });   // le cours change : chacun garde sa proportion
   dessiner();
   return { personnes: () => l.map((x) => x.personne), trop: () => somme() > total() + 0.0005, lire: async (tous = false) => { const r = []; for (const x of l) { if (!tous && !(x.part > 0)) continue; let id = x.personne; if (id.startsWith('nouveau:')) id = (await (await import('../relations/contacts.js')).contactDeNom(id.slice(8)))?.id; if (id) r.push({ personne: id, part: mille(x.part), ...(rendre ? { rendu: x.rendu } : {}) }); } return r; } };
 }
@@ -30,10 +31,13 @@ export function brancherPartage(form, { svg, gens, parts = [], moi = true, nom =
 export const lireOfferts = async (partage) => (await partage.lire(true)).map((x) => x.personne);
 export const champOffert = (titre = 'Offert à') => champPartage(titre, 'offert');
 // Une dépense partagée : elle garde ma part ; les parts des autres (ils me doivent) sont des prêts « avec » elle.
-export async function enregistrerTransaction({ d, neuve, liees = [], total, parts, offertA, choix, note, detail, date, ou }) {
+// ecrit : ce que rend montantEcrit ; en bitcoins, chaque fiche garde sa part de la quantité
+export async function enregistrerTransaction({ d, neuve, liees = [], total, ecrit = {}, parts, offertA, choix, note, detail, date, ou }) {
   const t = Date.now(), id = d?.id ?? neuve?.id ?? nouvelId(), crees = [id], meme = (x, y) => x.personne === y.personne;
   for (const x of liees) if (!parts.some((y) => meme(x, y))) for (const y of await avecRendus([x])) await supprimerObjet(y.id);
-  for (const [i, x] of parts.entries()) { const part = liees.find((y) => meme(x, y)) ?? { id: nouvelId(), nature: 'dette', sens: 'doit', compte: false, categorie: '', sous: '', cree: t + i + 1 }; crees.push(part.id); await enregistrerObjet({ ...part, personne: x.personne, montant: x.part, avec: id, note, date, ...ou, modifie: t }); }
-  await enregistrerObjet({ ...(d ?? { cree: t, ...neuve, id, nature: 'depense' }), montant: mille(total - parts.reduce((s, x) => s + x.part, 0)), ...choix, date, note, detail, offertA, qui: undefined, ...ou, modifie: t });
+  const ancienne = (x) => liees.find((y) => meme(x, y)), pareilles = ecrit.btc && parts.length === liees.length && parts.every((x) => { const y = ancienne(x); return y && Math.abs(x.part - nombre(y.montant)) < 0.0005; });
+  const k = (x) => { const y = ancienne(x), avant = nombre(y?.btc) / (ecrit.btc || 1); return avant && (pareilles || Math.abs(x.part / total - avant) * total < 0.011) ? avant : x.part / total; }, moi = Math.max(0, 1 - parts.reduce((s, x) => s + k(x), 0));
+  for (const [i, x] of parts.entries()) { const part = liees.find((y) => meme(x, y)) ?? { id: nouvelId(), nature: 'dette', sens: 'doit', compte: false, categorie: '', sous: '', cree: t + i + 1 }; crees.push(part.id); await enregistrerObjet({ ...part, personne: x.personne, ...partEcrite(ecrit, k(x), x.part), avec: id, note, date, ...ou, modifie: t }); }
+  await enregistrerObjet({ ...(d ?? { cree: t, ...neuve, id, nature: 'depense' }), ...partEcrite(ecrit, moi, mille(total - parts.reduce((s, x) => s + x.part, 0))), ...choix, date, note, detail, offertA, qui: undefined, ...ou, modifie: t });
   return crees;
 }

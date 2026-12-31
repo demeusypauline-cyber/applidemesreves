@@ -44,6 +44,7 @@ async function enDouceur(form, ouvrir) {
 }
 async function ouvrirType(svg, type, apres, { d = null, lu, remplace }) {
   const [F, D, A] = await Promise.all([import('./finances.js'), import('./dettes.js'), import('./argent.js')]), tout = await charger();
+  if (d) d = [...tout.depenses, ...tout.revenus, ...tout.dettes, ...tout.virements, ...tout.corrections].find((x) => x.id === d.id) ?? d;   // ses euros du moment, si elle est en bitcoins
   if (lu && ['depense', 'emprunt'].includes(type) && !lu.categorie) { const y = lu.note ? (await import('./phrase.js')).comprendre(lu.note, { cats: tout.cats, auj: F.auj() }) : null; lu = { ...lu, categorie: y?.categorie ?? 'Autres achats', sous: y?.sous ?? '' }; }
   if (type === 'depense') return F.ouvrirDepense(svg, d, apres, { lu, remplace });
   if (type === 'revenu') return F.ouvrirRevenu(svg, d, apres, { lu: lu && { ...lu, categorie: undefined, sous: undefined }, remplace });
