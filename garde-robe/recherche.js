@@ -54,7 +54,8 @@ export async function ouvrirRecherche(svg, spheres) {
     <div class="gr-entete"><h1>Rechercher</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-recherche">${svg('recherche')}<input type="search" id="rg-champ" aria-label="Rechercher" placeholder="Rechercher partout" autocomplete="off" enterkeyhint="search"></label>
     <ul class="rg-resultats" id="rg-liste"></ul></form>`;
-  const objets = (await tousLesObjets()).filter((o) => !o.supprime && !INTERDITS.has(o.nature)).map((o) => ({ o, r: routeDe(o), t: sans(texteDe(o)) })).filter((x) => x.r);
+  const tous = await tousLesObjets(), prenoms = new Map(tous.filter((o) => o.nature === 'contact' && !o.supprime).map((o) => [o.id, o.prenom || o.surnom || o.nom]));
+  const objets = tous.filter((o) => !o.supprime && !INTERDITS.has(o.nature)).map((o) => ({ o, r: routeDe(o), t: sans(texteDe(o)) })).filter((x) => x.r);
   const portes = spheres.filter((s) => !s.cache).flatMap((s) => [{ nom: s.nom, lien: '#/' + s.id, genre: 'Sphère' }, ...s.onglets.map((t) => ({ nom: t.nom, lien: `#/${s.id}/${t.id}`, genre: s.nom }))]);
   const liste = d.querySelector('#rg-liste'), champ = d.querySelector('#rg-champ');
   const dessiner = () => {
@@ -63,10 +64,10 @@ export async function ouvrirRecherche(svg, spheres) {
     const a = portes.filter((p) => sans(p.nom).includes(q)).slice(0, 5);
     const mots = q.split(/\s+/), dans = (t) => mots.every((w) => t.includes(w)), rang = (x) => (dans(sans(String(nomDe(x.o)))) ? 0 : 1), quand = (x) => String(x.o.date ?? '');
     // le nom d'abord, puis le plus récent ; une transaction ouvre la page avec la recherche déjà faite
-    const nom = (x) => nomDe(x.o) || { virement: 'Virement', reglement: 'Remboursement', dette: x.o.sens === 'dois' ? 'Emprunt' : 'Prêt' }[x.o.nature] || '(sans nom)', vus = new Map(), b = [];
+    const nom = (x) => nomDe(x.o) || (x.o.nature === 'lien' && [x.o.a, x.o.b].map((i) => prenoms.get(i)).filter(Boolean).join(' et ')) || { virement: 'Virement', reglement: 'Remboursement', dette: x.o.sens === 'dois' ? 'Emprunt' : 'Prêt' }[x.o.nature] || '(sans nom)', vus = new Map(), b = [];
     // dix fois le même intitulé dans les transactions : une seule ligne, avec leur nombre
     for (const x of objets.filter((y) => dans(y.t)).sort((y, z) => rang(y) - rang(z) || quand(z).localeCompare(quand(y)))) {
-      if (!ARGENT.has(x.o.nature)) { b.push({ nom: nom(x), lien: x.r[0], genre: x.r[1], cible: x.o.id }); continue; }
+      if (!ARGENT.has(x.o.nature)) { b.push({ nom: nom(x), lien: x.r[0], genre: x.r[1], cible: x.o.nature === 'lien' ? x.o.a : x.o.id }); continue; }
       const cle = sans(nom(x)), deja = vus.get(cle); if (deja) { deja.n++; continue; }
       const l = { nom: nom(x), genre: x.r[1], n: 1, lien: `#/finances/depenses/cherche:${encodeURIComponent(champ.value.trim())}` }; vus.set(cle, l); b.push(l);
     }

@@ -5,7 +5,7 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
 const JEU = [{ id: 'h1', intitule: 'Jupe zinzoline', statut: 'Dressing', categorie: 'Jupe', prix: 25, dateAchat: '2026-12-01' }, { id: 'h2', intitule: 'Veste zinzoline', statut: 'Vendu', prixVente: 18, dateVente: '2026-12-02' },
   { id: 's1', nature: 'beaute', rayon: 'Skin care', nom: 'Sérum zinzolin' }, { id: 'm1', nature: 'beaute', rayon: 'Maquillage', nom: 'Rouge zinzolin', prix: 12, dateAchat: '2026-12-03' }, { id: 'pf', nature: 'beaute', rayon: 'Parfum', nom: 'Eau zinzoline' },
   { id: 'o1', nature: 'objet-maison', nom: 'Lampe zinzoline', prix: 22, dateAchat: '2026-12-04' }, { id: 'l1', nature: 'livre', titre: 'Roman zinzolin', statut: 'Lu' }, { id: 'f1', nature: 'film', type: 'Film', titre: 'Film zinzolin', statut: 'Vu' },
-  { id: 'c1', nature: 'contact', prenom: 'Zinzolin', nom: 'Test' }, { id: 'w', nature: 'envie-liste', personne: 'moi' }, { id: 'e1', nature: 'envie-idee', liste: 'w', statut: 'souhaite', genre: 'precis', titre: 'Sac zinzolin' },
+  { id: 'c1', nature: 'contact', prenom: 'Zinzolin', nom: 'Test' }, { id: 'c2', nature: 'contact', prenom: 'Alix' }, { id: 'li', nature: 'lien', a: 'c1', b: 'c2', type: 'cousinage' }, { id: 'w', nature: 'envie-liste', personne: 'moi' }, { id: 'e1', nature: 'envie-idee', liste: 'w', statut: 'souhaite', genre: 'precis', titre: 'Sac zinzolin' },
   { id: 'v1', nature: 'voyage', destination: 'Zinzolinville', debut: '2026-12-05', postes: [{ id: 'x', nom: 'Train', montant: 60, date: '2026-12-05' }] }];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(); p.setDefaultTimeout(8000);
@@ -17,6 +17,7 @@ const JEU = [{ id: 'h1', intitule: 'Jupe zinzoline', statut: 'Dressing', categor
     await p.goto(A + '#/'); await p.reload(); await p.click('#bouton-recherche'); await p.fill('#rg-champ', nom); await p.locator('.rg-ligne', { has: p.locator('b', { hasText: new RegExp('^' + nom + '$') }) }).first().click(); ok(await lu(attendu ?? nom), `Accueil : « ${nom} » ouvre sa fiche`);
   }
   for (const nom of ['Jupe zinzoline', 'Veste zinzoline', 'Rouge zinzolin', 'Lampe zinzoline', 'Zinzolinville']) { await p.goto(A + '#/finances/depenses'); await p.reload(); await p.click(`a.fi-ligne:has-text("${nom}")`); ok(await lu(nom), `Transactions : « ${nom} » ouvre sa fiche`); }
+  await p.goto(A + '#/'); await p.reload(); await p.click('#bouton-recherche'); await p.fill('#rg-champ', 'cousinage'); ok(/Zinzolin et Alix/.test(await p.innerText('#rg-liste')), 'Un lien entre deux personnes montre leurs prénoms');
   await p.goto(A + '#/garde-robe/dressing'); await p.reload(); await p.waitForSelector('.gr-carte'); await p.waitForTimeout(300); ok(!await p.locator('dialog[open]').count(), 'Arriver normalement n’ouvre rien');
   ok(!erreurs.length, 'Aucune erreur' + (erreurs.length ? ' : ' + erreurs[0] : '')); await b.close(); console.log(echecs ? `${echecs} échec(s)` : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC', e.message.slice(0, 300)); process.exit(1); });
