@@ -18,8 +18,10 @@ export function bilan(objets, annee) {
   const meilleurs = (l, note) => [...l].sort((a, b) => (note(b) ?? 0) - (note(a) ?? 0) || String(b.fin ?? '').localeCompare(String(a.fin ?? ''))).slice(0, 5);
 
   const ports = de('port').filter((p) => dans(p.date) && p.pieces?.length), vetements = new Map(la.filter((o) => !o.nature).map((o) => [o.id, o])), compte = new Map();
-  for (const p of ports) for (const id of new Set(p.pieces)) if (vetements.has(id)) compte.set(id, (compte.get(id) ?? 0) + 1);
-  if (ports.length) blocs.push({ cle: 'tenues', titre: 'Mes tenues', lien: 'garde-robe/stats', icone: 'garderobe', grand: nb(ports.length), sous: `${s(ports.length, 'jour noté', 'jours notés')}, ${nb(compte.size)} ${s(compte.size, 'pièce portée', 'pièces portées')}`,
+  // comme dans les Stats : un habit porté dans plusieurs tenues le même jour ne compte qu'une fois
+  const parJour = new Map(); for (const p of ports) parJour.set(p.date, new Set([...(parJour.get(p.date) ?? []), ...p.pieces]));
+  for (const ids of parJour.values()) for (const id of ids) if (vetements.has(id)) compte.set(id, (compte.get(id) ?? 0) + 1);
+  if (ports.length) blocs.push({ cle: 'tenues', titre: 'Mes tenues', lien: 'garde-robe/stats', icone: 'garderobe', grand: nb(parJour.size), sous: `${s(parJour.size, 'jour noté', 'jours notés')}, ${nb(compte.size)} ${s(compte.size, 'pièce portée', 'pièces portées')}`,
     rangs: [...compte].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ nom: vetements.get(id).intitule, valeur: n + ' fois', photo: id })) });
 
   const vus = de('film').filter((f) => f.statut === 'Vu' && dans(f.fin));

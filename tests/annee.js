@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const ADRESSE = 'http://localhost:87
 let echecs = 0; const ok = (v, t) => { console.log((v ? 'OK   ' : 'ÉCHEC ') + t); if (!v) echecs++; };
 const objets = [
   { id: 'v1', intitule: 'Robe test', statut: 'Dressing' }, { id: 'v2', intitule: 'Pull test', statut: 'Vendu', prixVente: 12.5, dateVente: '2026-04-02' },
-  { id: 'p1', nature: 'port', date: '2026-03-01', pieces: ['v1', 'v1', 'v2'] }, { id: 'p2', nature: 'port', date: '2026-03-02', pieces: ['v1', 'disparu'] }, { id: 'p3', nature: 'port', date: '2025-03-02', pieces: ['v1'] }, { id: 'p4', nature: 'port', date: '2026-03-05', pieces: ['v1'], supprime: true },
+  { id: 'p1', nature: 'port', date: '2026-03-01', pieces: ['v1', 'v1', 'v2'] }, { id: 'p1-sport', nature: 'port', date: '2026-03-01', occasion: 'Sport', pieces: ['v1'] }, { id: 'p2', nature: 'port', date: '2026-03-02', pieces: ['v1', 'disparu'] }, { id: 'p3', nature: 'port', date: '2025-03-02', pieces: ['v1'] }, { id: 'p4', nature: 'port', date: '2026-03-05', pieces: ['v1'], supprime: true },
   { id: 'f1', nature: 'film', titre: 'Film A', type: 'Film', statut: 'Vu', fin: '2026-02-01', note: 3 }, { id: 'f2', nature: 'film', titre: 'Série B', type: 'Série', statut: 'Vu', fin: '2026-02-03', note: 5 }, { id: 'f3', nature: 'film', titre: 'Film C', type: 'Film', statut: 'Abandonné', fin: '2026-02-03', note: 5 },
   { id: 'l1', nature: 'livre', titre: 'Livre A', statut: 'Lu', fin: '2026-05-01', note: 4, pagesTotales: 1200 },
   { id: 'm1', nature: 'seance', type: 'Match', date: '2026-06-01', resultat: 'Gagné', pointsA: 21, pointsB: 10, score: '21-10', equipeA: ['Moi', 'Zoé'], equipeB: ['Max', 'Ana'] },
