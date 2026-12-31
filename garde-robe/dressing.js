@@ -1,6 +1,7 @@
 // Garde-robe › Dressing : l'inventaire (une fiche par objet), avec recherche et filtres poussés.
 // N'affiche que ce qui est au dressing (statuts « Dressing » et « À rajuster ») ; les envies sont dans Wishlist, les ventes dans Vente.
 const AU_DRESSING = ['Dressing', 'À rajuster'];
+import { nomsDonneurs } from '../relations/donneurs.js';
 import { palettesDe, NOMS_PALETTES } from './palettes.js';
 import { TEINTES_SAISON, TYPES, CATEGORIES, COULEURS, FAMILLES, SAISONS, OCCASIONS, familleDe, nuancesRangees, LINGE, lingeDe, aDuLinge } from './listes.js';
 import { echapper, puces, preparerFenetre, lireFiltres as lire, garderFiltres as garder, passeFiltres, plat, informer, annulable } from './commun.js';
@@ -24,7 +25,7 @@ const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['familles', 'Co
 
 function correspond(objet, filtres, recherche, capsules = []) {
   // familles de couleurs (Rose, Vert…) déduites des nuances de l'objet
-  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), palettes: palettesDe(objet), capsules: capsulesDe(capsules, objet.id), linge: aDuLinge(objet.type, objet.categorie) ? lingeDe(objet) : null }, filtres)) return false;
+  if (!passeFiltres({ ...objet, familles: (objet.couleurs ?? []).map(familleDe), palettes: palettesDe(objet), offertPar: nomsDonneurs(objet), capsules: capsulesDe(capsules, objet.id), linge: aDuLinge(objet.type, objet.categorie) ? lingeDe(objet) : null }, filtres)) return false;
   if (recherche) {
     const texte = [objet.intitule, objet.marque, objet.offertPar, objet.categorie, objet.taille, ...(objet.couleurs ?? []), ...(objet.saisons ?? []), ...(objet.occasions ?? [])].join(' ');
     if (!plat(texte).includes(plat(recherche))) return false;
@@ -147,7 +148,7 @@ export async function afficherDressing(conteneur, svg) {
       saisons: SAISONS, occasions: OCCASIONS, linge: LINGE, palettes: NOMS_PALETTES.filter((n) => objets.some((o) => palettesDe(o).includes(n))),
       capsules: capsules.map((c) => c.nom),
       marque: [...new Set(objets.map((o) => o.marque).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
-      offertPar: [...new Set(objets.map((o) => o.offertPar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+      offertPar: [...new Set(objets.flatMap(nomsDonneurs))].sort((a, b) => a.localeCompare(b, 'fr')),
     };
     dlgFiltres.setAttribute('aria-labelledby', 'gr-titre-filtres');
     dlgFiltres.innerHTML = `

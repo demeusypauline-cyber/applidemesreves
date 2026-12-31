@@ -10,6 +10,7 @@ import { assister, apiPhoto } from '../garde-robe/photo-infos.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
 import { ficheDemandee } from '../garde-robe/cible.js';
+import { choixDonneurs, choisis, idsDonneurs, donneursDe, lireDonneurs } from '../relations/donneurs.js';
 
 
 // Genre de chaque titre : Romance par défaut (les dramas).
@@ -75,8 +76,6 @@ let connues = [];   // étiquettes déjà utilisées, proposées dans la fiche
 let partage = { etiquettes: [], genres: [...GENRES_FILMS] };
 let personnes = [];   // contacts de Relations : « Offert par » est relié à leur fiche
 const nomPers = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
-const nomDonneur = (o) => { const c = personnes.find((x) => x.id === o?.offertParId); return c ? nomPers(c) : o?.offertPar || ''; };   // relié : le nom suit la fiche du contact
-const personneNommee = (nom) => personnes.find((c) => nomPers(c).toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr'));
 async function chargerPartage() {
   const complet = await tousLesObjets();
   personnes = complet.filter((o) => !o.supprime && o.nature === 'contact' && !o.figurant && nomPers(o)).sort((a, b) => nomPers(a).localeCompare(nomPers(b), 'fr'));
@@ -102,7 +101,7 @@ export function livresSepares(e, genre) {
   return Array.from({ length: e.volumes }, (_, i) => {
     const p = e.parties?.[i + 1] ?? {}, titre = p.titre || `${e.titre} ${i + 1}`;
     return { ...e, titre, ...(p.titre ? {} : { saga: e.titre, numero: i + 1 }), etiquette: p.titre ? `${titre}, ${e.titre} ${i + 1}` : titre, statut: p.statut ?? (e.statut === genre.fini || e.statut === 'Abandonné' ? e.statut : genre.attente), debut: p.debut ?? null, fin: p.fin ?? null, note: p.note ?? null, couv: couvTome(e, i + 1), pagesTotales: p.pages ?? null, pagesLues: p.page ?? null, volume: i + 1,
-      ...(p.origine ? { origine: p.origine, rendreLe: p.rendreLe ?? null } : {}), ...('offertPar' in p ? { offertPar: p.offertPar, offertParId: p.offertParId ?? null } : {}) };   // possédé et offert : réglés tome par tome, à défaut comme la saga
+      ...(p.origine ? { origine: p.origine, rendreLe: p.rendreLe ?? null } : {}), ...('offertPar' in p ? donneursDe(p) : {}) };   // possédé et offert : réglés tome par tome, à défaut comme la saga
   });
 }
 const progression = (e) => {
@@ -404,13 +403,13 @@ export function ouvrirElement(svg, genre, element, apres) {
   const puces = (nom, valeurs, choisie, replie = false) => `<div class="gr-puces${replie ? ' lo-choix' : ''}"${replie ? ` data-seul="${nom}"` : ''}>${valeurs.map((v) => `<label class="gr-puce"${replie ? ` data-c="${teinteTag(v)}"` : ''}><input type="radio" name="${nom}" value="${echapper(v)}" ${v === choisie ? 'checked' : ''}>${echapper(v)}</label>`).join('')}${replie ? `<label class="gr-recherche lo-cherche-champ">${svg('recherche')}<input type="search" class="lo-cherche" data-cherche autocomplete="off" placeholder="Chercher ou ajouter" aria-label="Chercher ou ajouter"></label>` : ''}</div>`;
   // Possédé, date de rendu, offert par : en haut de la fiche pour un livre seul, dans chaque tome pour une saga
   const noms = { origine: 'origine', rendre: 'rendreLe', offert: 'offertPar' }, nomsTome = { origine: 'porigine', rendre: 'prendre', offert: 'poffert' };
-  const blocOrigine = (o, k) => { const aMoi = possede(o), par = nomDonneur(o); return `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces(k.origine, ['Bibliothèque', 'Non possédé'], aMoi ? 'Bibliothèque' : 'Non possédé')}
+  const blocOrigine = (o, k) => { const aMoi = possede(o); return `<fieldset class="gr-groupe lo-origine"><legend>Possédé</legend>${puces(k.origine, ['Bibliothèque', 'Non possédé'], aMoi ? 'Bibliothèque' : 'Non possédé')}
       <div class="lo-rendre" ${aMoi ? 'hidden' : ''}><label class="gr-champ">À rendre le<input name="${k.rendre}" type="date" value="${o.rendreLe ?? ''}"></label><button type="button" class="gr-icone gr-icone-discrete" data-rendu aria-label="Livre rendu" title="Rendu"${o.rendreLe ? '' : ' hidden'}>${svg('coche')}</button></div></fieldset>
-    <fieldset class="gr-groupe lo-offert" ${aMoi ? '' : 'hidden'}><legend>Offert par</legend>${puces(k.offert, [...new Set([...(par ? [par] : []), ...personnes.map(nomPers)])], par, true)}</fieldset>`; };
-  const lireOrigine = (bloc, k, avant) => {
-    const v = (n) => bloc.querySelector(`[name=${n}]:checked`)?.value, aMoi = v(k.origine) !== 'Non possédé', nom = aMoi ? v(k.offert) || null : null;
+    <fieldset class="gr-groupe lo-offert" ${aMoi ? '' : 'hidden'}><legend>Offert par</legend>${choixDonneurs(personnes, idsDonneurs(o), k.offert)}</fieldset>`; };
+  const lireOrigine = (bloc, k) => {
+    const v = (n) => bloc.querySelector(`[name=${n}]:checked`)?.value, aMoi = v(k.origine) !== 'Non possédé', ids = aMoi ? choisis(bloc.querySelector(`[name=${k.offert}]`)) : [];
     bloc.querySelector('.lo-rendre').hidden = aMoi; bloc.querySelector('.lo-offert').hidden = !aMoi;
-    return { origine: v(k.origine) || 'Bibliothèque', rendreLe: (!aMoi && bloc.querySelector(`[name=${k.rendre}]`).value) || null, offertPar: nom, offertParId: !nom ? null : nom === nomDonneur(avant) && avant.offertParId ? avant.offertParId : personneNommee(nom)?.id ?? null };
+    return { origine: v(k.origine) || 'Bibliothèque', rendreLe: (!aMoi && bloc.querySelector(`[name=${k.rendre}]`).value) || null, offertPar: ids.length ? '?' : '', offertParId: ids[0] ?? null, offertParIds: ids, offertParNoms: [] };   // les noms, et la fiche d'une personne nouvelle : à l'enregistrement
   };
   // « Rendu » : la date s'efface, l'alerte de l'accueil avec elle
   dlg.onclick = (ev) => { const b = ev.target.closest('[data-rendu]'); if (!b) return; const i = b.parentElement.querySelector('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -455,11 +454,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     if (!avec.includes(v)) avec = [...avec, v]; ev.target.value = ''; montrerAvec(); planifier();
   });
   const possession = form.querySelector('.lo-possession');
-  possession?.addEventListener('change', () => lireOrigine(possession, noms, e));   // selon « Possédé » : date de rendu, ou qui me l'a offert (rien : je l'ai acheté)
-  // toucher la personne choisie la retire
-  let dejaChoisie = null;
-  form.addEventListener('pointerdown', (ev) => { dejaChoisie = ev.target.closest('.lo-offert .gr-puce')?.querySelector('input:checked') ?? null; });
-  form.addEventListener('click', (ev) => { if (!dejaChoisie || ev.target !== dejaChoisie) return; dejaChoisie = null; ev.target.checked = false; ev.target.dispatchEvent(new Event('change', { bubbles: true })); });
+  possession?.addEventListener('change', () => lireOrigine(possession, noms));   // selon « Possédé » : date de rendu, ou qui me l'a offert (rien : je l'ai acheté)
   // genre et étiquettes : on ne voit que ce qui est choisi ; « Choisir » déplie la liste, dans le décor de l'appli
   const rafraichirChoix = (c) => {
     const ouvert = c.classList.contains('ouvert'), n = c.querySelectorAll('input:checked').length;
@@ -470,7 +465,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const m = plat(q.trim()), existe = [...c.querySelectorAll('.gr-puce')].some((l) => l.textContent.trim().toLowerCase() === q.trim().toLowerCase());
     c.querySelector('[data-creer]')?.remove();
     if (m && !existe) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lo-creer'; b.dataset.creer = ''; b.innerHTML = `${svg('plus')}<span></span>`; b.lastElementChild.textContent = q.trim(); c.append(b); }   // un genre ou une étiquette qui n'existe pas encore : un toucher l'ajoute
-    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = (c.closest('.lo-offert') || !!m) && !(m && plat(l.textContent).includes(m)) && !l.querySelector('input:checked'); }); return; }
+    if (c.dataset.seul) { c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !!m && !( plat(l.textContent).includes(m)) && !l.querySelector('input:checked'); }); return; }
     c.querySelectorAll('.gr-puce').forEach((l) => { l.hidden = !l.querySelector('input:checked') && !(m.length >= 2 && plat(l.textContent).includes(m)); });   // étiquettes : suggestions dès 2 lettres
   };
   const brancherChoix = (c) => {
@@ -538,8 +533,8 @@ export function ouvrirElement(svg, genre, element, apres) {
     if (saga && !etaitSaga) (parties[1] ??= { statut: genre.attente }).pages ??= Number(form.pagesTotales.value) || null;
     if (!saga && etaitSaga) form.pagesTotales.value = parties[1]?.pages ?? '';
     if (saga && !etaitSaga && possession) {   // devient une saga : ce qui était noté va au premier tome
-      const o = lireOrigine(possession, noms, e), p = parties[1] ??= { statut: genre.attente }; if (!p.origine) Object.assign(p, o);
-      possession.querySelectorAll('[name=offertPar]:checked').forEach((x) => { x.checked = false; });
+      const o = lireOrigine(possession, noms), p = parties[1] ??= { statut: genre.attente }; if (!p.origine) Object.assign(p, o);
+      const s = possession.querySelector('[name=offertPar]'); for (const x of s.options) x.selected = false; s.selectedIndex = -1;
     }
     if (!saga && etaitSaga && possession) { possession.innerHTML = blocOrigine({ ...e, ...(parties[1]?.origine ? parties[1] : {}) }, noms); possession.querySelectorAll('.lo-choix').forEach(brancherChoix); }
     if (possession) { possession.hidden = saga; form.querySelector('.lo-zone-photo').hidden = saga; if (!saga && etaitSaga) voirPochette(); }   // une saga : une couverture par tome
@@ -683,7 +678,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const n = carteDe(ev); if (!n) return;
     const p = partieN(n); if (!p) return;
     if (ev.target.name === 'pphoto') { const f = ev.target.files[0]; if (f) photoEnCours = choisirPhotoTome(p, f).then(() => { voirPhotoTome(); planifier(); }).catch(() => {}); return; }
-    const poss = ev.target.closest('.lo-possession'); if (poss) { Object.assign(p, lireOrigine(poss, nomsTome, { ...e, ...p })); return planifier(); }
+    const poss = ev.target.closest('.lo-possession'); if (poss) { Object.assign(p, lireOrigine(poss, nomsTome)); return planifier(); }
     if (ev.target.name?.startsWith('pstatut')) {
       p.statut = ev.target.value;
       if (p.statut === 'En cours' && !p.debut) p.debut = aujourdhui();
@@ -779,7 +774,7 @@ export function ouvrirElement(svg, genre, element, apres) {
     const statut = form.statut.value;
     const seul = !genre.sansParties && !aEpisodes(typeActuel()) && volumes === 1;
     const n = { ...e, titre, statut, note: seul ? (parties[1]?.note ?? null) : (aEpisodes(typeActuel()) || volumes > 1) ? noteGlobale({ saisons: aEpisodes(typeActuel()) ? saisons : null, volumes, parties }) : Number(form.note.value) || null, avis: seul ? (parties[1]?.avis ?? '') : form.avis.value.trim(), modifie: Date.now(),
-      genre: form.genre.value || null, ...(genre.nature === 'livre' ? lireOrigine(possession, noms, e) : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
+      genre: form.genre.value || null, ...(genre.nature === 'livre' ? lireOrigine(possession, noms) : {}), ...(genre.types ? { type: form.type.value, saison: Number(form.saison.value) || 1, episode: Number(form.episode.value) || 1 } : { auteur: form.auteur.value.trim(), pagesLues: form.pagesLues.value === '' ? null : Number(form.pagesLues.value), pagesTotales: Number(form.pagesTotales.value) || null }),
       ...sauverGrilles(), corbeille: corbeille.length ? corbeille : null,
       etiquettes: [...new Set([...[...form.querySelectorAll('[name=etiquette]:checked')].map((c) => c.value), ...form.nouvelleEtiquette.value.split(',').map((t) => t.trim()).filter(Boolean)])],
       debut: form.debut.value || null, fin: form.fin.value || null, sortie: form.sortie.value || null, lien: form.lien.value.trim(), ...(aide?.garder() ?? {}), ...(genre.types ? { duree: Number(form.duree.value) || null, avec } : {}),
@@ -790,9 +785,7 @@ export function ouvrirElement(svg, genre, element, apres) {
   async function sauver() {
     if (annule) return;
     const n = construire(); if (!n) return;
-    for (const x of [n, ...Object.values(n.parties ?? {})]) if (x?.offertPar && !x.offertParId) {   // toute personne nommée a sa fiche dans Contacts
-      const c = await (await import('../relations/contacts.js')).contactDeNom(x.offertPar); x.offertParId = c.id; x.offertPar = nomPers(c); if (!personnes.includes(c)) personnes.push(c);
-    }
+    for (const x of [n, ...Object.values(n.parties ?? {})]) if (x && (x.offertParId || x.offertPar) && (!x.offertParNoms?.length || idsDonneurs(x).some((id) => id.startsWith('nouveau:')))) { const l = await lireDonneurs(idsDonneurs(x)); if (l.offertParId) Object.assign(x, l); }   // toute personne nommée a sa fiche dans Contacts
     await enregistrerObjet(n); sauvee = true;
     Object.assign(e, n);
   }

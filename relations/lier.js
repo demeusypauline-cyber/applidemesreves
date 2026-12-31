@@ -4,6 +4,7 @@
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, supprimerObjet } from '../garde-robe/donnees.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
+import { racine } from '../garde-robe/deviner.js';
 import { photoAbsente } from '../garde-robe/synchro.js';
 import { completerNotes, sansNotes } from '../beaute/notes-parfum.js';
 
@@ -29,12 +30,11 @@ const plat = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0
 const compris = (court, long) => plat(court).split(' ').length > 1 && ` ${plat(long)} `.includes(` ${plat(court)} `);
 const pareil = (a, b) => !!plat(a) && plat(a) === plat(b);
 // catégorie d'habit lue dans le titre (« Robe longue fleurie » → Robe) : elle range la pièce dans la bonne ligne des tenues
-const AUTRES_NOMS = { jean: 'Jeans', manteau: 'Manteaux', veste: 'Vestes', blazer: 'Vestes', collier: 'Colliers', ceinture: 'Ceintures', collant: 'Collants', basket: 'Chaussures', botte: 'Chaussures', bottine: 'Chaussures', sandale: 'Chaussures', escarpin: 'Chaussures', mocassin: 'Chaussures', ballerine: 'Chaussures', chaussure: 'Chaussures', sneaker: 'Chaussures', tee: 'T-shirt', top: 'T-shirt', pantacourt: 'Pantalon' };
-export function categorieDe(titre) {
-  const t = ` ${plat(titre)} `, trouve = [...CATEGORIES].sort((a, b) => b.length - a.length).find((c) => t.includes(` ${plat(c)} `) || t.includes(` ${plat(c)}s `));
-  if (trouve) return trouve;
-  const mot = Object.keys(AUTRES_NOMS).find((m) => t.includes(` ${m} `) || t.includes(` ${m}s `) || t.includes(` ${m}x `));
-  return mot && CATEGORIES.includes(AUTRES_NOMS[mot]) ? AUTRES_NOMS[mot] : '';
+const AUTRES_NOMS = { Jeans: 'jean|denim', Manteaux: 'manteau|coat|trench|doudoune|parka|caban', Vestes: 'veste|blazer|blouson|perfecto|jacket', Colliers: 'collier|necklace|pendentif|sautoir', "Boucles d'oreilles": "boucle d oreille|boucle oreille|earring|creole", Ceintures: 'ceinture|belt', Collants: 'collant|tights', Chaussures: 'chaussure|basket|botte|bottine|sandale|escarpin|mocassin|ballerine|sneaker|boot|shoe|espadrille|tong|claquette|mule|derbie|derby|loafer', Robe: 'dress|robette', Jupe: 'skirt', Pantalon: 'pantacourt|chino|cargo|trouser|pant', Pull: 'sweater|chandail', Sweat: 'hoodie|sweatshirt|sweat shirt', Cardigan: 'cardi', Short: 'bermuda|cycliste', Legging: 'leggin', Pyjama: 'nuisette|chemise de nuit|pajama|pyjashort', 'Maillot de bain': 'bikini|monokini|swimsuit', Débardeur: 'caraco|tank top|marcel', Blouse: 'tunique', Chemise: 'shirt|surchemise', Sac: 'sacoche|cabas|tote bag|bag|pochette|besace', 'Accessoires de cheveux': 'barrette|chouchou|serre tete|headband|pince a cheveux|pince cheveux', 'T-shirt': 'tee|tee shirt|top' };
+const enRacines = (t) => plat(t).split(' ').map(racine).join(' ');
+export function categorieDe(titre) {   // le nom d'habit écrit en premier dans le titre ; au même endroit, le plus long (« Jupe-short » avant « Jupe »)
+  const t = ` ${enRacines(titre)} `, l = [...CATEGORIES.map((c) => [c, c]), ...Object.entries(AUTRES_NOMS).filter(([c]) => CATEGORIES.includes(c)).flatMap(([c, m]) => m.split('|').map((x) => [c, x]))];
+  return l.map(([c, nom]) => ({ c, n: enRacines(nom) })).map((x) => ({ ...x, i: x.n ? t.indexOf(` ${x.n} `) : -1 })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i || b.n.length - a.n.length)[0]?.c ?? '';
 }
 // La sphère d'une idée ajoutée par lien : seulement si la boutique ou le titre ne laisse pas de doute, sinon aucune (je choisis alors moi-même)
 const PARFUM = /\b(eau de (parfum|toilette|cologne)|extrait de parfum|parfum)\b/, MAQUILLAGE = /\b(mascara|rouge a levres|fond de teint|gloss|eye ?liner|blush|bronzer|highlighter|palette|fard|correcteur|anti ?cernes|crayon (yeux|levres)|poudre)\b/, SOIN = /\b(serum|creme (solaire|hydratante|visage|de jour|de nuit)|nettoyant|demaquillant|exfoliant|gommage|tonique|contour des yeux|spf ?\d*)\b/;

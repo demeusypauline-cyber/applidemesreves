@@ -4,8 +4,9 @@ import { deuxPhotos } from '../garde-robe/camera.js';
 import { assister, apiPhoto, SANS_NOM } from '../garde-robe/photo-infos.js';
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
-import { champContact, contactDe } from '../relations/cadeaux.js';
-import { contactsVisibles, nomComplet } from '../relations/contacts.js';
+import { champDonneurs } from '../relations/cadeaux.js';
+import { choisis, lireDonneurs } from '../relations/donneurs.js';
+import { contactsVisibles } from '../relations/contacts.js';
 import { lienValide } from '../relations/envies.js';
 import { ficheDemandee } from '../garde-robe/cible.js';
 
@@ -57,7 +58,7 @@ async function ouvrirObjet(svg, element, objets, apres, piece = null) {
     ${lienValide(o.lien ?? '') ? `<a class="gr-pilule gr-pilule-claire" href="${echapper(o.lien)}" target="_blank" rel="noopener noreferrer">${svg('lien')}<span>Ouvrir le lien</span></a>` : ''}
     <label class="gr-champ">Note<textarea name="note" rows="3">${echapper(o.note ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="mo-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
-  dlg.querySelector('[data-contact]').replaceWith(champContact(contacts, o.offertParId, 'Offert par'));
+  dlg.querySelector('[data-contact]').replaceWith(champDonneurs(contacts, o));
   const form = dlg.querySelector('form'), apercu = form.querySelector('#mo-apercu'), retirer = form.querySelector('#mo-retirer-photo'); let photo = null;   // nouvelle image (Blob) ou 'retirer'
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('lampe'); retirer.hidden = !url; };
   const aide = assister(form, svg, { o, champs: { nom: 'nom', prix: 'prix' }, entree: form.querySelector('#mo-fichier'), photo: apiPhoto(apercu, o, () => photo, (v) => { photo = v; }, montrer) });
@@ -66,9 +67,9 @@ async function ouvrirObjet(svg, element, objets, apres, piece = null) {
   retirer.addEventListener('click', () => { photo = 'retirer'; montrer(''); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const nom = form.nom.value.trim(); if (!element && !nom && !photo && !form.lien.value.trim() && !form.note.value.trim()) return dlg.close(); if (form.dataset.envoi) return; form.dataset.envoi = '1';
-    const c = await contactDe(form.contact.value), prix = Number(form.prix.value.replace(/[^\d,.]/g, '').replace(',', '.')) || null;
+    const donneurs = await lireDonneurs(choisis(form.contact)), prix = Number(form.prix.value.replace(/[^\d,.]/g, '').replace(',', '.')) || null;
     if (photo === 'retirer') await enregistrerPhoto(o.id, null); else if (photo) await enregistrerPhoto(o.id, photo);
-    const fiche = { ...o, nom: nom || SANS_NOM, sansNom: !nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : '', lien: form.lien.value.trim(), note: form.note.value.trim(),
+    const fiche = { ...o, nom: nom || SANS_NOM, sansNom: !nom, piece: form.piece.value.trim(), prix, dateAchat: form.dateAchat.value || null, ...donneurs, lien: form.lien.value.trim(), note: form.note.value.trim(),
       ...(photo === 'retirer' ? { photoMaj: null } : photo ? { photoMaj: Date.now() } : {}), modifie: Date.now() };
     await enregistrerObjet(fiche); dlg.close(); apres(element ? undefined : fiche);
   });

@@ -5,6 +5,7 @@ import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
 import { livresSepares, GENRES } from '../loisir/collection.js';
 import { contactsVisibles, nomComplet, aujourdhui, trouverContact, nouveauContact } from './contacts.js';
+import { choixDonneurs, choisis, lireDonneurs, idsDonneurs, donneursDe, enListe } from './donneurs.js';
 
 const bas = (t) => String(t ?? '').trim().toLocaleLowerCase('fr');
 const trier = (l) => l.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.titre.localeCompare(b.titre, 'fr'));
@@ -12,29 +13,29 @@ export const dateCadeau = (d) => (d ? new Date(d + 'T12:00').toLocaleDateString(
 
 export async function cadeaux() {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime), contacts = new Map(tous.filter((o) => o.nature === 'contact').map((c) => [c.id, c])), listes = new Map(tous.filter((o) => o.nature === 'envie-liste').map((l) => [l.id, l]));
-  const donneur = (o) => contacts.get(o.offertParId) ?? trouverContact([...contacts.values()], o.offertPar);
+  const noter = (l, nom = '') => ({ personne: l[0]?.id ?? null, personnes: l.map((c) => c.id), qui: l.length ? enListe(l.map(nomComplet)) : nom });   // un cadeau à plusieurs : une seule ligne, chez chacun
+  const donneurs = (o) => { const l = idsDonneurs(o).map((id) => contacts.get(id)).filter(Boolean), c = l.length ? null : trouverContact([...contacts.values()], o.offertPar); return c ? [c] : l; };
   const parId = new Map(tous.map((o) => [o.id, o])), recus = [], offerts = [], dejaVus = new Set();
   for (const i of tous) {
     if (i.nature !== 'envie-idee' || (i.statut ? i.statut !== 'achete' : !i.offert)) continue;
     const l = listes.get(i.liste); if (!l) continue;
-    const c = l.personne === 'moi' ? donneur(i) : contacts.get(l.personne); if (!c && !(l.personne === 'moi' && i.offertPar)) continue;
-    const x = { id: i.id, idee: i, liste: l, titre: i.titre, date: i.offertLe ?? null, personne: c?.id ?? null, qui: c ? nomComplet(c) : i.offertPar, photo: i.photoMaj ? i.id : parId.get(i.lie)?.photoMaj ? i.lie : null, photoUrl: i.photoUrl };
+    const q = l.personne === 'moi' ? donneurs(i) : [contacts.get(l.personne)].filter(Boolean); if (!q.length && !(l.personne === 'moi' && i.offertPar)) continue;
+    const x = { id: i.id, idee: i, liste: l, titre: i.titre, date: i.offertLe ?? null, ...noter(q, i.offertPar), photo: i.photoMaj ? i.id : parId.get(i.lie)?.photoMaj ? i.lie : null, photoUrl: i.photoUrl };
     if (l.personne === 'moi') { recus.push(x); if (i.lie) dejaVus.add(i.lie); } else offerts.push(x);
   }
   for (const o of tous.flatMap((x) => (x.nature === 'livre' ? livresSepares(x, GENRES.livres) : [x]))) {   // une saga : chaque tome avec la personne qui l'a offert
     if (dejaVus.has(o.id) || o.nature === 'envie-idee' || o.nature === 'contact' || !(o.offertParId || o.offertPar) || !(o.intitule || ['livre', 'objet-maison'].includes(o.nature))) continue;
-    const c = donneur(o);
-    recus.push({ id: o.id, page: o.nature === 'objet-maison' ? '#/maison/objets' : o.nature === 'livre' ? '#/cinematheque/livres' : '#/garde-robe/dressing', titre: o.intitule || o.etiquette || o.titre || o.nom, date: o.dateAchat || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : o.offertPar, photo: o.photoMaj ? o.id : null });
+    recus.push({ id: o.id, page: o.nature === 'objet-maison' ? '#/maison/objets' : o.nature === 'livre' ? '#/cinematheque/livres' : '#/garde-robe/dressing', titre: o.intitule || o.etiquette || o.titre || o.nom, date: o.dateAchat || null, ...noter(donneurs(o), o.offertPar), photo: o.photoMaj ? o.id : null });
   }
-  for (const o of tous) if (o.nature === 'offert') { const c = contacts.get(o.personne); recus.push({ id: o.id, fiche: o, titre: o.note || 'Offert', date: o.date || null, personne: c?.id ?? null, qui: c ? nomComplet(c) : '' }); }   // le registre en texte
+  for (const o of tous) if (o.nature === 'offert') recus.push({ id: o.id, fiche: o, titre: o.note || 'Offert', date: o.date || null, ...noter((o.personnes?.length ? o.personnes : [o.personne]).map((id) => contacts.get(id)).filter(Boolean)) });   // le registre en texte
   return { recus: trier(recus), offerts: trier(offerts) };
 }
 
 // « De qui / à qui » : recherche dans mes contacts (prénom, nom ou surnom), et création si la personne n'existe pas (voir liste-deroulante.js).
 export const optionsContacts = (contacts, choisi) => `<option value=""></option>${[...contacts].sort((a, b) => nomComplet(a).localeCompare(nomComplet(b), 'fr')).map((c) => `<option value="${c.id}" ${c.id === choisi ? 'selected' : ''}>${echapper(nomComplet(c))}${c.surnom ? ` (${echapper(c.surnom)})` : ''}</option>`).join('')}`;
-export function champContact(contacts, choisi, titre) {
-  const f = document.createElement('label'); f.className = 'gr-champ ev-contact';
-  f.innerHTML = `<span class="ev-contact-titre">${titre}</span><select name="contact" data-recherche data-creer="contact">${optionsContacts(contacts, choisi)}</select>`; return f;
+// « Offert par » : le même champ que « De qui », où je choisis plusieurs personnes
+export function champDonneurs(contacts, o, titre = 'Offert par') {
+  const f = document.createElement('label'); f.className = 'gr-champ ev-contact'; f.innerHTML = `<span class="ev-contact-titre">${titre}</span>${choixDonneurs(contacts, idsDonneurs(o))}`; return f;
 }
 // la personne choisie (créée si elle est nouvelle), ou null
 export async function contactDe(valeur) {
@@ -63,7 +64,7 @@ export async function ouvrirCadeau(svg, personne, listeDe, apres) {
     <label class="gr-champ">Date<input name="date" type="date" value="${aujourdhui()}"></label></div>
     <p class="ev-statut" role="status" hidden></p>
     <div class="gr-actions"><span></span><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
-  d.querySelector('#ev-cadeau-qui').replaceWith(champContact(contacts, personne, 'Offert par'));
+  d.querySelector('#ev-cadeau-qui').replaceWith(champDonneurs(contacts, { offertParId: personne }));
   const f = d.querySelector('form'), etat = f.querySelector('[role=status]');
   f.addEventListener('change', async (e) => {
     if (e.target.name === 'sens') f.querySelector('.ev-contact-titre').textContent = f.sens.value === 'recu' ? 'Offert par' : 'Offert à';
@@ -74,11 +75,13 @@ export async function ouvrirCadeau(svg, personne, listeDe, apres) {
     e.preventDefault(); if (f.dataset.envoi) return;
     const titre = f.titre.value.trim(); if (!titre) return;
     if (!f.contact.value) { etat.hidden = false; etat.textContent = 'Choisis une personne'; return; }
-    f.dataset.envoi = '1'; const c = await contactDe(f.contact.value); if (!c) { delete f.dataset.envoi; return; }
-    const recu = f.sens.value === 'recu'; if (recu && !photo) { await enregistrerObjet({ id: nouvelId(), nature: 'offert', note: titre, personne: c.id, date: f.date.value || aujourdhui(), heure: new Date().toTimeString().slice(0, 5), cree: Date.now(), modifie: Date.now() }); d.close(); apres?.(); return; }   // sans photo : une ligne du registre
-    const l = await listeDe(recu ? 'moi' : c.id), t = Date.now(), id = nouvelId();
-    await enregistrerObjet({ id, nature: 'envie-idee', liste: l.id, titre, genre: 'precis', liens: [], notes: '', statut: 'achete', offert: true, offertLe: f.date.value || null, ...(recu ? { offertParId: c.id, offertPar: nomComplet(c) } : {}), coeurs: 0, tags: [], ...(photo ? { photoMaj: t } : {}), cree: t, modifie: t });
+    f.dataset.envoi = '1'; const qui = await lireDonneurs(choisis(f.contact)), ids = qui.offertParIds; if (!ids.length) { delete f.dataset.envoi; return; }
+    const recu = f.sens.value === 'recu'; if (recu && !photo) { await enregistrerObjet({ id: nouvelId(), nature: 'offert', note: titre, personne: ids[0], personnes: ids, date: f.date.value || aujourdhui(), heure: new Date().toTimeString().slice(0, 5), cree: Date.now(), modifie: Date.now() }); d.close(); apres?.(); return; }   // sans photo : une ligne du registre
+    for (const [n, qui2] of (recu ? ['moi'] : ids).entries()) {   // offert à plusieurs : dans la liste de chacun
+    const l = await listeDe(qui2), t = Date.now() + n, id = nouvelId();
+    await enregistrerObjet({ id, nature: 'envie-idee', liste: l.id, titre, genre: 'precis', liens: [], notes: '', statut: 'achete', offert: true, offertLe: f.date.value || null, ...(recu ? donneursDe(qui) : {}), coeurs: 0, tags: [], ...(photo ? { photoMaj: t } : {}), cree: t, modifie: t });
     if (photo) await enregistrerPhoto(id, photo);
+    }
     d.close(); apres?.();
   });
   d.showModal(); f.titre.focus();

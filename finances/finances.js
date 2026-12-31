@@ -2,7 +2,7 @@
 // Natures (rangées avec les objets de la garde-robe ; chiffrées avant l'envoi vers Drive, jamais dans la recherche) :
 //   « depense » {montant, categorie, sous, date, note, ticket, articles} · « enveloppe » {id « env-<catégorie> » ou « env-<catégorie>/<sous> », categorie, sous, prevu} · « abonnement », « dette », « reglement » : voir comptes.js · « finance-categories » : voir categories.js
 //   « revenu » {montant, note, date} : argent reçu en plus du revenu mensuel · « epargne » {nom, objectif, verse, date (facultative)} · « finance-reglage » {id « finance-reglage », revenu, masquer}
-import { brancherIntitule, memoire } from './intitules.js';
+import { brancherIntitule, suivreIntitule, devineur } from './intitules.js';
 import { echapper, supprimerAnnulable, informer, annulable, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { droite } from '../sante/statistiques.js';
@@ -17,7 +17,7 @@ import { champType, brancherType, finirType, base } from './types.js';
 import { rechercheArgent } from './recherche.js';
 import { compteBitcoin, BITCOIN } from './bitcoin.js';
 import { brancherSelection } from './selection.js';
-import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper, pastille, GENS } from './categories.js';
+import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper, pastille, vague, GENS } from './categories.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const auj = () => iso(new Date());
@@ -137,7 +137,7 @@ export function horsDepenses(donnees) {
 export async function ouvrirRevenu(svg, r, apres, { lu, ou, remplace } = {}) {
   const { comptes, cats } = await charger(), v = r ?? lu; fenetre(svg, 'fi-dlg-recu', r ? 'Revenu' : 'Nouveau revenu', `${r || remplace ? champType('revenu', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!r)}${choixCategorie(svg, cats, v?.categorie || 'Revenu', v?.sous, true)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>`, { intitule: v?.note ?? '', existant: !!r, apres, supprimer: () => supprimerAnnulable(r, 'Argent reçu', svg),
       enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { ...base(remplace), nature: 'revenu' }), montant, note: f.note.value.trim(), ...categorieChoisie(f), ...lireHeureEtCompte(f), detail: f.detail.value.trim(), date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
-  const f = document.querySelector('#fi-dlg-recu form'), suivre = brancherCategorie(f, cats); brancherIntitule(f, { svg, cats, genre: 'revenu', suivre: v ? null : (c, s) => suivre(c, s) });
+  const f = document.querySelector('#fi-dlg-recu form'), suivre = brancherCategorie(f, cats); brancherIntitule(f, { svg, cats, genre: 'revenu', suivre: v && !vague(v) ? null : suivre });
   if (f.type) f.type.dataset.revenu = '1'; brancherType(f, { svg, d: r, remplace, apres });
 }
 // lu : ce qu'une phrase a déjà rempli ; ou : le compte filtré ; remplace : la transaction qui change de type
@@ -157,7 +157,7 @@ export async function ouvrirDepense(svg, d, apres, { lu, ou, remplace } = {}) {
   const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
   offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) });
   partage = brancherPartage(form, { svg, gens, rendre: !!d, parts: liees.map((x) => ({ personne: x.personne, part: x.montant, rendu: etats.get(x.personne)?.fini })) });
-  brancherIntitule(form, { svg, cats, genre: 'depense', suivre: d || lu ? null : suivre });
+  brancherIntitule(form, { svg, cats, genre: 'depense', suivre: v && !vague(v) ? null : suivre });
   brancherType(form, { svg, d, remplace, apres, gens: () => partage.personnes() });
 }
 export async function afficherDepenses(conteneur, svg) {
@@ -200,8 +200,8 @@ export async function afficherDepenses(conteneur, svg) {
       conteneur.querySelector('#fi-chercher-fin').onclick = () => { cherche = null; montres = 40; if (adresse.startsWith('cherche:')) history.replaceState(history.state, '', '#/finances/depenses'); dessiner(); }; }
     conteneur.querySelector('#fi-phrase').onsubmit = async (ev) => {
       ev.preventDefault(); const champ = ev.target.phrase, texte = champ.value.trim(); if (!texte) return champ.focus();
-      const deja = Object.fromEntries([...memoire(await tousLesObjets(), 'depense', cats)].filter(([, x]) => x.categorie).map(([k, x]) => [k, `${x.categorie}/${x.sous ?? ''}`]));   // déjà écrit : même rangement que la dernière fois
-      const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats: { ...cats, regles: { ...deja, ...cats.regles } }, auj: auj() }); champ.value = ''; champ.blur();
+      const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats, auj: auj() }); champ.value = ''; champ.blur();
+      if (['depense', 'dette'].includes(lu.type)) Object.assign(lu, devineur(await tousLesObjets(), 'depense', cats)(lu.note));   // rangé comme mes autres titres
       if (lu.type === 'revenu') return ouvrirRevenu(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'depense') return ouvrirDepense(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu); if (lu.type === 'offert') return (await import('../relations/offerts.js')).ouvrirOffert(svg, null, gens, () => { dessiner(); informer('Noté dans tes cadeaux'); }, lu);
       const p = (await charger()).soldes.find((x) => x.personne === lu.personne); if (!p?.net || (p.net > 0) !== (lu.sens === 'doit')) return informer('Rien à rembourser avec cette personne'); rembourser(svg, p, dessiner, lu);
     };
@@ -252,7 +252,8 @@ export async function afficherAbonnements(conteneur, svg) {
         await enregistrerObjet(n); },
       supprimer: () => supprimerAnnulable(a, a.nom, svg) });
       const f = document.querySelector('#fi-dlg-abo form');
-      brancherCategorie(f, cats); partage = brancherPartage(f, { svg, gens, parts: anciennes, change: (l) => { f.querySelector('.fi-partage').hidden = !l.length; } });
+      const suivre = brancherCategorie(f, cats); if (!a || vague(a)) suivreIntitule(f, f.nom, tousLesObjets().then((tous) => devineur(tous, 'depense', cats)), suivre);
+      partage = brancherPartage(f, { svg, gens, parts: anciennes, change: (l) => { f.querySelector('.fi-partage').hidden = !l.length; } });
     };
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-abo]').forEach((b) => { b.onclick = () => ouvrir(abonnements.find((x) => x.id === b.dataset.abo)); });

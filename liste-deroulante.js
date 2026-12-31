@@ -11,7 +11,7 @@ const fermer = () => { if (!ouverte) return; ouverte.liste.hidden = true; ouvert
 function libelle(sel) { const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; }
 
 function ameliorer(sel) {
-  if (sel.dataset.ld || sel.multiple || sel.size > 1 || sel.closest('[data-natif]')) return;
+  if (sel.dataset.ld || (sel.multiple && !('recherche' in sel.dataset)) || sel.size > 1 || sel.closest('[data-natif]')) return;
   if (!document.documentElement.classList.contains('integre') && aChercher(sel)) return rechercher(sel);
   sel.dataset.ld = '1';
   const cadre = document.createElement('div'); cadre.className = 'ld';
@@ -66,11 +66,12 @@ function rechercher(sel) {
   const choix = () => [...sel.options].filter((o) => o.value && o.textContent.trim());
   const trouves = () => { const m = plat(champ.value); return m ? choix().filter((o) => !o.disabled && contient(o.textContent, m)).sort((a, b) => plat(b.textContent).startsWith(m) - plat(a.textContent).startsWith(m)) : []; };
   const exact = () => choix().find((o) => plat(o.textContent) === plat(champ.value));
-  const prendre = (valeur) => { champ.value = ''; descripteur.set.call(sel, valeur); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+  const plusieurs = sel.multiple, choisis = () => [...sel.selectedOptions].filter((o) => o.value);   // « multiple » : chaque toucher ajoute ou retire une personne
+  const prendre = (valeur, oui = true) => { champ.value = ''; if (plusieurs) { const o = [...sel.options].find((x) => x.value === valeur); if (o) o.selected = oui; } else descripteur.set.call(sel, valeur); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
   const creer = () => { const nom = champ.value.trim().replace(/\s+/g, ' '), v = creable === 'contact' ? 'nouveau:' + nom : nom; sel.add(new Option(nom, v)); prendre(v); };
   const maj = () => {
-    const vu = sel.options[sel.selectedIndex], l = trouves().filter((o) => o !== vu).slice(0, MAX);
-    zone.replaceChildren(...[...(vu?.value ? [vu] : []), ...l].map((o) => { const b = bouton(o.textContent.trim(), 'gr-puce'); b.dataset.v = o.value; b.setAttribute('aria-pressed', String(o === vu)); return b; }));
+    const vus = choisis(), l = trouves().filter((o) => !vus.includes(o)).slice(0, MAX);
+    zone.replaceChildren(...[...vus, ...l].map((o) => { const b = bouton(o.textContent.trim(), 'gr-puce'); b.dataset.v = o.value; b.setAttribute('aria-pressed', String(vus.includes(o))); return b; }));
     if (creable && champ.value.trim() && !exact()) { const b = bouton('', 'lo-creer'); b.dataset.creer = ''; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="2" stroke-linecap="round">${icones.plus}</svg><span></span>`; b.lastChild.textContent = champ.value.trim(); b.setAttribute('aria-label', `Ajouter ${champ.value.trim()}`); zone.append(b); }
     zone.hidden = !zone.children.length; champ.disabled = sel.disabled;
   };
@@ -87,7 +88,7 @@ function rechercher(sel) {
   zone.addEventListener('click', (e) => {
     e.preventDefault(); if (e.target.closest('[data-creer]')) return creer();
     const b = e.target.closest('[data-v]'); if (!b) return;
-    if (b.getAttribute('aria-pressed') !== 'true') prendre(b.dataset.v); else if ([...sel.options].some((o) => !o.value)) prendre('');   // retoucher le choix le retire, si le champ peut rester vide
+    if (b.getAttribute('aria-pressed') !== 'true') prendre(b.dataset.v); else if (plusieurs) prendre(b.dataset.v, false); else if ([...sel.options].some((o) => !o.value)) prendre('');   // retoucher le choix le retire, si le champ peut rester vide
   });
   sel.form?.addEventListener('submit', () => { if (sel.isConnected) conclure(); }, true);
 }

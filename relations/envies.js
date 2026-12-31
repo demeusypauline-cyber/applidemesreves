@@ -8,7 +8,9 @@ import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId,
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
 import { apercuLien, completerLecture, enClair } from '../garde-robe/synchro.js';
 import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe, sphereDe, sansBoutique } from './lier.js';
-import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './cadeaux.js';
+import { cadeaux, htmlCadeaux, ouvrirCadeau, champDonneurs } from './cadeaux.js';
+import { suivreTitre } from '../garde-robe/deviner.js';
+import { choisis, lireDonneurs, donneursDe, memesDonneurs } from './donneurs.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages, ajouterCategorie } from '../garde-robe/reglages.js';
 import { ficheDemandee } from '../garde-robe/cible.js';
@@ -289,7 +291,7 @@ export async function afficherEnvies(conteneur, svg) {
 // La fiche liée (habit, livre) dit aussi de qui elle vient.
 async function direDonneur(i) {
   const o = ['habit', 'livre', 'maison'].includes(i.sphere) && i.lie ? await relire(i.lie) : null; if (!o) return;
-  await enregistrerObjet({ ...o, offertParId: i.offertParId ?? null, offertPar: i.offertPar ?? '', ...(['habit', 'maison'].includes(i.sphere) && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: i.sphere === 'maison' ? (o.modifie ?? 0) + 1 : Date.now() });   // maison : la fiche reste « intacte », pour qu'« annuler » l'enlève
+  await enregistrerObjet({ ...o, ...donneursDe(i), ...(['habit', 'maison'].includes(i.sphere) && i.offertLe ? { dateAchat: i.offertLe } : {}), modifie: i.sphere === 'maison' ? (o.modifie ?? 0) + 1 : Date.now() });   // maison : la fiche reste « intacte », pour qu'« annuler » l'enlève
 }
 // Le rond « acheté » : coché = Acheté ; décoché = le statut d'avant (à défaut : souhaité pour moi, idée pour les autres)
 async function marquerAchete(i, achete, svg) {
@@ -302,17 +304,17 @@ async function changerAchat(i, achete, svg) {
   // la question d'abord : tant que je n'ai pas répondu, rien n'est enregistré ; × annule tout
   let choisie = null;
   if (aMoi && achete) {
-    const bloc = document.createElement('div'); bloc.className = 'gr-deux ev-qui-quand'; bloc.append(champContact(await contactsVisibles(), i.offertParId, 'Offert par'));
+    const bloc = document.createElement('div'); bloc.className = 'gr-deux ev-qui-quand'; bloc.append(champDonneurs(await contactsVisibles(), i));
     bloc.insertAdjacentHTML('beforeend', `<label class="gr-champ">Date<input name="offertLe" type="date" value="${aujourdhui()}"></label>`);
     const sphere = await demanderAchat(svg, i.titre, bloc, !SPHERES[i.sphere]); if (sphere === null) return false;
-    const choix = bloc.querySelector('[name=contact]'), c = await contactDe((choix.conclure?.(), choix.value));   // un nom écrit mais pas touché compte aussi
-    choisie = { offertLe: bloc.querySelector('[name=offertLe]').value || aujourdhui(), offertParId: c?.id ?? null, offertPar: c ? nomComplet(c) : null, ...(sphere ? { sphere, ...(sphere === 'habit' ? { categorie: categorieDe(i.titre) } : {}) } : {}) };
+    const choix = bloc.querySelector('[name=contact]'), qui = await lireDonneurs((choix.conclure?.(), choisis(choix)));   // un nom écrit mais pas touché compte aussi
+    choisie = { offertLe: bloc.querySelector('[name=offertLe]').value || aujourdhui(), ...qui, ...(sphere ? { sphere, ...(sphere === 'habit' ? { categorie: categorieDe(i.titre) } : {}) } : {}) };
   }
-  let n = { ...((await relire(i.id)) ?? i), statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : { offertParId: null, offertPar: null }), ...choisie, modifie: Date.now() };
+  let n = { ...((await relire(i.id)) ?? i), statut: st, offert: achete, offertLe: achete ? aujourdhui() : null, ...(achete ? { avant: statutDe(i) } : donneursDe(null)), ...choisie, modifie: Date.now() };
   await enregistrerObjet(n);
   if (!aMoi) return true;
   n = await lierIdee(n, achete, i, acheteAvant);
-  if ((n.offertParId ?? null) !== (i.offertParId ?? null) || (achete && n.offertLe !== aujourdhui())) await direDonneur(n);
+  if (!memesDonneurs(n, i) || (achete && n.offertLe !== aujourdhui())) await direDonneur(n);
   return true;
 }
 
@@ -503,7 +505,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     <label class="gr-champ">Note<textarea name="notes" rows="3">${echapper(i.notes ?? '')}</textarea></label>
     <div class="gr-actions">${element ? `<button type="button" class="gr-icone gr-icone-discrete" id="ev-supprimer" aria-label="Supprimer">${svg('corbeille')}</button>` : '<span></span>'}<span></span>
       <button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
-  dlg.querySelector('[data-contact]')?.replaceWith(champContact(tous.filter((o) => !o.supprime && o.nature === 'contact'), i.offertParId, 'Offert par'));
+  dlg.querySelector('[data-contact]')?.replaceWith(champDonneurs(tous.filter((o) => !o.supprime && o.nature === 'contact'), i));
   const form = dlg.querySelector('form'), statut = form.querySelector('#ev-statut');
   let coeurs = i.coeurs ?? 0, photo = null;   // photo : nouvelle image (Blob) ou 'retirer'
   const genreChoisi = () => form.genre.value || 'general';
@@ -524,6 +526,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (e.target.name !== 'sphere') return; const habit = e.target.value === 'habit';
     form.querySelector('#ev-categorie').hidden = !habit; if (habit && !form.categorie.value) form.categorie.value = categorieDe(form.titre.value);
   });
+  suivreTitre(form.titre, form.categorie, (t) => (form.sphere?.value === 'habit' ? categorieDe(t) : ''));
   form.querySelector('#ev-voir-lie')?.addEventListener('click', async () => {
     if (!(await enregistrer())) return; dlg.close();
     if (i.sphere === 'parfum') try { sessionStorage.setItem('reves-parfum-ouvrir', i.lie); } catch { /* non gardé */ }
@@ -580,8 +583,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (!dlg.open || !form.isConnected) return null;   // fermé avec × pendant l'attente
     const titre = form.titre.value.trim(); if (!titre) return null;
     const prix = Number(String(form.prix.value).replace(/\s/g, '').replace(',', '.')), genre = genreChoisi(), st = form.querySelector('[name=statut]:checked')?.value ?? 'souhaite';
-    const donneur = st === 'achete' && liste.personne === MOI ? await contactDe(form.contact.value) : null;
-    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, genre, statut: st, offert: st === 'achete', offertLe: (st === 'achete' && form.offertLe.value) || null, ...(liste.personne === MOI ? { offertParId: donneur?.id ?? null, offertPar: donneur ? nomComplet(donneur) : null } : {}),
+    const donneurs = st === 'achete' && liste.personne === MOI ? await lireDonneurs(choisis(form.contact)) : donneursDe(null);
+    const n = { ...i, titre, prix: prix > 0 ? prix : null, liens: liensDe(form.liens.value), notes: form.notes.value.trim(), coeurs, genre, statut: st, offert: st === 'achete', offertLe: (st === 'achete' && form.offertLe.value) || null, ...(liste.personne === MOI ? donneurs : {}),
       parent: genre === 'precis' ? (i.parent || null) : null, modifie: Date.now(),
       ...(form.querySelector('#ev-sphere') ? { sphere: (genre === 'precis' && form.sphere.value) || null, categorie: (form.sphere.value === 'habit' && form.categorie.value) || null } : {}),
       ...(photo === 'retirer' ? { photoMaj: null, photoUrl: null } : photo ? { photoMaj: Date.now() } : {}) };
@@ -590,7 +593,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (photo === 'retirer') await enregistrerPhoto(i.id, null); else if (photo) await enregistrerPhoto(i.id, photo);
     if (liste.personne !== MOI) return n;
     const apresLien = await lierIdee(n, st === 'achete', element ?? {}, !!element && statutDe(element) === 'achete');
-    if ((n.offertParId ?? null) !== (element?.offertParId ?? null)) await direDonneur(apresLien);
+    if (!memesDonneurs(n, element)) await direDonneur(apresLien);
     return apresLien;
   }
   form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (form.dataset.envoi) return; form.dataset.envoi = '1'; const n = dlg.open && await enregistrer(); delete form.dataset.envoi; if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });

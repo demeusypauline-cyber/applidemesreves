@@ -14,7 +14,8 @@ const DEPART = [['Manger|couverts|#EF5350', 'Crous|assiette|#EF5350', 'Fastfood|
   ['Revenu|billets|#66BB6A', 'Occasionnel|pieces|#66BB6A', 'Salaire|billets|#FFA726']]
   .map((l) => { const [c, ...sous] = l.map((x) => { const [nom, icone, couleur] = x.split('|'); return { cle: nom, nom, icone, couleur }; }); return { ...c, sous, ...(c.cle === 'Revenu' ? { revenu: true } : {}) }; });   // « revenu » : proposée pour l'argent reçu, jamais pour une dépense
 const COULEURS = ['#EF5350', '#FF51B0', '#EF92C1', '#FF7043', '#FFA726', '#FFB427', '#F48FB1', '#D5F6C2', '#66BB6A', '#26A69A', '#26C6DA', '#42A5F5', '#CD98FF', '#7E57C2', '#8D6E63', '#78909C'];
-const ID = 'finance-categories', FOURRE_TOUT = 'Autres achats';
+const ID = 'finance-categories';
+export const FOURRE_TOUT = 'Autres achats';
 export const plat = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9&]+/g, ' ').trim();
 
 // L'ancien rangement de l'appli (avant le 30 décembre 2026) et celui des rayons d'un magasin : où chaque ligne va maintenant. Rien n'est réécrit, tout est rangé à la lecture.
@@ -22,6 +23,7 @@ const ANCIENNES = { Courses: 'Fruits et légumes|Viande et poisson|Produits frai
 const OU = { 'Courses/': 'Manger/Course', 'Courses/Snacks': 'Manger/Snacks', 'Courses/Boissons': 'Manger/Boisson', 'Courses/Hygiène': 'Beauté & hygiène/Hygiène', 'Courses/Entretien': 'Maison/', 'Sorties/': 'Loisir/Autres sorties', 'Sorties/Restaurant': 'Manger/Resto', 'Sorties/Bar et café': 'Manger/Boisson', 'Sorties/Cinéma': 'Loisir/Cinéma', 'Sorties/Concert': 'Loisir/Spectacles',
   'Transport/': 'Transport/', 'Transport/Bus et métro': 'Transport/Transport en commun', 'Transport/Essence': 'Transport/Frais', 'Santé/': 'Autres achats/', 'Beauté/': 'Beauté & hygiène/', 'Beauté/Skin care': 'Beauté & hygiène/Skin care', 'Beauté/Maquillage': 'Beauté & hygiène/Maquillage', 'Beauté/Coiffeur': 'Beauté & hygiène/Soin cheveux', 'Vêtements/': 'Habillement/', 'Vêtements/Chaussures': 'Habillement/Chaussures', 'Vêtements/Lingerie': 'Habillement/Lingerie', 'Vêtements/Bijoux': 'Habillement/Bijoux', 'Vêtements/Robe': 'Habillement/Robe', 'Vêtements/Haut': 'Habillement/Haut', 'Vêtements/Bas': 'Habillement/Bas', 'Vêtements/Veste': 'Habillement/Veste',
   'Loisirs/': 'Loisir/', 'Loisirs/Livres': 'Loisir/Livres', 'Maison/': 'Maison/', 'Maison/Loyer': 'Dépenses fixes/Autre', 'Maison/Énergie': 'Dépenses fixes/Autre', 'Maison/Internet et téléphone': 'Dépenses fixes/Téléphone', 'Cadeaux/': 'Autres achats/', 'Voyages/': 'Loisir/Autres sorties', 'Autre/': 'Autres achats/', 'Autre/Impôts': 'Dépenses fixes/Autre', 'Autre/Banque': 'Dépenses fixes/Autre', 'Autre/Études': 'Dépenses fixes/' };
+export const vague = (o) => !o.categorie || (o.categorie === FOURRE_TOUT && !o.sous);   // pas encore vraiment rangée : le titre peut choisir
 export const couper = (v) => { const i = String(v).indexOf('/'); return i < 0 ? [v, ''] : [v.slice(0, i), v.slice(i + 1)]; };
 
 // « Gens » n'est plus une catégorie (demande de Pauline, 30 décembre 2026) : la personne qui servait de sous-catégorie devient un contact de la ligne, ou son nom si elle n'a pas de fiche

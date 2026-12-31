@@ -4,7 +4,7 @@ import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champHeure, champCompte, choisirType, maintenant, caseType } from './argent.js';
 import { champPartage, brancherPartage, champOffert, lireOfferts } from './partage.js';
-import { choixCategorie, brancherCategorie, categorieChoisie, retenir } from './categories.js';
+import { choixCategorie, brancherCategorie, categorieChoisie, retenir, vague } from './categories.js';
 import { brancherIntitule } from './intitules.js';
 import { champType, brancherType, finirType, base } from './types.js';
 import { nombre, reglementsPour } from './comptes.js';
@@ -37,7 +37,7 @@ export async function ouvrirDette(svg, d, apres, plus = {}) {
     } });
   const f = document.querySelector('#fi-dlg-dette form'); if (etat) finirRendu = brancherRendu(f, etat); if (!d) partage = brancherPartage(f, { svg, gens, moi: false, parts: (v0.personnes ?? [v0.personne]).filter(Boolean).map((personne) => ({ personne, part: 0, fixe: false })) }); brancherType(f, { svg, d, remplace: plus.remplace, apres, gens: () => partage?.personnes() ?? [f.personne.value] }); if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) }); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' });
   const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
-  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: d || plus.categorie ? null : suivre }); f.addEventListener('change', voir); voir();
+  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: v0.categorie && !vague(v0) ? null : suivre }); f.addEventListener('change', voir); voir();
 }
 // Un remboursement qui ne vise pas un prêt précis : tout, ou une somme, qui éteint les plus anciens d'abord. Aucune ligne en plus.
 export async function rembourser(svg, p, apres, lu = {}) {

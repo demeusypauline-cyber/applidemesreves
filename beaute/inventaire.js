@@ -2,6 +2,7 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
+import { suivreTitre } from '../garde-robe/deviner.js';
 import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable, plat, plusMois } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
@@ -166,6 +167,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu
       const cases = [...form.querySelectorAll('[name=actifs]')]; if (cases.length && !cases.some((c) => c.checked)) { const a = actifsDuTexte(r.texte); for (const c of cases) if (a.includes(c.value)) c.checked = true; if (a.length) fait.push('actifs'); }
       return fait;
     } });
+  suivreTitre(form.nom, form.type, (t) => typeProduit(rayon, t));   // le type suit le nom, tant que je ne l'ai pas choisi
   if (!nouveau) vignette(o.id).then((u) => { if (u && !photo) { montrer(u); aide.majScanner(); } });
   dlg.querySelector('#bt-fichier').addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
