@@ -7,6 +7,7 @@ export const icones = {
   donnees: '<path stroke="none" d="M0 0h24v24H0z" fill="none" /> <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" />', // database
   appareil: '<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /> <path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />', // camera
   coeurBrise: '<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /> <path d="M12 6l-2 4l4 3l-2 4v3" />', // heart-broken
+  tout: '<path d="M7 12l5 5l10 -10" /> <path d="M2 12l5 5m5 -5l5 -5" />', // checks
   sortie: '<path d="M17 7l-10 10" /> <path d="M8 7l9 0l0 9" />', // arrow-up-right
   entree: '<path d="M17 7l-10 10" /> <path d="M16 17l-9 0l0 -9" />', // arrow-down-left
   echange: '<path d="M20 10h-16l5.5 -6" /> <path d="M4 14h16l-5.5 6" />', // transfer

@@ -477,6 +477,7 @@ Dans la fine barre, les vagues sont verticales (dans l'autre sens que sur le gra
 - Vitesse : `tousLesObjets()` garde la dernière lecture en mémoire et en donne une copie ; toute écriture passe par `ecrireObjet` (ou prévient le canal `reves-objets`), sinon la mémoire serait périmée. Photos d'une liste : `montrerPhotos` et `adressePhoto` (`garde-robe/donnees.js`), jamais une boucle de `lirePhoto`.
 - Changer le type d'une transaction (`finances/types.js`) : champ « Type » dans la fenêtre d'une transaction déjà notée ; il rouvre la bonne fenêtre remplie, garde la même fiche (même id), et `finirType` range les parts et remboursements liés, annulable.
 - Recherche dans Transactions (`finances/recherche.js`) : loupe, `#/finances/depenses/cherche:<mots>` ; la recherche de l'accueil y mène.
+- Sélection : au premier choix, « Tout sélectionner » si toute la liste est affichée (après une recherche).
 - Virement, remboursement et solde corrigé ont aussi un intitulé.
 - Prêt ou emprunt à une seule personne : juste son nom, tout le montant est pour elle ; les parts n'apparaissent qu'à partir de deux (`seul` dans `finances/partage.js`).
 - Dettes, page d'une personne (`ouvrirPersonne`) : ce qui reste à rendre d'abord ; un prêt et son remboursement (`reglement.dette`) tiennent sur une seule ligne, dans « Remboursés », replié. Les deux grands montants suivent leur longueur (`--n`). Test : `tests/dettes-personne.js`.
