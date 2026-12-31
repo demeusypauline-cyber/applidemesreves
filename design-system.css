@@ -1902,7 +1902,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .gr-mini-anneau ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gr-mini-anneau li { display: flex; align-items: center; gap: 8px; }
 .gr-mini-anneau li i { inline-size: 12px; block-size: 12px; border-radius: 50%; flex: none; }
-.gr-mini-anneau li b { margin-inline-start: auto; padding-inline-start: 10px; }
+.gr-mini-anneau li b { margin-inline-start: auto; min-inline-size: 4.2em; box-sizing: border-box; text-align: end; font-variant-numeric: tabular-nums; }   /* même place de 0 à 100 % : l'anneau ne bouge pas d'une saison à l'autre */
 
 /* ===== Agenda de la Santé : grand cercle + calendrier en bandes (inspiration de Pauline, 19 décembre 2026) ===== */
 /* mois */

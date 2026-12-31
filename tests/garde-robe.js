@@ -92,6 +92,8 @@ const DRESSING = [
   ok(await p.$eval('.gr-choix-barres [aria-pressed=true]', (e) => e.textContent) === saisonDuJour, `Par saison : la saison en cours choisie au départ (${saisonDuJour})`);
   await p.click('.gr-choix-barres [data-choix="Été"]');
   ok((await p.$$eval('.gr-choix-barres [data-ligne]:not([hidden])', (l) => l.map((e) => e.dataset.ligne))).join() === 'Été', 'Par saison : une seule saison affichée');
+  { const places = []; for (const [i, v] of ['0 %', '7 %', '17 %', '100 %'].entries()) { await p.locator('.gr-choix-barres [data-choix]').nth(i).click(); await p.waitForTimeout(120); places.push(await p.evaluate((x) => { const l = document.querySelector('.gr-choix-barres [data-ligne]:not([hidden])'); l.querySelectorAll('b').forEach((b) => { b.textContent = x; }); return Math.round(l.querySelector('svg').getBoundingClientRect().left * 10); }, v)); }
+    ok(new Set(places).size === 1, 'Par saison : l’anneau garde sa place d’une saison à l’autre (' + places.join(', ') + ')'); }
   ok((await p.$eval('[data-bloc=mois] .gr-tuile:not(.gr-tuile-lien)', (e) => e.innerText)).includes('6 pièces'), 'Mois : nombre de pièces avec la valeur du dressing');
   ok(!!(await p.$('.gr-utilisation .gr-repere-anneau')) && !(await p.$eval('.gr-utilisation', (e) => e.innerText)).includes('objectif'), 'Utilisation : repère d’objectif gardé, sans texte « objectif »');
   ok(await debord(p) <= 0, 'Stats téléphone : pas de défilement de côté');
@@ -275,7 +277,7 @@ const DRESSING = [
   // plusieurs tenues le même jour : cours, sport, pyjama
   await p.goto(ADRESSE + '#/garde-robe'); await p.waitForSelector('#gr-tenue-du-jour'); await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions');
   await p.click('#gr-occasions [data-occasion="Sport"]'); await p.waitForTimeout(300);
-  ok(await p.$eval('#gr-titre-jour', (e) => /Sport/.test(e.textContent)), 'Tenue du jour : choix de l’occasion (Sport)');
+  ok(await p.getAttribute('#gr-occasions [data-occasion="Sport"]', 'aria-pressed') === 'true' && await p.$eval('#gr-titre-jour', (e) => e.textContent === 'Tenue du jour' && e.scrollWidth <= e.clientWidth + 1), 'Tenue du jour : choix de l’occasion (Sport)');
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);
   await p.click('#gr-tenue-du-jour'); await p.waitForSelector('#gr-dlg-jour[open] #gr-occasions'); await p.click('#gr-occasions [data-occasion="Pyjama"]'); await p.waitForTimeout(200);
   await p.click('#gr-dlg-jour [type=submit]'); await p.waitForTimeout(500);

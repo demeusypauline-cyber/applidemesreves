@@ -27,6 +27,8 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   const dlg = preparerFenetre('gr-dlg-jour');
   const triees = [...tenues].sort((a, b) => (a.intitule ?? '').localeCompare(b.intitule ?? '', 'fr'));
   let choix = new Set();
+  // les occasions du jour affiché : leurs pièces cochées restent en mémoire quand je passe de l'une à l'autre
+  const brouillons = new Map(), changees = new Set();
   let recherche = '';
 
   dlg.setAttribute('aria-labelledby', 'gr-titre-jour');
@@ -54,7 +56,7 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   const epingles = () => objets.filter((o) => epinglee(o, occ) && AU_DRESSING.includes(o.statut)).map((o) => o.id);
   const rang = (o) => { const i = CATEGORIES.indexOf(o.categorie); return i < 0 ? 999 : i; };
 
-  const compter = () => { dlg.querySelector('#gr-compte-jour').textContent = choix.size ? `${choix.size} choisi${choix.size > 1 ? 's' : ''}` : ''; };
+  const compter = () => { puces(); dlg.querySelector('#gr-compte-jour').textContent = choix.size ? `${choix.size} choisi${choix.size > 1 ? 's' : ''}` : ''; };
   async function dessiner() {
     const f = plat(recherche);
     // le linge au lavage n'est pas proposé (sauf s'il est déjà coché)
@@ -83,31 +85,38 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
   }
 
   // une fiche par date : changer la date reprend ce qui a déjà été noté ce jour-là ; un nouveau jour démarre avec les épinglés
+  const pareil = (j, b) => (j.tenue ?? '') === b.tenue && [...(j.pieces ?? [])].sort().join() === [...b.choix].sort().join();
+  // sur chaque occasion : ✓ = déjà notée ; un chiffre = pièces cochées, notées à la prochaine validation
   function puces() {
-    const jour = form.date.value || date, faites = new Set(duJour(jour).map((j) => cleOccasion(j.occasion)));
-    dlg.querySelector('#gr-occasions').innerHTML = OCCASIONS_TENUE.map((o) => { const v = cleOccasion(o); return `<button type="button" class="gr-puce" data-occasion="${echapper(o)}" aria-pressed="${v === occ}">${echapper(o)}${faites.has(v) ? '<small>✓</small>' : ''}</button>`; }).join('');
+    const jour = form.date.value || date;
+    dlg.querySelector('#gr-occasions').innerHTML = OCCASIONS_TENUE.map((o) => {
+      const v = cleOccasion(o), j = parDate.get(cle(jour, v)), b = v === occ ? { choix, tenue: form.tenue.value } : brouillons.get(v), attente = b?.choix.size && !(j && pareil(j, b));
+      return `<button type="button" class="gr-puce" data-occasion="${echapper(o)}" aria-pressed="${v === occ}">${echapper(o)}${attente ? `<small class="gr-attente" aria-label="${b.choix.size} à valider">${b.choix.size}</small>` : j ? '<small aria-label="déjà notée">✓</small>' : ''}</button>`;
+    }).join('');
   }
   dlg.querySelector('#gr-occasions').addEventListener('click', (e) => {
     const b = e.target.closest('[data-occasion]');
-    if (b) { occ = cleOccasion(b.dataset.occasion); charger(form.date.value); }
+    if (b) { garder(); occ = cleOccasion(b.dataset.occasion); charger(form.date.value); }
   });
+  const garder = () => brouillons.set(occ, { choix, tenue: form.tenue.value });
   function charger(date) {
-    puces();
-    const j = parDate.get(cle(date, occ));
-    form.tenue.value = j?.tenue && tenues.some((t) => t.id === j.tenue) ? j.tenue : '';
-    choix = new Set(j ? (j.pieces ?? []) : epingles());
+    const j = parDate.get(cle(date, occ)), b = brouillons.get(occ), t = b ? b.tenue : j?.tenue;
+    form.tenue.value = t && tenues.some((x) => x.id === t) ? t : '';
+    choix = b ? b.choix : new Set(j ? (j.pieces ?? []) : epingles());
     dlg.querySelector('#gr-effacer-jour').hidden = !j;
-    dlg.querySelector('#gr-titre-jour').textContent = (date > aujourdhui() ? 'Tenue prévue' : 'Tenue du jour') + (occ ? ' · ' + occ : '');
+    dlg.querySelector('#gr-titre-jour').textContent = date > aujourdhui() ? 'Tenue prévue' : 'Tenue du jour';   // l'occasion se lit sur son bouton
     dessiner();
   }
-  form.date.addEventListener('change', () => charger(form.date.value));
+  form.date.addEventListener('change', () => { brouillons.clear(); changees.clear(); charger(form.date.value); });
   form.tenue.addEventListener('change', () => {
+    changees.add(occ);
     const t = tenues.find((x) => x.id === form.tenue.value);
     if (t) { choix = new Set([...(t.pieces ?? []), ...epingles()]); dessiner(); }
   });
   dlg.querySelector('#gr-chercher-jour').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessiner(); });
   zone.addEventListener('change', (e) => {
     if (e.target.type !== 'checkbox') return;
+    changees.add(occ);
     if (e.target.checked) choix.add(e.target.value); else choix.delete(e.target.value);
     dessiner();
   });
@@ -118,43 +127,44 @@ export async function ouvrirTenueDuJour(svg, { date = aujourdhui(), tenue = null
     const fiche = { ...o, epingles, epingle: epingles.length > 0, modifie: Date.now() };
     await enregistrerObjet(fiche);
     objets = objets.map((x) => (x.id === o.id ? fiche : x));
-    if (epingles.includes(ici)) choix.add(o.id);
+    if (epingles.includes(ici)) { choix.add(o.id); changees.add(occ); }
     dessiner();
   });
   // ajouter un vêtement au dressing sans quitter la tenue du jour : il est coché aussitôt
   dlg.querySelector('#gr-ajouter-vetement').addEventListener('click', () => ouvrirFicheObjet({ svg, objets, vignette: (o) => photo(o.id) }, null, {
-    apres(fiche) { objets = [...objets.filter((x) => x.id !== fiche.id), fiche]; choix.add(fiche.id); dessiner(); },
+    apres(fiche) { objets = [...objets.filter((x) => x.id !== fiche.id), fiche]; choix.add(fiche.id); changees.add(occ); dessiner(); },
     supprime() {},
   }));
   dlg.querySelector('#gr-effacer-jour').addEventListener('click', async () => {
-    const jour = parDate.get(cle(form.date.value, occ)); dlg.close();
+    const jour = parDate.get(cle(form.date.value, occ)); await enregistrer([...changees].filter((o) => o !== occ)); dlg.close();
     if (!jour) return; const { restes = [], ...fiche } = jour; for (const id of restes) await supprimerObjet(id); await supprimerAnnulable(fiche, 'Tenue', svg);
   });
-  // la croix sans avoir rien touché ne note pas une tenue
-  let touche = !!(tenue || pieces);
-  for (const g of ['change', 'click']) form.addEventListener(g, (e) => { if (!e.target.closest('[data-fermer]')) touche = true; });
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!e.submitter && !touche) return dlg.close();
-    if (!e.submitter && !choix.size && !form.tenue.value && !parDate.has(cle(form.date.value, occ))) return dlg.close();
-    const date = form.date.value;
-    const ancien = parDate.get(cle(date, occ));
-    const ordre = objets.filter((o) => choix.has(o.id)).sort((a, b) => rang(a) - rang(b)).map((o) => o.id);
-    await enregistrerObjet({
-      id: ancien?.id ?? 'port-' + date + (occ ? '-' + slug(occ) : ''), nature: 'port', date, occasion: occ || null, tenue: form.tenue.value || null, pieces: ordre,
-      cree: ancien?.cree ?? Date.now(), modifie: Date.now(),
-    });
-    for (const id of ancien?.restes ?? []) await supprimerObjet(id);   // leurs pièces sont maintenant dans celle-ci
-    // porté aujourd'hui : les vêtements propres passent à « Déjà porté » (pas ceux déjà au lavage) ; une tenue passée ne touche pas au linge
-    if (date === aujourdhui()) {
-      for (const o of objets.filter((x) => choix.has(x.id) && aDuLinge(x.type, x.categorie) && lingeDe(x) === 'Propre')) {
-        await enregistrerObjet({ ...o, linge: 'Déjà porté', modifie: Date.now() });
+  // une seule validation pour toute la journée : chaque occasion ouverte est enregistrée avec ses pièces cochées (Pauline, 31 décembre 2026)
+  async function enregistrer(lesquelles) {
+    const jour = form.date.value; garder();
+    for (const o of lesquelles) {
+      const b = brouillons.get(o); if (!b) continue;
+      const ancien = parDate.get(cle(jour, o)), pieces = objets.filter((x) => b.choix.has(x.id)).sort((a, c) => rang(a) - rang(c)).map((x) => x.id);
+      if (!pieces.length && !b.tenue && !ancien && o !== occ) continue;   // ouverte sans rien cocher
+      if (!ancien || ancien.restes || !pareil(ancien, b)) await enregistrerObjet({
+        id: ancien?.id ?? 'port-' + jour + (o ? '-' + slug(o) : ''), nature: 'port', date: jour, occasion: o || null, tenue: b.tenue || null, pieces,
+        cree: ancien?.cree ?? Date.now(), modifie: Date.now(),
+      });
+      for (const id of ancien?.restes ?? []) await supprimerObjet(id);   // leurs pièces sont maintenant dans celle-ci
+      // porté aujourd'hui : les vêtements propres passent à « Déjà porté » (pas ceux déjà au lavage) ; une tenue passée ne touche pas au linge
+      if (jour === aujourdhui()) for (const x of objets.filter((y) => b.choix.has(y.id) && aDuLinge(y.type, y.categorie) && lingeDe(y) === 'Propre')) {
+        const porte = { ...x, linge: 'Déjà porté', modifie: Date.now() }; objets = objets.map((y) => (y.id === x.id ? porte : y)); await enregistrerObjet(porte);
       }
     }
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    // la croix : seulement ce que j'ai changé ; la coche : toutes les occasions ouvertes
+    garder(); await enregistrer(e.submitter ? [...brouillons.keys()] : changees);
     dlg.close();
   });
   dlg.showModal();
   charger(date);
   if (tenue && !parDate.has(cle(date, occ))) { form.tenue.value = tenue; form.tenue.dispatchEvent(new Event('change')); }
-  else if (pieces && !parDate.has(cle(date, occ))) { choix = new Set([...pieces, ...epingles()]); dessiner(); }
+  else if (pieces && !parDate.has(cle(date, occ))) { choix = new Set([...pieces, ...epingles()]); changees.add(occ); dessiner(); }
 }
