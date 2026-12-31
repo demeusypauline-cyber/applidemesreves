@@ -227,3 +227,6 @@
 }
 /* l'argent reçu : un vert lisible sur chaque fond */
 :root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } }
+
+/* Ce qui est caché ne se voit jamais, quelle que soit la règle d'affichage (31 décembre 2026 : un groupe de sphères replié restait affiché, tout écrasé) */
+[hidden]:not(#s#s#s#s#s#s#s#s#s#s#s#s) { display: none !important; }
