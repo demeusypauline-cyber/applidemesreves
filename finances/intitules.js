@@ -10,7 +10,7 @@ const DE = { depense: (o) => o.nature === 'depense' || (o.nature === 'dette' && 
 // Un seul par intitulé, le plus récent ; fois : combien de fois je l'ai écrit. « Autres achats » ne compte que si je n'ai jamais mieux rangé ce titre.
 export function memoire(tous, genre, cats) {
   const m = new Map(), l = tous.filter((o) => !o.supprime && DE[genre](o) && String(o.note ?? '').trim()).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
-  for (const o of l) { const k = plat(o.note); if (!k) continue; const x = m.get(k); if (x) { x.fois++; if (o.categorie && (!x.categorie || x.categorie === FOURRE_TOUT)) { const r = cats.ranger(o); if (r.categorie !== FOURRE_TOUT || !x.categorie) Object.assign(x, r, { note: x.note, cle: k, fois: x.fois }); } } else m.set(k, { ...(o.categorie ? cats.ranger(o) : o), note: o.note.trim(), cle: k, fois: 1 }); }
+  for (const o of l) { const k = plat(o.note); if (!k) continue; const x = m.get(k); if (x) { x.fois++; if (o.categorie && (!x.categorie || x.categorie === FOURRE_TOUT)) { const r = cats.ranger(o); if (r.categorie !== FOURRE_TOUT || !x.categorie) Object.assign(x, r, { note: x.note, cle: k, fois: x.fois }); } } else m.set(k, { ...(o.categorie ? cats.ranger(o) : o), note: String(o.note).trim(), cle: k, fois: 1 }); }
   return m;
 }
 // Où ranger ce titre : comme la dernière fois, sinon comme mes titres qui ont les mêmes mots, sinon ce que le mot veut dire. null : rien ne ressort.

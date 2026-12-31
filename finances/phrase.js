@@ -1,6 +1,6 @@
 // Finances : une phrase remplit la fenêtre. « repas macdo avancé par Alix de 11 € » : 11 €, Restaurant, je le dois à Alix. Tout se passe sur l'appareil ; rien n'est enregistré avant la coche.
 // comprendre() est pure et testée (tests/phrase.js) : { type: 'depense' | 'dette' | 'rendu' | 'revenu', montant, date, note, categorie, sous, sens, compte, personne }
-import { couper } from './categories.js';
+import { couper, FOURRE_TOUT } from './categories.js';
 import { classer } from './ticket.js';
 
 // Du plus précis au plus large : le premier qui convient l'emporte
@@ -16,6 +16,8 @@ const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 's
 const base = (t) => t.split('').map((c) => (c === '’' ? "'" : c.normalize('NFD')[0].toLowerCase())).join('');
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const PAS_UN_NOM = /^(carte|cb|cheque|virement|especes|liquide|paypal|lydia|wero|internet|telephone|moi|nous|toi|il|elle|on|qui|ils|elles|personne|mois|an|erreur|le|la|les|un|une|emporter|payer|rembourser)$/;
+
+const FAMILLE = /^(mamie|mamy|mami|meme|papi|papy|pepe|maman|papa|tata|tatie|tonton|parrain|marraine)$/, ORGA = /^(caf|apl|crous|banque|etat|impots?|secu|mutuelle|bourse|boulot|travail|patron|patronne|ecole|fac|mairie|assurance)$/;
 
 export function comprendre(texte, { gens = [], cats, auj }) {
   let t = String(texte).normalize('NFC').replace(/\s+/g, ' ').trim(), montant = null, date = null;
@@ -54,13 +56,23 @@ export function comprendre(texte, { gens = [], cats, auj }) {
   let sens = null, reste = t;
   for (const [r, cote, dit, connu] of regles) { const x = s.match(r); if (!x) continue; const f = x.index + x[0].length, n = cote === 'avant' ? avantNom(x.index) : apresNom(f, connu); if (!n) continue;
     const entre = x[1] ? t.slice(x.index + x[0].indexOf(x[1]), x.index + x[0].indexOf(x[1]) + x[1].length) : ''; reste = `${t.slice(0, cote === 'avant' ? n.i : x.index)} ${entre} ${t.slice(cote === 'avant' ? f : n.f)}`; sens = { type: 'dette', compte: dit.sens === 'dois', ...dit, personne: n.id }; break; }
-  if (!sens && !RECU) { const x = s.match(/ m'a (?:donne|offert|verse|vire)\b/); if (x && montant) { sens = { type: 'revenu' }; reste = `${t.slice(0, x.index)} ${t.slice(x.index + x[0].length)}`; } }
-  if (!sens && RECU) { sens = { type: 'revenu' }; if (!/salaire|paie|bourse|argent|apl|caf|vendu/.test(RECU[0])) reste = t.slice(0, RECU.index) + t.slice(RECU.index + RECU[0].length); }
+  if (!sens && !RECU) { const x = s.match(/ m'a (?:donne|offert|verse|vire)\b/); if (x && montant) { sens = { type: 'revenu' }; const n = avantNom(x.index), qui = n?.id && !ORGA.test(s.slice(n.i, n.f)); if (qui) sens.personnes = [n.id]; reste = `${qui ? t.slice(0, n.i).replace(/(?:^|\s)(?:ma|mon|mes)\s*$/i, '') : t.slice(0, x.index)} ${t.slice(x.index + x[0].length)}`; } }
+  if (!sens && RECU) {
+    sens = { type: 'revenu' };
+    // de qui : « de Mamie » à la fin, ou un nom connu en dernier
+    const debut = Math.max(s.lastIndexOf(' de '), s.lastIndexOf(' par ')), saut = debut < 0 ? 0 : s.startsWith(' par ', debut) ? 5 : 4, travail = /salaire|paie|bourse|apl|caf|vendu/.test(RECU[0]);
+    const a = debut < 0 ? null : apresNom(debut + saut), z = avantNom(s.length), sur = (n) => n?.id && (!n.id.startsWith('nouveau:') || (!travail && FAMILLE.test(base(n.id.slice(8)))));
+    const n = a?.f === s.length && (sur(a) || (a.id && !travail && majuscule(t.slice(a.f - a.id.slice(8).length)) && !ORGA.test(base(a.id.slice(8))))) ? { ...a, i: debut } : sur(z) && z.i > RECU.index ? z : null;
+    if (n) { sens.personnes = [n.id]; t = t.slice(0, n.i).replace(/(?:^|\s)(?:de |par )?(?:ma|mon|mes)\s*$/i, ''); reste = t; }
+    if (!/salaire|paie|bourse|argent|apl|caf|vendu/.test(RECU[0])) reste = t.slice(0, RECU.index) + t.slice(RECU.index + RECU[0].length);
+  }
   // 4. le reste dit pour quoi, et donc où le ranger
   let note = reste.replace(/\s+/g, ' ').replace(/^[\s,.;:!?-]+|[\s,;:!?-]+$/g, ''); const FIN = /^(?:(?:j'ai|je lui|c'est|pour|de|du|des|d'|la|le|les|l'|un|une|a|au|aux|en|et|paye|payer|depense|achete|acheter)(?=\s|$)\s*|(?:l'|d'))/, QUEUE = /\s+(?:pour|de|du|a|en|et|le|la|que|qui|c'est)$/;
   for (let x; note && (x = base(note).match(FIN));) note = note.slice(x[0].length); for (let x; (x = base(note).match(QUEUE));) note = note.slice(0, x.index); note = note.trim(); note = note.charAt(0).toUpperCase() + note.slice(1);
   const appris = cats?.regles?.[base(note).replace(/[^a-z0-9&]+/g, ' ').trim()]; let [categorie, sous] = couper(appris ?? MOTS.find(([, r]) => r.test(base(note)))?.[0] ?? classer(note, note, cats?.regles ?? {}));
   if (cats) [categorie, sous] = couper(cats.deviner(`${categorie}/${sous}`));
-  if (sens?.type === 'offert' && !note) sens = { type: 'revenu' };   // « mamie m'a offert 50 € » : de l'argent, pas quelque chose
+  if (sens?.type === 'offert' && !note) sens = { type: 'revenu', personnes: [sens.personne].filter(Boolean) };   // « mamie m'a offert 50 € » : de l'argent, pas quelque chose
+  if (sens?.type === 'revenu' && !appris) {   // de l'argent reçu n'est jamais une course ou un resto
+    const v = /^(?:salaire|paie)\b/.test(base(note)) ? 'Revenu/Salaire' : sens.personnes?.length || /argent de poche/.test(base(note)) ? 'Revenu/Occasionnel' : 'Revenu/'; [categorie, sous] = couper(cats ? cats.deviner(v) : v); }
   return { type: 'depense', montant, date: date ?? auj, note, categorie, sous, ...sens };
 }

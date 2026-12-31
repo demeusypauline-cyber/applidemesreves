@@ -43,7 +43,7 @@ export const depensesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees
 // ---------- Les comptes ----------
 // Tout ce qui entre ou sort vraiment d'un compte. Un emprunt pour un achat ne bouge rien avant le remboursement ; un prêt sort tout de suite et revient au remboursement.
 export function mouvements({ depenses = [], revenus = [], dettes = [], reglements = [], abonnements = [], virements = [], corrections = [] }, auj) {
-  const l = [], noter = (x, genre, sur, montant, note = x.note) => { if (sur && montant) l.push({ id: x.id, genre, sur, montant, note, sens: x.sens, date: x.date ?? '', heure: x.heure ?? '', categorie: x.categorie, sous: x.sous, modifie: x.modifie }); };
+  const l = [], noter = (x, genre, sur, montant, note = x.note) => { if (sur && montant) l.push({ id: x.id, genre, sur, montant, note, sens: x.sens, date: x.date ?? '', heure: x.heure ?? '', categorie: x.categorie, sous: x.sous, modifie: x.modifie, ...(genre === 'revenu' ? { personne: x.personne, recuDe: x.recuDe } : {}) }); };
   // une transaction partagée : ma part, ce que j'ai avancé et ce qu'un autre a payé ne font qu'une ligne, ce qui est vraiment sorti du compte
   const achats = new Map(depenses.map((d) => [d.id, d])), avec = new Map(), lie = (d) => d.avec && achats.get(d.avec)?.sur === d.sur && (d.sens === 'doit' || d.compte === false); for (const d of dettes) if (lie(d)) avec.set(d.avec, (avec.get(d.avec) ?? 0) + (d.sens === 'doit' ? -1 : 1) * nombre(d.montant));
   for (const d of depenses) noter(d, 'depense', d.sur, rond((avec.get(d.id) ?? 0) - nombre(d.montant)));

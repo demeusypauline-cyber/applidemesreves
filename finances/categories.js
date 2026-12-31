@@ -64,19 +64,31 @@ let dessin = null;
 // Un carré : l'icône sur sa couleur, le nom dessous
 const carre = (svg, cats, champ, cle, s, choisi) => { dessin = svg ?? dessin; const nom = s ? s.nom : cats.nom(cle); return `<label class="fi-carre" title="${echapper(nom)}"><input type="radio" name="${champ}" value="${echapper(s ? s.cle : cle)}"${choisi ? ' checked' : ''}>${pastille(dessin, cats, cle, s?.cle)}<span>${echapper(nom)}</span></label>`; };
 const pucesSous = (cats, cle, sous) => { const l = [...(cats.toutes.find((c) => c.cle === cle)?.sous ?? [])]; if (sous && !l.some((s) => s.cle === sous)) l.push({ cle: sous, nom: sous });
-  return l.map((s) => carre(null, cats, 'sous', cle, s, s.cle === sous)).join(''); };
+  return l.map((s) => carre(null, cats, 'sous', cle, s, s.cle === sous)).join('') + carreNeuf('sous', 'Nouvelle sous-catégorie'); };
+// Le dernier carré ajoute une catégorie sans quitter la fenêtre (Pauline, 31 décembre 2026)
+const carreNeuf = (quoi, nom) => `<button type="button" class="fi-carre fi-carre-neuf" data-neuve="${quoi}" aria-label="${nom}" title="${nom}"><span class="fi-case">${dessin('plus')}</span><span>Ajouter</span></button>`;
+const carresCategories = (cats, cle, revenu) => { const base = revenu ? [...cats.toutes.filter((c) => c.revenu), ...cats.liste] : cats.liste, l = base.some((c) => c.cle === cle) ? base : [...base, { cle, nom: cats.nom(cle), icone: cats.icone(cle) }];
+  return l.map((c) => carre(null, cats, 'categorie', c.cle, null, c.cle === cle)).join('') + carreNeuf('categorie', 'Nouvelle catégorie'); };
 export function choixCategorie(svg, cats, cle, sous = '', revenu = false) {
-  const base = revenu ? [...cats.toutes.filter((c) => c.revenu), ...cats.liste] : cats.liste, l = base.some((c) => c.cle === cle) ? base : [...base, { cle, nom: cats.nom(cle), icone: cats.icone(cle) }];
-  return `<fieldset class="gr-groupe fi-categories"><legend>Catégorie</legend><div class="fi-carres">${l.map((c) => carre(svg, cats, 'categorie', c.cle, null, c.cle === cle)).join('')}</div></fieldset>
+  dessin = svg;
+  return `<fieldset class="gr-groupe fi-categories"${revenu ? ' data-revenu' : ''}><legend>Catégorie</legend><div class="fi-carres">${carresCategories(cats, cle, revenu)}</div></fieldset>
     <fieldset class="gr-groupe fi-sous"><legend>Sous-catégorie</legend><div class="fi-carres">${pucesSous(cats, cle, sous)}</div></fieldset>`;
 }
 // À brancher une fois la fenêtre ouverte : les sous-catégories suivent la catégorie, retoucher la sienne la retire
 export function brancherCategorie(form, cats) {
-  const zone = form.querySelector('.fi-sous'), voir = () => { zone.hidden = !zone.querySelector('input'); }; let touche = false; let choisie = zone.querySelector(':checked')?.value ?? '';
-  form.querySelector('.fi-categories').addEventListener('change', (e) => { touche = true; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, e.target.value, ''); choisie = ''; voir(); });
+  const zone = form.querySelector('.fi-sous'), haut = form.querySelector('.fi-categories'); let touche = false; let choisie = zone.querySelector(':checked')?.value ?? '';
+  form.querySelector('.fi-categories').addEventListener('change', (e) => { touche = true; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, e.target.value, ''); choisie = ''; });
   zone.addEventListener('click', (e) => { const r = e.target.closest('input'); if (!r) return; if (r.value === choisie) { r.checked = false; choisie = ''; } else choisie = r.value; });
-  voir();
-  return (cle, s) => { const r = [...form.querySelectorAll('[name=categorie]')].find((x) => x.value === cle); if (touche || !r) return; r.checked = true; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, cle, s); choisie = s; voir(); };
+  // + : la nouvelle catégorie (ou sous-catégorie) est créée, puis choisie ici
+  form.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-neuve]'); if (!b) return; const revenu = 'revenu' in haut.dataset, mere = b.dataset.neuve === 'sous' ? form.querySelector('[name=categorie]:checked')?.value : null; if (mere && !cats.toutes.some((c) => c.cle === mere)) return;
+    modifierCategorie(dessin, null, { revenu, mere: mere && cats.toutes.find((c) => c.cle === mere), apres: async (cle) => {
+      if (!cle) return; Object.assign(cats, lireCategories(await tousLesObjets())); touche = true; choisie = mere ? cle : '';
+      if (!mere) haut.querySelector('.fi-carres').innerHTML = carresCategories(cats, cle, revenu); zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, mere ?? cle, choisie);
+      form.querySelector(`[name=${mere ? 'sous' : 'categorie'}]:checked`)?.focus();
+    } });
+  });
+  return (cle, s) => { const r = [...form.querySelectorAll('[name=categorie]')].find((x) => x.value === cle); if (touche || !r) return; r.checked = true; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, cle, s); choisie = s; };
 }
 export const categorieChoisie = (form) => ({ categorie: form.querySelector('[name=categorie]:checked')?.value ?? FOURRE_TOUT, sous: form.querySelector('[name=sous]:checked')?.value ?? '' });
 // Toutes les catégories dans une seule liste (lignes d'un ticket) : la valeur est « catégorie/sous »
@@ -98,33 +110,36 @@ export async function ouvrirCategories(svg, apres) {
     dlg.querySelector('#fi-cat-neuve').onclick = () => modifier(null);
   };
   const suite = async () => { if (dlg.open) await dessiner(); apres(); };
-  const modifier = (c) => {
-    // l'icône et la couleur sont celles de la catégorie, ou de la sous-catégorie dont j'ai touché le carré
-    const moi = { nom: c?.nom ?? '', icone: c?.icone ?? 'etoile', couleur: c?.couleur ?? '#EF92C1' }; let sous = structuredClone(c?.sous ?? []), cible = moi;
-    const couleurs = () => [...new Set([...COULEURS, moi.couleur, ...sous.map((s) => s.couleur).filter(Boolean)])];
-    fenetre(svg, 'fi-dlg-cat', c ? 'Catégorie' : 'Nouvelle catégorie', `<div class="fi-cat-nom"><button type="button" class="fi-case" id="fi-cat-case" aria-label="Icône de la catégorie"></button><label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(moi.nom)}"></label></div>
-      <fieldset class="gr-groupe"><legend>Sous-catégories</legend><ul class="fi-sous-liste"></ul><div class="fi-sous-ajout"><input id="fi-sous-neuve" autocomplete="off" aria-label="Nouvelle sous-catégorie" placeholder="Ajouter"><button type="button" class="gr-rond" id="fi-sous-plus" aria-label="Ajouter la sous-catégorie">${svg('plus')}</button></div></fieldset>
-      <fieldset class="gr-groupe fi-teintes"><legend>Couleur</legend><div class="gr-puces"></div></fieldset>
-      <fieldset class="gr-groupe fi-icones"><legend>Icône</legend><div class="gr-puces">${ICONES.map((i) => `<label class="gr-puce"><input type="radio" name="icone" value="${i}" aria-label="${i}">${svg(i)}</label>`).join('')}</div></fieldset>`, {
-      existant: !!c, apres: suite,
-      enregistrer: async (f) => { ajouter(); const nom = f.nom.value.trim(), neuve = { cle: c?.cle ?? nom, nom, icone: moi.icone, couleur: moi.couleur, ...(c?.revenu ? { revenu: true } : {}), sous: sous.filter((s) => s.nom.trim()).map((s) => ({ ...s, nom: s.nom.trim() })) }; if (!nom) return false;
-        await garder((x) => { if (!c && x.toutes.some((y) => y.cle === neuve.cle)) neuve.cle = nouvelId(); return { liste: c ? x.toutes.map((y) => (y.cle === c.cle ? neuve : y)) : [...x.toutes, neuve] }; }); },
-      supprimer: () => garder((x) => ({ liste: x.toutes.filter((y) => y.cle !== c.cle) })) });
-    const d = document.getElementById('fi-dlg-cat'), ul = d.querySelector('.fi-sous-liste'), champ = d.querySelector('#fi-sous-neuve'), teintes = d.querySelector('.fi-teintes .gr-puces'), icones = d.querySelector('.fi-icones'), grand = d.querySelector('#fi-cat-case');
-    const montrer = () => {
-      ul.innerHTML = sous.map((s, i) => `<li><button type="button" class="fi-case" data-case="${i}" aria-pressed="${s === cible}" aria-label="Icône de ${echapper(s.nom)}" style="--c:${echapper(s.couleur ?? moi.couleur)}">${svg(s.icone ?? moi.icone)}</button><input data-s="${i}" autocomplete="off" aria-label="Sous-catégorie" value="${echapper(s.nom)}"><button type="button" class="gr-icone gr-icone-discrete" data-oter="${i}" aria-label="Retirer ${echapper(s.nom)}">${svg('fermer')}</button></li>`).join('');
-      grand.style.setProperty('--c', moi.couleur); grand.innerHTML = svg(moi.icone); grand.setAttribute('aria-pressed', cible === moi);
-      const de = cible === moi ? '' : ` · ${cible.nom}`; d.querySelector('.fi-teintes legend').textContent = 'Couleur' + de; icones.querySelector('legend').textContent = 'Icône' + de;
-      teintes.innerHTML = couleurs().map((x) => `<label class="gr-puce" style="--c:${echapper(x)}"><input type="radio" name="couleur" value="${echapper(x)}" aria-label="${echapper(x)}"${x === (cible.couleur ?? moi.couleur) ? ' checked' : ''}><i></i></label>`).join('');
-      for (const i of icones.querySelectorAll('input')) i.checked = i.value === (cible.icone ?? moi.icone);
-    };
-    const ajouter = () => { const n = champ.value.trim(); if (!n) return; champ.value = ''; if (!sous.some((s) => plat(s.nom) === plat(n))) sous.push({ cle: sous.some((s) => s.cle === n) ? nouvelId() : n, nom: n }); montrer(); };
-    ul.oninput = (e) => { if (e.target.dataset.s) sous[e.target.dataset.s].nom = e.target.value; };
-    ul.onclick = (e) => { const b = e.target.closest('[data-oter]'), r = e.target.closest('[data-case]'); if (r) { const s = sous[r.dataset.case]; cible = cible === s ? moi : s; montrer(); d.querySelector('.fi-teintes').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } if (b) { const [x] = sous.splice(Number(b.dataset.oter), 1); if (x === cible) cible = moi; montrer(); } };
-    grand.onclick = () => { cible = moi; montrer(); };
-    teintes.onchange = (e) => { cible.couleur = e.target.value; montrer(); }; icones.onchange = (e) => { cible.icone = e.target.value; montrer(); };
-    d.querySelector('#fi-sous-plus').onclick = ajouter; champ.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } };
-    montrer();
-  };
+  const modifier = (c) => modifierCategorie(svg, c, { apres: suite });
   await dessiner(); dlg.showModal();
+}
+// c : la catégorie à modifier, sinon une neuve ; mere : une neuve sous-catégorie de celle-ci ; apres(clé créée)
+function modifierCategorie(svg, c, { apres, revenu = false, mere = null }) {
+  // l'icône et la couleur sont celles de la catégorie, ou de la sous-catégorie dont j'ai touché le carré
+  const moi = { nom: c?.nom ?? '', icone: c?.icone ?? mere?.icone ?? 'etoile', couleur: c?.couleur ?? mere?.couleur ?? '#EF92C1' }; let creee = null, sous = structuredClone(c?.sous ?? []), cible = moi;
+  const couleurs = () => [...new Set([...COULEURS, moi.couleur, ...sous.map((s) => s.couleur).filter(Boolean)])];
+  fenetre(svg, 'fi-dlg-cat', c ? 'Catégorie' : mere ? 'Sous-catégorie' : 'Nouvelle catégorie', `<div class="fi-cat-nom"><button type="button" class="fi-case" id="fi-cat-case" aria-label="Icône de la catégorie"></button><label class="gr-champ">Nom<input name="nom" required autocomplete="off" value="${echapper(moi.nom)}"></label></div>
+    <fieldset class="gr-groupe"${mere ? ' hidden' : ''}><legend>Sous-catégories</legend><ul class="fi-sous-liste"></ul><div class="fi-sous-ajout"><input id="fi-sous-neuve" autocomplete="off" aria-label="Nouvelle sous-catégorie" placeholder="Ajouter"><button type="button" class="gr-rond" id="fi-sous-plus" aria-label="Ajouter la sous-catégorie">${svg('plus')}</button></div></fieldset>
+    <fieldset class="gr-groupe fi-teintes"><legend>Couleur</legend><div class="gr-puces"></div></fieldset>
+    <fieldset class="gr-groupe fi-icones"><legend>Icône</legend><div class="gr-puces">${ICONES.map((i) => `<label class="gr-puce"><input type="radio" name="icone" value="${i}" aria-label="${i}">${svg(i)}</label>`).join('')}</div></fieldset>`, {
+    existant: !!c, apres: () => apres(creee),
+    enregistrer: async (f) => { ajouter(); const nom = f.nom.value.trim(), neuve = { cle: c?.cle ?? nom, nom, icone: moi.icone, couleur: moi.couleur, ...(c?.revenu || (revenu && !mere) ? { revenu: true } : {}), sous: sous.filter((s) => s.nom.trim()).map((s) => ({ ...s, nom: s.nom.trim() })) }; if (!nom) return false;
+    if (mere) { await garder((x) => ({ liste: x.toutes.map((y) => { if (y.cle !== mere.cle) return y; const deja = y.sous.find((s) => plat(s.nom) === plat(nom)); creee = deja?.cle ?? (y.sous.some((s) => s.cle === nom) ? nouvelId() : nom); return deja ? y : { ...y, sous: [...y.sous, { cle: creee, nom, icone: moi.icone, couleur: moi.couleur }] }; }) })); return; }
+      await garder((x) => { if (!c && x.toutes.some((y) => y.cle === neuve.cle)) neuve.cle = nouvelId(); creee = neuve.cle; return { liste: c ? x.toutes.map((y) => (y.cle === c.cle ? neuve : y)) : [...x.toutes, neuve] }; }); },
+    supprimer: () => garder((x) => ({ liste: x.toutes.filter((y) => y.cle !== c.cle) })) });
+  const d = document.getElementById('fi-dlg-cat'), ul = d.querySelector('.fi-sous-liste'), champ = d.querySelector('#fi-sous-neuve'), teintes = d.querySelector('.fi-teintes .gr-puces'), icones = d.querySelector('.fi-icones'), grand = d.querySelector('#fi-cat-case');
+  const montrer = () => {
+    ul.innerHTML = sous.map((s, i) => `<li><button type="button" class="fi-case" data-case="${i}" aria-pressed="${s === cible}" aria-label="Icône de ${echapper(s.nom)}" style="--c:${echapper(s.couleur ?? moi.couleur)}">${svg(s.icone ?? moi.icone)}</button><input data-s="${i}" autocomplete="off" aria-label="Sous-catégorie" value="${echapper(s.nom)}"><button type="button" class="gr-icone gr-icone-discrete" data-oter="${i}" aria-label="Retirer ${echapper(s.nom)}">${svg('fermer')}</button></li>`).join('');
+    grand.style.setProperty('--c', moi.couleur); grand.innerHTML = svg(moi.icone); grand.setAttribute('aria-pressed', cible === moi);
+    const de = cible === moi ? '' : ` · ${cible.nom}`; d.querySelector('.fi-teintes legend').textContent = 'Couleur' + de; icones.querySelector('legend').textContent = 'Icône' + de;
+    teintes.innerHTML = couleurs().map((x) => `<label class="gr-puce" style="--c:${echapper(x)}"><input type="radio" name="couleur" value="${echapper(x)}" aria-label="${echapper(x)}"${x === (cible.couleur ?? moi.couleur) ? ' checked' : ''}><i></i></label>`).join('');
+    for (const i of icones.querySelectorAll('input')) i.checked = i.value === (cible.icone ?? moi.icone);
+  };
+  const ajouter = () => { const n = champ.value.trim(); if (!n) return; champ.value = ''; if (!sous.some((s) => plat(s.nom) === plat(n))) sous.push({ cle: sous.some((s) => s.cle === n) ? nouvelId() : n, nom: n }); montrer(); };
+  ul.oninput = (e) => { if (e.target.dataset.s) sous[e.target.dataset.s].nom = e.target.value; };
+  ul.onclick = (e) => { const b = e.target.closest('[data-oter]'), r = e.target.closest('[data-case]'); if (r) { const s = sous[r.dataset.case]; cible = cible === s ? moi : s; montrer(); d.querySelector('.fi-teintes').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } if (b) { const [x] = sous.splice(Number(b.dataset.oter), 1); if (x === cible) cible = moi; montrer(); } };
+  grand.onclick = () => { cible = moi; montrer(); };
+  teintes.onchange = (e) => { cible.couleur = e.target.value; montrer(); }; icones.onchange = (e) => { cible.icone = e.target.value; montrer(); };
+  d.querySelector('#fi-sous-plus').onclick = ajouter; champ.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } };
+  montrer(); if (!c) d.querySelector('[name=nom]')?.focus();
 }

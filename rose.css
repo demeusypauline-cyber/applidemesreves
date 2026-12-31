@@ -12,7 +12,7 @@
 [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #AE1754; --teinte-haut: #D42A72; }
 
 /* Les couleurs des données : graphiques, étiquettes, pastilles. Jamais pour un bouton ni un fond, qui restent roses. */
-:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; --d-sortie: #B3400E; --d-attention: #8A5A00; }
+:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; --d-sortie: #C4231B; --d-attention: #8A5A00; }
 
 :is(#s #s #s #s #s #s #s, :root)[data-style="spotify"] {
   /* ---------- La base ---------- */
@@ -196,7 +196,9 @@
   & :is(.fi-genre, .fi-signe):not(#s#s) { display: grid; place-items: center; background: var(--g, var(--sp-voile)) !important; color: #240612 !important; font-style: normal; } & .fi-genre:not(#s#s) { position: absolute; inset-inline-end: -7px; inset-block-end: -5px; inline-size: 20px; block-size: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sp-carte); } & .fi-signe:not(#s#s) { inline-size: 36px; block-size: 36px; border-radius: 10px; }
   & :is(.fi-genre, .fi-signe):not(#s#s) svg { color: #240612 !important; stroke: #240612 !important; } & .fi-genre:not(#s#s) svg { inline-size: 14px !important; block-size: 14px !important; stroke-width: 2.6 !important; } & .fi-signe:not(#s#s) svg { inline-size: 22px !important; block-size: 22px !important; }
   & [data-genre="revenu"] { --g: var(--d-menthe); } & [data-genre="emprunt"] { --g: var(--d-miel); } & :is([data-genre="pret"], [data-genre="partage"]) { --g: var(--d-ciel); } & [data-genre="reglement"] { --g: var(--d-lavande); } & [data-genre="virement"] { --g: var(--d-lavande-pale); } & [data-genre="abonnement"] { --g: #FF9CC5; } & [data-genre="correction"] { --g: #FFDCEA; }
-  & #sphere .contenu .fi-jour .fi-ligne > b:not(#s) { color: var(--sp-encre) !important; } & #sphere .contenu .fi-jour .fi-ligne:is([data-genre="revenu"], [data-genre="reglement"].fi-entree) > b:not(#s) { color: var(--d-entree) !important; }
+  & #sphere .contenu .fi-jour .fi-ligne > b:not(#s) { color: var(--sp-encre) !important; } & #sphere .contenu .fi-jour .fi-ligne.fi-sortie > b:not(#s) { color: var(--d-sortie) !important; } & #sphere .contenu .fi-jour .fi-ligne:is([data-genre="revenu"], [data-genre="reglement"].fi-entree) > b:not(#s) { color: var(--d-entree) !important; }
+  /* Écrire une transaction : dès que j'écris, un ✓ rose remplace les autres boutons */
+  & #sphere .contenu #fi-phrase:has(#fi-ecrire:not([hidden])) > :not(input, #fi-ecrire):not(#s) { display: none !important; } & #sphere .contenu #fi-phrase #fi-ecrire:not(#s) { background: var(--sp-plein) !important; color: #240612 !important; border-radius: 50% !important; margin: 0 0 0 8px !important; } & #sphere .contenu #fi-phrase #fi-ecrire:not(#s) svg { color: #240612 !important; stroke: #240612 !important; }
   & dialog .fi-genre:not(#s#s) { box-shadow: 0 0 0 2px var(--sp-page); }
   /* deux grands montants côte à côte : leur taille suit leur longueur (--n), rien ne dépasse de l'écran */
   & #sphere .fi-deux:not(#s#s) { inline-size: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px !important; } & #sphere .fi-deux b:not(#s#s) { font-size: min(2.4rem, calc((50vw - 26px) / var(--n, 9) / .56)) !important; letter-spacing: -.03em !important; white-space: nowrap; }
@@ -226,7 +228,7 @@
   & .fi-choix:not(#s) { padding-block-end: 150px !important; }
 }
 /* l'argent reçu : un vert lisible sur chaque fond */
-:root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF8A5B; --d-attention: #F2B632; } }
+:root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; } }
 
 /* Ce qui est caché ne se voit jamais, quelle que soit la règle d'affichage (31 décembre 2026 : un groupe de sphères replié restait affiché, tout écrasé) */
 [hidden]:not(#s#s#s#s#s#s#s#s#s#s#s#s) { display: none !important; }

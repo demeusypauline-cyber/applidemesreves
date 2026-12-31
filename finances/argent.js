@@ -1,6 +1,7 @@
 // Finances : mes comptes (Banque, Argent liquide…), les virements, et les corrections de solde. (Ce qu'on m'a offert est un registre en texte : relations/offerts.js.)
 // Natures : « compte-argent » {nom} · « virement » {de, vers, montant, date, heure} · « correction » {sur, montant (+ ou −), date, heure, note}
 // Chaque dépense, revenu, dette, remboursement et abonnement dit son compte dans « sur ». Le solde se recalcule à chaque fois (mouvements, dans comptes.js).
+import { enListe } from '../relations/donneurs.js';
 import { echapper, supprimerAnnulable, preparerFenetre, informer } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
@@ -43,7 +44,8 @@ export function caseType(svg, cats, d) {
 // Les deux textes d'une ligne : l'intitulé et la sous-catégorie, rien d'autre (Pauline, 31 décembre 2026). Sans intitulé : la personne, les deux comptes, ou la catégorie.
 export function textesLigne(d, { cats, qui, nomCompte }) {
   const vide = !d.note || ['Prêt', 'Emprunt', 'Remboursement', 'Virement'].includes(d.note), t = typeDe(d);
-  const titre = (vide && (t === 'virement' ? d.trajet?.map(nomCompte).filter(Boolean).join(' → ') : d.mouvement && qui(d.personne))) || d.note || (d.categorie ? cats.nom(d.categorie) : TYPE[t]?.[0] ?? cats.nom('Autres achats'));
+  const de = t === 'revenu' && enListe((d.recuDe ?? []).map(qui).filter(Boolean));   // sans intitulé : qui me l'a donné
+  const titre = (vide && (de || (t === 'virement' ? d.trajet?.map(nomCompte).filter(Boolean).join(' → ') : (d.mouvement || t === 'revenu') && qui(d.personne)))) || d.note || (d.categorie ? cats.nom(d.categorie) : TYPE[t]?.[0] ?? cats.nom('Autres achats'));
   const sous = cats.nomSous(d.categorie, d.sous) || (d.categorie && d.categorie !== 'Autres achats' ? cats.nom(d.categorie) : ''); return [titre, sous === titre || sous === TYPE[t]?.[0] ? '' : sous];
 }
 export async function ouvrirCompte(svg, id, apres) {

@@ -6,7 +6,7 @@ import { icones } from './icones.js';
 const FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const descripteur = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 let ouverte = null;
-const fermer = () => { if (!ouverte) return; ouverte.liste.hidden = true; ouverte.bouton.setAttribute('aria-expanded', 'false'); ouverte = null; };
+const fermer = () => { if (!ouverte) return; ouverte.liste.hidden = true; if (ouverte.fenetre) ouverte.fenetre.style.minBlockSize = ''; ouverte.bouton.setAttribute('aria-expanded', 'false'); ouverte = null; };
 
 function libelle(sel) { const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; }
 
@@ -35,7 +35,10 @@ function ameliorer(sel) {
   const choisir = (i) => { if (sel.options[i]?.disabled) return; sel.selectedIndex = i; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); fermer(); bouton.focus(); };
   const ouvrir = () => {
     fermer(); maj(); liste.hidden = false; bouton.setAttribute('aria-expanded', 'true'); ouverte = { liste, bouton };
-    cadre.classList.toggle('ld-haut', bouton.getBoundingClientRect().bottom + 260 > innerHeight && bouton.getBoundingClientRect().top > 260);
+    const fenetre = bouton.closest('dialog.gr-fenetre')?.querySelector(':scope > .gr-form'), place = bouton.getBoundingClientRect(), cadreHaut = Math.max(0, fenetre?.getBoundingClientRect().top ?? 0);
+    cadre.classList.toggle('ld-haut', place.bottom + 260 > innerHeight && place.top - cadreHaut > 260);
+    // la fenêtre a la hauteur de son contenu : elle s'agrandit le temps de montrer la liste entière
+    if (fenetre && !cadre.classList.contains('ld-haut')) { const f = fenetre.getBoundingClientRect(), manque = liste.getBoundingClientRect().bottom + 16 - f.bottom; if (manque > 0) { fenetre.style.minBlockSize = `${Math.ceil(f.height + manque)}px`; ouverte.fenetre = fenetre; } }
     liste.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   };
   for (const t of ['mousedown', 'pointerdown', 'click', 'keydown']) sel.addEventListener(t, (e) => { e.preventDefault(); e.stopPropagation(); });   // jamais la liste du téléphone
