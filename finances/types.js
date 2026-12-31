@@ -6,7 +6,7 @@ import { charger } from './finances.js';
 
 const NOMS = { depense: 'Dépense', revenu: 'Revenu', emprunt: 'Emprunt', pret: 'Prêt', virement: 'Virement', reglement: 'Remboursement', correction: 'Solde corrigé' };
 export const typeObjet = (o) => (o.nature === 'dette' ? (o.sens === 'doit' ? 'pret' : 'emprunt') : o.nature);
-export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', 'reglement', ...(comptes.length > 1 ? ['virement'] : [])].map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
+export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', ...(type === 'reglement' ? [type] : []), ...(comptes.length > 1 ? ['virement'] : [])].map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket
 export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}) } : { id: nouvelId(), cree: Date.now() });
 
@@ -32,7 +32,7 @@ async function ouvrirType(svg, type, apres, { d = null, lu, remplace }) {
   if (type === 'revenu') return F.ouvrirRevenu(svg, d, apres, { lu: lu && { ...lu, categorie: undefined, sous: undefined }, remplace });
   if (type === 'pret' || type === 'emprunt') return D.ouvrirDette(svg, d, apres, lu ? { ...lu, sens: type === 'pret' ? 'doit' : 'dois', remplace } : {});
   if (type === 'virement') return A.ouvrirVirement(svg, d, tout.comptes, lu?.sur, apres, { lu, remplace });
-  if (type === 'reglement') return D.ouvrirReglement(svg, d, apres, { lu, remplace }); return A.ouvrirCorrection(svg, d, apres);
+  if (type === 'reglement') return D.ouvrirReglement(svg, d, apres); return A.ouvrirCorrection(svg, d, apres);
 }
 // Une fois la nouvelle transaction enregistrée : ce qui n'allait qu'avec l'ancienne part, et un appui remet tout. crees : les fiches ajoutées
 export async function finirType(svg, r, apres, crees = []) {

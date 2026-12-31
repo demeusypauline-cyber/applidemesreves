@@ -5,6 +5,7 @@
 // et un rythme (« lui écrire toutes les semaines ») avec la date du dernier contact.
 // Rangées avec les objets de la garde-robe (nature « contact ») : synchronisation Drive et sauvegarde communes.
 // Ces données restent sur l'appareil et dans le Drive de Pauline : rien dans le dépôt GitHub.
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, annulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, TYPES_PROCHES } from './liens.js';
@@ -450,7 +451,7 @@ export function ouvrirEdition(svg, contact, contacts, apres, tag = null) {   // 
   const champ = (nom, etiquette, type = 'text', extra = '') => `<label class="gr-champ">${etiquette}<input name="${nom}" type="${type}" autocomplete="off" value="${echapper(c[nom] ?? '')}" ${extra}></label>`;
   dlg.innerHTML = `<form method="dialog" class="gr-form">
     <div class="gr-entete"><h1 id="re-titre-edition">${contact ? echapper(nomComplet(c)) : 'Nouvelle personne'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <label class="re-choix-photo"><span class="re-portrait" id="re-apercu">${svg('photo')}</span><input type="file" accept="image/*" name="photo" class="sr"><span class="sr">Photo</span></label>
+    <div class="re-choix-photo"><span class="re-portrait" id="re-apercu">${svg('contacts')}</span><div class="gr-boutons-photo">${deuxPhotos(svg, 'name="photo"')}</div></div>
     <div class="gr-deux">${champ('prenom', 'Prénom', 'text', 'required')}${champ('nom', 'Nom')}</div>
     ${champ('surnom', 'Surnom')}
     <fieldset class="gr-groupe"><legend>Naissance (anniversaire)</legend><div class="re-trois">

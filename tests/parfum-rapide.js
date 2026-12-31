@@ -15,7 +15,7 @@ const A = 'http://localhost:8765/', dessin = (l, fond, encre) => `(() => { const
   await p.click('#pf-sentir'); await p.waitForSelector(D); await p.click(`${D} [data-fermer]`); await p.waitForTimeout(400); ok(!(await parfums()).length && !(await p.$(D)), 'Fermer sans rien remplir : aucune fiche');
   // 2. photo, note, impressions, sans titre
   await p.click('#pf-sentir'); await p.waitForFunction(() => document.querySelector('#pf-dlg-flacon video')?.videoWidth > 0); ok(true, 'La caméra s’affiche dans l’appli');
-  await p.click('#pf-prendre'); await p.waitForFunction(() => !document.querySelector('.pf-cam > img').hidden); ok(await jusqua(async () => (await parfums())[0]?.photoMaj), 'La photo est gardée dès qu’elle est prise');
+  await p.click('#pf-prendre'); await p.waitForFunction(() => !document.querySelector('.pf-cadre > img').hidden); ok(await jusqua(async () => (await parfums())[0]?.photoMaj), 'La photo est gardée dès qu’elle est prise');
   ok(await p.evaluate(() => document.querySelector('.pf-cam video').srcObject === null), 'La caméra s’éteint après la photo');
   await p.click(`${D} .pf-grandes label:nth-child(4)`); await p.click(`${D} [data-prefere="fin"]`); for (let i = 0; i < 2; i++) await p.click(`${D} [data-sens="Doux"]`); for (let i = 0; i < 3; i++) await p.click(`${D} [data-sens="Alcoolisé"]`); await p.click(`${D} [data-sens="Frais"]`);
   ok(await etat('Doux') === '1' && await etat('Alcoolisé') === '-1' && await etat('Frais') === '0', 'Je sens : un toucher je sens, deux j’aime, trois je n’aime pas');
@@ -25,7 +25,7 @@ const A = 'http://localhost:8765/', dessin = (l, fond, encre) => `(() => { const
   ok(o.note === 4 && o.notes.flacon === 4 && o.prefere === 'fin' && o.avis === 'Très beau fond' && o.etat === 'Essayé' && o.type === 'Eau de parfum' && o.sens.map((s) => s.nom + s.avis).sort().join() === 'Alcoolisé-1,Doux1,Frais0,Praliné0', 'Tout est gardé (' + JSON.stringify(o.sens) + ')');
   ok(await p.getAttribute('[data-onglet="essayes"]', 'aria-selected') === 'true' && await p.isVisible(`[data-ouvrir="${o.id}"]`), 'Le parfum se voit tout de suite dans Essayés');
   // 3. fenêtre fermée aussitôt : le nom arrive quand même
-  await p.waitForTimeout(20); await p.click('#pf-sentir'); await p.waitForFunction(() => document.querySelector('#pf-dlg-flacon video')?.videoWidth > 0); await p.click('#pf-prendre'); await p.waitForFunction(() => !document.querySelector('.pf-cam > img').hidden); await p.click(`${D} [type=submit]`);
+  await p.waitForTimeout(20); await p.click('#pf-sentir'); await p.waitForFunction(() => document.querySelector('#pf-dlg-flacon video')?.videoWidth > 0); await p.click('#pf-prendre'); await p.waitForFunction(() => !document.querySelector('.pf-cadre > img').hidden); await p.click(`${D} [type=submit]`);
   ok(await jusqua(async () => (await parfums()).filter((x) => x.nom === 'Good Girl' && !x.sansNom).length === 2, 200), 'Fenêtre fermée tout de suite : le nom lu arrive après');
   // 4. une note seule, sans photo ni titre
   await p.click('#pf-sentir'); await p.waitForSelector(D); await p.click(`${D} .pf-grandes label:nth-child(2)`); await p.click(`${D} [data-fermer]`); await p.waitForTimeout(600); o = (await parfums()).find((x) => x.sansNom);

@@ -1,5 +1,6 @@
 // Maison › Objets : ce que j'ai chez moi (déco, meubles, cuisine…), rangé par pièce. Un achat de la wishlist lié à « Maison » arrive ici.
 // Nature « objet-maison » {nom, piece, prix, dateAchat, offertParId, offertPar, lien, note, photoMaj, envie}
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { assister, apiPhoto, SANS_NOM } from '../garde-robe/photo-infos.js';
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
@@ -47,7 +48,7 @@ async function ouvrirObjet(svg, element, objets, apres, piece = null) {
   dlg.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="mo-titre">${element ? echapper(o.nom) : 'Nouvel objet'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Nom<input name="nom" autocomplete="off" value="${echapper(o.sansNom ? '' : o.nom)}"></label>
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="mo-apercu">${svg('lampe')}</span>
-      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="mo-fichier" hidden></label>
+      ${deuxPhotos(svg, 'id="mo-fichier"')}
       <button type="button" class="gr-icone gr-icone-discrete" id="mo-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ">Pièce<select name="piece" data-recherche data-creer="texte"><option value=""></option>${pieces.map((x) => `<option ${o.piece === x ? 'selected' : ''}>${echapper(x)}</option>`).join('')}</select></label>
     <div class="gr-deux ev-qui-quand"><div data-contact></div><label class="gr-champ">Date<input name="dateAchat" type="date" value="${o.dateAchat ?? ''}"></label></div>

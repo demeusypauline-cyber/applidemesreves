@@ -56,6 +56,7 @@ export function htmlMatieres(svg, o) {
     <div class="gr-boutons">
       <button type="button" class="gr-pilule gr-pilule-claire" id="gr-ajout-matiere">${svg('plus')}<span>Matière</span></button>
       <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span>Étiquette</span><input type="file" accept="image/*" id="gr-etiquette" hidden></label>
+      <button type="button" class="gr-pilule gr-pilule-claire" data-camera aria-label="Photographier l’étiquette" title="Photographier l’étiquette">${svg('appareil')}</button>
       <button type="button" class="gr-pilule gr-pilule-claire" id="gr-coller-etiquette">${svg('crayon')}<span>Coller le texte</span></button>
     </div>
     <div class="gr-coller" id="gr-coller" hidden><textarea id="gr-texte-etiquette" rows="2" aria-label="Texte de l’étiquette" placeholder="80 % coton, 20 % polyester"></textarea>

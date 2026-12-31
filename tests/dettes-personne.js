@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const A = process.env.ADRESSE ?? 'ht
     await p.click('[data-personne=c1]'); await p.waitForSelector('.fi-rendus'); const page = '#fi-dlg-personne';
     ok((await p.$$eval(`${page} .gr-form > .fi-liste > li`, (l) => l.map((x) => x.innerText.split('\n')[0]).join())) === 'Billet' && !(await p.$('.fi-rendus[open]')), t + 'en premier, seulement ce qui reste à rendre');
     await p.click('.fi-rendus summary'); const l = (await p.innerText('.fi-rendus')).replace(/\s+/g, ' '); ok(/Remboursés 2/.test(l) && /Repas Rendu le 13 juin 12,00/.test(l) && /Taxi Rendu le 13 juin 9,00/.test(l) && await p.locator('.fi-rendus li').count() === 2, t + 'une ligne par prêt remboursé, avec son intitulé ' + l);
-    await p.click('[data-oter=r1]'); await p.waitForSelector(`${page} .gr-form > .fi-liste [data-dette=Repas]`); ok(await p.$('.fi-rendus[open]'), t + 'annuler un remboursement remet le prêt en haut'); ok(!err.length, t + 'aucune erreur ' + err.join(' | '));
+    await p.click('[data-rendre=Repas]'); await p.waitForSelector(`${page} .gr-form > .fi-liste [data-dette=Repas]`); ok(await p.$('.fi-rendus[open]'), t + 'annuler un remboursement remet le prêt en haut'); ok(!err.length, t + 'aucune erreur ' + err.join(' | '));
   }));
   console.log(ko ? ko + ' échec(s)' : 'Tout est bon'); await b.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC ' + e.message); process.exit(1); });

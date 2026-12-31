@@ -55,7 +55,7 @@ export async function ouvrirRecherche(svg, spheres) {
     <label class="gr-recherche">${svg('recherche')}<input type="search" id="rg-champ" aria-label="Rechercher" placeholder="Rechercher partout" autocomplete="off" enterkeyhint="search"></label>
     <ul class="rg-resultats" id="rg-liste"></ul></form>`;
   const tous = await tousLesObjets(), prenoms = new Map(tous.filter((o) => o.nature === 'contact' && !o.supprime).map((o) => [o.id, o.prenom || o.surnom || o.nom]));
-  const objets = tous.filter((o) => !o.supprime && !INTERDITS.has(o.nature)).map((o) => ({ o, r: routeDe(o), t: sans(texteDe(o)) })).filter((x) => x.r);
+  const objets = tous.filter((o) => !o.supprime && !INTERDITS.has(o.nature) && !(o.nature === 'reglement' && o.dette)).map((o) => ({ o, r: routeDe(o), t: sans(texteDe(o)) })).filter((x) => x.r);
   const portes = spheres.filter((s) => !s.cache).flatMap((s) => [{ nom: s.nom, lien: '#/' + s.id, genre: 'Sphère' }, ...s.onglets.map((t) => ({ nom: t.nom, lien: `#/${s.id}/${t.id}`, genre: s.nom }))]);
   const liste = d.querySelector('#rg-liste'), champ = d.querySelector('#rg-champ');
   const dessiner = () => {

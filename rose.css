@@ -199,6 +199,24 @@
   & dialog .fi-genre:not(#s#s) { box-shadow: 0 0 0 2px var(--sp-page); }
   /* deux grands montants côte à côte : leur taille suit leur longueur (--n), rien ne dépasse de l'écran */
   & #sphere .fi-deux:not(#s#s) { inline-size: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 12px !important; } & #sphere .fi-deux b:not(#s#s) { font-size: min(2.4rem, calc((50vw - 26px) / var(--n, 9) / .56)) !important; letter-spacing: -.03em !important; white-space: nowrap; }
+  /* ---------- Photos : partout au format où elles sont prises ; choisir une image et appareil photo côte à côte ---------- */
+  & .gr-photo:not(#s) { aspect-ratio: 3 / 4 !important; } & .gr-ligne-linge .gr-photo:not(#s) { inline-size: 48px !important; block-size: 64px !important; }
+  & .lo-zone-affiche .lo-apercu:not(#s) { inline-size: 72px !important; block-size: 108px !important; } & .lo-zone-carree .lo-apercu:not(#s) { inline-size: 88px !important; block-size: 88px !important; }
+  & .lo-couverture:not(#s) { block-size: 144px; }
+  & .gr-boutons-photo { display: flex; align-items: center; justify-content: center; gap: 12px; } & .gr-boutons-photo .gr-icone:not(#s) { margin: 0 !important; } & .re-choix-photo:not(#s) { display: grid; justify-items: center; gap: 12px; cursor: default; }
+  & button.ev-ajout-inspi:not(#s) { background: none; padding: 0; font: inherit; }
+  & #sphere #gr-tri[aria-pressed="true"]:not(#s#s) { background: var(--sp-plein) !important; color: var(--sp-sur) !important; border-radius: 50% !important; } & #sphere #gr-tri[aria-pressed="true"]:not(#s#s) svg { color: var(--sp-sur) !important; stroke: var(--sp-sur) !important; }
+  & #sphere .gr-recherche:has(#gr-recherche):not(#s) { padding-inline: 12px 4px !important; gap: 8px !important; } & #sphere #gr-recherche:not(#s) { padding-inline: 0 !important; min-inline-size: 0; }
+  & .gr-appareil:not(#s) { padding-block-end: 24px !important; }
+  /* cinq gestes à la fois : le total au-dessus, les gestes dessous */
+  @media (max-width: 480px) { & .fi-barre-choix:has([data-lot=rendre], [data-lot=derendre]):not(#s) { flex-wrap: wrap; justify-content: space-around; } & .fi-barre-choix:has([data-lot=rendre], [data-lot=derendre]) > span { flex: 1 0 calc(100% - 60px); } }
+  & .gr-nouveau:not(#s#s) { background: #fff !important; color: #240612 !important; }
+  /* ---------- Remboursé : une coche menthe devant le montant ; dans la fenêtre, une pastille puis le montant, le jour et le compte ---------- */
+  & .fi-fait:not(#s#s) { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; margin-inline-end: 6px; border-radius: 50%; background: var(--d-menthe) !important; vertical-align: -4px; } & .fi-fait:not(#s#s) svg { inline-size: 14px !important; block-size: 14px !important; stroke-width: 3 !important; color: #240612 !important; stroke: #240612 !important; }
+  & .fi-rendre { display: grid; gap: 14px; justify-items: start; } & .fi-rendre-plus { display: grid; gap: 14px; inline-size: 100%; } & .fi-rendre-plus[hidden] { display: none; }
+  & .fi-rendre .gr-puce:not(#s#s) { min-block-size: 44px; padding-inline: 16px; } & .fi-rendre .gr-puce:not(#s#s) span { display: inline-flex; align-items: center; gap: 8px; } & .fi-rendre .gr-puce:not(#s#s) svg { inline-size: 18px; block-size: 18px; }
+  & .fi-rendre .gr-puce:not(#s#s):has(input:checked) { background: var(--d-menthe) !important; color: #240612 !important; } & .fi-rendre .gr-puce:not(#s#s):has(input:checked) :is(span, svg) { color: #240612 !important; }
+  & .fi-parts-rendre .fi-parts-liste li { grid-template-columns: minmax(0, 1fr) 5.5rem 44px 44px; gap: 4px; } & .fi-coche:not(#s#s)[aria-pressed="true"] { background: var(--d-menthe) !important; border-radius: 50% !important; } & .fi-coche:not(#s#s)[aria-pressed="true"] svg { color: #240612 !important; stroke: #240612 !important; }
   /* ---------- La page d'une personne : à rendre d'abord, ce qui est remboursé est replié ---------- */
   & .fi-rendus summary { display: flex; align-items: center; gap: 8px; min-block-size: 48px; cursor: pointer; list-style: none; font-weight: 700; } & .fi-rendus summary::-webkit-details-marker { display: none; } & .fi-rendus summary small { color: var(--sp-doux); font-weight: 600; } & .fi-rendus summary svg { inline-size: 20px; block-size: 20px; margin-inline-start: auto; transition: transform .2s; } & .fi-rendus:not([open]) summary svg { transform: rotate(180deg); }
   & .fi-rendu:not(#s) { display: flex; align-items: center; gap: 0; } & .fi-rendu > .fi-ligne { flex: 1; min-inline-size: 0; } & .fi-rendu > .gr-icone:not(#s) { flex: none; margin-inline-end: -11px !important; }

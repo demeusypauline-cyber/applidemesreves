@@ -66,7 +66,7 @@ export function assister(form, svg, { o, champs, photo, entree, lire, trouver, p
   }); });
 
   // ---------- la photo ----------
-  const scanner = lire && rond('scanner', 'Lire la photo'); if (scanner) { scanner.className = 'gr-icone pi-lire'; scanner.hidden = true; entree.closest('label').after(scanner); }
+  const scanner = lire && rond('scanner', 'Lire la photo'); if (scanner) { scanner.className = 'gr-icone pi-lire'; scanner.hidden = true; (entree.parentElement.parentElement.querySelector('[data-camera]') ?? entree.closest('label')).after(scanner); }
   const majScanner = () => { if (scanner) scanner.hidden = !photo.voir(); };
   async function lireLaPhoto(seul) {
     placer(sousPhoto); dire('Je lis la photo…'); const f = original ?? await photo.fichier?.(); const r = f && await lire(f, [...marques]);

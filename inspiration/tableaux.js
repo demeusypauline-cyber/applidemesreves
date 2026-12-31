@@ -1,6 +1,7 @@
 // Inspiration › Tableaux : des planches de photos et de couleurs, en mosaïque sans trou.
 // Natures : « planche » {titre} · « planche-element » {planche, photoMaj} ou {planche, couleur (#rrggbb), nom}. Chaque photo est une fiche : elle voyage avec la synchro.
 // L'adresse dit où je suis (#/inspiration/tableaux/<id>) : la flèche retour ramène aux tableaux.
+import { photographier } from '../garde-robe/camera.js';
 import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, lirePhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
@@ -46,11 +47,12 @@ export async function afficherTableaux(conteneur, svg) {
   function dessinerPlanche(p, l) {
     titreHaut(p.titre); const w = largeurs(l.length);
     conteneur.innerHTML = `<div class="gr in">${l.length ? `<div class="in-mosaique">${l.map((e, i) => caseDe(e, w[i], svg, 'button', `type="button" data-element="${e.id}" aria-label="${e.couleur ? echapper(e.nom ?? 'Couleur') : 'Photo ' + (i + 1)}"`)).join('')}</div>` : ''}
-      <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="in-renommer" aria-label="Modifier le tableau" title="Modifier le tableau">${svg('crayon')}</button><span></span><button type="button" class="gr-icone gr-icone-discrete" id="in-couleur" aria-label="Ajouter une couleur" title="Ajouter une couleur">${svg('palette')}</button></div>
+      <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="in-renommer" aria-label="Modifier le tableau" title="Modifier le tableau">${svg('crayon')}</button><span></span><button type="button" class="gr-icone gr-icone-discrete" id="in-couleur" aria-label="Ajouter une couleur" title="Ajouter une couleur">${svg('palette')}</button><button type="button" class="gr-icone gr-icone-discrete" id="in-camera" aria-label="Prendre une photo" title="Prendre une photo">${svg('appareil')}</button></div>
       <label class="gr-plus" role="button" aria-label="Ajouter des photos" tabindex="0">${svg('plus')}<input type="file" accept="image/*" multiple id="in-photos" hidden></label></div>`;
     poserPhotos(conteneur);
     conteneur.querySelector('.gr-plus').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); conteneur.querySelector('#in-photos').click(); } };
     conteneur.querySelector('#in-photos').onchange = async (e) => { const t = Date.now(), f = [...e.target.files]; for (const [i, x] of f.entries()) { try { const id = nouvelId(), b = await reduirePhoto(x, 1000); await enregistrerPhoto(id, b); await enregistrerObjet({ id, nature: 'planche-element', planche: p.id, photoMaj: t, cree: t + i, modifie: t }); } catch { /* image illisible */ } } dessiner(); };
+    conteneur.querySelector('#in-camera').onclick = () => photographier(svg, conteneur.querySelector('#in-photos'));
     conteneur.querySelector('#in-renommer').onclick = () => nommer(p);
     conteneur.querySelector('#in-couleur').onclick = () => {
       const d = preparerFenetre('in-dlg-couleur'); d.setAttribute('aria-labelledby', 'in-dlg-couleur-t');

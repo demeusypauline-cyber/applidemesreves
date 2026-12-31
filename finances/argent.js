@@ -34,7 +34,7 @@ export function brancherComptes(conteneur, svg, tout, apres) {
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
 // Le type d'une ligne de Transactions : une flèche dans un rond de couleur, sur l'icône de la catégorie ; rien pour une simple dépense
 const TYPE = { revenu: ['Revenu', 'entree'], emprunt: ['Emprunt', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'], partage: ['Partagée', 'gens'] };
-export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'partage' : 'depense') : d.genre === 'dette' ? (d.montant > 0 ? 'emprunt' : 'pret') : d.genre);
+export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'partage' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'pret') : d.genre);
 // La case à gauche : l'icône de la catégorie et son rond ; sans catégorie, la flèche seule
 export function caseType(svg, cats, d) {
   const t = typeDe(d), [nom, fleche] = TYPE[t] ?? [], rond = (cl) => `<i class="${cl}" role="img" aria-label="${nom}" title="${nom}">${svg(fleche)}</i>`;

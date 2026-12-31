@@ -16,10 +16,12 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
 
   // ---- caméra dans l'appli, sur une fiche de la maison
   await aller('#/maison/objets'); await ajouter(); await p.waitForSelector('#mo-fichier', { state: 'attached' });
-  await p.evaluate(() => document.querySelector('#mo-fichier').click()); await p.waitForSelector('#gr-appareil[open] video:not([hidden])'); ok(true, 'Bouton photo : la caméra s’ouvre dans l’appli');
+  { const [choix] = await Promise.all([p.waitForEvent('filechooser'), p.click('#mo-dlg-objet label:has(#mo-fichier), dialog[open] label:has(#mo-fichier)')]); ok(!!choix && !await p.$('#gr-appareil[open]'), 'Choisir une image : les images du téléphone, sans la caméra'); }
+  await p.click('dialog[open] [data-camera]'); await p.waitForSelector('#gr-appareil[open] video:not([hidden])'); ok(!await p.$('#gr-appareil [data-galerie]'), 'Appareil photo : la caméra s’ouvre dans l’appli, bouton à part');
+  ok(await p.evaluate(() => { const r = document.querySelector('.pf-cadre').getBoundingClientRect(), b = [...document.querySelectorAll('.pf-cam-boutons button:not([hidden])')].every((x) => x.getBoundingClientRect().top >= r.bottom); return Math.abs(r.width / r.height - .75) < .01 && b && r.right <= innerWidth; }), 'Cadre au format de la fiche, rien par-dessus');
   await p.waitForTimeout(500); await p.click('#gr-appareil [data-prendre]'); await p.waitForSelector('#gr-appareil [data-garder]:not([hidden])'); await p.click('#gr-appareil [data-prendre]'); await p.waitForSelector('#gr-appareil video:not([hidden])'); ok(await p.isHidden('#gr-appareil [data-garder]'), 'Reprendre : la caméra revient');
   await p.waitForTimeout(400); await p.click('#gr-appareil [data-prendre]'); await p.click('#gr-appareil [data-garder]'); await p.waitForSelector('#gr-appareil', { state: 'detached' }).catch(() => {}); await p.waitForTimeout(500);
-  ok(!!(await p.$('dialog[open] img[src^="blob:"]')), 'Photo gardée dans la fiche'); await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(500);
+  ok(!!(await p.$('dialog[open] img[src^="blob:"]')), 'Photo gardée dans la fiche'); ok(await p.$eval('dialog[open] .lo-apercu img', async (x) => { await x.decode(); const r = x.getBoundingClientRect(); return Math.abs(x.naturalWidth / x.naturalHeight - r.width / r.height) < .01; }), 'La photo entière, comme je l’ai prise'); await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(500);
   const objets = await lire('objet-maison'); ok(objets.length === 1 && objets[0].sansNom && objets[0].photoMaj, 'Une photo suffit : objet gardé sans nom');
 
   // ---- skin care : photo → nom, marque, type, actifs, contenance, lien proposé

@@ -2,6 +2,7 @@
 // Les produits sont rangés avec les objets de la garde-robe (nature « beaute ») : même base sur l'appareil,
 // même synchronisation Drive et même sauvegarde, sans rien changer au programme Apps Script.
 // La garde-robe ne les montre pas (elle n'affiche que les objets sans nature).
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, puces, preparerFenetre, supprimerAnnulable, annulable, plat, plusMois } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
 import { cachePhotos } from '../garde-robe/pieces.js';
@@ -115,8 +116,7 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu
       <div class="gr-entete"><h1 id="bt-titre-produit">${nouveau ? (rayon === 'Parfum' ? 'Nouveau parfum' : 'Nouveau produit') : 'Modifier'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="gr-zone-photo">
         <span class="gr-photo grande" id="bt-apercu">${svg('skincare')}</span>
-        <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="bt-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="bt-fichier" hidden></label>
-        <button type="button" class="gr-icone gr-icone-discrete" id="bt-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
+        <div class="gr-boutons-photo">${deuxPhotos(svg, 'id="bt-fichier"')}<button type="button" class="gr-icone gr-icone-discrete" id="bt-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
       </div>
       <label class="gr-champ">Nom<input name="nom" autocomplete="off" value="${echapper(o.sansNom ? '' : o.nom)}"></label>
       <div class="gr-deux">
@@ -156,7 +156,6 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu
   const apercu = dlg.querySelector('#bt-apercu');
   const montrer = (url) => {
     apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('skincare');
-    dlg.querySelector('#bt-texte-photo').textContent = url ? 'Changer la photo' : 'Ajouter une photo';
     dlg.querySelector('#bt-retirer-photo').hidden = !url;
   };
   const form = dlg.querySelector('form'); brancherContenance(form);

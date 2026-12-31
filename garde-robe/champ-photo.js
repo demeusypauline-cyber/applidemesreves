@@ -1,11 +1,12 @@
 // Champ photo d'une fiche simple (plante, recette…) : aperçu, choisir, retirer. garder() enregistre la photo et rend ce qu'il faut ajouter à la fiche.
+import { deuxPhotos } from './camera.js';
 import { enregistrerPhoto, lirePhoto, reduirePhoto, montrerPhotos } from './donnees.js';
 
 export function champPhoto(zone, o, svg, icone) {
   zone.className = 'lo-zone-photo';
-  zone.innerHTML = `<span class="lo-couv lo-apercu">${svg(icone)}</span><label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" hidden></label>
+  zone.innerHTML = `<span class="lo-couv lo-apercu">${svg(icone)}</span>${deuxPhotos(svg, '')}
     <button type="button" class="gr-icone gr-icone-discrete" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>`;
-  const apercu = zone.querySelector('.lo-apercu'), retirer = zone.querySelector('button'); let photo = null;   // nouvelle image (Blob) ou 'retirer'
+  const apercu = zone.querySelector('.lo-apercu'), retirer = zone.querySelector('button:not([data-camera])'); let photo = null;   // nouvelle image (Blob) ou 'retirer'
   const montrer = (b) => { apercu.innerHTML = b ? `<img src="${URL.createObjectURL(b)}" alt="">` : svg(icone); retirer.hidden = !b; };
   if (o.photoMaj) lirePhoto(o.id).then((b) => { if (b && !photo) montrer(b); }).catch(() => {});
   zone.querySelector('input').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; photo = await reduirePhoto(f, 800); montrer(photo); });

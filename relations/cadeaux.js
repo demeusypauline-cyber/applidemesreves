@@ -1,5 +1,6 @@
 // Cadeaux : la trace de tout ce que j'ai reçu et offert. Rien n'est enregistré à part : c'est lu dans les fiches.
 // Reçu : ligne du registre « offert » (offerts.js), idée de ma wishlist avec « Offert par », ou habit, livre… qui porte déjà « Offert par ». Offert : idée « Acheté » dans la liste de quelqu'un.
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, preparerFenetre } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, reduirePhoto, nouvelId } from '../garde-robe/donnees.js';
 import { livresSepares, GENRES } from '../loisir/collection.js';
@@ -57,7 +58,7 @@ export async function ouvrirCadeau(svg, personne, listeDe, apres) {
   d.innerHTML = `<form method="dialog" class="gr-form"><div class="gr-entete"><h1 id="ev-titre-cadeau">Nouveau cadeau</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <div class="gr-puces" role="group" aria-label="Sens"><label class="gr-puce"><input type="radio" name="sens" value="recu" checked>Reçu</label><label class="gr-puce"><input type="radio" name="sens" value="offert">Offert</label></div>
     <label class="gr-champ">Cadeau<input name="titre" required autocomplete="off"></label>
-    <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="ev-cadeau-apercu">${svg('cadeau')}</span><label class="gr-icone lo-ajout-photo" aria-label="Ajouter une photo">${svg('photo')}<input type="file" accept="image/*" id="ev-cadeau-fichier" hidden></label></div>
+    <div class="lo-zone-photo lo-zone-carree"><span class="lo-couv lo-apercu" id="ev-cadeau-apercu">${svg('cadeau')}</span>${deuxPhotos(svg, 'id="ev-cadeau-fichier"', { format: '1/1' })}</div>
     <div class="gr-deux ev-qui-quand"><div id="ev-cadeau-qui"></div>
     <label class="gr-champ">Date<input name="date" type="date" value="${aujourdhui()}"></label></div>
     <p class="ev-statut" role="status" hidden></p>

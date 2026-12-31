@@ -1,4 +1,5 @@
 // Garde-robe — fiche d'un objet, partagée par le Dressing et la Wishlist.
+import { deuxPhotos } from './camera.js';
 import { assister, apiPhoto, SANS_NOM } from './photo-infos.js';
 import { ajouterCategorie } from './reglages.js';
 import { TYPES, STATUTS, CATEGORIES, SAISONS, OCCASIONS, MARQUES, LINGE, lingeDe, aDuLinge, nuancesRangees } from './listes.js';
@@ -24,8 +25,7 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
       <div class="gr-entete"><h1 id="gr-titre-objet">${nouveau ? 'Nouvel objet' : 'Modifier'}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
       <div class="gr-zone-photo">
         <span class="gr-photo grande" id="gr-apercu">${svg('garderobe')}</span>
-        <label class="gr-pilule gr-pilule-claire">${svg('photo')}<span id="gr-texte-photo">Ajouter une photo</span><input type="file" accept="image/*" id="gr-fichier" hidden></label>
-        <button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button>
+        <div class="gr-boutons-photo">${deuxPhotos(svg, 'id="gr-fichier"')}<button type="button" class="gr-icone gr-icone-discrete" id="gr-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
       </div>
       ${nouveau ? '' : '<section class="gr-vie" id="gr-vie" aria-label="Vie de la pièce"></section>'}
       <fieldset class="gr-groupe gr-groupe-linge" id="gr-linge" ${aDuLinge(o.type, o.categorie) ? '' : 'hidden'}><legend>Linge</legend>${puces('linge', LINGE, [lingeDe(o)], { type: 'radio' })}</fieldset>
@@ -125,7 +125,6 @@ const o = objet ?? { id: nouvelId(), type: 'Vêtement', statut: 'Dressing', coul
   const apercu = dlgObjet.querySelector('#gr-apercu');
   const montrerPhoto = (url) => {
     apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('garderobe');
-    dlgObjet.querySelector('#gr-texte-photo').textContent = url ? 'Changer la photo' : 'Ajouter une photo';
     dlgObjet.querySelector('#gr-retirer-photo').hidden = !url;
   };
   const aide = assister(dlgObjet.querySelector('form'), svg, { o, champs: { nom: 'intitule', marque: 'marque', prix: 'prix' }, entree: dlgObjet.querySelector('#gr-fichier'), photo: apiPhoto(apercu, o, () => photo, (v) => { photo = v; }, montrerPhoto) });

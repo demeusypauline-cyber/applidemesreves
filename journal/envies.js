@@ -4,6 +4,7 @@
 // Souvenirs : un livre par année, une page par mois (calendrier). Chaque jour montre sa photo en polaroid ;
 //   les pages de journal écrites apparaissent aussi, en petit polaroid de texte. Je tourne les pages avec les flèches ou en glissant.
 // Un souvenir = un objet (nature « souvenir ») + sa photo, rangés avec les objets de la garde-robe : synchronisation et sauvegarde communes.
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, preparerFenetre, supprimerAnnulable, suivreSynchro } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, nouvelId, ecrirePhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 
@@ -29,7 +30,7 @@ export async function afficherIdees(conteneur, svg) {
       ${!listes.some((l) => reste(l).length) ? `<div class="gr-vide"><p>Aucune idée pour l’instant.</p><a class="gr-pilule" href="#/journal/listes">${svg('afaire')}<span>Mes listes</span></a></div>` : `
       <section class="id-carte gr-stat" aria-live="polite">${idee ? `<small>${echapper(idee.liste.nom)}</small><b>${echapper(idee.element.texte)}</b>
         <div class="id-actions"><button type="button" class="gr-icone" data-autre aria-label="Une autre idée" title="Une autre idée">${svg('synchro')}</button>
-        <label class="gr-icone id-fait" aria-label="C’est fait : ajouter une photo" title="C’est fait : ajouter une photo">${svg('photo')}<input type="file" accept="image/*" id="id-photo" hidden></label></div>`
+        ${deuxPhotos(svg, 'id="id-photo"', { classe: 'gr-icone id-fait' })}</div>`
         : `<p class="id-vide">${message || 'Je m’ennuie…'}</p>`}</section>
       <button type="button" class="gr-pilule id-generer" data-generer ${total ? '' : 'disabled'}>${svg('de')}<span>Générer</span></button>`}`;
   }

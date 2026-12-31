@@ -16,6 +16,7 @@ import { ficheDemandee } from './cible.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
 const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
+const CLE_TRI = 'reves-dressing-tri';   // « recent » : les derniers ajoutés d'abord, sans catégories
 const garderFiltres = (f) => garder(CLE_FILTRES, f);
 // groupes de filtres : clé dans l'objet -> titre affiché
 const GROUPES = [['type', 'Type'], ['categorie', 'Catégorie'], ['familles', 'Couleur'], ['couleurs', 'Nuance'], ['saisons', 'Saison'],
@@ -36,16 +37,17 @@ export async function afficherDressing(conteneur, svg) {
   await remettreFonds();
   let objets = await auDressing(), capsules = await capsulesVisibles();
   let filtres = lireFiltres();
-  let recherche = '';
+  let recherche = '', recent = localStorage.getItem(CLE_TRI) === 'recent';
   let selection = null;   // mode « Créer une tenue » : pièces choisies
   const urls = new Map();   // photos affichées
 
   conteneur.innerHTML = `
     <div class="gr">
       <div class="gr-barre">
-        <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Rechercher" enterkeyhint="search"></label>
+        <label class="gr-recherche">${svg('recherche')}<input type="search" id="gr-recherche" aria-label="Rechercher dans le dressing" placeholder="Chercher" enterkeyhint="search"></label>
         <button type="button" class="gr-bouton-filtres gr-bouton-plein" id="gr-tenue-du-jour" aria-label="Tenue du jour" title="Tenue du jour">${svg('jour')}</button>
         <button type="button" class="gr-bouton-filtres" id="gr-creer-tenue" aria-label="Créer une tenue" title="Créer une tenue">${svg('tenue')}</button>
+        <button type="button" class="gr-bouton-filtres" id="gr-tri" aria-label="Récents d’abord" title="Récents d’abord" aria-pressed="${recent}">${svg('recent')}</button>
         <button type="button" class="gr-bouton-filtres" id="gr-ouvrir-filtres" aria-label="Filtres">${svg('filtre')}<b id="gr-nb-filtres"></b></button>
       </div>
       <section class="gr-propositions" id="gr-propositions" hidden></section>
@@ -96,7 +98,7 @@ export async function afficherDressing(conteneur, svg) {
 
   async function dessinerGrille() {
     dessinerPropositions();
-    const liste = objets.filter((o) => correspond(o, filtres, recherche, capsules)).sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0));
+    const liste = objets.filter((o) => correspond(o, filtres, recherche, capsules)).sort((a, b) => (b.cree ?? 0) - (a.cree ?? 0) || (b.dateAchat ?? '').localeCompare(a.dateAchat ?? '')), vie = await lireVie();
     const grille = conteneur.querySelector('#gr-grille');
     if (!objets.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Ton dressing est vide.</p><button type="button" class="gr-pilule" data-ajouter>Ajouter un objet</button></li>`;
@@ -106,7 +108,8 @@ export async function afficherDressing(conteneur, svg) {
       await Promise.all(liste.map(vignette));   // toutes les photos d'un coup, pas l'une après l'autre
       const carte = async (o) => {
         const photo = await vignette(o);
-        const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
+        const nouveau = !vie.pieces.has(o.id) && !(o.type === 'Vêtement' && lingeDe(o) !== 'Propre');   // jamais porté : Nouveau
+        const badges = `${nouveau ? '<span class="gr-etiquette gr-nouveau">Nouveau</span>' : ''}${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;
         return `<li><button type="button" class="gr-carte gr-carte-photo" data-id="${o.id}" ${selection ? `aria-pressed="${selection.has(o.id)}"` : ''}>
           <span class="gr-photo">${photo ? `<img src="${photo}" alt="" loading="lazy">` : svg('garderobe')}${badges ? `<span class="gr-badges">${badges}</span>` : ''}${palettesDe(o).length ? `<span class="gr-dans-palette" title="Dans ma palette : ${palettesDe(o).join(', ')}">${palettesDe(o).includes('Hiver') ? svg('flocon') : ''}${palettesDe(o).some((n) => n !== 'Hiver') ? svg('feuille') : ''}</span>` : ''}</span>
           <span class="gr-infos"><b>${echapper(o.intitule)}</b></span>
@@ -115,7 +118,7 @@ export async function afficherDressing(conteneur, svg) {
       // regroupé par catégorie, de la plus grande à la plus petite (à égalité : ordre de la liste, « Autres » en dernier)
       const groupes = [...CATEGORIES, ''].map((c) => [c, liste.filter((o) => (CATEGORIES.includes(o.categorie) ? o.categorie : '') === c)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);   // la plus grande catégorie d'abord
       // une ligne qui défile par catégorie
-      const rangees = await Promise.all(groupes.map(async ([cat, l]) => `<li class="gr-rangee">
+      const rangees = recent ? [`<li class="gr-rangee"><ul class="gr-defile">${(await Promise.all(liste.map(carte))).join('')}</ul></li>`] : await Promise.all(groupes.map(async ([cat, l]) => `<li class="gr-rangee">
         <div class="gr-titre-groupe"><h2>${echapper(cat || 'Autres')}</h2><span>${l.length}</span></div>
         <ul class="gr-defile">${(await Promise.all(l.map(carte))).join('')}</ul></li>`));
       grille.innerHTML = rangees.join('');
@@ -169,6 +172,7 @@ export async function afficherDressing(conteneur, svg) {
 
   // ---------- événements ----------
   conteneur.querySelector('#gr-recherche').addEventListener('input', (e) => { recherche = e.target.value.trim(); dessinerGrille(); });
+  conteneur.querySelector('#gr-tri').addEventListener('click', (e) => { recent = !recent; localStorage.setItem(CLE_TRI, recent ? 'recent' : 'categorie'); e.currentTarget.setAttribute('aria-pressed', recent); dessinerGrille(); });
   conteneur.querySelector('#gr-ouvrir-filtres').addEventListener('click', ouvrirFiltres);
   conteneur.querySelector('#gr-ajouter').addEventListener('click', () => ouvrirObjet(null));
   // « Créer une tenue » : toucher les pièces, puis valider ; l'onglet Tenues s'ouvre sur le compositeur déjà rempli

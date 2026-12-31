@@ -187,7 +187,7 @@ export async function afficherTenues(conteneur, svg) {
       const details = plan.querySelector('.gr-plan-details').getAttribute('aria-pressed') === 'true'; vie ??= await lireVie();
       const image = async (p, cls) => { if (!p) return ''; const u = await photo(p.id); return `<span class="gr-plan-${cls}">${u ? `<img src="${u}" alt="${echapper(p.intitule)}">` : svg('garderobe')}</span>`; };
       const rang = async (cls, l) => { const h = (await Promise.all(l.map(([p, c]) => image(p, c)))).join(''); return h ? `<div class="gr-plan-${cls}">${h}</div>` : ''; };
-      const html = details ? `<ul class="gr-plan-liste">${pieces.map((p) => { const v = vie.pieces.get(p.id); return `<li><b>${echapper(p.intitule)}</b><span>${[p.marque, v ? `${v.n}× · ${dateCourte(v.derniere)}` : 'Jamais portée'].filter(Boolean).map(echapper).join(' · ')}</span></li>`; }).join('')}</ul>`
+      const html = details ? `<ul class="gr-plan-liste">${pieces.map((p) => { const v = vie.pieces.get(p.id); return `<li><b>${echapper(p.intitule)}</b><span>${[p.marque, v ? `${v.n}× · ${dateCourte(v.derniere)}` : 'Nouveau'].filter(Boolean).map(echapper).join(' · ')}</span></li>`; }).join('')}</ul>`
         : `<div class="gr-plan-pose">${await rang(o.bas ? 'r1' : 'r1 gr-plan-robe', [[o.haut, 'haut'], [o.veste, 'veste']])}${await rang('r2', [[o.bas, 'bas']])}${await rang('r3', [[o.chaussures, 'chaussures'], ...acc.slice(0, 2).map((p) => [p, 'acc'])])}</div>`;
       if (n !== tour) return;
       plan.querySelector('.gr-plan-corps').innerHTML = html;

@@ -270,20 +270,18 @@
   & .lo-choix .gr-puce[data-c="8"]:has(input:checked):not(#s, #t) { background: #FFC0DA !important; color: #000 !important; }
 }
 /* Je sens un parfum : la caméra dans l'appli, le déclencheur en bas au milieu */
-.pf-cam { position: relative; inline-size: 100%; block-size: min(40dvh, 26rem); border-radius: 16px; overflow: hidden; background: #000; }
-.pf-cam[data-prise] { block-size: min(26dvh, 18rem); }
-.pf-cam > :is(video, img) { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; } .pf-cam > [hidden] { display: none; }
-.pf-cam > .gr-rond { position: absolute; inset-block-end: 12px; } .pf-cam-prendre { inset-inline-start: calc(50% - 32px); } .pf-cam-galerie { inset-inline-start: 12px; cursor: pointer; }
-.pf-cam[data-prise] .pf-cam-prendre { inset-inline-start: auto; inset-inline-end: 12px; }
-.pf-cam[aria-busy="true"]::after { content: ''; position: absolute; inset-inline: 0; block-size: 3px; inset-block-start: 0; background: var(--rose-doux); animation: pf-lire 1.4s ease-in-out infinite alternate; } @keyframes pf-lire { to { inset-block-start: calc(100% - 3px); } }
-@media (prefers-reduced-motion: reduce) { .pf-cam[aria-busy="true"]::after { animation: none; } }
+.pf-cam { display: grid; gap: 12px; justify-items: center; inline-size: 100%; } .pf-cadre { position: relative; aspect-ratio: var(--r); block-size: min(44dvh, 26rem, calc(100cqw / var(--r))); max-inline-size: 100%; border-radius: 16px; overflow: hidden; background: #000; }
+.pf-cam[data-prise]:not(.pf-cam-pleine) .pf-cadre { block-size: min(28dvh, 18rem); }
+.pf-cadre > :is(video, img) { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; } .pf-cam [hidden] { display: none; }
+.pf-cam-boutons { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: start; gap: 24px; inline-size: 100%; } .pf-cam-boutons > .pf-cam-galerie { justify-self: end; cursor: pointer; } .pf-cam-boutons > .pf-cam-garder { justify-self: start; }
+.pf-cam[aria-busy="true"] .pf-cadre::after { content: ''; position: absolute; inset-inline: 0; block-size: 3px; inset-block-start: 0; background: var(--rose-doux); animation: pf-lire 1.4s ease-in-out infinite alternate; } @keyframes pf-lire { to { inset-block-start: calc(100% - 3px); } }
+@media (prefers-reduced-motion: reduce) { .pf-cam[aria-busy="true"] .pf-cadre::after { animation: none; } }
 .pf-grandes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; } .pf-grandes label { inline-size: 56px; block-size: 56px; display: grid; place-items: center; } .pf-grandes svg { inline-size: 40px; block-size: 40px; }
 .pf-sens .gr-puce { display: inline-flex; align-items: center; gap: 6px; } .pf-sens .gr-puce[hidden] { display: none; } .pf-sens .gr-puce svg { inline-size: 16px; block-size: 16px; flex: none; } .pf-sens-champ { flex: 1 1 100%; }
 .pf-remplacer .gr-puce { max-inline-size: 100%; } .pf-remplacer .gr-puce span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
-  & .pf-cam > .gr-rond:not(#s) { inline-size: 48px !important; block-size: 48px !important; background: #fff !important; color: #000 !important; display: grid; place-items: center; }
-  & .pf-cam:not([data-prise]) > .pf-cam-prendre:not(#s) { inline-size: 64px !important; block-size: 64px !important; background: var(--framboise) !important; color: #fff !important; } & .pf-cam-prendre svg:not(#s) { inline-size: 28px !important; block-size: 28px !important; }
-  & .pf-cam > .pf-cam-galerie:not(#s) { margin: 0 !important; inset-inline-start: 12px !important; }
+  & .pf-cam-boutons > .gr-rond:not(#s) { margin: 0 !important; inline-size: 48px !important; block-size: 48px !important; background: var(--sp-voile) !important; color: var(--sp-encre) !important; display: grid; place-items: center; }
+  & .pf-cam:not([data-prise]) .pf-cam-prendre:not(#s), & .pf-cam .pf-cam-garder:not(#s) { inline-size: 64px !important; block-size: 64px !important; background: var(--sp-choix) !important; color: var(--sp-page) !important; } & .pf-cam-boutons .gr-rond:not(#s) svg { inline-size: 26px !important; block-size: 26px !important; }
   & .bt-parfums .gr-barre .gr-recherche:not(#s) { margin-block-end: 0 !important; } & .bt-parfums .gr-barre:not(#s) { margin-block-end: 12px !important; }
 }
 /* petit écran : la photo du parfum garde sa largeur, les boutons se serrent */
@@ -342,7 +340,7 @@
   & .pi-zone { display: contents; } & .pi-lire[aria-busy="true"] svg { opacity: .4; }
   & .bt-contenance { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; } & .bt-contenance .gr-champ { flex: 1 1 7rem; } & .bt-contenance .gr-puces { flex: none; flex-wrap: nowrap; padding-block-end: 4px; } & .bt-prix100 { flex: 1 0 100%; font-weight: 700; font-size: .95rem; color: var(--sp-encre); } & .bt-prix100:empty { display: none; }
   & .bt-aux100 { font-size: .75rem; color: var(--sp-doux); }
-  & .gr-appareil { display: flex; flex-direction: column; } & .pf-cam-pleine:not(#s) { flex: 1; min-block-size: 50dvh; aspect-ratio: auto !important; block-size: auto !important; }
+  & .gr-appareil { display: flex; flex-direction: column; } & .pf-cam-pleine:not(#s) { flex: 1; min-block-size: 0; grid-template-rows: minmax(0, 1fr) auto; } & .pf-scene { container-type: size; inline-size: 100%; block-size: 100%; min-block-size: 50dvh; display: grid; place-items: center; } & .pf-scene .pf-cadre { block-size: auto; inline-size: min(100cqw, calc(100cqh * var(--r))); }
 }
 /* tons sur tons (30 décembre 2026) : mesurés sur les pixels de tous les écrans, clair et sombre */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
@@ -366,7 +364,7 @@
   /* Cinémathèque : genres trouvés, à vérifier */
   & .ci-g-tete { display: flex; align-items: center; justify-content: space-between; } & .ci-g-tete h2:not(#s) { margin: 0 !important; }
   & .lo-g-etat:not(#s) { margin: 0 !important; color: var(--sp-doux) !important; font-weight: 600; } & .lo-g-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; } & .lo-g-liste li { display: grid; gap: 7px; min-inline-size: 0; }
-  & .pf-cam:not([data-prise], #s) { background: var(--sp-carte) !important; }
+  & .pf-cam:not([data-prise], #s) .pf-cadre { background: var(--sp-carte) !important; }
 }
 /* Tenues : l'atelier — les lignes à gauche (flèches, cadenas), la tenue posée à plat à droite (30 décembre 2026) */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {

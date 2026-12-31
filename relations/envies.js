@@ -2,6 +2,7 @@
 // Une idée : titre, prix, photo, liens, notes. Coller un lien récupère le titre, le prix et la photo de la page,
 // par mon script Drive (le navigateur n'a pas le droit de lire une autre page : voir garde-robe/drive-sync.gs, action « apercu »).
 // Rangé comme le reste (objets « envie-liste » et « envie-idee », photos par idée) : synchro Drive et sauvegarde communes, rien dans le dépôt public.
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, preparerFenetre, supprimerAnnulable, annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, supprimerObjet } from '../garde-robe/donnees.js';
 import { contactsVisibles, nomComplet, avatar, aujourdhui } from './contacts.js';
@@ -440,7 +441,7 @@ async function ouvrirPlanche(svg, ideeId, liste, apres) {
       <div class="gr-entete"><h1 id="ev-titre-planche">${echapper(g.titre)}</h1><button type="button" class="gr-icone gr-icone-discrete" data-modifier-planche aria-label="Modifier">${svg('crayon')}</button>
         <button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="${pageEnvies ? 'Retour' : 'Fermer'}">${iconeRetour(svg)}</button></div>
       <div class="ev-vision">${photos.map((id) => `<span class="ev-inspi-vignette"><span data-v="${id}"></span><button type="button" class="gr-icone gr-icone-discrete" data-retirer-inspi="${id}" aria-label="Retirer cette inspi">${svg('fermer')}</button></span>`).join('')}
-        <label class="ev-ajout-inspi" aria-label="Ajouter des photos d’inspiration">${svg('photo')}<input type="file" accept="image/*" multiple id="ev-planche-fichier" hidden></label></div>
+        ${deuxPhotos(svg, 'multiple id="ev-planche-fichier"', { format: '1/1', classe: 'ev-ajout-inspi' })}</div>
       ${objets.length ? grille(svg, objets, { inspis: new Map(), tous }) : '<div class="gr-vide">'+`<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Ajouter</span></button>`+'</div>'}
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" data-ajouter-objet aria-label="Ajouter un objet dans cette planche">${svg('plus')}</button></div></div>`;
     for (const e of dlg.querySelectorAll('[data-v]')) { const u = await urlPhoto(e.dataset.v); if (u && e.isConnected) e.innerHTML = `<img src="${u}" alt="">`; }
@@ -488,8 +489,8 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     <fieldset class="gr-groupe ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><legend>Statut</legend><div class="gr-puces">${statuts.map(([k, t]) => `<label class="gr-puce"><input type="radio" name="statut" value="${k}" ${statutDe(i) === k ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
     <div class="ev-objet ev-offert${liste.personne === MOI ? ' gr-deux ev-qui-quand' : ''}">${liste.personne === MOI ? '<div data-contact></div>' : ''}
       <label class="gr-champ">${liste.personne === MOI ? 'Date' : 'Offert le'}<input name="offertLe" type="date" value="${i.offertLe ?? (statutDe(i) === 'achete' ? '' : aujourdhui())}"></label></div>
-    <div class="lo-zone-photo ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
-      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la photo">${svg('photo')}<input type="file" accept="image/*" id="ev-fichier" hidden></label>
+    <div class="lo-zone-photo lo-zone-carree ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}><span class="lo-couv lo-apercu" id="ev-apercu">${svg('cadeau')}</span>
+      ${deuxPhotos(svg, 'id="ev-fichier"', { format: '1/1' })}
       <button type="button" class="gr-icone gr-icone-discrete" id="ev-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ ev-objet" ${genreDe(i) === 'general' ? 'hidden' : ''}>Lien<span class="ev-lien-ligne"><textarea name="liens" rows="2" autocomplete="off" inputmode="url" placeholder="Colle un lien (un par ligne)">${echapper((i.liens ?? []).join('\n'))}</textarea>
       <button type="button" class="gr-rond" id="ev-recuperer" aria-label="Récupérer le titre, le prix et la photo du lien">${svg('synchro')}</button></span></label>

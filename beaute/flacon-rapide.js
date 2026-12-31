@@ -2,6 +2,7 @@
 // La photo est enregistrée dès qu'elle est prise. Le nom, la marque et le type sont lus sur le flacon pendant que je note, ou après, même si la fenêtre est fermée.
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
+import { ouvrirFlux, capturer } from '../garde-robe/camera.js';
 import { champSens, brancherSens, lireSens, champPrefere, brancherPrefere, lirePrefere } from './je-sens.js';
 
 export const SANS_NOM = 'Sans nom';
@@ -12,16 +13,16 @@ export function sentirParfum(svg, { connues, marques, apres }) {
   const dlg = preparerFenetre('pf-dlg-flacon'); dlg.setAttribute('aria-labelledby', 'pf-flacon-t');
   let o = { id: nouvelId(), nature: 'beaute', rayon: 'Parfum', nom: SANS_NOM, sansNom: true, etat: 'Essayé', type: '', rapide: true, cree: Date.now() }, garde = false, flux = null, ferme = false, ecriture = Promise.resolve(), adresse = null;
   dlg.innerHTML = `<form method="dialog" class="gr-form pf-flacon"><div class="gr-entete"><h1 id="pf-flacon-t">Je sens un parfum</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
-    <div class="pf-cam"><video playsinline muted hidden></video><img alt="Photo du flacon" hidden>
-      <label class="gr-rond pf-cam-galerie" aria-label="Choisir une photo" title="Choisir une photo">${svg('photo')}<input type="file" accept="image/*" id="pf-galerie" hidden></label>
+    <div class="pf-cam" style="--r:.75"><div class="pf-cadre"><video playsinline muted hidden></video><img alt="Photo du flacon" hidden></div>
+      <div class="pf-cam-boutons"><label class="gr-rond pf-cam-galerie" aria-label="Choisir une image" title="Choisir une image">${svg('photo')}<input type="file" accept="image/*" id="pf-galerie" hidden></label>
       <button type="button" class="gr-rond pf-cam-prendre" id="pf-prendre" aria-label="Prendre la photo">${svg('appareil')}</button>
-      <input type="file" accept="image/*" capture="environment" id="pf-capture" hidden></div>
+      <input type="file" accept="image/*" capture="environment" id="pf-capture" hidden></div></div>
     <fieldset class="gr-groupe"><legend>Au flacon</legend><div class="lo-etoiles pf-grandes" data-n="0">${[1, 2, 3, 4, 5].map((i) => `<label><input type="radio" name="flacon" value="${i}"><span class="sr">${i} sur 5</span>${svg('etoile')}</label>`).join('')}</div></fieldset>
     ${champPrefere(null)}${champSens(svg, connues)}
     <label class="gr-champ">Mon avis<textarea name="avis" rows="2"></textarea></label>
     <label class="gr-champ">Nom<input name="nom" autocomplete="off"></label><label class="gr-champ">Marque<input name="marque" autocomplete="off" list="pf-marques"></label><datalist id="pf-marques">${marques.map((m) => `<option value="${echapper(m)}">`).join('')}</datalist>
     <div class="gr-actions"><button type="button" class="gr-icone gr-icone-discrete" id="pf-flacon-sup" aria-label="Supprimer" hidden>${svg('corbeille')}</button><span></span><button type="submit" class="gr-rond" aria-label="Enregistrer">${svg('coche')}</button></div></form>`;
-  const f = dlg.querySelector('form'), video = f.querySelector('video'), img = f.querySelector('.pf-cam > img'), cam = f.querySelector('.pf-cam'), prendre = f.querySelector('#pf-prendre');
+  const f = dlg.querySelector('form'), video = f.querySelector('video'), img = f.querySelector('.pf-cadre > img'), cam = f.querySelector('.pf-cam'), cadre = f.querySelector('.pf-cadre'), prendre = f.querySelector('#pf-prendre');
 
   // ---------- la fiche : gardée à chaque changement ----------
   const lire = () => {
@@ -36,12 +37,10 @@ export function sentirParfum(svg, { connues, marques, apres }) {
   // ---------- la caméra ----------
   const eteindre = () => { flux?.getTracks().forEach((t) => t.stop()); flux = null; video.srcObject = null; };
   const allumer = async () => {
-    if (flux || ferme || !navigator.mediaDevices?.getUserMedia) return;
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
-      if (ferme || !img.hidden) return s.getTracks().forEach((t) => t.stop());
-      flux = s; video.srcObject = s; video.hidden = false; await video.play();
-    } catch { video.hidden = true; }   // pas d'accès : le bouton ouvre l'appareil photo du téléphone
+    if (flux || ferme) return;
+    const s = await ouvrirFlux(); if (!s) { video.hidden = true; return; }   // pas d'accès : le bouton ouvre l'appareil photo du téléphone
+    if (ferme || flux || !img.hidden) return s.getTracks().forEach((t) => t.stop());
+    flux = s; video.srcObject = s; video.hidden = false; await video.play().catch(() => {});
   };
   const recevoir = async (fichier) => {
     eteindre(); video.hidden = true; const petite = await reduirePhoto(fichier, 900); if (adresse) URL.revokeObjectURL(adresse);
@@ -59,10 +58,7 @@ export function sentirParfum(svg, { connues, marques, apres }) {
   prendre.addEventListener('click', async () => {
     if (!img.hidden) { img.hidden = true; delete cam.dataset.prise; prendre.setAttribute('aria-label', 'Prendre la photo'); await allumer(); if (!flux) f.querySelector('#pf-capture').click(); return; }
     if (!flux || !video.videoWidth) return f.querySelector('#pf-capture').click();
-    // exactement ce que je vois dans le cadre
-    const L = video.videoWidth, H = video.videoHeight, r = cam.clientWidth / cam.clientHeight, l = Math.min(L, H * r), h = Math.min(H, L / r), c = document.createElement('canvas'); c.width = Math.round(l); c.height = Math.round(h);
-    c.getContext('2d').drawImage(video, (L - l) / 2, (H - h) / 2, l, h, 0, 0, c.width, c.height); if (navigator.vibrate) navigator.vibrate(15);
-    recevoir(await new Promise((k) => c.toBlob(k, 'image/jpeg', 0.92)));
+    recevoir(await capturer(video, cadre));
   });
   for (const id of ['#pf-capture', '#pf-galerie']) f.querySelector(id).addEventListener('change', (e) => { const x = e.target.files[0]; e.target.value = ''; if (x) recevoir(x); else if (!img.src) allumer(); });
   const visible = () => { if (document.hidden) eteindre(); else if (img.hidden) allumer(); };

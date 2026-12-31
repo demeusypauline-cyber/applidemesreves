@@ -2,6 +2,7 @@
 // la tenue et les occasions où je le porte. « Mes odeurs » montre les notes que j'aime le plus (moyenne des notes
 // des parfums qui les contiennent) pour retrouver les odeurs exactes que j'aime.
 // Les parfums sont des objets « beaute » du rayon « Parfum » : même base, même synchronisation que le reste.
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { echapper, preparerFenetre, supprimerAnnulable, plat, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
 import { TEINTES_SAISON } from '../garde-robe/listes.js';
@@ -168,8 +169,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     <div class="pf-verifier" id="pf-verifier" hidden></div>
     <fieldset class="gr-groupe pf-remplacer" hidden><legend>Remplacer</legend><div class="gr-puces"></div></fieldset>
     <div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="pf-apercu">${svg('beaute')}</span>
-      <label class="gr-icone lo-ajout-photo" aria-label="Prendre une photo">${svg('appareil')}<input type="file" accept="image/*" capture="environment" id="pf-appareil" hidden></label>
-      <label class="gr-icone lo-ajout-photo" aria-label="Choisir une photo">${svg('photo')}<input type="file" accept="image/*" id="pf-fichier" hidden></label>
+      ${deuxPhotos(svg, 'id="pf-fichier"')}
       <button type="button" class="gr-icone" id="pf-lire-photo" aria-label="Lire le nom sur la photo" title="Lire le nom sur la photo" hidden>${svg('scanner')}</button>
       <button type="button" class="gr-icone gr-icone-discrete" id="pf-retirer-photo" aria-label="Retirer la photo" hidden>${svg('corbeille')}</button></div>
     <label class="gr-champ">Prix (€)<input name="prix" type="number" inputmode="decimal" min="0" step="0.01" value="${p.prix ?? ''}"></label>
@@ -224,7 +224,7 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
   const montrer = (url) => { apercu.innerHTML = url ? `<img src="${url}" alt="">` : svg('beaute'); retirer.hidden = form.querySelector('#pf-lire-photo').hidden = !url; };
   let ancienne = '', original = null;   // la photo d'avant, et l'image entière pour y lire le nom
   if (p.photoMaj) lirePhoto(p.id).then((b) => { if (b && !photo) { original = b; montrer(ancienne = URL.createObjectURL(b)); } }).catch(() => {});
-  for (const id of ['#pf-fichier', '#pf-appareil']) form.querySelector(id).addEventListener('change', async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; original = f; photo = await reduirePhoto(f, 900); montrer(URL.createObjectURL(photo)); if (!form.nom.value.trim()) lancer(form.querySelector('#pf-lire-photo'), lireLaPhoto); });
+  form.querySelector('#pf-fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; original = f; photo = await reduirePhoto(f, 900); montrer(URL.createObjectURL(photo)); if (!form.nom.value.trim()) lancer(form.querySelector('#pf-lire-photo'), lireLaPhoto); });
   retirer.addEventListener('click', () => { photo = 'retirer'; original = null; montrer(''); });
 
   // ---------- compléter ou remplacer ----------

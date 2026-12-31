@@ -4,6 +4,7 @@
 // (« Fini » pour ce qui est en cours, « +1 épisode » pour une série en cours).
 // Rangés avec les objets de la garde-robe (natures « livre » et « film ») : synchronisation Drive et sauvegarde communes.
 // L'objectif annuel est dans l'enregistrement « loisir-reglages ».
+import { deuxPhotos } from '../garde-robe/camera.js';
 import { annulable, echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
 import { assister, apiPhoto } from '../garde-robe/photo-infos.js';
 import { droite } from '../sante/statistiques.js';
@@ -417,8 +418,8 @@ export function ouvrirElement(svg, genre, element, apres) {
   dlg.innerHTML = `<form method="dialog" class="gr-form${genre.sansParties ? ' lo-sans-parties' : ''}">
     <div class="gr-entete"><h1 id="lo-titre-dlg">${element ? echapper(e.titre) : genre.nouveau.replace(' film, série ou animé', ' titre')}</h1>${element && noteGlobale(e) ? `<span class="lo-moyenne-dlg" title="Note globale">${svg('etoile')}${String(noteGlobale(e)).replace('.', ',')}</span>` : '<span></span>'}<button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>
     <label class="gr-champ">Titre<input name="titre" required autocomplete="off" value="${echapper(e.titre)}"></label>
-    ${genre.photo ? `<div class="lo-zone-photo"><span class="lo-couv lo-apercu" id="lo-apercu">${svg(genre.icone)}</span>
-      <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la pochette">${svg('photo')}<input type="file" accept="image/*" id="lo-fichier" hidden></label>
+    ${genre.photo ? `<div class="lo-zone-photo lo-zone-affiche"><span class="lo-couv lo-apercu" id="lo-apercu">${svg(genre.icone)}</span>
+      ${deuxPhotos(svg, 'id="lo-fichier"', { format: '2/3' })}
       <button type="button" class="gr-icone gr-icone-discrete" id="lo-retirer-photo" aria-label="Retirer la pochette" hidden>${svg('corbeille')}</button></div>` : ''}
     ${genre.types ? `<fieldset class="gr-groupe"><legend>Type</legend>${puces('type', genre.types, e.type)}</fieldset>`
       : `<label class="gr-champ">Auteur<input name="auteur" autocomplete="off" value="${echapper(e.auteur ?? '')}"></label>`}
@@ -580,8 +581,8 @@ export function ouvrirElement(svg, genre, element, apres) {
       }
       return `<div class="lo-encadre lo-encadre-ouvert" data-carte="${n}">
         <div class="lo-encadre-haut"><input class="lo-titre-partie" name="ptitre" autocomplete="off" aria-label="Titre" placeholder="${nomPartie(n)}" value="${echapper(p.titre ?? nomPartie(n))}"><button type="button" class="gr-icone gr-icone-discrete" data-fermer-partie aria-label="Réduire">${svg('monter')}</button><button type="button" class="gr-icone gr-icone-discrete" data-retirer-partie aria-label="Retirer ${echapper(nom)}">${svg('corbeille')}</button></div>
-        ${genre.nature === 'livre' && volumes > 1 ? `<div class="lo-zone-photo lo-photo-tome"><span class="lo-couv lo-apercu">${svg(genre.icone)}</span>
-          <label class="gr-icone lo-ajout-photo" aria-label="Ajouter ou changer la couverture">${svg('photo')}<input type="file" accept="image/*" name="pphoto" hidden></label>
+        ${genre.nature === 'livre' && volumes > 1 ? `<div class="lo-zone-photo lo-zone-affiche lo-photo-tome"><span class="lo-couv lo-apercu">${svg(genre.icone)}</span>
+          ${deuxPhotos(svg, 'name="pphoto"', { format: '2/3' })}
           <button type="button" class="gr-icone gr-icone-discrete" data-retirer-photo aria-label="Retirer la couverture" hidden>${svg('corbeille')}</button></div>` : ''}
         <div class="gr-puces">${genre.statuts.map((st) => `<label class="gr-puce"><input type="radio" name="pstatut-${n}" value="${st}" ${st === p.statut ? 'checked' : ''}>${st}</label>`).join('')}</div>
         <div class="gr-deux"><label class="gr-champ lo-pdebut">Commencé le<input name="pdebut" type="date" value="${p.debut ?? ''}"></label><label class="gr-champ lo-pfin"><span>${p.statut === 'Abandonné' ? 'Arrêté le' : genre.finis === 'Lus' ? 'Fini le' : 'Vu le'}</span><input name="pfin" type="date" value="${p.fin ?? ''}"></label></div>
