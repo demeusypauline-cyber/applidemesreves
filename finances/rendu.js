@@ -47,15 +47,16 @@ export async function basculerRendu(ids, oui, svg, apres) {
 // ---------- Dans la fenêtre d'un prêt ou d'un emprunt ----------
 export const champRendu = (svg, e, comptes) => `<div class="fi-rendre"><label class="gr-puce"><input type="checkbox" name="rembourse"${e.rendu > 0 || e.fini ? ' checked' : ''}><span>${svg('coche')}Remboursé</span></label>
   <div class="fi-rendre-plus"><div class="fi-dates"><label class="gr-champ">Montant rendu<input name="rendu" inputmode="decimal" autocomplete="off" value="${ecrire(e.rendu || e.total)}"></label><label class="gr-champ">Rendu le<input name="rendule" type="date" value="${e.date}"></label></div>${comptes.filter((c) => c.id !== BITCOIN).length > 1 ? champCompte(comptes.filter((c) => c.id !== BITCOIN), e.sur, 'rendusur', 'Rendu sur') : ''}</div></div>`;
-export function brancherRendu(form, e) {
-  const oui = form.rembourse, plus = form.querySelector('.fi-rendre-plus'), montant = () => nombre(form.montant.value) || e.total; let suit = !e.rendu || e.fini;   // suit : tout est rendu, le montant rendu change avec celui du prêt
+// du : ce qui est vraiment dû (la part, quand c'est partagé) ; qui : la personne choisie
+export function brancherRendu(form, e, { du = () => nombre(form.montant.value), qui = () => form.personne?.value } = {}) {
+  const oui = form.rembourse, plus = form.querySelector('.fi-rendre-plus'), montant = () => du() || e.total; let suit = !e.rendu || e.fini;   // suit : tout est rendu, le montant rendu change avec celui du prêt
   const voir = () => { plus.hidden = !oui.checked; }; oui.addEventListener('change', voir); voir();
   form.rendu.addEventListener('input', () => { suit = false; });
-  const suivre = () => { if (suit) form.rendu.value = ecrire(montant()); }; form.addEventListener('input', suivre); form.addEventListener('change', suivre);
+  const suivre = () => { if (suit) form.rendu.value = ecrire(montant()); }; form.addEventListener('input', suivre); form.addEventListener('change', suivre); form.addEventListener('click', () => setTimeout(suivre));
   // après l'enregistrement de la dette : rien si rien n'a changé
   return async (svg, apres) => {
     const total = oui.checked ? nombre(form.rendu.value) || montant() : 0, date = form.rendule.value || auj(), sur = form.rendusur?.value ?? e.sur, etait = e.rendu > 0 || e.fini, but = Math.min(total, montant());
-    if (Math.abs(but - e.rendu) < 0.0005 && (!oui.checked || (date === e.date && sur === e.sur)) && (!e.rendu || form.personne?.value === e.dette.personne)) return;
+    if (Math.abs(but - e.rendu) < 0.0005 && (!oui.checked || (date === e.date && sur === e.sur)) && (!e.rendu || qui() === e.dette.personne)) return;
     const remettre = await ecrireRendus([{ id: e.dette.id, montant: but, tout: oui.checked && total >= montant() - 0.002, date, sur }]);
     if (etait !== oui.checked) annulable(oui.checked ? 'Remboursé' : 'Plus remboursé', svg, async () => { await remettre(); apres(); }, 5000);
   };

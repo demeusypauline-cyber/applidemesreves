@@ -8,6 +8,8 @@ const descripteur = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,
 let ouverte = null;
 const fermer = () => { if (!ouverte) return; ouverte.liste.hidden = true; if (ouverte.fenetre) ouverte.fenetre.style.minBlockSize = ''; ouverte.bouton.setAttribute('aria-expanded', 'false'); ouverte = null; };
 
+// un choix peut porter son dessin : <option data-icone="billets">
+const dessin = (o) => { const n = o?.dataset.icone; return n && icones[n] ? `<svg class="ld-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icones[n]}</svg>` : ''; };
 function libelle(sel) { const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; }
 
 function ameliorer(sel) {
@@ -22,9 +24,9 @@ function ameliorer(sel) {
   const nom = sel.getAttribute('aria-label') || sel.closest('label')?.textContent.trim();
   if (nom) bouton.setAttribute('aria-label', nom.slice(0, 60));
   const maj = () => {
-    bouton.innerHTML = `<span>${libelle(sel).replace(/</g, '&lt;') || '&nbsp;'}</span>${FLECHE}`;
+    bouton.innerHTML = `${dessin(sel.options[sel.selectedIndex])}<span>${libelle(sel).replace(/</g, '&lt;') || '&nbsp;'}</span>${FLECHE}`;
     bouton.disabled = sel.disabled;
-    liste.innerHTML = [...sel.options].map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>${o.textContent.trim().replace(/</g, '&lt;') || '&nbsp;'}</li>`).join('');
+    liste.innerHTML = [...sel.options].map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>${dessin(o)}${o.textContent.trim().replace(/</g, '&lt;') || '&nbsp;'}</li>`).join('');
   };
   maj();
   // une valeur changée par le code met aussi l'affichage à jour

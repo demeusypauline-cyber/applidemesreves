@@ -66,6 +66,11 @@ const verifier = (j) => { if (j?.erreur === 'cle') throw new Error('Clé secrèt
 // Aperçu d'un lien (Wishlist) : titre, prix et photo de la page, lus par mon script Drive. Le lien ne passe par aucun autre service.
 // « ultra-l&eacute;ger » → « ultra-léger » : certaines boutiques codent les accents de leurs titres
 export const enClair = (t) => /&#?\w+;/.test(t ?? '') ? new DOMParser().parseFromString(t, 'text/html').body.textContent : t;
+// Ma banque : tout passe par mon script Drive, qui garde la clé (voir finances/banque.js)
+export async function demanderBanque(quoi, plus = {}) {
+  if (!adresse()) throw new Error('Il faut d’abord la synchronisation Drive'); if (!navigator.onLine) throw new Error('Pas de connexion');
+  try { return await requete(adresse(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'banque', quoi, ...plus, cle: cleSecrete() }) }, 120000, true); } catch (e) { throw new Error(/Clé/.test(e.message) ? e.message : 'Le script Drive ne répond pas'); }
+}
 export async function apercuLien(lien, options = {}) {
   const url = adresse();
   if (!url) throw new Error('Il faut d’abord la synchronisation Drive');

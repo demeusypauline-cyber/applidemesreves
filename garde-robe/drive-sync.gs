@@ -243,9 +243,93 @@ function apercu_(q) {
   return json_(res);
 }
 
+// ---------- Ma banque, en lecture seule (Enable Banking) ----------
+// Deux propriétés du script, écrites à la main et jamais ailleurs : BANQUE_APP (l'identifiant de l'application) et BANQUE_CLE (tout le contenu du fichier .pem).
+// Ce code ne sait que lire les transactions : aucun virement, aucun paiement. Rien n'est gardé ici, à part l'autorisation et sa date de fin.
+const BANQUE = 'https://api.enablebanking.com';
+function base64Url_(x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); }
+function jetonBanque_(app, cle) {
+  if (/BEGIN RSA/.test(cle)) throw { erreur: 'cle-banque' };
+  const nue = String(cle).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');   // la case d'une propriété tient sur une ligne : je remets la clé en forme
+  if (!nue) throw { erreur: 'cle-banque' };
+  const pem = '-----BEGIN PRIVATE KEY-----\n' + nue.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n', t = Math.floor(new Date().getTime() / 1000);
+  const texte = base64Url_(JSON.stringify({ typ: 'JWT', alg: 'RS256', kid: app })) + '.' + base64Url_(JSON.stringify({ iss: 'enablebanking.com', aud: 'api.enablebanking.com', iat: t, exp: t + 3600 }));
+  try { return texte + '.' + base64Url_(Utilities.computeRsaSha256Signature(texte, pem)); } catch (e) { throw { erreur: 'cle-banque' }; }
+}
+function appelBanque_(chemin, corps, methode) {
+  const p = PropertiesService.getScriptProperties(), options = { method: methode || (corps ? 'post' : 'get'), muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + jetonBanque_(p.getProperty('BANQUE_APP').trim(), p.getProperty('BANQUE_CLE')) } };
+  if (corps) { options.contentType = 'application/json'; options.payload = JSON.stringify(corps); }
+  const r = UrlFetchApp.fetch(BANQUE + chemin, options), code = r.getResponseCode(); let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) { /* réponse vide */ }
+  if (code >= 400) {
+    const e = String(j.error || '');
+    throw { erreur: /SESSION/.test(e) && e !== 'WRONG_SESSION_STATUS' ? 'session' : e === 'ASPSP_RATE_LIMIT_EXCEEDED' || code === 429 ? 'limite' : e === 'WRONG_TRANSACTIONS_PERIOD' ? 'periode' : e === 'REDIRECT_URI_NOT_ALLOWED' ? 'retour' : /AUTHORIZATION_CODE/.test(e) ? 'code' : 'banque', detail: [code, e, String(j.message || '').slice(0, 160)].filter(String).join(' ') };
+  }
+  return j;
+}
+function banque_(q) {
+  const p = PropertiesService.getScriptProperties();
+  try {
+    if (!p.getProperty('BANQUE_APP') || !p.getProperty('BANQUE_CLE')) return json_({ prete: false });
+    const session = JSON.parse(p.getProperty('BANQUE_SESSION') || 'null');
+    if (q.quoi === 'etat') return json_({ prete: true, reliee: !!session, fin: session ? session.fin : '', comptes: session ? comptesBanque_(session) : [] });
+    if (q.quoi === 'relier') {
+      if (!/^(https:\/\/|http:\/\/localhost)/.test(String(q.retour))) return json_({ erreur: 'retour' });
+      const liste = appelBanque_('/aspsps?country=FR').aspsps || [], b = liste.filter(function (x) { return /bourso/i.test(x.name) && (!x.psu_types || x.psu_types.indexOf('personal') >= 0); })[0];
+      if (!b) return json_({ erreur: 'banque-absente' });
+      const duree = Math.min(Number(b.maximum_consent_validity) || 90 * 86400, 180 * 86400) - 3600, etat = Utilities.getUuid();
+      const r = appelBanque_('/auth', { access: { valid_until: new Date(new Date().getTime() + duree * 1000).toISOString() }, aspsp: { name: b.name, country: 'FR' }, state: etat, redirect_url: q.retour, psu_type: 'personal', language: 'fr' });
+      p.setProperty('BANQUE_ATTENTE', etat);
+      return json_({ url: r.url });
+    }
+    if (q.quoi === 'finir') {   // le retour de la banque : son code ne sert qu'une fois, et seulement pour la demande que j'ai faite
+      const etat = p.getProperty('BANQUE_ATTENTE'); if (!etat || etat !== q.etat) return json_({ erreur: 'code' });
+      const r = appelBanque_('/sessions', { code: String(q.code) }); p.deleteProperty('BANQUE_ATTENTE');
+      const s = { id: r.session_id, fin: (r.access && r.access.valid_until) || '', comptes: (r.accounts || []).filter(function (c) { return c.uid; }).map(function (c, i) { return { uid: c.uid, id: court_(c.identification_hash || c.uid), nom: String(c.details || c.product || c.name || 'Compte ' + (i + 1)).slice(0, 60) }; }) };
+      p.setProperty('BANQUE_SESSION', JSON.stringify(s)); p.deleteProperty('BANQUE_LU');
+      return json_({ reliee: true, fin: s.fin, comptes: comptesBanque_(s) });
+    }
+    if (q.quoi === 'delier') {
+      if (session) try { appelBanque_('/sessions/' + encodeURIComponent(session.id), null, 'delete'); } catch (e) { /* déjà fermée */ }
+      p.deleteProperty('BANQUE_SESSION'); return json_({ reliee: false });
+    }
+    if (q.quoi === 'lire') {
+      if (!session) return json_({ erreur: 'session' });
+      // ma banque ne répond qu'environ quatre fois par jour : tous mes appareils partagent la même attente
+      const lu = Number(p.getProperty('BANQUE_LU')) || 0, t = new Date().getTime(); if (!q.forcer && t - lu < 5.8 * 36e5) return json_({ attendre: true, lu: lu });
+      const suivis = q.comptes || [], transactions = [];
+      session.comptes.filter(function (c) { return suivis.indexOf(c.id) >= 0; }).forEach(function (c) { lireCompte_(c, String(q.depuis || '')).forEach(function (x) { transactions.push(x); }); });
+      p.setProperty('BANQUE_LU', String(t));
+      return json_({ transactions: transactions, lu: t, fin: session.fin });
+    }
+    return json_({ erreur: 'action inconnue' });
+  } catch (e) {
+    if (e && e.erreur) return json_(e);
+    return json_({ erreur: 'banque', detail: String(e && e.message || e).slice(0, 200) });
+  }
+}
+function comptesBanque_(s) { return s.comptes.map(function (c) { return { id: c.id, nom: c.nom }; }); }   // ni IBAN ni numéro : l'appli n'en a pas besoin
+function court_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).slice(0, 10).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
+function lireCompte_(c, depuis) {
+  const jour = function (n) { return Utilities.formatDate(new Date(new Date().getTime() - n * 864e5), 'Europe/Paris', 'yyyy-MM-dd'); }, tot = jour(88);
+  let de = /^\d{4}-\d\d-\d\d$/.test(depuis) && depuis > tot ? depuis : tot, lues; if (de > jour(0)) de = jour(0);
+  try { lues = pagesBanque_(c.uid, de); } catch (e) { if (e && e.erreur === 'periode') lues = pagesBanque_(c.uid, jour(29)); else throw e; }
+  const rangs = {};
+  return lues.filter(function (x) { return x.status === 'BOOK'; }).map(function (x) {   // seulement ce qui est passé : une opération en attente peut encore changer
+    const sortie = x.credit_debit_indicator === 'DBIT', montant = Math.abs(Number(x.transaction_amount.amount)) * (sortie ? -1 : 1), date = x.booking_date || x.value_date || x.transaction_date || '';
+    const texte = (x.remittance_information || []).join(' ').slice(0, 200), nom = String(((sortie ? x.creditor : x.debtor) || {}).name || '').slice(0, 80);
+    const cle = c.id + '|' + (x.entry_reference || [date, montant, nom, texte].join('|')); rangs[cle] = (rangs[cle] || 0) + 1;
+    return { id: court_(cle + '|' + rangs[cle]), compte: c.id, date: date, jour: x.transaction_date || '', montant: montant, devise: x.transaction_amount.currency, nom: nom, texte: texte };
+  });
+}
+function pagesBanque_(uid, de) {
+  let l = [], suite = '', n = 0;
+  do { const r = appelBanque_('/accounts/' + encodeURIComponent(uid) + '/transactions?date_from=' + de + (suite ? '&continuation_key=' + encodeURIComponent(suite) : '')); l = l.concat(r.transactions || []); suite = r.continuation_key || ''; } while (suite && ++n < 25);
+  return l;
+}
+
 function doPost(e) {
   // l'aperçu d'un lien ne touche pas aux données : pas besoin du verrou
-  try { const q0 = JSON.parse(e.postData.contents); if (q0.action === 'apercu') return cleValide_(q0.cle) ? apercu_(q0) : refus_(); } catch (err) { return json_({ erreur: 'apercu' }); }
+  try { const q0 = JSON.parse(e.postData.contents); if (q0.action === 'apercu') return cleValide_(q0.cle) ? apercu_(q0) : refus_(); if (q0.action === 'banque') return cleValide_(q0.cle) ? banque_(q0) : refus_(); } catch (err) { return json_({ erreur: 'apercu' }); }
   const verrou = LockService.getScriptLock();
   try {
     verrou.waitLock(20000);

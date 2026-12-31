@@ -50,7 +50,7 @@ export function mouvements({ depenses = [], revenus = [], dettes = [], reglement
   const suit = (...f) => { if (!f.some(([o]) => o.fige !== undefined)) return undefined; const s = (v) => f.reduce((t, [o, n]) => t + n * v(o), 0); return { fixe: rond(s((o) => nombre(o.fige ?? o.montant))), ...(f.every(([o]) => nombre(o.btc) || !nombre(o.montant)) ? { btc: s((o) => nombre(o.btc)) } : {}) }; };
   for (const d of depenses) noter(d, 'depense', d.sur, rond((avec.get(d.id) ?? 0) - nombre(d.montant)), d.note, suit([d, -1], ...(parts.get(d.id) ?? [])));
   for (const r of revenus) noter(r, 'revenu', r.sur, nombre(r.montant), r.note, suit([r, 1]));
-  for (const d of dettes) { if (lie(d)) continue; const n = nombre(d.montant), plus = suit([d, 1]), moins = suit([d, -1]); if (d.sens === 'doit') noter(d, 'dette', d.sur, -n, d.note, moins); else if (d.compte === false) noter(d, 'dette', d.sur, n, d.note, plus); else if (d.entre) { noter(d, 'dette', d.entre, n, d.note, plus); noter(d, 'dette', d.sur, -n, d.note, moins); } }   // entre : l'argent emprunté est arrivé sur un autre compte que celui qui a payé
+  for (const d of dettes) { if (lie(d) || d.pour) continue; const n = nombre(d.montant), plus = suit([d, 1]), moins = suit([d, -1]); if (d.sens === 'doit') noter(d, 'dette', d.sur, -n, d.note, moins); else if (d.compte === false) noter(d, 'dette', d.sur, n, d.note, plus); else if (d.entre) { noter(d, 'dette', d.entre, n, d.note, plus); noter(d, 'dette', d.sur, -n, d.note, moins); } }   // entre : l'argent emprunté est arrivé sur un autre compte que celui qui a payé
   for (const r of reglements) noter(r, 'reglement', r.sur, (r.sens === 'doit' ? 1 : -1) * nombre(r.montant), r.note || 'Remboursement');
   for (const a of abonnements) for (const date of passees(a, auj)) { const v = aLaDate(a, date); if (v.paye !== 'autre' || !v.personne) noter({ ...v, id: `abo-${a.id}-${date}`, date }, 'abonnement', a.sur, -nombre(v.montant), a.nom); }
   for (const v of virements) { noter(v, 'virement', v.de, -nombre(v.montant), v.note || 'Virement', suit([v, -1])); noter(v, 'virement', v.vers, nombre(v.montant), v.note || 'Virement', suit([v, 1])); }
@@ -63,7 +63,8 @@ export const aVenir = (abos, auj) => abos.flatMap((a) => echeances(a, [plusJours
 
 // ---------- Dettes ----------
 export const dettesDesAbonnements = (abos, auj) => abos.flatMap((a) => passees(a, auj).flatMap((date) => { const v = aLaDate(a, date), autre = v.paye === 'autre', qui = v.personne && !autre && v.parts?.length > 1 ? v.parts : [{ personne: v.personne, part: autre ? maPart(v) : partDe(v) }]; return qui.map((x, i) => ({ id: `abo-${a.id}-${date}${i ? '-' + x.personne : ''}`, auto: true, abo: a.id, personne: x.personne, sens: autre ? 'dois' : 'doit', montant: x.part, date, note: a.nom })); })).filter((x) => x.personne && x.montant > 0);
-export const depensesDesDettes = (dettes) => dettes.filter((d) => d.sens === 'dois' && d.compte !== false).map((d) => ({ id: d.id, date: d.date, montant: nombre(d.montant), categorie: d.categorie || 'Autre', sous: d.sous ?? '', note: d.note, cree: d.cree, heure: d.heure, dette: true, personne: d.personne, offertA: d.offertA, ticket: d.ticket }));
+// Un emprunt où je fais tampon (Pauline, 31 décembre 2026) : je dois aussi la part de quelqu'un, qui me la doit (« pour » : l'emprunt). Seule ma part (« mien ») est ma dépense.
+export const depensesDesDettes = (dettes) => dettes.filter((d) => d.sens === 'dois' && d.compte !== false).map((d) => ({ id: d.id, date: d.date, montant: d.mien === undefined ? nombre(d.montant) : rond(nombre(d.montant) * d.mien), categorie: d.categorie || 'Autre', sous: d.sous ?? '', note: d.note, cree: d.cree, heure: d.heure, dette: true, personne: d.personne, offertA: d.offertA, ticket: d.ticket }));
 // Chaque remboursement éteint les dettes déjà là ce jour-là, la plus ancienne d'abord. reste : ce qu'il manque encore, dette par dette.
 export function repartir(dettes, reglements) {
   const reste = new Map(dettes.map((d) => [d.id, nombre(d.montant)])), rendus = [], tri = (a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.cree ?? 0) - (b.cree ?? 0), l = [...dettes].sort(tri);
@@ -80,7 +81,7 @@ export function soldes(dettes, reglements) {
 }
 // L'argent prêté sort de mon compte puis revient ; l'argent emprunté (compte: false) entre puis repart. Une dette déjà comptée en dépense ne bouge plus.
 export function fluxDuMois(dettes, reglements, mois) {
-  const signe = (d) => (d.sens === 'doit' ? -1 : d.compte === false ? 1 : 0), dans = (x) => (x.date ?? '').startsWith(mois);
+  const signe = (d) => (d.pour ? 0 : d.sens === 'doit' ? -1 : d.compte === false ? 1 : 0), dans = (x) => (x.date ?? '').startsWith(mois);
   return rond(dettes.filter(dans).reduce((t, d) => t + signe(d) * nombre(d.montant), 0) - repartir(dettes, reglements).rendus.filter(dans).reduce((t, r) => t + signe(r.dette) * r.montant, 0));
 }
 // Ce qu'il faut noter pour un remboursement : tout d'un coup solde les deux sens, sinon seulement le sens qui l'emporte

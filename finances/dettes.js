@@ -1,16 +1,16 @@
 // Finances › Dettes, comme les « Loans » de Cashew mais par personne : ce que je dois, ce qu'on me doit, les remboursements. Les calculs sont dans comptes.js.
 import { echapper, supprimerAnnulable, informer, annulable, preparerFenetre, suivreSynchro } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
-import { enregistrerObjet, nouvelId } from '../garde-robe/donnees.js';
+import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { champHeure, champCompte, choisirType, maintenant, caseType } from './argent.js';
-import { champPartage, brancherPartage, champOffert, lireOfferts } from './partage.js';
-import { choixCategorie, brancherCategorie, categorieChoisie, retenir, vague } from './categories.js';
+import { champPartage, brancherPartage, champOffert, lireOfferts, enregistrerTransaction } from './partage.js';
+import { choixCategorie, brancherCategorie, categorieChoisie, retenir, vague, FOURRE_TOUT } from './categories.js';
 import { brancherIntitule } from './intitules.js';
 import { champType, brancherType, finirType, base } from './types.js';
 import { ouvrirUnite, montantEcrit, partEcrite, dessinerAuCours } from './bitcoin.js';
 import { nombre, reglementsPour } from './comptes.js';
-import { champRendu, brancherRendu, etatDe, ecrireRendus, basculerRendu, supprimerDettes } from './rendu.js';
-import { charger, euros, auj, montantEtDate, vide, erreurMontant } from './finances.js';
+import { champRendu, brancherRendu, etatDe, ecrireRendus, basculerRendu, supprimerDettes, avecRendus } from './rendu.js';
+import { charger, euros, auj, montantEtDate, vide, erreurMontant, listeArticles } from './finances.js';
 
 const jourCourt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) });
 export const choixPersonne = (gens, choisie, titre) => `<label class="gr-champ">${titre}<select name="personne" data-recherche data-creer="contact"><option value=""></option>${[...gens].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((g) => `<option value="${g.id}"${g.id === choisie ? ' selected' : ''}>${echapper(g.nom)}</option>`).join('')}${choisie && !gens.some((g) => g.id === choisie) ? `<option value="${echapper(choisie)}" selected>${choisie.startsWith('nouveau:') ? echapper(choisie.slice(8)) : '?'}</option>` : ''}</select></label>`;
@@ -20,25 +20,59 @@ export async function personneChoisie(form) {   // un nom nouveau crée sa fiche
 }
 const phrase = (net) => (net > 0 ? 'Me doit' : 'Je lui dois');
 
+// Partagé : le montant est celui de toute la somme. Prêt : les autres me doivent leur part, la mienne est ma dépense (rangée à part, les prêts sont « avec » elle).
+// Emprunt : je dois ma part, le reste est à eux ; partDe dit combien de fois ma part tient dans la somme.
 export async function ouvrirDette(svg, d, apres, plus = {}) {
-  const tout = await charger(), { gens, cats, comptes } = tout, etat = d && etatDe(tout, d.id), v0 = d ?? plus, sens = v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false, pret = sens === 'doit', argent = !pret && !compte; let partage, offert, finirRendu;   // plus : ce qu'une phrase ou une page a déjà rempli
-  // Un prêt n'est pas mon achat : des contacts, pas de catégorie. Un emprunt est quand même une de mes dépenses : des contacts et sa catégorie.
-  const titre = pret ? 'À qui' : 'À qui je dois', qui = d ? choixPersonne(gens, v0.personne, titre) : champPartage(titre), puces = `<fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
-  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `${d || plus.remplace ? champType(pret ? 'pret' : 'emprunt', comptes) : ''}${montantEtDate(v0.montant, v0.date)}${qui}${(pret && (!d || comptes.length > 1)) || argent ? champCompte(comptes, v0.sur) : ''}${etat ? champRendu(svg, etat, comptes) : ''}
-    ${pret ? '' : `${argent ? puces : ''}<div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || 'Manger', v0.sous)}${champOffert()}</div>${champHeure(v0, !!d)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v0.detail ?? '')}</textarea></label>`}`, {
-    intitule: v0.note ?? '', existant: !!d, apres, supprimer: () => supprimerDettes([d], pret ? 'Prêt' : 'Emprunt', svg, apres),
+  const tout = await charger(), { gens, cats, comptes, dettes, depenses, reglage } = tout; if (d?.avec) d = depenses.find((x) => x.id === d.avec) ?? d;
+  if (d?.pour) d = dettes.find((x) => x.id === d.pour) ?? d;
+  const achat = d?.nature === 'depense' ? d : null, liees = achat ? dettes.filter((x) => x.avec === d.id && x.personne && x.sens === 'doit').sort((x, y) => (x.cree ?? 0) - (y.cree ?? 0)) : d ? [d] : [];
+  const v0 = d ?? plus, sens = achat ? 'doit' : v0.sens ?? 'dois', compte = sens === 'doit' || v0.compte !== false, pret = sens === 'doit', argent = !pret && !compte, etat = d && !achat && etatDe(tout, d.id), tenus = d && !achat ? dettes.filter((x) => x.pour === d.id) : [], etats = new Map(liees.map((x) => [x.personne, etatDe(tout, x.id)])); let partage, offert, finirRendu, autres;   // plus : ce qu'une phrase ou une page a déjà rempli
+  const fois = nombre(d?.partDe) || 1, fiches = achat ? [achat, ...liees] : d ? [d] : [], somme = (de) => fiches.reduce((t, x) => t + nombre(de(x)), 0) * fois, verse = d ? Math.round(somme((x) => x.montant) * 1000) / 1000 : v0.montant, avant = fiches.length && somme((x) => x.btc) && fiches.every((x) => nombre(x.btc) || !nombre(x.montant)) ? { btc: somme((x) => x.btc), fige: somme((x) => x.fige ?? x.montant) } : null;
+  // Un prêt n'est pas mon achat : des contacts, pas de catégorie, sauf pour ma part. Un emprunt est une de mes dépenses : tous ses détails, toujours.
+  const puces = `<fieldset class="gr-groupe"><legend>C’est</legend><div class="gr-puces">${[['oui', 'Une dépense'], ['non', 'De l’argent prêté']].map(([v, t]) => `<label class="gr-puce"><input type="radio" name="compte" value="${v}"${(v === 'oui') === compte ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`, note = `<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v0.detail ?? '')}</textarea></label>`;
+  fenetre(svg, 'fi-dlg-dette', pret ? (d ? 'Prêt' : 'Nouveau prêt') : d ? 'Emprunt' : 'Nouvel emprunt', `${d || plus.remplace ? champType(pret ? 'pret' : 'emprunt', comptes) : ''}${montantEtDate(verse, v0.date)}${champPartage(pret ? 'À qui' : 'À qui je dois')}${pret ? '' : `<div class="fi-groupe" hidden><div class="fi-dates"><label class="gr-champ">Nombre de personnes<input name="nb" inputmode="numeric" autocomplete="off" value="${Math.max(2, nombre(d ? d.nb : plus.nb))}"></label><label class="gr-champ">Par personne<output name="chacun"></output></label></div>${champPartage('Avec', 'avec')}</div>`}${(pret && (!d || comptes.length > 1)) || argent ? champCompte(comptes, v0.sur) : ''}${etat ? champRendu(svg, etat, comptes) : ''}
+    ${argent ? puces : ''}<div class="fi-si-compte">${choixCategorie(svg, cats, v0.categorie || (argent ? FOURRE_TOUT : 'Manger'), v0.sous)}${pret ? '' : champOffert()}</div>${pret ? `${v0.detail ? note : ''}${listeArticles(d, reglage.masquer)}` : `${champHeure(v0, !!d)}${note}`}`, {
+    intitule: v0.note ?? '', existant: !!d, apres, supprimer: () => supprimerDettes([...fiches, ...tenus], pret ? 'Prêt' : 'Emprunt', svg, apres),
     enregistrer: async (f) => {
       const refus = (texte) => { f.dataset.refus = '1'; informer(texte); return false; }, montant = nombre(f.montant.value), t = Date.now(); if (!(montant > 0)) return erreurMontant(f);
-      if (partage?.trop()) return refus('Les parts dépassent le montant');
-      const l = partage ? await partage.lire() : [{ personne: await personneChoisie(f), part: montant }]; if (!l.length || (!l[0].personne && (!d || d.personne))) return refus('Choisis une personne');
-      const achat = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), ecrit = montantEcrit(f, d), k = (x, i) => (l.length === 1 ? 1 : i === l.length - 1 && Math.abs(l.reduce((s, y) => s + y.part, 0) - montant) < 0.002 ? 1 - l.slice(0, -1).reduce((s, y) => s + y.part / montant, 0) : x.part / montant), rang = achat ? categorieChoisie(f) : { categorie: d?.categorie ?? '', sous: d?.sous ?? '' };
-      const crees = []; for (const [i, x] of l.entries()) { const o = d ?? { heure: maintenant(), ...(i ? { id: nouvelId() } : {}), ...(i ? { cree: t + i } : base(plus.remplace)), nature: 'dette' }; crees.push(o.id); await enregistrerObjet({ ...o, sens, ...partEcrite(ecrit, k(x, i), x.part), personne: x.personne, note, date: f.date.value, ...(pret ? { sur: f.sur?.value ?? d?.sur ?? comptes[0]?.id ?? '' } : { offertA: achat ? await lireOfferts(offert) : [], detail: f.detail.value.trim(), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: achat, ...rang, modifie: t }); }   // une ligne par personne
+      if (partage.trop()) return refus('Les parts dépassent le montant');
+      const groupe = aGroupe(), eux = groupe ? await autres.lire() : [], tampon = eux.filter((x) => x.rendu); if (groupe && autres.trop()) return refus('Les parts dépassent le montant');
+      const aPart = partage.partage() || groupe, l = await partage.lire(); if (!l.length) { if (!d || achat || d.personne) return refus('Choisis une personne'); l.push({ personne: '', part: montant }); }
+      const depensee = !pret && (!argent || f.compte.value === 'oui'), note = f.note.value.trim(), detail = f.detail?.value.trim() ?? v0.detail ?? '', ecrit = montantEcrit(f, avant), du = l.reduce((s, x) => s + x.part, 0), choix = categorieChoisie(f); let crees = [], rang = choix;
+      if (pret && aPart) { crees = await enregistrerTransaction({ d: achat, neuve: achat ? null : base(plus.remplace), liees, total: montant, ecrit, parts: l, offertA: v0.offertA ?? [], choix, note, detail, date: f.date.value, ou: { heure: v0.heure || maintenant(), sur: f.sur?.value ?? v0.sur ?? '' } }); }
+      else {
+        const pareil = (x) => !achat && fois > 1 && aPart && l.length === 1 && Math.abs(x.part - montant / fois) < 0.011, k = (x, i) => (pareil(x) ? 1 / fois : aPart ? x.part / montant : l.length === 1 ? 1 : i === l.length - 1 && Math.abs(du - montant) < 0.002 ? 1 - l.slice(0, -1).reduce((s, y) => s + y.part / montant, 0) : x.part / montant);
+        if (pret || (!depensee && !d?.categorie && vague(choix))) rang = { categorie: achat ? '' : d?.categorie ?? '', sous: achat ? '' : d?.sous ?? '' };
+        for (const [i, x] of l.entries()) {   // une ligne par personne
+          const o = (achat ? liees.find((y) => y.personne === x.personne) : i ? null : d) ?? { heure: maintenant(), ...(i || achat ? { id: nouvelId(), cree: t + i } : base(plus.remplace)), nature: 'dette' }; crees.push(o.id);
+          await enregistrerObjet({ ...o, sens, ...partEcrite(ecrit, k(x, i), x.part), personne: x.personne, note, date: f.date.value, avec: undefined, pour: undefined, partDe: aPart ? (x.part + (montant - du) / l.length) / x.part : undefined, detail,
+            ...(groupe ? { nb: nb(), mien: Math.max(0, x.part - tampon.reduce((s, y) => s + y.part, 0)) / x.part, avecQui: eux.map((y) => ({ personne: y.personne, k: y.part / montant, tampon: !!y.rendu })) } : { nb: undefined, mien: undefined, avecQui: undefined }), ...(pret ? { sur: f.sur?.value ?? v0.sur ?? comptes[0]?.id ?? '' } : { offertA: await lireOfferts(offert), heure: f.heure.value, ...(f.sur ? { sur: f.sur.value } : {}) }), compte: depensee, ...rang, modifie: t });
+        }
+        // les personnes cochées : je paie leur part, elles me la doivent ; rien ne sort de mon compte pour ça
+        for (const [i, x] of tampon.entries()) { const o = tenus.find((y) => y.personne === x.personne) ?? { id: nouvelId(), nature: 'dette', heure: maintenant(), cree: t + 10 + i }; await enregistrerObjet({ ...o, sens: 'doit', compte: false, categorie: '', sous: '', personne: x.personne, ...partEcrite(ecrit, x.part / montant, x.part), note, date: f.date.value, sur: '', pour: crees[0], modifie: t }); crees.push(o.id); }
+        for (const x of await avecRendus(tenus.filter((y) => !crees.includes(y.id)))) await supprimerObjet(x.id);
+        if (achat) { for (const x of await avecRendus(liees.filter((y) => !crees.includes(y.id)))) await supprimerObjet(x.id); await supprimerObjet(achat.id); }
+      }
+      // chaque part se marque remboursée ici ; une part rendue qui change de montant reste rendue
+      if (achat) { const r = l.map((x) => ({ ...x, id: liees.find((y) => y.personne === x.personne)?.id, e: etats.get(x.personne) })), neuves = (await charger()).dettes; for (const x of r) x.id ??= neuves.find((y) => crees.includes(y.id) && y.personne === x.personne)?.id;
+        const c = r.filter((x) => x.id && (!!x.rendu !== !!x.e?.fini || (x.rendu && Math.abs(x.part - x.e.total) > 0.0005))); if (c.length) await ecrireRendus(c.map((x) => ({ id: x.id, montant: x.rendu ? x.part : 0, tout: x.rendu, date: x.e?.fini ? x.e.date : auj(), sur: x.e?.fini ? x.e.sur : f.sur?.value ?? '' }))); }
       await finirRendu?.(svg, apres); await finirType(svg, plus.remplace, apres, crees);
-      if (!d && plus.categorie && note && achat && (rang.categorie !== plus.categorie || rang.sous !== (plus.sous ?? ''))) await retenir([[note, `${rang.categorie}/${rang.sous}`]]);
+      if (v0.categorie && note && !v0.ticket && (depensee || (pret && aPart)) && (choix.categorie !== v0.categorie || choix.sous !== (v0.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]);
     } });
-  const f = document.querySelector('#fi-dlg-dette form'); if (etat) finirRendu = brancherRendu(f, etat); if (!d) partage = brancherPartage(f, { svg, gens, moi: false, parts: (v0.personnes ?? [v0.personne]).filter(Boolean).map((personne) => ({ personne, part: 0, fixe: false })) }); ouvrirUnite(f, !etat?.rendu && d?.btc); brancherType(f, { svg, d, remplace: plus.remplace, apres, gens: () => partage?.personnes() ?? [f.personne.value] }); if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) }); if (pret) return void brancherIntitule(f, { svg, cats, genre: 'pret' });
-  const voir = () => { f.querySelector('.fi-si-compte').hidden = argent && f.compte.value !== 'oui'; }, suivre = brancherCategorie(f, cats);
-  brancherIntitule(f, { svg, cats, genre: 'depense', suivre: v0.categorie && !vague(v0) ? null : suivre }); f.addEventListener('change', voir); voir();
+  const f = document.querySelector('#fi-dlg-dette form'), detailler = (on) => { if (pret) f.querySelector('.fi-si-compte').hidden = !on; };
+  const depart = achat ? liees.map((x) => ({ personne: x.personne, part: x.montant, rendu: etats.get(x.personne)?.fini })) : d ? [{ personne: d.personne, part: d.montant, fixe: !d.nb || Math.abs(nombre(d.montant) - verse / d.nb - (d.avecQui ?? []).filter((x) => x.tampon).reduce((s, x) => s + x.k * verse, 0)) > 0.002 }].filter((x) => x.personne) : plus.parts?.length ? plus.parts : (v0.personnes ?? [v0.personne]).filter(Boolean).map((personne) => ({ personne, part: 0, fixe: false }));
+  // Emprunt à plusieurs : une personne paie pour nb personnes ; je lui dois ma part, plus celle des personnes que je coche
+  const nb = () => Math.max(2, Math.round(nombre(f.nb.value)) || 2), total = () => nombre(f.montant.value), chacun = () => total() / nb(), aGroupe = () => !pret && !!partage?.etat().partage && partage.personnes().length === 1, lesAutres = () => autres?.etat().parts ?? [];
+  const suivre = () => { if (pret || !partage) return; const g = aGroupe(); f.querySelector('.fi-groupe').hidden = !g; if (g && autres) { if (document.activeElement !== f.nb && nb() < lesAutres().length + 2) f.nb.value = lesAutres().length + 2; f.chacun.value = euros(chacun()); autres.refaire(); partage.refaire(); } };
+  partage = brancherPartage(f, { svg, gens, moi: 'choix', auto: () => (aGroupe() ? chacun() + lesAutres().filter((x) => x.rendu).reduce((s, x) => s + x.part, 0) : null), retrait: () => (aGroupe() ? lesAutres().filter((x) => !x.rendu).reduce((s, x) => s + x.part, 0) : 0), partage: !!(achat || d?.partDe || (!d && plus.partage)), rendre: !!achat, parts: depart, reste: (n) => (pret ? 'Moi' : n > 1 || (aGroupe() && nb() > lesAutres().length + 2) ? 'Leur part' : 'Sa part'), change: (l, on) => { detailler(on && l.length > 0); suivre(); } });
+  if (!pret) { const depuis = d ? (d.avecQui ?? []).map((x) => ({ personne: x.personne, part: x.k * verse, rendu: x.tampon, fixe: Math.abs(x.k * verse - verse / nb()) > 0.002 })) : plus.avecQui ?? []; autres = brancherPartage(f, { svg, gens, nom: 'avec', moi: false, toujours: true, auto: chacun, rendre: true, cocher: (n) => `Je paie pour ${n}`, coche: 'Je paie sa part', parts: depuis, change: suivre }); f.addEventListener('input', suivre); f.nb.addEventListener('change', suivre); suivre(); }
+  // changer de type garde le partage : le même montant entre elle et moi, dans l'autre sens
+  const vers = () => { const e = partage.etat(); if (pret && e.partage && e.parts.length > 1) { const [un, ...suite] = e.parts, k = total() / (e.parts.length + 1), libre = (x) => ({ personne: x.personne, part: x.part, fixe: Math.abs(x.part - k) > 0.002 }); return { partage: true, parts: [libre(un)], nb: e.parts.length + 1, avecQui: suite.map(libre) }; }
+    if (aGroupe() && lesAutres().length) { const pris = lesAutres().filter((x) => x.rendu).reduce((s, x) => s + x.part, 0); return { partage: true, parts: [...e.parts.map((x) => ({ personne: x.personne, part: x.part - pris })), ...lesAutres().map((x) => ({ personne: x.personne, part: x.part }))], nb: undefined, avecQui: undefined }; } return { ...e, nb: undefined, avecQui: undefined }; };
+  if (etat) finirRendu = brancherRendu(f, etat, { du: () => partage.part(0), qui: () => partage.personnes()[0] });
+  ouvrirUnite(f, !(etat?.rendu || [...etats.values()].some((e) => e?.rendu > 0)) && avant?.btc); brancherType(f, { svg, d, remplace: plus.remplace, apres, gens: () => partage.personnes(), etat: () => vers() });
+  if (!pret) offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v0.offertA ?? []).map((personne) => ({ personne })) });
+  brancherIntitule(f, { svg, cats, genre: pret ? 'pret' : 'depense', suivre: v0.categorie && !vague(v0) ? null : brancherCategorie(f, cats) }); if (v0.categorie && !vague(v0)) brancherCategorie(f, cats);
 }
 // Un remboursement qui ne vise pas un prêt précis : tout, ou une somme, qui éteint les plus anciens d'abord. Aucune ligne en plus.
 export async function rembourser(svg, p, apres, lu = {}) {

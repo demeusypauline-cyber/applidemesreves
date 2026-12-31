@@ -6,21 +6,24 @@ import { charger } from './finances.js';
 import { lireUnite, remettreUnite } from './bitcoin.js';
 
 const NOMS = { depense: 'Dépense', revenu: 'Revenu', emprunt: 'Emprunt', pret: 'Prêt', virement: 'Virement', reglement: 'Remboursement', correction: 'Solde corrigé' };
-export const typeObjet = (o) => (o.nature === 'dette' ? (o.sens === 'doit' ? 'pret' : 'emprunt') : o.nature);
-export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', ...(type === 'reglement' ? [type] : []), ...(comptes.length > 1 ? ['virement'] : [])].map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
+const ICONES = { depense: 'ticket', revenu: 'billets', emprunt: 'emprunt', pret: 'pret', virement: 'echange', reglement: 'annuler', correction: 'crayon' };   // les mêmes dessins que derrière le +
+// une dépense qui a des parts « avec » elle est un prêt partagé
+export const typeObjet = (o, liees = []) => (o.nature === 'depense' && liees.length ? 'pret' : o.nature === 'dette' ? (o.sens === 'doit' ? 'pret' : 'emprunt') : o.nature);
+// Virement n'est pas un type à choisir (Pauline, 31 décembre 2026) : il se fait depuis un compte ; seul un virement déjà noté le montre
+export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', ...(['reglement', 'virement'].includes(type) ? [type] : [])].map((t) => `<option value="${t}" data-icone="${ICONES[t]}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket
-export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}) } : { id: nouvelId(), cree: Date.now() });
+export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}) } : { id: nouvelId(), cree: Date.now() });
 
 // d : la transaction ouverte ; remplace : un changement déjà commencé ; gens() : les personnes choisies dans la fenêtre
-export function brancherType(form, { svg, d, remplace, apres, gens }) {
+export function brancherType(form, { svg, d, remplace, apres, gens, etat }) {
   const choix = form.type; if (!choix) return;
   choix.addEventListener('change', async (e) => {
     e.stopPropagation(); const type = choix.value, tous = (await tousLesObjets()).filter((o) => !o.supprime), avant = remplace?.lu ?? {};
     const objet = remplace?.d ?? tous.find((o) => o.id === d.id); if (!objet) return;
-    const liees = remplace?.liees ?? tous.filter((o) => o.nature === 'dette' && o.avec === objet.id), reglements = remplace?.reglements ?? tous.filter((o) => o.nature === 'reglement' && o.dette && [objet, ...liees].some((x) => x.id === o.dette));
-    const f = (n) => form.elements[n]?.value, choisis = gens?.().filter(Boolean) ?? [], source = typeObjet(objet), sur = f('sur') ?? f('de') ?? avant.sur ?? objet.sur ?? objet.de;
-    const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu, entree = source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0);
-    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], entree, ...(entree ? { compte: false } : {}),
+    const liees = remplace?.liees ?? tous.filter((o) => o.nature === 'dette' && (o.avec === objet.id || o.pour === objet.id)), reglements = remplace?.reglements ?? tous.filter((o) => o.nature === 'reglement' && o.dette && [objet, ...liees].some((x) => x.id === o.dette));
+    const f = (n) => form.elements[n]?.value, choisis = gens?.().filter(Boolean) ?? [], source = typeObjet(objet, liees), sur = f('sur') ?? f('de') ?? avant.sur ?? objet.sur ?? objet.de;
+    const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu && !form.querySelector('.fi-si-compte')?.hidden, entree = source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0);
+    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], ...(etat?.() ?? { partage: avant.partage, parts: avant.parts, nb: avant.nb, avecQui: avant.avecQui }), entree, ...(entree ? { compte: false } : {}),
       personnes: choisis.length ? choisis : avant.personnes ?? [objet.personne].filter(Boolean),
       ...(classee ? { categorie: form.querySelector('[name=categorie]:checked').value, sous: form.querySelector('[name=sous]:checked')?.value ?? '' } : { categorie: avant.categorie, sous: avant.sous }) };
     await enDouceur(form, () => ouvrirType(svg, type, apres, type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } }));

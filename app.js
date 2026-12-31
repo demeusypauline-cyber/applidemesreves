@@ -838,10 +838,17 @@ programmerFinalisationSommeil();
 if (lireTheme() !== 'auto') appliquerTheme(lireTheme());
 // synchronisation Drive de la Garde-robe (seulement si une adresse a été donnée)
 try { if (localStorage.getItem('reves-gr-sync')) import('./garde-robe/synchro.js').then((s) => s.demarrerSynchroAuto()).then(() => { if (!$('#mdj').contentWindow?.MDJ_SYNCHRO) demanderBudget(); }); } catch { /* ignoré */ }
+// Ma banque, si je l'ai reliée : ses nouvelles transactions, une fois les appareils d'accord entre eux
+window.addEventListener('gr-synchro-faite', async () => {
+  const { tousLesObjets } = await import('./garde-robe/donnees.js'); if ((await tousLesObjets()).some((o) => o.id === 'banque-reglage' && !o.supprime)) (await import('./finances/banque.js')).suivreBanque();
+});
 // Partage vers l'appli : une page web envoyée depuis le navigateur ; je choisis où la ranger (wishlist, livre, film…)
 {
   const q = new URLSearchParams(location.search);
-  if (q.has('url') || q.has('texte') || q.has('titre')) {
+  if (q.has('state') && (q.has('code') || q.has('error'))) {   // retour de ma banque
+    history.replaceState(null, '', location.pathname + '#/finances/depenses');
+    if (q.has('code')) import('./finances/banque.js').then((m) => m.finirBanque(svg, q.get('code'), q.get('state'))).catch((e) => console.error('Banque', e));
+  } else if (q.has('url') || q.has('texte') || q.has('titre')) {
     const texte = [q.get('url'), q.get('texte')].filter(Boolean).join(' '), titre = q.get('titre') ?? '';
     history.replaceState(null, '', location.pathname + '#/');
     import('./loisir/partage.js').then((m) => m.choisirPartage(svg, texte, titre)).catch(() => { /* le lien reste dans le navigateur */ });

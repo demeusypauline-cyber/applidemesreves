@@ -10,7 +10,7 @@ import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../ga
 import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements } from './liens.js';
 import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois, mouvements, soldesParCompte, repartir } from './comptes.js';
 import { ouvrirDette, ouvrirReglement, rembourser } from './dettes.js';
-import { supprimerDettes, etatDe, ecrireRendus, brute } from './rendu.js';
+import { brute } from './rendu.js';
 import { champPartage, brancherPartage, enregistrerTransaction, champOffert, lireOfferts } from './partage.js';
 import { heureEtCompte, lireHeureEtCompte, champCompte, rangeeComptes, brancherComptes, ouvrirMouvement, signe, choisirType, caseType, textesLigne, typeDe } from './argent.js';
 import { champType, brancherType, finirType, base } from './types.js';
@@ -55,7 +55,7 @@ export async function charger() {
   const reste = nombre(reglage.revenu) + totalDepenses(duMois(ventes, mois)) + totalDepenses(duMois(revenus, mois)) - totalDepenses(duMois(toutes, mois)) - aVenir(abonnements, date) + fluxDuMois(toutesDettes, reglements, mois);
   const gardees = new Set(saisies.map((s) => s.id)), mouvs = mouvements({ depenses: depenses.filter((d) => gardees.has(d.id)), revenus, dettes, reglements, abonnements, virements, corrections }, date);
   // Un prêt est de l'argent sorti : rien ne dit qu'on me le rendra. Il ne revient que le jour où on me rembourse.
-  const prets = toutesDettes.filter((d) => d.sens === 'doit').map((d) => ({ date: d.date, montant: nombre(d.montant), avec: d.avec ?? (d.auto ? `abo-${d.abo}-${d.date}` : null) })), rendus = reglements.filter((r) => r.sens === 'doit');
+  const prets = toutesDettes.filter((d) => d.sens === 'doit' && !d.pour).map((d) => ({ date: d.date, montant: nombre(d.montant), avec: d.avec ?? (d.auto ? `abo-${d.abo}-${d.date}` : null) })), rendus = reglements.filter((r) => r.sens === 'doit' && !dettes.find((d) => d.id === r.dette)?.pour);
   // ce que chaque remboursement a éteint ; finies : les prêts et emprunts entièrement rendus
   const { reste: aRendre, rendus: partsRendues } = repartir(toutesDettes, reglements), finies = new Set(toutesDettes.filter((d) => !(aRendre.get(d.id) > 0.0005) && (nombre(d.montant) || reglements.some((r) => r.dette === d.id))).map((d) => d.id));
   const bitcoin = compteBitcoin(tous, mouvs, date), soldesComptes = soldesParCompte(mouvs).set(BITCOIN, bitcoin.valeur);
@@ -131,7 +131,7 @@ export function horsDepenses(donnees) {
   const { mouvements: mouvs, dettes, toutes } = donnees, reglements = seuls(donnees);
   const vues = new Set(toutes.map((d) => d.id)), signer = (x, plus) => (plus ? 1 : -1) * nombre(x.montant);
   return [...mouvs.filter((x) => (x.genre === 'virement' && x.montant < 0) || x.genre === 'correction'), ...reglements.map((r) => ({ ...r, genre: 'reglement', montant: signer(r, r.sens === 'doit'), note: r.note || 'Remboursement' })),
-    ...dettes.filter((d) => !vues.has(d.avec) && !vues.has(d.id)).map((d) => ({ ...d, genre: 'dette', montant: signer(d, d.sens !== 'doit'), note: d.note || (d.sens === 'doit' ? 'Prêt' : 'Emprunt') }))].map((x) => ({ ...x, mouvement: true }));
+    ...dettes.filter((d) => !vues.has(d.avec) && !vues.has(d.pour) && !vues.has(d.id)).map((d) => ({ ...d, genre: 'dette', montant: signer(d, d.sens !== 'doit'), note: d.note || (d.sens === 'doit' ? 'Prêt' : 'Emprunt') }))].map((x) => ({ ...x, mouvement: true }));
 }
 // ---------- Les fenêtres Revenu et Dépense ----------
 // De qui vient l'argent : « recuDe » (des contacts) ; avant le 31 décembre 2026, une personne ou un simple nom
@@ -144,28 +144,26 @@ export async function ouvrirRevenu(svg, r, apres, { lu, ou, remplace } = {}) {
   ouvrirUnite(f, r?.btc); if (f.type) f.type.dataset.revenu = '1'; brancherType(f, { svg, d: r, remplace, apres, gens: () => de.personnes() });
 }
 // lu : ce qu'une phrase a déjà rempli ; ou : le compte filtré ; remplace : la transaction qui change de type
+export const listeArticles = (d, m) => (d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : '');
 export async function ouvrirDepense(svg, d, apres, { lu, ou, remplace } = {}) {
   const tout = await charger(), { comptes, cats, gens, dettes, reglage } = tout, m = reglage.masquer;
-  const v = d ?? lu, liees = d ? dettes.filter((x) => x.avec === d.id && x.personne && x.sens === 'doit').sort((x, y) => (x.cree ?? 0) - (y.cree ?? 0)) : [], verse = d ? Math.round((nombre(d.montant) + totalDepenses(liees)) * 1000) / 1000 : v?.montant, etats = new Map(liees.map((x) => [x.personne, etatDe(tout, x.id)])), fiches = d ? [d, ...liees] : [], somme = (de) => fiches.reduce((t, x) => t + nombre(de(x)), 0), avant = fiches.length && somme((x) => x.btc) && fiches.every((x) => nombre(x.btc) || !nombre(x.montant)) ? { btc: somme((x) => x.btc), fige: somme((x) => x.fige ?? x.montant) } : null; let partage, offert;   // le montant écrit est celui de toute la transaction. La dépense garde ma part ; celle des autres est un prêt « avec » elle
-  fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${d || remplace ? champType('depense', comptes) : ''}${montantEtDate(verse, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}${champPartage('Partagé avec')}${champOffert()}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
-  ${d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : ''}`, {
+  if (d && dettes.some((x) => x.avec === d.id && x.personne && x.sens === 'doit')) return ouvrirDette(svg, d, apres);   // partagée : c'est un prêt
+  const v = d ?? lu; let offert;
+  fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${d || remplace ? champType('depense', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}${champOffert()}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
+  ${listeArticles(d, m)}`, {
   intitule: v?.note ?? '', existant: !!d, apres,
-  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); if (partage.trop()) { f.dataset.refus = '1'; informer('Les parts dépassent le montant'); return false; }
-    const parts = await partage.lire(), crees = await enregistrerTransaction({ d, neuve: remplace && base(remplace), liees, total, ecrit: montantEcrit(f, avant), parts, offertA: await lireOfferts(offert), choix: categorieChoisie(f), note: f.note.value.trim(), detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) });
-    // chaque part se marque remboursée ici ; une part rendue qui change de montant reste rendue
-    if (d) { const l = parts.map((x, i) => ({ ...x, id: crees[i + 1], e: etats.get(x.personne) })).filter((x) => !!x.rendu !== !!x.e?.fini || (x.rendu && Math.abs(x.part - x.e.total) > 0.0005)); if (l.length) await ecrireRendus(l.map((x) => ({ id: x.id, montant: x.rendu ? x.part : 0, tout: x.rendu, date: x.e?.fini ? x.e.date : auj(), sur: x.e?.fini ? x.e.sur : f.sur?.value ?? '' }))); }
-    await finirType(svg, remplace, apres, crees); const choix = categorieChoisie(f), note = f.note.value.trim();
+  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); const choix = categorieChoisie(f), note = f.note.value.trim();
+    const crees = await enregistrerTransaction({ d, neuve: remplace && base(remplace), total, ecrit: montantEcrit(f, d), offertA: await lireOfferts(offert), choix, note, detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) }); await finirType(svg, remplace, apres, crees);
     if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
-  supprimer: () => (liees.length ? supprimerDettes([d, ...liees], 'Dépense', svg, apres) : brute(d).then((o) => supprimerAnnulable(o, 'Dépense', svg))) });
+  supprimer: () => brute(d).then((o) => supprimerAnnulable(o, 'Dépense', svg)) });
   const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
-  offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) });
-  partage = brancherPartage(form, { svg, gens, rendre: !!d, parts: liees.map((x) => ({ personne: x.personne, part: x.montant, rendu: etats.get(x.personne)?.fini })) }); ouvrirUnite(form, ![...etats.values()].some((e) => e?.rendu > 0) && avant?.btc);
+  offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) }); ouvrirUnite(form, d?.btc);
   brancherIntitule(form, { svg, cats, genre: 'depense', suivre: v && !vague(v) ? null : suivre });
-  brancherType(form, { svg, d, remplace, apres, gens: () => partage.personnes() });
+  brancherType(form, { svg, d, remplace, apres });
 }
 export async function afficherDepenses(conteneur, svg) {
   let montres = 40; const adresse = (() => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } })();   // jours affichés ; la suite arrive en faisant défiler. adresse : un seul compte (#/finances/depenses/<compte>) ou une recherche (#/finances/depenses/cherche:<mots>)
-  let ecrit = '', cherche = adresse.startsWith('cherche:') ? adresse.slice(8) : null; const filtre = cherche === null ? adresse : '';   // cherche : ce que j'ai tapé, null quand la recherche est fermée
+  let ecrit = '', ecriture = false, cherche = adresse.startsWith('cherche:') ? adresse.slice(8) : ''; const filtre = cherche ? '' : adresse.replace(/^cherche:/, '');   // la barre de recherche est toujours là ; le crayon la remplace par la phrase à écrire
   let vues; const marquer = brancherSelection(conteneur, svg, () => ({ donnees: vues, euros, redessiner: dessiner }));
   let tour = 0, suivi = false, guet; const dessiner = async (surPlace) => {   // surPlace : le cours a changé, seuls les montants se remplacent
     const n0 = surPlace === true ? tour : ++tour, prix = dernierCours()?.prix, donnees = await charger(); if (surPlace === true && n0 !== tour) return; vues = donnees; const { depenses, toutes, revenus, reglage, cats, gens, dettes, comptes } = donnees, compte = filtre && [...comptes, donnees.bitcoin].find((c) => c.id === filtre), surFiltre = compte && comptes.length ? { sur: compte.id } : {}, m = reglage.masquer, qui = (id) => gens.find((g) => g.id === id)?.nom;
@@ -195,24 +193,25 @@ export async function afficherDepenses(conteneur, svg) {
       conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrirDepense(svg, depenses.find((d) => d.id === b.dataset.dep), dessiner); });
       conteneur.querySelectorAll('[data-ajouter]').forEach((b) => { b.onclick = ajouter; });
     };
-    const html = `<div class="gr fi">${cherche === null ? '' : `<div class="fi-chercher"><label class="gr-recherche">${svg('recherche')}<input type="search" id="fi-cherche" aria-label="Rechercher une transaction" placeholder="Rechercher" autocomplete="off" enterkeyhint="search" value="${echapper(cherche)}"></label><button type="button" class="gr-icone gr-icone-discrete" id="fi-chercher-fin" aria-label="Fermer la recherche">${svg('fermer')}</button></div>`}<form class="fi-entrees" id="fi-phrase"${cherche === null ? '' : ' hidden'} autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une transaction" placeholder="Écrire une transaction" value="${echapper(ecrit)}"><button type="submit" class="gr-rond" id="fi-ecrire" aria-label="Valider" title="Valider"${ecrit ? '' : ' hidden'}>${svg('coche')}</button><button type="button" class="gr-rond" id="fi-loupe" aria-label="Rechercher une transaction" title="Rechercher une transaction">${svg('recherche')}</button><label data-camera="galerie" class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque ou une sauvegarde Cashew" title="Importer un relevé de banque ou une sauvegarde Cashew">${svg('importer')}<input type="file" id="fi-releve" hidden></label></form>${compte ? `<div class="fi-filtre"><a class="gr-pilule" href="#/finances/depenses" aria-label="Voir tous les comptes">${svg(compte.icone ?? 'portefeuille')}<span>${echapper(compte.nom)}</span>${svg('fermer')}</a><b>${euros(donnees.soldesComptes.get(compte.id) ?? 0, m)}</b></div>` : ''}<div id="fi-jours">${liste()}</div>
+    const html = `<div class="gr fi"><div class="fi-entrees fi-chercher"${ecriture ? ' hidden' : ''}><label class="gr-recherche">${svg('recherche')}<input type="search" id="fi-cherche" aria-label="Rechercher une transaction" placeholder="Rechercher" autocomplete="off" enterkeyhint="search" value="${echapper(cherche)}"></label><button type="button" class="gr-icone gr-icone-discrete" id="fi-chercher-fin" aria-label="Effacer la recherche"${cherche ? '' : ' hidden'}>${svg('fermer')}</button><button type="button" class="gr-rond" id="fi-crayon" aria-label="Écrire une transaction" title="Écrire une transaction">${svg('crayon')}</button><label data-camera="galerie" class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque ou une sauvegarde Cashew" title="Importer un relevé de banque ou une sauvegarde Cashew">${svg('importer')}<input type="file" id="fi-releve" hidden></label></div><form class="fi-entrees" id="fi-phrase"${ecriture ? '' : ' hidden'} autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une transaction" placeholder="Écrire une transaction" value="${echapper(ecrit)}"><button type="submit" class="gr-rond" id="fi-ecrire" aria-label="Valider" title="Valider"${ecrit ? '' : ' hidden'}>${svg('coche')}</button><button type="button" class="gr-icone gr-icone-discrete" id="fi-phrase-fin" aria-label="Fermer">${svg('fermer')}</button></form>${compte ? `<div class="fi-filtre"><a class="gr-pilule" href="#/finances/depenses" aria-label="Voir tous les comptes">${svg(compte.icone ?? 'portefeuille')}<span>${echapper(compte.nom)}</span>${svg('fermer')}</a><b>${euros(donnees.soldesComptes.get(compte.id) ?? 0, m)}</b></div>` : ''}<div id="fi-jours">${liste()}</div>
       <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une transaction">${svg('plus')}</button></div>`;
     const relister = () => { conteneur.querySelector('#fi-jours').innerHTML = liste(); brancherLignes(); };
     if (surPlace === true) { const t = document.createElement('template'); t.innerHTML = html; for (const s of ['.fi-filtre', '#fi-jours']) if (changerTextes(conteneur.querySelector(s), t.content.querySelector(s)) && s === '#fi-jours') brancherLignes(); return; }
     conteneur.innerHTML = html;
     if (donnees.enBitcoins && !suivi) { suivi = true; let vu = prix; suivreCours({ get isConnected() { return conteneur.isConnected && !!conteneur.querySelector('#fi-jours'); } }, (c) => { if (!c || c.prix === vu) return; vu = c.prix; dessiner(true); }); }
     brancherLignes(); conteneur.querySelector('#fi-ajouter').onclick = ajouter;
-    conteneur.querySelector('#fi-loupe').onclick = async () => { cherche = ''; await dessiner(); conteneur.querySelector('#fi-cherche')?.focus(); };
-    const champ = conteneur.querySelector('#fi-cherche'); if (champ) { champ.oninput = () => { cherche = champ.value.trim(); montres = 40; relister(); }; champ.onkeydown = (e) => { if (e.key === 'Enter') champ.blur(); };
-      conteneur.querySelector('#fi-chercher-fin').onclick = () => { cherche = null; montres = 40; if (adresse.startsWith('cherche:')) history.replaceState(history.state, '', '#/finances/depenses'); dessiner(); }; }
+    const champ = conteneur.querySelector('#fi-cherche'), effacer = conteneur.querySelector('#fi-chercher-fin'); champ.oninput = () => { cherche = champ.value.trim(); effacer.hidden = !champ.value; montres = 40; relister(); }; champ.onkeydown = (e) => { if (e.key === 'Enter') champ.blur(); };
+    effacer.onclick = () => { cherche = ''; montres = 40; if (adresse.startsWith('cherche:')) history.replaceState(history.state, '', '#/finances/depenses'); dessiner(); };
     // le ✓ apparaît dès que j'écris (sur un téléphone, rien ne disait comment valider) ; le texte reste tant que la fenêtre n'est pas ouverte
     const phrase = conteneur.querySelector('#fi-phrase'), suivre = () => { ecrit = phrase.phrase.value; phrase.querySelector('#fi-ecrire').hidden = !ecrit.trim(); }; phrase.phrase.oninput = suivre;
+    const ouvrirPhrase = (oui) => { ecriture = oui; phrase.hidden = !oui; champ.closest('.fi-chercher').hidden = oui; if (oui) phrase.phrase.focus(); }, fermerPhrase = () => { phrase.phrase.value = ''; suivre(); ouvrirPhrase(false); };
+    conteneur.querySelector('#fi-crayon').onclick = () => ouvrirPhrase(true); conteneur.querySelector('#fi-phrase-fin').onclick = fermerPhrase; phrase.onkeydown = (e) => { if (e.key === 'Escape') fermerPhrase(); };
     phrase.onsubmit = async (ev) => { ev.preventDefault(); try { await comprise(phrase.phrase); } catch (e) { console.error(e); informer('Je n’ai pas pu lire cette phrase : passe par le +'); } };
     const comprise = async (champ) => {
       const texte = champ.value.trim(); if (!texte) return champ.focus();
       const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats, auj: auj() });
       if (['depense', 'dette', 'revenu'].includes(lu.type)) Object.assign(lu, devineur(await tousLesObjets(), lu.type === 'revenu' ? 'revenu' : 'depense', cats)(lu.note));   // rangé comme mes autres titres
-      champ.value = ''; suivre(); champ.blur();
+      champ.blur(); fermerPhrase();
       if (lu.type === 'revenu') return ouvrirRevenu(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'depense') return ouvrirDepense(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu); if (lu.type === 'offert') return (await import('../relations/offerts.js')).ouvrirOffert(svg, null, gens, () => { dessiner(); informer('Noté dans tes cadeaux'); }, lu);
       const p = (await charger()).soldes.find((x) => x.personne === lu.personne); if (!p?.net || (p.net > 0) !== (lu.sens === 'doit')) return informer('Rien à rembourser avec cette personne'); rembourser(svg, p, dessiner, lu);
     };

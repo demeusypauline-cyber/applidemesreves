@@ -16,7 +16,7 @@ export function brancherSelection(conteneur, svg, tout) {
   const fermer = () => { choisis = null; appliquer(); };
   const appliquer = () => {
     const c = cadre(); if (!c) return; c.classList.toggle('fi-choix', !!choisis); c.querySelector('.fi-barre-choix')?.remove();
-    lignes().forEach((l) => { if (choisis) l.setAttribute('aria-pressed', choisis.has(idDe(l))); else l.removeAttribute('aria-pressed'); });
+    lignes().forEach((l) => { if (choisis) l.setAttribute('aria-pressed', choisis.has(idDe(l))); else l.removeAttribute('aria-pressed'); l.querySelector('.fi-choisi')?.remove(); if (choisis?.has(idDe(l))) l.insertAdjacentHTML('afterbegin', `<i class="fi-choisi">${svg('coche')}</i>`); });
     if (!choisis) return;
     const { euros, donnees } = tout(), n = choisis.size, l = [...choisis].map((id) => montants.get(id) ?? 0), total = Math.round(l.reduce((t, x) => t + x, 0) * 1000) / 1000, mixte = l.some((x) => x > 0) && l.some((x) => x < 0), somme = `${mixte && total ? (total > 0 ? '+ ' : '− ') : ''}${euros(Math.abs(total), donnees.reglage.masquer)}`, b = document.createElement('div'); b.className = 'fi-barre-choix'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Transactions sélectionnées');
     b.innerHTML = `<button type="button" class="gr-icone" data-lot="fermer" aria-label="Annuler la sélection">${svg('fermer')}</button><span aria-live="polite"><b>${somme}</b><small>${n}</small></span>${n === 1 && montants.size > 1 && !conteneur.querySelector('#fi-suite') ? `<button type="button" class="gr-icone" data-lot="tout" aria-label="Tout sélectionner" title="Tout sélectionner">${svg('tout')}</button>` : ''}<button type="button" class="gr-icone" data-lot="categorie" aria-label="Changer la catégorie">${svg('tag')}</button>${donnees.comptes.length ? `<button type="button" class="gr-icone" data-lot="compte" aria-label="Changer le compte">${svg('portefeuille')}</button>` : ''}<button type="button" class="gr-icone" data-lot="supprimer" aria-label="Supprimer">${svg('corbeille')}</button>`;
@@ -26,10 +26,10 @@ export function brancherSelection(conteneur, svg, tout) {
   const dettesChoisies = () => tout().donnees.dettes.filter((d) => choisis.has(d.id) || choisis.has(d.avec)).map((d) => d.id);   // les prêts et emprunts, et les parts d'une dépense partagée
   const rendre = async (oui) => { const ids = dettesChoisies(); choisis = null; await basculerRendu(ids, oui, svg, () => tout().redessiner()); };
   const basculer = (l) => { const id = idDe(l); if (!id) return; if (!choisis.delete(id)) choisis.add(id); if (!choisis.size) return fermer(); appliquer(); };
-  const lot = async (garder = () => true) => (await tousLesObjets()).filter((o) => !o.supprime && (choisis.has(o.id) || (o.nature === 'dette' && choisis.has(o.avec))) && garder(o));   // les parts avancées suivent leur dépense
+  const lot = async (garder = () => true) => (await tousLesObjets()).filter((o) => !o.supprime && (choisis.has(o.id) || (o.nature === 'dette' && (choisis.has(o.avec) || choisis.has(o.pour)))) && garder(o));   // les parts avancées suivent leur dépense
   const finir = (avant, texte) => { choisis = null; tout().redessiner(); annulable(texte, svg, async () => { for (const o of avant) await enregistrerObjet({ ...o, modifie: Date.now() }); tout().redessiner(); }, 5000); };
   const changer = async (garder, nouveau, texte, rien) => { const l = await lot(garder); if (!l.length) return void informer(rien); const t = Date.now(); for (const o of l) await enregistrerObjet({ ...o, ...nouveau, modifie: t }); finir(l, texte); };
-  const classable = (o) => ['depense', 'revenu'].includes(o.nature) || (o.nature === 'dette' && o.sens !== 'doit' && !o.avec);
+  const classable = (o) => ['depense', 'revenu'].includes(o.nature) || (o.nature === 'dette' && o.sens !== 'doit' && !o.avec && !o.pour);
   const actions = {
     fermer,
     tout: () => { choisis = new Set(montants.keys()); appliquer(); },   // proposé au premier choix, quand toute la liste est affichée (après une recherche, par exemple)

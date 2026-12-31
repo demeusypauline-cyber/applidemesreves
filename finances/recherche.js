@@ -3,16 +3,16 @@ import { plat } from './categories.js';
 import { nombre } from './comptes.js';
 import { typeDe } from './argent.js';
 
-const TYPES = { revenu: 'revenu', emprunt: 'emprunt', pret: 'pret', reglement: 'remboursement', virement: 'virement', correction: 'solde corrige', abonnement: 'abonnement', partage: 'partagee' };
+const TYPES = { revenu: 'revenu', emprunt: 'emprunt', pret: 'pret', reglement: 'remboursement', virement: 'virement', correction: 'solde corrige', abonnement: 'abonnement' };
 export const mots = (t) => plat(t).split(/\s+/).filter(Boolean);
 export function rechercheArgent(donnees, { cats, qui, nomCompte, avance, trajets }) {
   const { depenses, revenus, dettes, reglements, virements, corrections } = donnees; let fiches, parts; const vus = new Map();
   const fiche = (d) => { fiches ??= new Map([...depenses, ...revenus, ...dettes, ...reglements, ...virements, ...corrections].map((x) => [x.id, x])); return fiches.get(d.id) ?? d; };
   const texte = (d) => {
     if (vus.has(d)) return vus.get(d);
-    parts ??= dettes.reduce((m, x) => (x.avec ? m.set(x.avec, [...(m.get(x.avec) ?? []), x.personne]) : m), new Map());
+    parts ??= dettes.reduce((m, x) => ((k) => (k ? m.set(k, [...(m.get(k) ?? []), x.personne]) : m))(x.avec ?? x.pour), new Map());
     const f = fiche(d), a = avance(d), gens = [f.personne, ...(f.offertA ?? []), ...(f.recuDe ?? []), ...(parts.get(d.id) ?? [])].map(qui), montant = Math.abs(nombre(d.montant)) + a;
-    const r = { t: [d.note, f.note, f.detail, d.categorie && cats.texte(d.categorie, d.sous), ...gens, ...(trajets.get(d.id) ?? [d.sur]).map(nomCompte), TYPES[typeDe({ ...d, avance: a })], donnees.finies.has(d.id) && 'rembourse', ...(f.articles ?? []).map((x) => x.nom)].filter(Boolean).map(plat).join(' · '), n: [montant, nombre(f.montant)].flatMap((n) => [String(n), n.toFixed(2)]) };
+    const r = { t: [d.note, f.note, f.detail, d.categorie && cats.texte(d.categorie, d.sous), ...gens, ...(trajets.get(d.id) ?? [d.sur]).map(nomCompte), TYPES[typeDe({ ...d, avance: a })], donnees.finies.has(d.id) && 'rembourse', (a > 0 || f.partDe) && 'partage partagee', ...(f.articles ?? []).map((x) => x.nom)].filter(Boolean).map(plat).join(' · '), n: [montant, nombre(f.montant)].flatMap((n) => [String(n), n.toFixed(2)]) };
     vus.set(d, r); return r;
   };
   const chiffre = (w) => w.replace(',', '.').replace('€', '');

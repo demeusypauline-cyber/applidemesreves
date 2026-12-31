@@ -18,7 +18,7 @@ export const quand = (x) => [jour(x.date), x.heure].filter(Boolean).join(' · ')
 export const signe = (n, m) => `${n < 0 ? '−' : '+'} ${euros(Math.abs(n), m)}`;
 
 // ---------- L'heure et le compte, dans chaque fenêtre ----------
-const options = (comptes, choisi) => comptes.map((c) => `<option value="${c.id}"${c.id === choisi ? ' selected' : ''}>${echapper(c.nom)}</option>`).join('');
+const options = (comptes, choisi) => comptes.map((c) => `<option value="${c.id}" data-icone="${c.icone ?? (c.id === BITCOIN ? 'bitcoin' : 'portefeuille')}"${c.id === choisi ? ' selected' : ''}>${echapper(c.nom)}</option>`).join('');
 export const champCompte = (comptes, choisi, nom = 'sur', titre = 'Compte') => (comptes.length ? `<label class="gr-champ">${titre}<select name="${nom}" data-liste>${options(comptes, choisi ?? comptes[0].id)}</select></label>` : '');
 export const champHeure = (v, existant) => `<label class="gr-champ">Heure<input name="heure" type="time" value="${v?.heure ?? (existant ? '' : maintenant())}"></label>`;
 export const heureEtCompte = (comptes, v, existant) => `<div class="fi-dates">${champCompte(comptes, v?.sur)}${champHeure(v, existant)}</div>`;
@@ -35,8 +35,8 @@ export function brancherComptes(conteneur, svg, tout, apres) {
 // ---------- Un compte : son solde et ses gestes ----------
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
 // Le type d'une ligne de Transactions : une flèche dans un rond de couleur, sur l'icône de la catégorie ; rien pour une simple dépense
-const TYPE = { revenu: ['Revenu', 'entree'], emprunt: ['Emprunt', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'], partage: ['Partagée', 'gens'] };
-export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'partage' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'pret') : d.genre);
+const TYPE = { revenu: ['Revenu', 'entree'], emprunt: ['Emprunt', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'] };
+export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'pret' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'pret') : d.genre);
 // La case à gauche : l'icône de la catégorie et son rond ; sans catégorie, la flèche seule
 export function caseType(svg, cats, d) {
   const t = typeDe(d), [nom, fleche] = TYPE[t] ?? [], rond = (cl) => `<i class="${cl}" role="img" aria-label="${nom}" title="${nom}">${svg(fleche)}</i>`;
@@ -54,12 +54,13 @@ export async function ouvrirCompte(svg, id, apres) {
   const dessiner = async () => {
     const d = await charger(), m = d.reglage.masquer, btc = id === BITCOIN, c = btc ? d.bitcoin : d.comptes.find((x) => x.id === id); if (!c) { if (dlg.open) dlg.close(); return; }
     dlg.innerHTML = `<div class="gr-form">${entete(svg, 'fi-compte-t', c.nom)}
-      <section class="fi-solde"><b>${btc ? valeurBitcoin(c, euros, m) : euros(d.soldesComptes.get(id) ?? 0, m)}</b>${btc ? `<p id="fi-btc-detail">${detailBitcoin(c, euros, m)}</p>${coursEnDirect(euros)}` : ''}<div class="fi-gestes">${d.comptes.length > 1 ? `<button type="button" class="gr-icone gr-icone-discrete" id="fi-virer" aria-label="Faire un virement" title="Faire un virement">${svg('echange')}</button>` : ''}<button type="button" class="gr-icone gr-icone-discrete" id="fi-compte-modifier" aria-label="Modifier le compte" title="Modifier le compte">${svg('crayon')}</button></div><a class="gr-pilule" id="fi-voir" href="#/finances/depenses/${encodeURIComponent(id)}">${svg('ticket')}<span>Voir les transactions</span></a></section>
+      <section class="fi-solde"><b>${btc ? valeurBitcoin(c, euros, m) : euros(d.soldesComptes.get(id) ?? 0, m)}</b>${btc ? `<p id="fi-btc-detail">${detailBitcoin(c, euros, m)}</p>${coursEnDirect(euros)}` : ''}<div class="fi-gestes">${d.comptes.length > 1 ? `<button type="button" class="gr-icone gr-icone-discrete" id="fi-virer" aria-label="Faire un virement" title="Faire un virement">${svg('echange')}</button>` : ''}<button type="button" class="gr-icone gr-icone-discrete" id="fi-compte-modifier" aria-label="Modifier le compte" title="Modifier le compte">${svg('crayon')}</button>${btc ? '' : `<button type="button" class="gr-icone gr-icone-discrete" id="fi-banque" aria-label="Relier à ma banque" title="Relier à ma banque">${svg('banque')}</button>`}</div><a class="gr-pilule" id="fi-voir" href="#/finances/depenses/${encodeURIComponent(id)}">${svg('ticket')}<span>Voir les transactions</span></a></section>
       <div class="gr-actions"><span></span><span></span><button type="button" class="gr-rond" id="fi-compte-plus" aria-label="Ajouter un compte">${svg('plus')}</button></div></div>`;
     const suite = async () => { await dessiner(); apres(); };
     const virer = dlg.querySelector('#fi-virer'); if (virer) virer.onclick = () => ouvrirVirement(svg, null, d.comptes, id, suite);
     const cadre = dlg.querySelector('.fi-solde'); if (btc) suivreCours(cadre, (k, direct) => { cadre.querySelector('b').textContent = valeurBitcoin(c, euros, m); cadre.querySelector('#fi-btc-detail').textContent = detailBitcoin(c, euros, m); montrerCours(cadre, k, direct, euros); }, dessiner);
     dlg.querySelector('#fi-compte-modifier').onclick = () => btc ? modifierBitcoin(svg, c, auj(), maintenant(), suite) : modifierCompte(svg, c, d.soldesComptes.get(id) ?? 0, suite);
+    const banque = dlg.querySelector('#fi-banque'); if (banque) banque.onclick = async () => { banque.disabled = true; try { await (await import('./banque.js')).ouvrirBanque(svg, suite); } finally { banque.disabled = false; } };
     dlg.querySelector('#fi-compte-plus').onclick = () => modifierCompte(svg, null, 0, suite);
   };
   await dessiner(); if (dlg.innerHTML && !dlg.open) dlg.showModal();

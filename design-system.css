@@ -1788,12 +1788,13 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .ld-natif { position: absolute !important; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; pointer-events: none; }
 .ld-bouton { display: flex; align-items: center; justify-content: space-between; gap: 10px; inline-size: 100%; min-block-size: 46px; padding: 0 14px 0 16px; border: 0; border-radius: 16px; background: var(--p-blush); color: var(--texte); font: 600 1rem var(--police); text-align: start; cursor: pointer; }
 .ld-bouton span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ld-bouton svg { flex: none; inline-size: 20px; block-size: 20px; transition: transform .2s ease; } .ld-bouton[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ld-bouton svg { flex: none; inline-size: 20px; block-size: 20px; transition: transform .2s ease; } .ld-bouton[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 .ld-bouton:disabled { opacity: .5; }
 .ld-bouton:focus-visible { outline: 2px solid var(--framboise); outline-offset: 2px; }
 .ld-liste { position: absolute; z-index: 30; inset-inline: 0; inset-block-start: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-block-size: 260px; overflow-y: auto; border-radius: 18px; background: var(--creme); color: #000; box-shadow: inset 0 0 0 2px var(--rose-doux); }
 .ld-haut .ld-liste { inset-block-start: auto; inset-block-end: calc(100% + 6px); }
 .ld-liste li { padding: 12px 14px; border-radius: 12px; font: 600 .95rem var(--police); cursor: pointer; }
+.ld-liste li:has(> .ld-icone) { display: flex; align-items: center; gap: 12px; } .ld-liste .ld-icone { flex: none; inline-size: 22px; block-size: 22px; } .ld-bouton .ld-icone { inline-size: 22px; block-size: 22px; }
 .ld-liste li:hover { background: var(--blush); }
 .ld-liste li[aria-selected="true"] { background: var(--framboise); color: #fff; }
 .ld-liste li[aria-disabled="true"] { opacity: .45; cursor: default; }
