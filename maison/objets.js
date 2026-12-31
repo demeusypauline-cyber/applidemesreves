@@ -2,7 +2,7 @@
 // Nature « objet-maison » {nom, piece, prix, dateAchat, offertParId, offertPar, lien, note, photoMaj, envie}
 import { assister, apiPhoto, SANS_NOM } from '../garde-robe/photo-infos.js';
 import { echapper, preparerFenetre, supprimerAnnulable } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
 import { champContact, contactDe } from '../relations/cadeaux.js';
 import { contactsVisibles, nomComplet } from '../relations/contacts.js';
 import { lienValide } from '../relations/envies.js';
@@ -24,7 +24,7 @@ export async function afficherObjets(conteneur, svg) {
     ecran.querySelector('#lo-liste').innerHTML = liste.length ? `<ul class="lo-cartes">${liste.map((o) => { const sous = [o.piece, o.prix ? euros(o.prix) : ''].filter(Boolean).join(' · ');
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${o.id}"><span class="lo-icone${o.photoMaj ? ' lo-couv' : ''}"${o.photoMaj ? ` data-couv="${o.id}"` : ''}>${svg('lampe')}</span>
         <span class="lo-texte"><b>${echapper(o.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}</span></button></li>`; }).join('')}</ul>` : `<div class="gr-vide">${objets.length ? 'Aucun objet ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier objet</span></button>`}</div>`;
-    for (const s of ecran.querySelectorAll('[data-couv]')) { const b = await lirePhoto(s.dataset.couv).catch(() => null); if (b && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="" loading="lazy">`; }
+    await montrerPhotos(ecran);
   }
   const recharger = async () => { await charger(); await dessiner(); };
   ecran.querySelector('#mo-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });

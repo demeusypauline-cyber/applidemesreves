@@ -83,19 +83,24 @@ export async function enregistrerObjet(objet) {
 }
 export const lirePhoto = (id) => operation('photos', 'readonly', (s) => s.get(id));
 export const clesPhotos = () => operation('photos', 'readonly', (s) => s.getAllKeys());
-export const ecrirePhoto = (id, blob) => operation('photos', 'readwrite', (s) => s.put(blob, id));
+export const ecrirePhoto = (id, blob) => { adresses.delete(id); return operation('photos', 'readwrite', (s) => s.put(blob, id)).finally(() => { adresses.delete(id); autres?.postMessage(1); }); };
+// L'adresse d'une photo à montrer : gardée tant que la photo ne change pas (une liste redessinée à chaque lettre tapée ne la relit pas). '' s'il n'y en a pas.
+const adresses = new Map(); autres?.addEventListener('message', () => adresses.clear());
+export function adressePhoto(id) { if (!adresses.has(id)) adresses.set(id, lirePhoto(id).then((b) => (b ? URL.createObjectURL(b) : '')).catch(() => '')); return adresses.get(id); }
+// Remplit d'un coup les cases qui attendent une photo ; poser(case, adresse) si l'image ne remplace pas tout
+export const montrerPhotos = (racine, cle = 'couv', poser = (s, u) => { s.innerHTML = `<img src="${u}" alt="" loading="lazy" decoding="async">`; }) => Promise.all([...racine.querySelectorAll(`[data-${cle}]`)].map(async (s) => { const u = await adressePhoto(s.dataset[cle]); if (u && s.isConnected) poser(s, u); }));
 export const enregistrerPhoto = ecrirePhoto;
 // Photos qui n'appartiennent plus à rien : leur clé n'est écrite dans aucune fiche vivante
 export async function photosOrphelines() {
   const [cles, l] = await Promise.all([clesPhotos(), vivants()]), ids = new Set(l.map((o) => o.id)), tout = cles.some((k) => !ids.has(k)) ? JSON.stringify(l) : '';
   return cles.filter((k) => !ids.has(k) && !tout.includes(String(k)));
 }
-export async function oublierPhotos(cles) { for (const k of cles) await operation('photos', 'readwrite', (s) => s.delete(k)); }
+export async function oublierPhotos(cles) { for (const k of cles) { adresses.delete(k); await operation('photos', 'readwrite', (s) => s.delete(k)); } }
 // Supprimer laisse une trace datée : l'autre appareil supprimera l'objet à la prochaine synchronisation.
 export async function supprimerObjet(id) {
   const maintenant = Date.now();
   await ecrireObjet({ id, supprime: true, modifie: maintenant, photoMaj: maintenant });
-  await operation('photos', 'readwrite', (s) => s.delete(id));
+  adresses.delete(id); await operation('photos', 'readwrite', (s) => s.delete(id));
   prevenir();
 }
 

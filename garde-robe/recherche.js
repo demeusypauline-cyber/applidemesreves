@@ -63,9 +63,16 @@ export async function ouvrirRecherche(svg, spheres) {
     const a = portes.filter((p) => sans(p.nom).includes(q)).slice(0, 5);
     const mots = q.split(/\s+/), dans = (t) => mots.every((w) => t.includes(w)), rang = (x) => (dans(sans(String(nomDe(x.o)))) ? 0 : 1), quand = (x) => String(x.o.date ?? '');
     // le nom d'abord, puis le plus récent ; une transaction ouvre la page avec la recherche déjà faite
-    const b = objets.filter((x) => dans(x.t)).sort((x, y) => rang(x) - rang(y) || quand(y).localeCompare(quand(x))).slice(0, 25).map((x) => ({ nom: nomDe(x.o) || { virement: 'Virement', reglement: 'Remboursement', dette: 'Prêt' }[x.o.nature] || '(sans nom)', lien: ARGENT.has(x.o.nature) ? `#/finances/depenses/cherche:${encodeURIComponent(champ.value.trim())}` : x.r[0], genre: x.r[1] }));
+    const nom = (x) => nomDe(x.o) || { virement: 'Virement', reglement: 'Remboursement', dette: x.o.sens === 'dois' ? 'Emprunt' : 'Prêt' }[x.o.nature] || '(sans nom)', vus = new Map(), b = [];
+    // dix fois le même intitulé dans les transactions : une seule ligne, avec leur nombre
+    for (const x of objets.filter((y) => dans(y.t)).sort((y, z) => rang(y) - rang(z) || quand(z).localeCompare(quand(y)))) {
+      if (!ARGENT.has(x.o.nature)) { b.push({ nom: nom(x), lien: x.r[0], genre: x.r[1] }); continue; }
+      const cle = sans(nom(x)), deja = vus.get(cle); if (deja) { deja.n++; continue; }
+      const l = { nom: nom(x), genre: x.r[1], n: 1, lien: `#/finances/depenses/cherche:${encodeURIComponent(champ.value.trim())}` }; vus.set(cle, l); b.push(l);
+    }
+    b.splice(25);
     const tout = [...a, ...b];
-    liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
+    liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}${x.n > 1 ? ` · ${x.n}` : ''}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
   };
   champ.addEventListener('input', dessiner);
   d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());

@@ -102,6 +102,7 @@ export async function afficherDressing(conteneur, svg) {
     } else if (!liste.length) {
       grille.innerHTML = `<li class="gr-vide"><p>Aucun objet avec ces filtres.</p><button type="button" class="gr-pilule gr-pilule-claire" data-tout>Tout afficher</button></li>`;
     } else {
+      await Promise.all(liste.map(vignette));   // toutes les photos d'un coup, pas l'une après l'autre
       const carte = async (o) => {
         const photo = await vignette(o);
         const badges = `${o.statut === 'À rajuster' ? '<span class="gr-etiquette gr-a-rajuster">À rajuster</span>' : ''}${o.type === 'Vêtement' && lingeDe(o) !== 'Propre' ? `<span class="gr-etiquette gr-linge" data-linge="${LINGE.indexOf(lingeDe(o))}">${lingeDe(o)}</span>` : ''}`;

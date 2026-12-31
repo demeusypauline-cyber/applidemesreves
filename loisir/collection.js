@@ -7,7 +7,7 @@
 import { annulable, echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, plat } from '../garde-robe/commun.js';
 import { assister, apiPhoto } from '../garde-robe/photo-infos.js';
 import { droite } from '../sante/statistiques.js';
-import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
 
 
 // Genre de chaque titre : Romance par défaut (les dramas).
@@ -306,12 +306,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   }
   // la pochette (image) d'un webtoon remplace l'icône ; elle reste sur l'appareil et mon Drive
   async function chargerPochettes() {
-    for (const s of ecran.querySelectorAll('[data-couv]')) {
-      const blob = await lirePhoto(s.dataset.couv).catch(() => null);
-      if (!blob || !s.isConnected) continue;
-      const img = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
-      if (s.matches('.lo-couverture')) s.insertAdjacentHTML('afterbegin', img); else s.innerHTML = img;   // couverture d'un livre : l'image se pose dessus, la marque d'emprunt reste
-    }
+    await montrerPhotos(ecran, 'couv', (s, u) => { const img = `<img src="${u}" alt="" loading="lazy" decoding="async">`; if (s.matches('.lo-couverture')) { if (!s.querySelector('img')) s.insertAdjacentHTML('afterbegin', img); } else s.innerHTML = img; });   // couverture d'un livre : l'image se pose dessus, la marque d'emprunt reste
   }
 
   // livre supprimé depuis plus d'un jour : les couvertures de ses tomes partent aussi

@@ -1,5 +1,5 @@
 // Champ photo d'une fiche simple (plante, recette…) : aperçu, choisir, retirer. garder() enregistre la photo et rend ce qu'il faut ajouter à la fiche.
-import { enregistrerPhoto, lirePhoto, reduirePhoto } from './donnees.js';
+import { enregistrerPhoto, lirePhoto, reduirePhoto, montrerPhotos } from './donnees.js';
 
 export function champPhoto(zone, o, svg, icone) {
   zone.className = 'lo-zone-photo';
@@ -15,5 +15,5 @@ export function champPhoto(zone, o, svg, icone) {
 }
 // Remplit les vignettes [data-photo] d'une liste
 export async function poserPhotos(conteneur) {
-  for (const s of conteneur.querySelectorAll('[data-photo]')) { const b = await lirePhoto(s.dataset.photo).catch(() => null); if (b && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(b)}" alt="" loading="lazy" decoding="async">`; }
+  await montrerPhotos(conteneur, 'photo');
 }

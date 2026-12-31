@@ -3,7 +3,7 @@
 // des parfums qui les contiennent) pour retrouver les odeurs exactes que j'aime.
 // Les parfums sont des objets « beaute » du rayon « Parfum » : même base, même synchronisation que le reste.
 import { echapper, preparerFenetre, supprimerAnnulable, plat, informer } from '../garde-robe/commun.js';
-import { tousLesObjets, enregistrerObjet, supprimerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto } from '../garde-robe/donnees.js';
+import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
 import { TEINTES_SAISON } from '../garde-robe/listes.js';
 import { RAYONS } from './inventaire.js';
 import { apercuLien } from '../garde-robe/synchro.js';
@@ -119,12 +119,7 @@ export async function afficherParfums(conteneur, svg) {
     }).join('')}</ul>` : `<div class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier parfum</span></button>`}</div>`;
     chargerPochettes();
   }
-  async function chargerPochettes() {
-    for (const s of ecran.querySelectorAll('[data-couv]')) {
-      const blob = await lirePhoto(s.dataset.couv).catch(() => null);
-      if (blob && s.isConnected) s.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="" loading="lazy">`;
-    }
-  }
+  const chargerPochettes = () => montrerPhotos(ecran);
   const recharger = async () => { await charger(); dessiner(); proposerLiens(parfums, () => { if (ecran.isConnected) recharger(); }); };
   ecran.querySelector('#pf-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });
   ecran.addEventListener('click', (e) => {
