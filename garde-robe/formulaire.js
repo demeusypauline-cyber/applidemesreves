@@ -11,5 +11,5 @@ export function fenetre(svg, id, titre, champs, { existant, apres, enregistrer, 
     try { if (await enregistrer(form) === false) return; dlg.close(); apres(); } finally { delete form.dataset.envoi; } });
   dlg.querySelector(`#${id}-sup`)?.addEventListener('click', async () => { dlg.close(); await supprimer(); apres(); });
   if (intitule !== undefined) { const taille = () => { form.note.closest('.fi-intitule').dataset.long = form.note.value.length > 34 ? '2' : form.note.value.length > 19 ? '1' : ''; }; form.note.addEventListener('input', taille); form.addEventListener('change', taille); form.addEventListener('click', () => setTimeout(taille)); taille(); }   // un long intitulé rapetisse au lieu d'être coupé
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();   // déjà ouverte (un prêt devient un emprunt) : elle change sur place
 }

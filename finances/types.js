@@ -3,6 +3,7 @@ import { annulable } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { nombre } from './comptes.js';
 import { charger } from './finances.js';
+import { lireUnite, remettreUnite } from './bitcoin.js';
 
 const NOMS = { depense: 'Dépense', revenu: 'Revenu', emprunt: 'Emprunt', pret: 'Prêt', virement: 'Virement', reglement: 'Remboursement', correction: 'Solde corrigé' };
 export const typeObjet = (o) => (o.nature === 'dette' ? (o.sens === 'doit' ? 'pret' : 'emprunt') : o.nature);
@@ -22,8 +23,24 @@ export function brancherType(form, { svg, d, remplace, apres, gens }) {
     const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], entree, ...(entree ? { compte: false } : {}),
       personnes: choisis.length ? choisis : avant.personnes ?? [objet.personne].filter(Boolean),
       ...(classee ? { categorie: form.querySelector('[name=categorie]:checked').value, sous: form.querySelector('[name=sous]:checked')?.value ?? '' } : { categorie: avant.categorie, sous: avant.sous }) };
-    form.closest('dialog').close(); await ouvrirType(svg, type, apres, type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } });
+    await enDouceur(form, () => ouvrirType(svg, type, apres, type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } }));
   });
+}
+// Passer d'une fenêtre à l'autre sans la voir se fermer (Pauline, 31 décembre 2026) : ce qui est commun reste en place ou glisse, ce qui est nouveau apparaît, la hauteur s'ajuste
+const blocs = (form) => { const m = new Map(), haut = form.getBoundingClientRect().top; for (const el of form.querySelectorAll(':scope > *, .fi-si-compte > *')) { if (!el.getClientRects().length || el.matches('.fi-si-compte')) continue; const t = (el.querySelector('legend') ?? el.querySelector('label') ?? el).firstChild?.textContent?.trim() ?? '', cle = el.matches('.gr-entete, .gr-actions') ? el.className : `${el.tagName}|${t}`; if (!m.has(cle)) m.set(cle, { el, y: el.getBoundingClientRect().top - haut }); } return m; };
+async function enDouceur(form, ouvrir) {
+  const ancien = form.closest('dialog'), avant = blocs(form), hauteur = getComputedStyle(ancien).blockSize, defile = ancien.scrollTop, unite = lireUnite(form), ouvertes = new Set(document.querySelectorAll('dialog[open]'));
+  await ouvrir(); const neuf = [...document.querySelectorAll('dialog[open]')].find((d) => !ouvertes.has(d)) ?? ancien, f = neuf.querySelector('form'); if (f === form) return;
+  if (neuf !== ancien) { neuf.style.setProperty('animation', 'none', 'important'); neuf.addEventListener('close', () => neuf.style.removeProperty('animation'), { once: true }); ancien.close(); }
+  remettreUnite(f, unite); neuf.scrollTop = defile; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const poser = (h) => neuf.style.setProperty('block-size', h, 'important'), lacher = () => { neuf.style.removeProperty('block-size'); neuf.style.removeProperty('transition'); }; poser(hauteur);   // pas une image à l'autre taille
+  await new Promise(requestAnimationFrame); if (!neuf.open) return lacher();   // les listes et les personnes sont en place
+  neuf.style.removeProperty('block-size'); const voulue = getComputedStyle(neuf).blockSize, allure = { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+  for (const [cle, { el, y }] of blocs(f)) { const x = avant.get(cle); if (cle === 'gr-actions') continue; if (!x) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], allure); else if (Math.abs(x.y - y) > 1) el.animate([{ transform: `translateY(${x.y - y}px)` }, { transform: 'none' }], allure); }
+  if (Math.abs(parseFloat(voulue) - parseFloat(hauteur)) > 2) {
+    poser(hauteur); void neuf.offsetHeight; neuf.style.setProperty('transition', 'block-size .26s cubic-bezier(.2, .8, .2, 1)', 'important'); poser(voulue);
+    setTimeout(lacher, 300);
+  }
 }
 async function ouvrirType(svg, type, apres, { d = null, lu, remplace }) {
   const [F, D, A] = await Promise.all([import('./finances.js'), import('./dettes.js'), import('./argent.js')]), tout = await charger();

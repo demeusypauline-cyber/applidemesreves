@@ -23,7 +23,7 @@ export const contactsVisibles = async () => (await tousLesObjets()).filter((o) =
 export const nomComplet = (c) => [c.prenom, c.nom].filter(Boolean).join(' ');
 // Un nom écrit dans une autre sphère : la fiche qui porte ce nom complet, sinon la seule qui porte ce prénom ou ce surnom.
 const memeNom = (a, b) => String(a ?? '').trim().toLocaleLowerCase('fr') === String(b ?? '').trim().toLocaleLowerCase('fr');
-export const trouverContact = (contacts, nom) => { if (!String(nom ?? '').trim()) return null; const exact = contacts.find((c) => memeNom(nomComplet(c), nom)), l = contacts.filter((c) => memeNom(c.prenom, nom) || memeNom(c.surnom, nom)); return exact ?? (l.length === 1 ? l[0] : null); };
+export const trouverContact = (contacts, nom) => { if (!String(nom ?? '').trim()) return null; const exact = contacts.find((c) => memeNom(nomComplet(c), nom)), l = contacts.filter((c) => memeNom(c.prenom, nom) || memeNom(c.surnom, nom)); return exact ?? contacts.find((c) => c.autresNoms?.some((x) => memeNom(x, nom))) ?? (l.length === 1 ? l[0] : null); };
 // … et si personne ne le porte, une fiche est créée : toutes les personnes de l'appli sont dans Contacts.
 const enCreation = new Map();   // deux enregistrements rapprochés ne créent pas deux fiches
 export function contactDeNom(nom) {
@@ -121,7 +121,7 @@ export async function afficherContacts(conteneur, svg) {
   conteneur.innerHTML = `<div class="gr re"><section class="gr-tuiles" id="re-resume"></section>
     <div id="re-outils"></div><div id="re-liste"></div>
     <button type="button" class="gr-plus" id="re-ajouter" aria-label="Nouvelle personne">${svg('plus')}</button></div>`;
-  const ecran = conteneur.querySelector('.re');
+  const ecran = conteneur.querySelector('.re'); let choisir = () => {};
 
   async function carte(c) {
     const p = prochainAnniversaire(c), r = retard(c);
@@ -148,14 +148,16 @@ export async function afficherContacts(conteneur, svg) {
   }
   async function dessinerListe() {
     const mot = sansAccent(cherche.trim());
-    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || sansAccent([nomComplet(c), c.surnom, c.situation, ...(c.tags ?? [])].join(' ')).includes(mot))).sort(triStatut);
+    const liste = contacts.filter((c) => (!tag || c.tags?.includes(tag)) && (!mot || sansAccent([nomComplet(c), c.surnom, c.situation, ...(c.autresNoms ?? []), ...(c.tags ?? [])].join(' ')).includes(mot))).sort(triStatut);
     ecran.querySelector('#re-liste').innerHTML = !contacts.length
       ? `<div class="gr-vide"><button type="button" class="gr-pilule" data-ajouter>${svg('plus')}<span>Ma première personne</span></button></div>`
       : `<ul class="lo-cartes">${(await Promise.all(liste.filter((c) => !c.figurant).map(carte))).join('')}</ul>
         ${liste.some((c) => c.figurant) ? `<section class="re-bloc re-figurants"><h2>${svg('contacts')}Figurants</h2><ul>${liste.filter((c) => c.figurant).map((c) => `<li><button type="button" class="re-figurant" data-ouvrir="${c.id}">${echapper(nomComplet(c))}</button></li>`).join('')}</ul></section>` : ''}`;
+    choisir();
   }
 
   const recharger = async () => { if (!ecran.isConnected) return; contacts = await contactsVisibles(); await dessiner(); };
+  choisir = (await import('./fusion.js')).brancherChoix(ecran, svg, { lire: () => contacts, recharger });   // appuyer 1 s : sélectionner pour fusionner
   joueursDansContacts().then((n) => { if (n) recharger(); });   // l'écran s'affiche sans attendre
   ecran.addEventListener('input', (e) => { if (e.target.id === 're-chercher') { cherche = e.target.value; dessinerListe(); } });
   ecran.addEventListener('click', (e) => { if (e.target.closest('#re-importer')) ecran.querySelector('#re-fichier').click(); });

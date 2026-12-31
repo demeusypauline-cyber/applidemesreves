@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m); if (!c) echec
 const mesurer = (p) => p.evaluate(() => {
   const r = [];
   for (const b of document.querySelectorAll('button.gr-rond')) {
-    const v = b.previousElementSibling; if (!b.offsetParent || !v || !v.offsetParent) continue;
+    let v = b.previousElementSibling; while (v && !v.offsetParent) v = v.previousElementSibling; if (!b.offsetParent || !v || !v.offsetParent) continue;
     const ch = v.matches('.ev-colle-champ, input, select') ? v : v.matches('.gr-champ, .gr-recherche') ? v.querySelector('input, select') : null; if (!ch) continue;
     const a = ch.getBoundingClientRect(), c = b.getBoundingClientRect();
     if (a.bottom <= c.top || c.bottom <= a.top) { r.push([b, 'pas sur la ligne']); continue; }

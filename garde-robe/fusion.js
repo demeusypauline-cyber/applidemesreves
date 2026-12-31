@@ -21,10 +21,11 @@ export function reunir(garde, autres) {
   }
   return o;
 }
-export async function fusionner(idGarde, ids) {
+// melange : comment réunir les fiches (les contacts ont la leur)
+export async function fusionner(idGarde, ids, melange = reunir) {
   const tous = (await tousLesObjets()).filter((o) => !o.supprime), garde = tous.find((o) => o.id === idGarde), autres = ids.filter((i) => i !== idGarde).map((i) => tous.find((o) => o.id === i)).filter(Boolean); if (!garde || !autres.length) return null;
   const de = new Set(autres.map((o) => o.id)), t = Date.now(), avant = [], photos = new Map(); for (const o of [garde, ...autres]) photos.set(o.id, await lirePhoto(o.id).catch(() => null));
-  const neuf = { ...reunir(garde, autres), modifie: t };
+  const neuf = { ...melange(garde, autres), modifie: t };
   if (!photos.get(garde.id)) { const a = autres.find((o) => photos.get(o.id)); if (a) { await enregistrerPhoto(garde.id, photos.get(a.id)); neuf.photoMaj = t; } }
   for (const o of tous) { if (o.id === garde.id || de.has(o.id)) continue; const n = remplacer(o, de, garde.id); if (JSON.stringify(n) !== JSON.stringify(o)) { avant.push(o); await enregistrerObjet({ ...n, modifie: t }); } }
   await enregistrerObjet(neuf); for (const o of autres) await supprimerObjet(o.id);

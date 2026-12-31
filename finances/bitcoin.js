@@ -41,16 +41,38 @@ const noterCours = (id, cours, jour) => ecrireObjet({ id: 'btc-' + id, nature: '
 // Le champ « montant » reste en euros, au cours du moment : tout ce qui l'enregistre marche sans changement. Le cours utilisé est retenu, pour que le compte Bitcoin bouge exactement de la quantité écrite.
 let saisie = null;   // { prix, quand } : le cours du dernier montant écrit en bitcoins
 const saisi = (x) => (saisie && x.modifie >= saisie.quand && x.modifie <= saisie.quand + 10000 ? saisie.prix : 0);
-document.addEventListener('submit', (e) => { const btc = e.target.querySelector?.('.fi-btc'); if (e.target.querySelector?.('.fi-montant')) saisie = btc && !btc.hidden ? { prix: Number(btc.dataset.cours), quand: Date.now() } : null; }, true);
+document.addEventListener('submit', (e) => { const btc = e.target.querySelector?.('.fi-btc'); if (e.target.querySelector?.('.fi-montant')) saisie = btc && (!btc.hidden || btc.dataset.source === 'btc') ? { prix: Number(btc.dataset.cours), quand: Date.now() } : null; }, true);
+// Ce que j'ai écrit est fixe, l'autre monnaie suit le cours en direct tant que la fenêtre est ouverte (Pauline, 31 décembre 2026) : écrit en euros, les bitcoins varient ; écrit en bitcoins, les euros varient.
+const cases = (cadre) => ({ eur: cadre.querySelector('[name="montant"]'), btc: cadre.querySelector('.fi-btc'), contre: cadre.querySelector('.fi-contre'), bouton: cadre.querySelector('[data-unite]') });
+const virgule = (n, p) => (n ? String(Math.round(n * p) / p).replace('.', ',') : '');
+function convertir(cadre) {   // recalcule la monnaie que je n'ai pas écrite, et la montre au-dessus
+  const { eur, btc, contre } = cases(cadre), prix = Number(btc.dataset.cours), enBtc = btc.dataset.source === 'btc';
+  if (enBtc) { eur.value = virgule(nombre(btc.value) * prix, btc.hidden ? 1000 : 1e6); btc.dataset.calcul = '1'; eur.dispatchEvent(new Event('input', { bubbles: true })); delete btc.dataset.calcul; } else btc.value = nombre(eur.value) ? quantite(nombre(eur.value) / prix).replace(/\s/g, '') : '';
+  contre.textContent = !nombre(eur.value) ? '' : !btc.hidden ? `${nombre(eur.value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : enBtc ? `${quantite(nombre(btc.value))} BTC` : '';
+}
+function preparer(cadre, prix) {
+  const { eur } = cases(cadre), btc = document.createElement('input'), contre = document.createElement('small');
+  btc.className = 'fi-btc'; btc.hidden = true; btc.inputMode = 'decimal'; btc.autocomplete = 'off'; btc.dataset.source = 'eur'; btc.dataset.cours = prix; btc.setAttribute('aria-label', 'Montant en bitcoins'); eur.after(btc); contre.className = 'fi-contre'; cadre.append(contre);
+  btc.addEventListener('input', () => { btc.dataset.source = 'btc'; convertir(cadre); });
+  eur.addEventListener('input', () => { if (btc.dataset.calcul) return; btc.dataset.source = 'eur'; convertir(cadre); });
+  const i = setInterval(async () => { if (!cadre.isConnected || cadre.closest('dialog')?.open === false) return clearInterval(i); if (document.hidden || (btc.hidden && btc.dataset.source === 'eur')) return; const c = await lireCours(); if (c && cadre.isConnected) { btc.dataset.cours = c.prix; convertir(cadre); } }, RYTHME);
+  return btc;
+}
+function montrerUnite(cadre, enBtc) {
+  const { eur, btc, bouton } = cases(cadre); btc.hidden = !enBtc; btc.required = enBtc; eur.hidden = enBtc; eur.required = !enBtc; bouton.textContent = enBtc ? '₿' : '€'; nommer(bouton, enBtc ? 'Écrire en euros' : 'Écrire en bitcoins'); convertir(cadre);
+  if (!enBtc) eur.value = virgule(nombre(eur.value), 1000);
+}
 document.addEventListener('click', async (e) => {
   const bouton = e.target.closest?.('.fi-montant [data-unite]'); if (!bouton) return;
-  const cadre = bouton.closest('.fi-montant'), eur = cadre.querySelector('[name="montant"]'); let btc = cadre.querySelector('.fi-btc');
-  if (btc && !btc.hidden) { btc.hidden = true; btc.required = false; eur.hidden = false; eur.required = true; eur.value = nombre(eur.value) ? String(Math.round(nombre(eur.value) * 1000) / 1000).replace('.', ',') : ''; bouton.textContent = '€'; nommer(bouton, 'Écrire en bitcoins'); eur.focus(); return; }
-  const garde = dernierCours(), c = garde && Date.now() - garde.quand < 30000 ? garde : (await lireCours()) ?? garde; if (!c) { informer('Cours du bitcoin indisponible'); return; }
-  if (!btc) { btc = document.createElement('input'); btc.className = 'fi-btc'; btc.inputMode = 'decimal'; btc.autocomplete = 'off'; btc.setAttribute('aria-label', 'Montant en bitcoins'); eur.after(btc);
-    btc.addEventListener('input', () => { const p = Number(btc.dataset.cours), n = Math.round(nombre(btc.value) * p * 1e6) / 1e6; eur.value = n ? String(n).replace('.', ',') : ''; }); }
-  btc.dataset.cours = c.prix; btc.value = nombre(eur.value) ? quantite(nombre(eur.value) / c.prix).replace(/\s/g, '') : ''; eur.hidden = true; eur.required = false; btc.hidden = false; btc.required = true; bouton.textContent = '₿'; nommer(bouton, 'Écrire en euros'); btc.focus();
+  const cadre = bouton.closest('.fi-montant'); let { btc } = cases(cadre); const { eur } = cases(cadre);
+  if (btc && !btc.hidden) { montrerUnite(cadre, false); eur.focus(); return; }
+  const garde = dernierCours(), frais = garde && Date.now() - garde.quand < 30000 ? garde : null, c = frais ?? (await lireCours()) ?? garde; if (!c) { informer('Cours du bitcoin indisponible'); return; }
+  if (btc) btc.dataset.cours = c.prix; else btc = preparer(cadre, c.prix);
+  montrerUnite(cadre, true); btc.focus();
 });
+// Changer de type garde ce que j'ai écrit, dans sa monnaie
+export const lireUnite = (form) => { const btc = form.querySelector('.fi-btc'); return btc && (!btc.hidden || btc.dataset.source === 'btc') ? { valeur: btc.value, visible: !btc.hidden, source: btc.dataset.source, cours: btc.dataset.cours } : null; };
+export function remettreUnite(form, u) { const cadre = form.querySelector('.fi-montant'); if (!u || !cadre || cadre.querySelector('.fi-btc')) return; const btc = preparer(cadre, u.cours); btc.dataset.source = u.source; btc.value = u.valeur; montrerUnite(cadre, u.visible); }
 const nommer = (b, nom) => { b.title = nom; b.setAttribute('aria-label', nom); };
 
 // ---------- En direct ----------
