@@ -43,11 +43,11 @@ export function caseType(svg, cats, d) {
   return d.categorie || t === 'depense' ? `<span class="fi-tete" data-genre="${t}">${pastille(svg, cats, d.categorie || 'Autres achats', d.sous)}${nom ? rond('fi-genre') : ''}</span>` : `<span class="fi-tete" data-genre="${t}">${rond('fi-signe')}</span>`;
 }
 // Les deux textes d'une ligne : l'intitulé et la sous-catégorie, rien d'autre (Pauline, 31 décembre 2026). Sans intitulé : la personne, les deux comptes, ou la catégorie.
-export function textesLigne(d, { cats, qui, nomCompte }) {
+export function textesLigne(d, { cats, qui, nomCompte, ici }) {   // ici : le portefeuille déjà choisi, inutile de le redire
   const vide = !d.note || ['Prêt', 'Emprunt', 'Remboursement', 'Virement'].includes(d.note), t = typeDe(d);
   const de = t === 'revenu' && enListe((d.recuDe ?? []).map(qui).filter(Boolean));   // sans intitulé : qui me l'a donné
   const titre = (vide && (de || (t === 'virement' ? d.trajet?.map(nomCompte).filter(Boolean).join(' → ') : (d.mouvement || t === 'revenu') && qui(d.personne)))) || d.note || (d.categorie ? cats.nom(d.categorie) : TYPE[t]?.[0] ?? cats.nom('Autres achats'));
-  const sous = cats.nomSous(d.categorie, d.sous) || (d.categorie && d.categorie !== 'Autres achats' ? cats.nom(d.categorie) : ''); return [titre, sous === titre || sous === TYPE[t]?.[0] ? '' : sous];
+  const sous = cats.nomSous(d.categorie, d.sous) || (d.categorie && d.categorie !== 'Autres achats' ? cats.nom(d.categorie) : '') || (t === 'correction' && d.sur !== ici && nomCompte(d.sur)) || ''; return [titre, sous === titre || sous === TYPE[t]?.[0] ? '' : sous];
 }
 export async function ouvrirCompte(svg, id, apres) {
   const dlg = preparerFenetre('fi-dlg-compte'); dlg.setAttribute('aria-labelledby', 'fi-compte-t');   // les transactions ne sont pas ici : le bouton ouvre la liste des dépenses, filtrée sur ce compte
@@ -78,9 +78,9 @@ export function ouvrirMouvement(svg, d, mouvement, id, apres) {
   const v = d.virements.find((x) => x.id === mouvement), k = d.corrections.find((x) => x.id === mouvement); if (v) ouvrirVirement(svg, v, d.comptes, id, apres); else if (k) ouvrirCorrection(svg, k, apres);
 }
 export async function ouvrirCorrection(svg, k, apres) {
-  const { comptes } = await charger();
-  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', `${champType('correction', comptes)}${montantEtDate(k.montant, k.date)}`, { intitule: k.note === 'Solde corrigé' ? '' : k.note ?? '', existant: true, apres, supprimer: () => brute(k).then((o) => supprimerAnnulable(o, 'Correction', svg)),
-    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, ...montantEcrit(f, k), note: f.note.value.trim() || 'Solde corrigé', date: f.date.value, modifie: Date.now() }); } });
+  const { comptes } = await charger(), connu = comptes.some((c) => c.id === k.sur);   // de quel portefeuille (Pauline, 31 décembre 2026)
+  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', `${champType('correction', comptes)}${connu ? champCompte(comptes, k.sur) : ''}${montantEtDate(k.montant, k.date)}`, { intitule: k.note === 'Solde corrigé' ? '' : k.note ?? '', existant: true, apres, supprimer: () => brute(k).then((o) => supprimerAnnulable(o, 'Correction', svg)),
+    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, ...montantEcrit(f, k), note: f.note.value.trim() || 'Solde corrigé', sur: f.sur?.value ?? k.sur, date: f.date.value, modifie: Date.now() }); } });
   ouvrirUnite(document.querySelector('#fi-dlg-correction form'), k.btc); brancherType(document.querySelector('#fi-dlg-correction form'), { svg, d: k, apres });
 }
 export function ouvrirVirement(svg, v, comptes, de, apres, { lu, remplace } = {}) {
