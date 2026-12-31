@@ -7,6 +7,7 @@ import { enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnee
 import { nombre } from './comptes.js';
 import { pastille } from './categories.js';
 import { charger, euros, auj, montantEtDate, erreurMontant } from './finances.js';
+import { champType, brancherType, finirType, base } from './types.js';
 import { BITCOIN, suivreCours, coursEnDirect, montrerCours, valeurBitcoin, detailBitcoin, modifierBitcoin } from './bitcoin.js';
 
 export const maintenant = () => new Date().toTimeString().slice(0, 5);
@@ -72,14 +73,17 @@ export function modifierCompte(svg, c, solde, apres) {
 export function ouvrirMouvement(svg, d, mouvement, id, apres) {
   const v = d.virements.find((x) => x.id === mouvement), k = d.corrections.find((x) => x.id === mouvement); if (v) ouvrirVirement(svg, v, d.comptes, id, apres); else if (k) ouvrirCorrection(svg, k, apres);
 }
-function ouvrirCorrection(svg, k, apres) {
-  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', montantEtDate(k.montant, k.date), { existant: true, apres, supprimer: () => supprimerAnnulable(k, 'Correction', svg),
-    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, montant, date: f.date.value, modifie: Date.now() }); } });
+export async function ouvrirCorrection(svg, k, apres) {
+  const { comptes } = await charger();
+  fenetre(svg, 'fi-dlg-correction', 'Solde corrigé', `${champType('correction', comptes)}${montantEtDate(k.montant, k.date)}`, { intitule: k.note === 'Solde corrigé' ? '' : k.note ?? '', existant: true, apres, supprimer: () => supprimerAnnulable(k, 'Correction', svg),
+    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!montant) return erreurMontant(f); await enregistrerObjet({ ...k, montant, note: f.note.value.trim() || 'Solde corrigé', date: f.date.value, modifie: Date.now() }); } });
+  brancherType(document.querySelector('#fi-dlg-correction form'), { svg, d: k, apres });
 }
-function ouvrirVirement(svg, v, comptes, de, apres) {
-  fenetre(svg, 'fi-dlg-virement', 'Virement', `${montantEtDate(v?.montant, v?.date)}<div class="fi-dates">${champCompte(comptes, v?.de ?? de, 'de', 'De')}${champCompte(comptes, v?.vers ?? comptes.find((c) => c.id !== de)?.id, 'vers', 'Vers')}</div>`, { existant: !!v, apres, supprimer: () => supprimerAnnulable(v, 'Virement', svg),
+export function ouvrirVirement(svg, v, comptes, de, apres, { lu, remplace } = {}) {
+  const x = v ?? lu; fenetre(svg, 'fi-dlg-virement', 'Virement', `${v || remplace ? champType('virement', comptes) : ''}${montantEtDate(x?.montant, x?.date)}<div class="fi-dates">${champCompte(comptes, v?.de ?? de, 'de', 'De')}${champCompte(comptes, x?.vers ?? comptes.find((c) => c.id !== (de ?? comptes[0]?.id))?.id, 'vers', 'Vers')}</div>`, { intitule: x?.note === 'Virement' ? '' : x?.note ?? '', existant: !!v, apres, supprimer: () => supprimerAnnulable(v, 'Virement', svg),
     enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); if (f.de.value === f.vers.value) { f.dataset.refus = '1'; informer('Choisis deux comptes différents'); return false; }
-      await enregistrerObjet({ ...(v ?? { id: nouvelId(), nature: 'virement', heure: maintenant(), cree: Date.now() }), montant, de: f.de.value, vers: f.vers.value, date: f.date.value, modifie: Date.now() }); } });
+      await enregistrerObjet({ ...(v ?? { heure: maintenant(), ...base(remplace), nature: 'virement' }), note: f.note.value.trim(), montant, de: f.de.value, vers: f.vers.value, date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
+  brancherType(document.querySelector('#fi-dlg-virement form'), { svg, d: v, remplace, apres });
 }
 
 // ---------- Le + : d'abord ce que c'est ----------

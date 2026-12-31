@@ -24,9 +24,8 @@ const routeDe = (o) => {
     case 'envie-idee': return ['#/relations/wishlist', 'Wishlist'];
     case 'recette': return ['#/maison/repas', 'Recettes'];
     case 'article': return ['#/maison/courses', 'Courses'];
-    case 'depense': case 'revenu': return ['#/finances/depenses', 'Transactions'];
+    case 'depense': case 'revenu': case 'dette': case 'virement': case 'reglement': case 'correction': return ['#/finances/depenses', 'Transactions'];
     case 'offert': return ['#/relations/wishlist', 'Cadeaux'];
-    case 'dette': return ['#/finances/dettes', 'Dettes'];
     case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
     case 'epargne': return ['#/finances/epargne', 'Épargne'];
     case 'planche': return ['#/inspiration/tableaux/' + encodeURIComponent(o.id), 'Tableaux'];
@@ -40,7 +39,8 @@ const routeDe = (o) => {
     default: return null;
   }
 };
-const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? (o.nature === 'depense' || o.nature === 'dette' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
+const ARGENT = new Set(['depense', 'revenu', 'dette', 'virement', 'reglement', 'correction']);
+const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? (ARGENT.has(o.nature) && o.nature !== 'revenu' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
 const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
 const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -61,7 +61,9 @@ export async function ouvrirRecherche(svg, spheres) {
     const q = sans(champ.value.trim());
     if (!q) { liste.innerHTML = dernieres().map((t) => `<li><button type="button" class="rg-ligne rg-avant" data-encore="${echapper(t)}">${svg('repetition')}<b>${echapper(t)}</b></button></li>`).join(''); return; }
     const a = portes.filter((p) => sans(p.nom).includes(q)).slice(0, 5);
-    const b = objets.filter((x) => x.t.includes(q)).slice(0, 25).map((x) => ({ nom: nomDe(x.o) || '(sans nom)', lien: x.r[0], genre: x.r[1] }));
+    const mots = q.split(/\s+/), dans = (t) => mots.every((w) => t.includes(w)), rang = (x) => (dans(sans(String(nomDe(x.o)))) ? 0 : 1), quand = (x) => String(x.o.date ?? '');
+    // le nom d'abord, puis le plus récent ; une transaction ouvre la page avec la recherche déjà faite
+    const b = objets.filter((x) => dans(x.t)).sort((x, y) => rang(x) - rang(y) || quand(y).localeCompare(quand(x))).slice(0, 25).map((x) => ({ nom: nomDe(x.o) || { virement: 'Virement', reglement: 'Remboursement', dette: 'Prêt' }[x.o.nature] || '(sans nom)', lien: ARGENT.has(x.o.nature) ? `#/finances/depenses/cherche:${encodeURIComponent(champ.value.trim())}` : x.r[0], genre: x.r[1] }));
     const tout = [...a, ...b];
     liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
   };

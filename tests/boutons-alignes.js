@@ -11,7 +11,7 @@ const mesurer = (p) => p.evaluate(() => {
     const a = ch.getBoundingClientRect(), c = b.getBoundingClientRect();
     if (a.bottom <= c.top || c.bottom <= a.top) { r.push([b, 'pas sur la ligne']); continue; }
     const milieu = Math.abs(a.top + a.bottom - c.top - c.bottom) / 2, espace = c.left - a.right;
-    r.push([b, milieu > 1 ? `décalé de ${milieu.toFixed(1)} px` : c.height !== 36 || c.width !== 36 ? `taille ${c.width.toFixed(0)}x${c.height.toFixed(0)}` : espace < 6 ? `collé (${espace.toFixed(0)} px)` : c.right > innerWidth ? 'sort de l’écran' : '']);
+    r.push([b, milieu > 1 ? `décalé de ${milieu.toFixed(1)} px` : ![36, b.closest('.fi-entrees') ? 44 : 36].includes(c.height) || c.width !== c.height ? `taille ${c.width.toFixed(0)}x${c.height.toFixed(0)}` : espace < 6 ? `collé (${espace.toFixed(0)} px)` : c.right > innerWidth ? 'sort de l’écran' : '']);
   }
   return r.map(([b, m]) => ({ nom: b.getAttribute('aria-label') || b.id, m }));
 });

@@ -162,7 +162,7 @@
   /* ---------- Partager une somme : une ligne par personne ---------- */
   & .fi-parts { display: grid; gap: 4px; min-inline-size: 0; } & .fi-parts-liste { list-style: none; margin: 0; padding: 0; display: grid; }
   & .fi-parts-liste li { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 44px; align-items: center; gap: 8px; min-block-size: 52px; font-weight: 600; } & .fi-parts-liste li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .fi-parts-noms li { grid-template-columns: minmax(0, 1fr) 44px !important; }
+  & :is(.fi-parts-noms, .fi-parts-seul) li { grid-template-columns: minmax(0, 1fr) 44px !important; }
   & .fi-parts-liste input:not(#s) { inline-size: 100% !important; block-size: 44px !important; text-align: end; font-variant-numeric: tabular-nums; } & .fi-part-moi b { text-align: end; padding-inline-end: 12px; font-variant-numeric: tabular-nums; }
 
   & dialog.gr-fenetre :is(input:not([type=radio], [type=checkbox], [type=file], [type=range], [type=color], .gr-recherche *, .lo-cherche *, .fi-intitule *), select, textarea, .gr-recherche, .lo-cherche, .ld > button):not(#s) { border-radius: 12px !important; }

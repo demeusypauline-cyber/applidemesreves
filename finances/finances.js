@@ -9,9 +9,11 @@ import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements } from './liens.js';
 import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois, mouvements, soldesParCompte } from './comptes.js';
-import { ouvrirDette, rembourser } from './dettes.js';
+import { ouvrirDette, ouvrirReglement, rembourser } from './dettes.js';
 import { champPartage, brancherPartage, enregistrerTransaction, champOffert, lireOfferts } from './partage.js';
 import { heureEtCompte, lireHeureEtCompte, champCompte, rangeeComptes, brancherComptes, ouvrirMouvement, signe, choisirType, caseType, textesLigne, typeDe } from './argent.js';
+import { champType, brancherType, finirType, base } from './types.js';
+import { rechercheArgent } from './recherche.js';
 import { compteBitcoin, BITCOIN } from './bitcoin.js';
 import { brancherSelection } from './selection.js';
 import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper, pastille, GENS } from './categories.js';
@@ -118,55 +120,75 @@ export function horsDepenses({ mouvements: mouvs, reglements, dettes, toutes }) 
   return [...mouvs.filter((x) => (x.genre === 'virement' && x.montant < 0) || x.genre === 'correction'), ...reglements.map((r) => ({ ...r, genre: 'reglement', montant: signer(r, r.sens === 'doit'), note: r.note || 'Remboursement' })),
     ...dettes.filter((d) => !vues.has(d.avec) && !vues.has(d.id)).map((d) => ({ ...d, genre: 'dette', montant: signer(d, d.sens !== 'doit'), note: d.note || (d.sens === 'doit' ? 'Prêt' : 'Emprunt') }))].map((x) => ({ ...x, mouvement: true }));
 }
+// ---------- Les fenêtres Revenu et Dépense ----------
+export async function ouvrirRevenu(svg, r, apres, { lu, ou, remplace } = {}) {
+  const { comptes, cats } = await charger(), v = r ?? lu; fenetre(svg, 'fi-dlg-recu', r ? 'Revenu' : 'Nouveau revenu', `${r || remplace ? champType('revenu', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!r)}${choixCategorie(svg, cats, v?.categorie || 'Revenu', v?.sous, true)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>`, { intitule: v?.note ?? '', existant: !!r, apres, supprimer: () => supprimerAnnulable(r, 'Argent reçu', svg),
+      enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { ...base(remplace), nature: 'revenu' }), montant, note: f.note.value.trim(), ...categorieChoisie(f), ...lireHeureEtCompte(f), detail: f.detail.value.trim(), date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
+  const f = document.querySelector('#fi-dlg-recu form'), suivre = brancherCategorie(f, cats); brancherIntitule(f, { svg, cats, genre: 'revenu', suivre: v ? null : (c, s) => suivre(c, s) });
+  if (f.type) f.type.dataset.revenu = '1'; brancherType(f, { svg, d: r, remplace, apres });
+}
+// lu : ce qu'une phrase a déjà rempli ; ou : le compte filtré ; remplace : la transaction qui change de type
+export async function ouvrirDepense(svg, d, apres, { lu, ou, remplace } = {}) {
+  const { comptes, cats, gens, dettes, reglage } = await charger(), m = reglage.masquer;
+  const v = d ?? lu, liees = d ? dettes.filter((x) => x.avec === d.id && x.personne && x.sens === 'doit').sort((x, y) => (x.cree ?? 0) - (y.cree ?? 0)) : [], verse = d ? Math.round((nombre(d.montant) + totalDepenses(liees)) * 1000) / 1000 : v?.montant; let partage, offert;   // le montant écrit est celui de toute la transaction. La dépense garde ma part ; celle des autres est un prêt « avec » elle
+  fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${d || remplace ? champType('depense', comptes) : ''}${montantEtDate(verse, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}${champPartage('Partagé avec')}${champOffert()}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
+  ${d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : ''}`, {
+  intitule: v?.note ?? '', existant: !!d, apres,
+  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); if (partage.trop()) { f.dataset.refus = '1'; informer('Les parts dépassent le montant'); return false; }
+    const crees = await enregistrerTransaction({ d, neuve: remplace && base(remplace), liees, total, parts: await partage.lire(), offertA: await lireOfferts(offert), choix: categorieChoisie(f), note: f.note.value.trim(), detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) });
+    await finirType(svg, remplace, apres, crees); const choix = categorieChoisie(f), note = f.note.value.trim();
+    if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
+  supprimer: async () => { if (!liees.length) return supprimerAnnulable(d, 'Dépense', svg); for (const x of [d, ...liees]) await supprimerObjet(x.id); annulable('Supprimé : Dépense', svg, async () => { for (const x of [d, ...liees]) await enregistrerObjet({ ...x, modifie: Date.now() }); apres(); }, 5000); } });
+  const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
+  offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) });
+  partage = brancherPartage(form, { svg, gens, parts: liees.map((x) => ({ personne: x.personne, part: x.montant })) });
+  brancherIntitule(form, { svg, cats, genre: 'depense', suivre: d || lu ? null : suivre });
+  brancherType(form, { svg, d, remplace, apres, gens: () => partage.personnes() });
+}
 export async function afficherDepenses(conteneur, svg) {
-  let montres = 40; const filtre = (() => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } })();   // jours affichés ; la suite arrive en faisant défiler. filtre : un seul compte (#/finances/depenses/<compte>)
+  let montres = 40; const adresse = (() => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } })();   // jours affichés ; la suite arrive en faisant défiler. adresse : un seul compte (#/finances/depenses/<compte>) ou une recherche (#/finances/depenses/cherche:<mots>)
+  let cherche = adresse.startsWith('cherche:') ? adresse.slice(8) : null; const filtre = cherche === null ? adresse : '';   // cherche : ce que j'ai tapé, null quand la recherche est fermée
   let vues; const marquer = brancherSelection(conteneur, svg, () => ({ donnees: vues, euros, redessiner: dessiner }));
   const dessiner = async () => {
     const donnees = vues = await charger(), { depenses, toutes, revenus, reglage, cats, gens, dettes, comptes } = donnees, compte = filtre && [...comptes, donnees.bitcoin].find((c) => c.id === filtre), surFiltre = compte && comptes.length ? { sur: compte.id } : {}, m = reglage.masquer, qui = (id) => gens.find((g) => g.id === id)?.nom;
     const tri = (compte ? donnees.mouvements.filter((x) => x.sur === compte.id).map((x) => ({ ...x, mouvement: true })) : [...toutes, ...revenus.map((r) => ({ ...r, recu: true })), ...horsDepenses(donnees)]).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.heure ?? '').localeCompare(a.heure ?? '') || (b.cree ?? 0) - (a.cree ?? 0));
-    const jours = [...new Set(tri.map((d) => d.date))];
     const trajets = new Map(donnees.virements.map((v) => [v.id, [v.de, v.vers]])), aide = { cats, qui, nomCompte: (id) => [...comptes, donnees.bitcoin].find((c) => c.id === id)?.nom };
     // une ligne : l'icône et la flèche du type, l'intitulé, la sous-catégorie, le montant ; le reste se lit dans la fenêtre
     const avance = (x) => (x.mouvement || x.recu ? 0 : totalDepenses(donnees.prets.filter((y) => y.avec && y.avec === x.id)));   // la part des autres : la ligne montre ce qui est vraiment sorti
+    const chercheur = rechercheArgent(donnees, { ...aide, avance, trajets });
     const ligne = (d) => {
       const x = { ...d, avance: avance(d) };
-      const genre = typeDe(x), [titre, sous] = textesLigne({ ...x, trajet: trajets.get(x.id) }, aide), n = x.mouvement ? x.montant : nombre(x.montant) + x.avance, lien = x.lie ? x.lien : { reglement: 'finances/dettes', abonnement: 'finances/abonnements' }[x.mouvement && x.genre];
-      const dedans = `${caseType(svg, cats, x)}<span>${echapper(titre)}${sous ? `<small>${echapper(sous)}</small>` : ''}</span><b>${x.mouvement || x.recu ? signe(n, m) : euros(n, m)}</b>`, cle = x.recu ? 'revenu' : x.mouvement ? { depense: 'dep', revenu: 'revenu', dette: 'dette' }[x.genre] ?? 'mouvement' : x.dette ? 'dette' : 'dep';
+      const genre = typeDe(x), [titre, petit] = textesLigne({ ...x, trajet: trajets.get(x.id) }, aide), sous = (cherche && chercheur.extrait(d, cherche)) || petit, n = x.mouvement ? x.montant : nombre(x.montant) + x.avance, lien = x.lie ? x.lien : { abonnement: 'finances/abonnements' }[x.mouvement && x.genre];
+      const dedans = `${caseType(svg, cats, x)}<span>${echapper(titre)}${sous ? `<small>${echapper(sous)}</small>` : ''}</span><b>${x.mouvement || x.recu ? signe(n, m) : euros(n, m)}</b>`, cle = x.recu ? 'revenu' : x.mouvement ? { depense: 'dep', revenu: 'revenu', dette: 'dette', reglement: 'reglement' }[x.genre] ?? 'mouvement' : x.dette ? 'dette' : 'dep';
       const classe = `class="fi-ligne${x.recu || (x.mouvement && n > 0) ? ' fi-entree' : ''}" data-genre="${genre}"`; return `<li>${lien ? `<a ${classe} href="#/${lien}">${dedans}</a>` : `<button type="button" ${classe} data-${cle}="${x.id}">${dedans}</button>`}</li>`; };
-    conteneur.innerHTML = `<div class="gr fi"><form class="fi-entrees" id="fi-phrase" autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une transaction" placeholder="Écrire une transaction"><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque ou une sauvegarde Cashew" title="Importer un relevé de banque ou une sauvegarde Cashew">${svg('importer')}<input type="file" id="fi-releve" hidden></label></form>${compte ? `<div class="fi-filtre"><a class="gr-pilule" href="#/finances/depenses" aria-label="Voir tous les comptes">${svg(compte.icone ?? 'portefeuille')}<span>${echapper(compte.nom)}</span>${svg('fermer')}</a><b>${euros(donnees.soldesComptes.get(compte.id) ?? 0, m)}</b></div>` : ''}${tri.length ? jours.slice(0, montres).map((j) => `<section class="fi-jour"><h2>${((t) => t[0].toUpperCase() + t.slice(1))(new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(j.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) }))}<small>${compte ? signe(tri.filter((d) => d.date === j).reduce((t, d) => t + d.montant, 0), m) : ((l) => (l.length ? euros(totalDepenses(l), m) : ''))(donnees.sorties.filter((d) => d.date === j))}</small></h2><ul class="fi-liste">${tri.filter((d) => d.date === j).map(ligne).join('')}</ul></section>`).join('') + (jours.length > montres ? '<div id="fi-suite"></div>' : '') : vide(svg, 'Ma première transaction')}
-      <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une transaction">${svg('plus')}</button></div>`;
-    const ouvrirRevenu = (r, lu) => { const v = r ?? lu; fenetre(svg, 'fi-dlg-recu', r ? 'Revenu' : 'Nouveau revenu', `${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...surFiltre, ...v }, !!r)}${choixCategorie(svg, cats, v?.categorie || 'Revenu', v?.sous, true)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>`, { intitule: v?.note ?? '', existant: !!r, apres: dessiner, supprimer: () => supprimerAnnulable(r, 'Argent reçu', svg),
-      enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { id: nouvelId(), nature: 'revenu', cree: Date.now() }), montant, note: f.note.value.trim(), ...categorieChoisie(f), ...lireHeureEtCompte(f), detail: f.detail.value.trim(), date: f.date.value, modifie: Date.now() }); } }); const f = document.querySelector('#fi-dlg-recu form'), suivre = brancherCategorie(f, cats); brancherIntitule(f, { svg, cats, genre: 'revenu', suivre: v ? null : (c, s) => suivre(c, s) }); };
-    const ouvrir = (d, lu) => {   // lu : ce qu'une phrase a déjà rempli
-      const v = d ?? lu, liees = d ? dettes.filter((x) => x.avec === d.id && x.personne && x.sens === 'doit').sort((x, y) => (x.cree ?? 0) - (y.cree ?? 0)) : [], verse = d ? Math.round((nombre(d.montant) + totalDepenses(liees)) * 1000) / 1000 : v?.montant; let partage, offert;   // le montant écrit est celui de toute la transaction. La dépense garde ma part ; celle des autres est un prêt « avec » elle
-      fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${montantEtDate(verse, v?.date)}${heureEtCompte(comptes, { ...surFiltre, ...v }, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}${champPartage('Partagé avec')}${champOffert()}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
-      ${d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : ''}`, {
-      intitule: v?.note ?? '', existant: !!d, apres: dessiner,
-      enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); if (partage.trop()) { f.dataset.refus = '1'; informer('Les parts dépassent le montant'); return false; }
-        await enregistrerTransaction({ d, liees, total, parts: await partage.lire(), offertA: await lireOfferts(offert), choix: categorieChoisie(f), note: f.note.value.trim(), detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) });
-        const choix = categorieChoisie(f), note = f.note.value.trim();
-        if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
-      supprimer: async () => { if (!liees.length) return supprimerAnnulable(d, 'Dépense', svg); for (const x of [d, ...liees]) await supprimerObjet(x.id); annulable('Supprimé : Dépense', svg, async () => { for (const x of [d, ...liees]) await enregistrerObjet({ ...x, modifie: Date.now() }); dessiner(); }, 5000); } });
-      const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
-      offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) });
-      partage = brancherPartage(form, { svg, gens, parts: liees.map((x) => ({ personne: x.personne, part: x.montant })) });
-      brancherIntitule(form, { svg, cats, genre: 'depense', suivre: d || lu ? null : suivre });
+    // la liste seule se redessine pendant que je cherche : le clavier reste ouvert
+    let trouvees = [], jours = []; const liste = () => { trouvees = cherche ? tri.filter((d) => chercheur.trouve(d, cherche)) : tri; jours = [...new Set(trouvees.map((d) => d.date))]; return trouvees.length ? jours.slice(0, montres).map((j) => `<section class="fi-jour"><h2>${((t) => t[0].toUpperCase() + t.slice(1))(new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(j.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) }))}${cherche ? '' : `<small>${compte ? signe(trouvees.filter((d) => d.date === j).reduce((t, d) => t + d.montant, 0), m) : ((l) => (l.length ? euros(totalDepenses(l), m) : ''))(donnees.sorties.filter((d) => d.date === j))}</small>`}</h2><ul class="fi-liste">${trouvees.filter((d) => d.date === j).map(ligne).join('')}</ul></section>`).join('') + (jours.length > montres ? '<div id="fi-suite"></div>' : '') : cherche ? `<div class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></div>` : vide(svg, 'Ma première transaction'); };
+    const ajouter = () => choisirType(svg, ['depense', 'revenu', 'emprunt', 'pret'], (t) => (t === 'depense' ? ouvrirDepense(svg, null, dessiner, { ou: surFiltre }) : t === 'revenu' ? ouvrirRevenu(svg, null, dessiner, { ou: surFiltre }) : ouvrirDette(svg, null, dessiner, t === 'pret' ? { sens: 'doit', ...surFiltre } : { sens: 'dois' })));
+    const brancherLignes = () => {
+      const affichees = jours.slice(0, montres).flatMap((j) => trouvees.filter((d) => d.date === j));
+      marquer(affichees.map((d, i) => ({ cle: String(d.id ?? `${d.lien}-${d.date}-${i}`), montant: d.mouvement ? nombre(d.montant) : d.recu ? nombre(d.montant) : -nombre(d.montant) - avance(d) })));
+      const suite = conteneur.querySelector('#fi-suite'); if (suite) new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); montres += 40; if (suite.isConnected) relister(); }, { rootMargin: '600px' }).observe(suite);
+      conteneur.querySelectorAll('[data-mouvement]').forEach((b) => { b.onclick = () => ouvrirMouvement(svg, donnees, b.dataset.mouvement, compte?.id, dessiner); });
+      conteneur.querySelectorAll('[data-revenu]').forEach((b) => { b.onclick = () => ouvrirRevenu(svg, revenus.find((r) => r.id === b.dataset.revenu), dessiner); });
+      conteneur.querySelectorAll('[data-reglement]').forEach((b) => { b.onclick = () => ouvrirReglement(svg, donnees.reglements.find((r) => r.id === b.dataset.reglement), dessiner); });
+      conteneur.querySelectorAll('[data-dette]').forEach((b) => { b.onclick = () => ouvrirDette(svg, dettes.find((d) => d.id === b.dataset.dette), dessiner); });
+      conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrirDepense(svg, depenses.find((d) => d.id === b.dataset.dep), dessiner); });
+      conteneur.querySelectorAll('[data-ajouter]').forEach((b) => { b.onclick = ajouter; });
     };
-    const affichees = jours.slice(0, montres).flatMap((j) => tri.filter((d) => d.date === j));
-    marquer(affichees.map((d, i) => ({ cle: String(d.id ?? `${d.lien}-${d.date}-${i}`), montant: d.mouvement ? nombre(d.montant) : d.recu ? nombre(d.montant) : -nombre(d.montant) - avance(d) })));
-    const suite = conteneur.querySelector('#fi-suite'); if (suite) new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); montres += 40; if (suite.isConnected) dessiner(); }, { rootMargin: '600px' }).observe(suite);
-    conteneur.querySelectorAll('[data-mouvement]').forEach((b) => { b.onclick = () => ouvrirMouvement(svg, donnees, b.dataset.mouvement, compte?.id, dessiner); });
-    conteneur.querySelectorAll('[data-revenu]').forEach((b) => { b.onclick = () => ouvrirRevenu(revenus.find((r) => r.id === b.dataset.revenu)); });
+    conteneur.innerHTML = `<div class="gr fi">${cherche === null ? '' : `<div class="fi-chercher"><label class="gr-recherche">${svg('recherche')}<input type="search" id="fi-cherche" aria-label="Rechercher une transaction" placeholder="Rechercher" autocomplete="off" enterkeyhint="search" value="${echapper(cherche)}"></label><button type="button" class="gr-icone gr-icone-discrete" id="fi-chercher-fin" aria-label="Fermer la recherche">${svg('fermer')}</button></div>`}<form class="fi-entrees" id="fi-phrase"${cherche === null ? '' : ' hidden'} autocomplete="off"><input name="phrase" enterkeyhint="done" aria-label="Écrire une transaction" placeholder="Écrire une transaction"><button type="button" class="gr-rond" id="fi-loupe" aria-label="Rechercher une transaction" title="Rechercher une transaction">${svg('recherche')}</button><label class="gr-rond" aria-label="Scanner un ticket de caisse" title="Scanner un ticket de caisse">${svg('scanner')}<input type="file" accept="image/*" id="fi-ticket" hidden></label><label class="gr-rond" aria-label="Importer un relevé de banque ou une sauvegarde Cashew" title="Importer un relevé de banque ou une sauvegarde Cashew">${svg('importer')}<input type="file" id="fi-releve" hidden></label></form>${compte ? `<div class="fi-filtre"><a class="gr-pilule" href="#/finances/depenses" aria-label="Voir tous les comptes">${svg(compte.icone ?? 'portefeuille')}<span>${echapper(compte.nom)}</span>${svg('fermer')}</a><b>${euros(donnees.soldesComptes.get(compte.id) ?? 0, m)}</b></div>` : ''}<div id="fi-jours">${liste()}</div>
+      <button type="button" class="gr-plus" id="fi-ajouter" aria-label="Ajouter une transaction">${svg('plus')}</button></div>`;
+    const relister = () => { conteneur.querySelector('#fi-jours').innerHTML = liste(); brancherLignes(); }; brancherLignes(); conteneur.querySelector('#fi-ajouter').onclick = ajouter;
+    conteneur.querySelector('#fi-loupe').onclick = async () => { cherche = ''; await dessiner(); conteneur.querySelector('#fi-cherche')?.focus(); };
+    const champ = conteneur.querySelector('#fi-cherche'); if (champ) { champ.oninput = () => { cherche = champ.value.trim(); montres = 40; relister(); }; champ.onkeydown = (e) => { if (e.key === 'Enter') champ.blur(); };
+      conteneur.querySelector('#fi-chercher-fin').onclick = () => { cherche = null; montres = 40; if (adresse.startsWith('cherche:')) history.replaceState(history.state, '', '#/finances/depenses'); dessiner(); }; }
     conteneur.querySelector('#fi-phrase').onsubmit = async (ev) => {
       ev.preventDefault(); const champ = ev.target.phrase, texte = champ.value.trim(); if (!texte) return champ.focus();
       const deja = Object.fromEntries([...memoire(await tousLesObjets(), 'depense', cats)].filter(([, x]) => x.categorie).map(([k, x]) => [k, `${x.categorie}/${x.sous ?? ''}`]));   // déjà écrit : même rangement que la dernière fois
       const lu = (await import('./phrase.js')).comprendre(texte, { gens, cats: { ...cats, regles: { ...deja, ...cats.regles } }, auj: auj() }); champ.value = ''; champ.blur();
-      if (lu.type === 'revenu') return ouvrirRevenu(null, lu); if (lu.type === 'depense') return ouvrir(null, lu); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu); if (lu.type === 'offert') return (await import('../relations/offerts.js')).ouvrirOffert(svg, null, gens, () => { dessiner(); informer('Noté dans tes cadeaux'); }, lu);
+      if (lu.type === 'revenu') return ouvrirRevenu(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'depense') return ouvrirDepense(svg, null, dessiner, { lu, ou: surFiltre }); if (lu.type === 'dette') return ouvrirDette(svg, null, dessiner, lu); if (lu.type === 'offert') return (await import('../relations/offerts.js')).ouvrirOffert(svg, null, gens, () => { dessiner(); informer('Noté dans tes cadeaux'); }, lu);
       const p = (await charger()).soldes.find((x) => x.personne === lu.personne); if (!p?.net || (p.net > 0) !== (lu.sens === 'doit')) return informer('Rien à rembourser avec cette personne'); rembourser(svg, p, dessiner, lu);
     };
     conteneur.querySelector('#fi-ticket').onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) (await import('./ticket.js')).scannerTicket(svg, f, dessiner); };
-    conteneur.querySelectorAll('[data-dette]').forEach((b) => { b.onclick = () => ouvrirDette(svg, dettes.find((d) => d.id === b.dataset.dette), dessiner); });
-    conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => choisirType(svg, ['depense', 'revenu', 'emprunt', 'pret'], (t) => (t === 'depense' ? ouvrir(null) : t === 'revenu' ? ouvrirRevenu(null) : ouvrirDette(svg, null, dessiner, t === 'pret' ? { sens: 'doit', ...surFiltre } : { sens: 'dois' }))); });
     conteneur.querySelector('#fi-releve').onchange = async (ev) => {
       const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
       if (/^SQLite format 3/.test(await f.slice(0, 16).text())) return (await import('./cashew.js')).ouvrirImport(svg, f, dessiner);   // une sauvegarde de Cashew
@@ -176,7 +198,6 @@ export async function afficherDepenses(conteneur, svg) {
       for (const d of fiches.slice(1)) await enregistrerObjet(d); await enregistrerObjet(fiches[0]); await dessiner();
       annulable(`${fiches.length} dépense${fiches.length > 1 ? 's' : ''} ajoutée${fiches.length > 1 ? 's' : ''}`, svg, async () => { for (const d of fiches) await supprimerObjet(d.id); dessiner(); });
     };
-    conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrir(depenses.find((d) => d.id === b.dataset.dep)); });
   };
   await dessiner(); suivreSynchro(conteneur, dessiner);
 }
