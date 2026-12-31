@@ -31,7 +31,15 @@ async function operation(magasin, mode, action) {
 const prevenir = () => window.dispatchEvent(new Event('gr-modifie'));
 
 // Tous les objets, y compris les traces de suppression (pour la synchronisation).
-export const tousLesObjets = () => operation('objets', 'readonly', (s) => s.getAll());
+// Une page les demande jusqu'à dix fois : la dernière lecture reste en mémoire tant que rien n'est écrit. Chacun reçoit sa copie, comme si elle sortait de la base.
+let memoire = null, tour = 0;
+const autres = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('reves-objets'), oublier = () => { memoire = null; tour++; };
+autres?.addEventListener('message', oublier);   // une autre fenêtre de l'appli a écrit
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) oublier(); });
+export async function tousLesObjets() {
+  if (!memoire) { const t = tour, lecture = operation('objets', 'readonly', (s) => s.getAll()); memoire = lecture; lecture.then(() => { if (t !== tour && memoire === lecture) memoire = null; }, () => { if (memoire === lecture) memoire = null; }); }
+  return structuredClone(await memoire);
+}
 // Les tenues sont rangées avec les objets (nature « tenue ») : la synchronisation Drive les transporte sans rien changer.
 const vivants = async () => (await tousLesObjets()).filter((o) => !o.supprime);
 // Le journal aussi (nature « port » : la tenue du jour, une fiche par date, id « port-AAAA-MM-JJ »).
@@ -43,7 +51,9 @@ export const journalVisible = async () => (await vivants()).filter((o) => o.natu
 export const marquesVisibles = async () => (await vivants()).filter((o) => o.nature === 'marque');
 // Mes couleurs ajoutées (nature « couleur », id « couleur-<nom simplifié> »).
 export const couleursVisibles = async () => (await vivants()).filter((o) => o.nature === 'couleur');
-export const ecrireObjet = (objet) => operation('objets', 'readwrite', (s) => s.put(objet));   // sans prévenir (synchronisation)
+export async function ecrireObjet(objet) {   // sans prévenir (synchronisation)
+  oublier(); try { return await operation('objets', 'readwrite', (s) => s.put(objet)); } finally { oublier(); autres?.postMessage(1); }
+}
 // Deux valeurs pareilles (l'ordre des champs ne compte pas)
 const pareil = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)
   && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => k in b && pareil(a[k], b[k])));
