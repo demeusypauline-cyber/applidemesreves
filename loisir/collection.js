@@ -8,6 +8,7 @@ import { annulable, echapper, montrerChoisie, preparerFenetre, supprimerAnnulabl
 import { assister, apiPhoto } from '../garde-robe/photo-infos.js';
 import { droite } from '../sante/statistiques.js';
 import { tousLesObjets, enregistrerObjet, ecrireObjet, supprimerObjet, nouvelId, enregistrerPhoto, lirePhoto, reduirePhoto, montrerPhotos } from '../garde-robe/donnees.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 
 // Genre de chaque titre : Romance par défaut (les dramas).
@@ -351,7 +352,7 @@ export async function afficherCollection(conteneur, svg, cle, typeImpose = null)
   window.addEventListener('gr-synchronise', surSynchro);
   dessiner();
   let aOuvrir = null; if (genre.nature === 'livre') try { aOuvrir = sessionStorage.getItem('reves-livre-ouvrir'); sessionStorage.removeItem('reves-livre-ouvrir'); } catch { /* rien à ouvrir */ }   // depuis l'alerte « à rendre » de l'accueil
-  const la = aOuvrir && elements.find((x) => x.id === aOuvrir); if (la) ouvrirElement(svg, genre, la, recharger);
+  const la = (aOuvrir && elements.find((x) => x.id === aOuvrir)) || ficheDemandee(elements); if (la) ouvrirElement(svg, genre, la, recharger);
 }
 
 // Fiche d'un livre, d'un film ou d'une série

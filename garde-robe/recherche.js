@@ -5,7 +5,7 @@ import { preparerFenetre, echapper } from './commun.js';
 const INTERDITS = new Set(['sante-jour', 'sante-reglage', 'cycle', 'corps', 'chiffre', 'reglages', 'reglages-loisir', 'reglages-sport', 'beaute-jour', 'beaute-peau-config', 'beaute-routine', 'voyage-reglage', 'voyage-type', 'marque', 'couleur', 'port']);
 const routeDe = (o) => {
   switch (o.nature) {
-    case undefined: case null: return ['#/garde-robe/dressing', 'Dressing'];
+    case undefined: case null: return ['À vendre', 'Vinted', 'Vendu'].includes(o.statut) ? ['#/garde-robe/vente', 'Vente'] : ['#/garde-robe/dressing', 'Dressing'];
     case 'tenue': return ['#/garde-robe/tenues', 'Tenues'];
     case 'beaute': return [o.rayon === 'Parfum' ? '#/beaute/parfums' : o.rayon === 'Maquillage' ? '#/beaute/maquillage' : '#/beaute/skin-care', 'Beauté'];
     case 'contact': return ['#/relations/contacts', 'Contacts'];
@@ -40,7 +40,7 @@ const routeDe = (o) => {
   }
 };
 const ARGENT = new Set(['depense', 'revenu', 'dette', 'virement', 'reglement', 'correction']);
-const nomDe = (o) => o.nom ?? o.titre ?? o.prenom ?? o.intitule ?? (ARGENT.has(o.nature) && o.nature !== 'revenu' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
+const nomDe = (o) => (o.nature === 'contact' ? [o.prenom, o.nom].filter(Boolean).join(' ') || o.surnom : null) ?? o.nom ?? o.titre ?? o.destination ?? o.prenom ?? o.intitule ?? (ARGENT.has(o.nature) && o.nature !== 'revenu' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
 const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
 const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -66,13 +66,13 @@ export async function ouvrirRecherche(svg, spheres) {
     const nom = (x) => nomDe(x.o) || { virement: 'Virement', reglement: 'Remboursement', dette: x.o.sens === 'dois' ? 'Emprunt' : 'Prêt' }[x.o.nature] || '(sans nom)', vus = new Map(), b = [];
     // dix fois le même intitulé dans les transactions : une seule ligne, avec leur nombre
     for (const x of objets.filter((y) => dans(y.t)).sort((y, z) => rang(y) - rang(z) || quand(z).localeCompare(quand(y)))) {
-      if (!ARGENT.has(x.o.nature)) { b.push({ nom: nom(x), lien: x.r[0], genre: x.r[1] }); continue; }
+      if (!ARGENT.has(x.o.nature)) { b.push({ nom: nom(x), lien: x.r[0], genre: x.r[1], cible: x.o.id }); continue; }
       const cle = sans(nom(x)), deja = vus.get(cle); if (deja) { deja.n++; continue; }
       const l = { nom: nom(x), genre: x.r[1], n: 1, lien: `#/finances/depenses/cherche:${encodeURIComponent(champ.value.trim())}` }; vus.set(cle, l); b.push(l);
     }
     b.splice(25);
     const tout = [...a, ...b];
-    liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}${x.n > 1 ? ` · ${x.n}` : ''}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
+    liste.innerHTML = tout.length ? tout.map((x) => `<li><a class="rg-ligne" href="${x.lien}"${x.cible ? ` data-cible="${echapper(x.cible)}"` : ''}><b>${echapper(x.nom)}</b><span>${echapper(x.genre)}${x.n > 1 ? ` · ${x.n}` : ''}</span></a></li>`).join('') : `<li class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></li>`;
   };
   champ.addEventListener('input', dessiner);
   d.querySelector('form').addEventListener('submit', (e) => e.preventDefault());

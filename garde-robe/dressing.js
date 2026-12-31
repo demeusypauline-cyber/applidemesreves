@@ -12,6 +12,7 @@ import { tempsDuJour, icone as iconeTemps, ouvrirVille, maVille } from './ville.
 import { capsulesVisibles, capsulesDe, rangerEnCapsule } from './capsules.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { remettreFonds } from './fond.js';
+import { ficheDemandee } from './cible.js';
 
 const CLE_FILTRES = 'reves-dressing-filtres';
 const lireFiltres = () => { const f = lire(CLE_FILTRES, {}); delete f.statut; return f; };
@@ -236,5 +237,6 @@ export async function afficherDressing(conteneur, svg) {
   const suivre = () => { if (!ecran.isConnected) return window.removeEventListener('gr-modifie', suivre); auDressing().then((l) => { objets = l; dessinerPropositions(); }); };
   window.addEventListener('gr-modifie', suivre);
   await dessinerGrille();
+  { const v = ficheDemandee(objets); if (v) ouvrirObjet(v); }   // venu de la recherche ou des Finances
 }
 

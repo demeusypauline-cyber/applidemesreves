@@ -7,27 +7,27 @@ const PAS_A_MOI = ['Shopping', 'Rupture'];
 // [{ id, date, montant, categorie, note, lien }] : les achats datés des autres sphères
 export function achatsDesSpheres(objets) {
   const la = objets.filter((o) => !o.supprime), listes = new Map(la.filter((o) => o.nature === 'envie-liste').map((l) => [l.id, l.personne])), l = [], idees = new Set();
-  const noter = (o, date, montant, categorie, note, lien) => { if (date && nombre(montant)) l.push({ id: 'lien-' + o.id, date, montant: nombre(montant), categorie, note, lien, lie: true }); };
+  const noter = (o, date, montant, categorie, note, lien, cible = o.id) => { if (date && nombre(montant)) l.push({ id: 'lien-' + o.id, date, montant: nombre(montant), categorie, note, lien, cible, lie: true }); };
   for (const i of la) {
     if (i.nature !== 'envie-idee' || i.statut !== 'achete') continue;
     const aMoi = !listes.has(i.liste) || listes.get(i.liste) === 'moi';
     if (aMoi) idees.add(i.id);
     if (aMoi && (i.offertParId || i.offertPar)) continue;   // on me l'a offert : je n'ai rien payé
     const [categorie, lien] = aMoi ? SPHERE[i.sphere] ?? ['Autre', 'relations/wishlist'] : ['Cadeaux', 'relations/wishlist'];
-    noter(i, i.offertLe, i.prix, categorie, i.titre, lien);
+    noter(i, i.offertLe, i.prix, categorie, i.titre, lien, (aMoi && SPHERE[i.sphere] && la.find((o) => o.envie === i.id)?.id) || i.id);
   }
   for (const o of la) {
     if (o.envie && idees.has(o.envie)) continue;   // déjà compté avec son idée de la wishlist
     if (o.offertParId || o.offertPar) continue;
     if (!o.nature && !PAS_A_MOI.includes(o.statut)) noter(o, o.dateAchat, o.prix, 'Vêtements', o.intitule, 'garde-robe/dressing');
     else if (o.nature === 'objet-maison') noter(o, o.dateAchat, o.prix, 'Maison', o.nom, 'maison/objets');
-    else if (o.nature === 'beaute') noter(o, o.dateAchat, o.prix, 'Beauté', o.nom, 'beaute/skin-care');
-    else if (o.nature === 'voyage') for (const p of o.postes ?? []) noter({ id: o.id + '-' + p.id }, p.date ?? o.debut, p.montant, 'Voyages', `${o.destination} · ${p.nom}`, 'voyages/liste');
+    else if (o.nature === 'beaute') noter(o, o.dateAchat, o.prix, 'Beauté', o.nom, o.rayon === 'Parfum' ? 'beaute/parfums' : o.rayon === 'Maquillage' ? 'beaute/maquillage' : 'beaute/skin-care');
+    else if (o.nature === 'voyage') for (const p of o.postes ?? []) noter({ id: o.id + '-' + p.id }, p.date ?? o.debut, p.montant, 'Voyages', `${o.destination} · ${p.nom}`, 'voyages/liste', o.id);
   }
   return l;
 }
 // Mes ventes de vêtements, datées : une entrée d'argent
-export const ventesDesSpheres = (objets) => objets.filter((o) => !o.supprime && !o.nature && o.statut === 'Vendu' && o.dateVente && nombre(o.prixVente)).map((o) => ({ id: 'vente-' + o.id, date: o.dateVente, montant: nombre(o.prixVente), note: o.intitule, lien: 'garde-robe/vente', lie: true }));
+export const ventesDesSpheres = (objets) => objets.filter((o) => !o.supprime && !o.nature && o.statut === 'Vendu' && o.dateVente && nombre(o.prixVente)).map((o) => ({ id: 'vente-' + o.id, date: o.dateVente, montant: nombre(o.prixVente), note: o.intitule, lien: 'garde-robe/vente', cible: o.id, lie: true }));
 
 // Mes dépenses saisies et celles des autres sphères, sans compter deux fois le même achat (même montant, même catégorie, à trois jours près : la saisie à la main l'emporte)
 export function toutesLesDepenses(saisies, liees) {

@@ -10,6 +10,7 @@ import { SPHERES, lierIdee, suivreAchats, demanderAchat, categorieDe, sphereDe, 
 import { cadeaux, htmlCadeaux, ouvrirCadeau, champContact, contactDe } from './cadeaux.js';
 import { CATEGORIES } from '../garde-robe/listes.js';
 import { chargerReglages, ajouterCategorie } from '../garde-robe/reglages.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 const euro = (n) => `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2).replace('.', ',')} €`;
 export const lienValide = (u) => /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(String(u ?? '').trim());
@@ -279,6 +280,7 @@ export async function afficherEnvies(conteneur, svg) {
   const surPartage = async () => { if (!ecran.isConnected) return window.removeEventListener('envies-partage', surPartage); const etat = ecran.querySelector('.ev-colle-etat'); if (etat) etat.textContent = messagePartage; miniatures.clear(); await recharger(); };
   window.addEventListener('envies-partage', surPartage);
   await dessiner(); majCompleter();
+  { const i = ficheDemandee(idees); if (i) ouvrirIdeeOuPlanche(svg, i, listes.find((l) => l.id === i.liste), async () => { miniatures.clear(); await rouvrir(); }); }   // venu de la recherche ou des Finances
   if (messagePartage) { ecran.querySelector('.ev-colle-etat').textContent = messagePartage; messagePartage = ''; }
   setTimeout(() => { if (ecran.isConnected) verifierPrix(() => ecran.isConnected && recharger()); }, 1500);
 }

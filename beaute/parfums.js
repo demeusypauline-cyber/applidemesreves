@@ -16,6 +16,7 @@ import { sentirParfum, lirePhotoFlacon, SANS_NOM } from './flacon-rapide.js';
 import { chercherLien, proposerLiens } from './trouver-lien.js';
 import { champContenance, brancherContenance, contenanceDuTexte, prixAux100 } from './contenance.js';
 import { MARQUES, nomPropre, typeDuTexte } from './lire-flacon.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 const TEINTES_FAMILLE = { 'Fraîche': 'var(--d-ciel)', 'Fruitée': 'var(--d-corail)', Florale: 'var(--sp-choix)', Gourmande: 'var(--d-miel)', 'Boisée': 'var(--d-menthe)', 'Ambrée': 'var(--d-lavande)' };
 const jourMeme = () => new Date().toLocaleDateString('sv-SE');
@@ -135,7 +136,7 @@ export async function afficherParfums(conteneur, svg) {
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
   let aOuvrir = null; try { aOuvrir = sessionStorage.getItem('reves-parfum-ouvrir'); sessionStorage.removeItem('reves-parfum-ouvrir'); } catch { /* ignoré */ }
-  const vise = aOuvrir && parfums.find((p) => p.id === aOuvrir); if (vise) onglet = ongletDe(vise);   // venu de la wishlist
+  const vise = (aOuvrir && parfums.find((p) => p.id === aOuvrir)) || ficheDemandee(parfums); if (vise) onglet = ongletDe(vise);   // venu de la wishlist
   dessiner(); proposerLiens(parfums, () => { if (ecran.isConnected) recharger(); }); if (vise) ouvrirParfum(svg, vise, parfums, recharger);
 }
 

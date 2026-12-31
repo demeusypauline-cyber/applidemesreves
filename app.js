@@ -4,6 +4,7 @@
 
 import { icones } from './icones.js';
 import './liste-deroulante.js';
+import './garde-robe/cible.js';
 import { appliquerLecture, groupesRanges, lireSpheres } from './garde-robe/appareil.js';
 appliquerLecture();   // taille du texte, animations, contraste, vibrations
 

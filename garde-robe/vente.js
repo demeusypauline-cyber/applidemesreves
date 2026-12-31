@@ -4,6 +4,7 @@ import { objetsVisibles } from './donnees.js';
 import { cachePhotos } from './pieces.js';
 import { ouvrirFicheObjet } from './fiche-objet.js';
 import { dateCourte } from './vie.js';
+import { ficheDemandee } from './cible.js';
 
 const VUES = [['À vendre', 'À vendre'], ['Vinted', 'Vinted'], ['Vendu', 'Vendu']];
 const euros = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
@@ -57,4 +58,5 @@ export async function afficherVente(conteneur, svg) {
   const rafraichir = async () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessiner();
+  { const v = ficheDemandee(objets); if (v) fiche(v); }   // venu de la recherche ou des Finances
 }

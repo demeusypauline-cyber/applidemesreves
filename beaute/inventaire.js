@@ -11,6 +11,7 @@ import { assister, apiPhoto, badgeLien, SANS_NOM } from '../garde-robe/photo-inf
 import { champContenance, brancherContenance, contenanceDuTexte, prixAux100 } from './contenance.js';
 import { lireProduit, typeProduit, actifsDuTexte, lienProduit } from './lire-produit.js';
 import { nomPropre } from './lire-flacon.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 export const RAYONS = {
   'Skin care': ['Démaquillant', 'Nettoyant', 'Exfoliant', 'Sérum', 'Crème hydratante', 'Crème solaire', 'Masque', 'Soin ciblé', 'Contour des yeux', 'Lèvres', 'Corps'],
@@ -96,6 +97,7 @@ export async function afficherInventaire(conteneur, svg, rayon) {
   const rafraichir = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', rafraichir); recharger(); };
   window.addEventListener('gr-synchronise', rafraichir);
   await dessiner(); dessinerDepenses();
+  { const v = ficheDemandee(produits); if (v) fiche(v); }   // venu de la recherche ou des Finances
 }
 
 // Fiche d'un produit (fenêtre) : photo, nom, marque, type, état ; actifs et zones (skin care) ; teinte (maquillage) ;

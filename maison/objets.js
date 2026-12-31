@@ -6,6 +6,7 @@ import { tousLesObjets, enregistrerObjet, enregistrerPhoto, lirePhoto, nouvelId,
 import { champContact, contactDe } from '../relations/cadeaux.js';
 import { contactsVisibles, nomComplet } from '../relations/contacts.js';
 import { lienValide } from '../relations/envies.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 const PIECES = ['Salon', 'Chambre', 'Cuisine', 'Salle de bain', 'Bureau', 'Entrée', 'Extérieur'];
 const euros = (n) => `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2).replace('.', ',')} €`;
@@ -36,6 +37,7 @@ export async function afficherObjets(conteneur, svg) {
   const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
   await dessiner();
+  { const v = ficheDemandee(objets); if (v) ouvrirObjet(svg, v, objets, recharger); }   // venu de la recherche ou des Finances
 }
 
 async function ouvrirObjet(svg, element, objets, apres, piece = null) {

@@ -8,6 +8,7 @@
 import { echapper, montrerChoisie, preparerFenetre, supprimerAnnulable, annulable, informer } from '../garde-robe/commun.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId, lirePhoto, ecrirePhoto, reduirePhoto } from '../garde-robe/donnees.js';
 import { sectionsFiche, ouvrirLien, liensVisibles, momentDe, TYPES_PROCHES } from './liens.js';
+import { ficheDemandee } from '../garde-robe/cible.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const RYTHMES = [[0, 'Aucun'], [2, 'Tous les 2 jours'], [7, 'Chaque semaine'], [14, 'Toutes les 2 semaines'], [30, 'Chaque mois'], [90, 'Tous les 3 mois']];
@@ -175,7 +176,7 @@ export async function afficherContacts(conteneur, svg) {
   await dessiner();
   // retour de la wishlist de quelqu'un : sa fiche se rouvre
   let id = null; try { id = sessionStorage.getItem('reves-contact-ouvrir'); sessionStorage.removeItem('reves-contact-ouvrir'); } catch { /* ignoré */ }
-  const vu = id && contacts.find((c) => c.id === id); if (vu) ouvrirFiche(svg, vu, contacts, recharger);
+  const vu = (id && contacts.find((c) => c.id === id)) || ficheDemandee(contacts); if (vu) ouvrirFiche(svg, vu, contacts, recharger);
 }
 
 // ---------- Onglet Tags : un groupe par tag, ses personnes en rangée ----------
