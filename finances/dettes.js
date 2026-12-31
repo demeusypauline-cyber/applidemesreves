@@ -49,11 +49,14 @@ export async function rembourser(svg, p, apres, lu = {}) {
   if (!p.net) { const m = document.querySelector('#fi-dlg-rendre [name=montant]'); m.required = false; m.value = '0'; }
 }
 // Un remboursement déjà noté : son intitulé, son montant, sa date, son compte, son type
-export async function ouvrirReglement(svg, r, apres) {
-  const { comptes } = await charger();
-  fenetre(svg, 'fi-dlg-reglement', 'Remboursement', `${champType('reglement', comptes)}${montantEtDate(r.montant, r.date)}${champCompte(comptes, r.sur || undefined)}`, { intitule: r.note === 'Remboursement' ? '' : r.note ?? '', existant: true, apres, supprimer: () => supprimerAnnulable(r, 'Remboursement', svg),
-    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0) && nombre(r.montant)) return erreurMontant(f); await enregistrerObjet({ ...r, montant, note: f.note.value.trim(), sur: f.sur?.value ?? r.sur ?? '', date: f.date.value, modifie: Date.now() }); } });
-  brancherType(document.querySelector('#fi-dlg-reglement form'), { svg, d: r, apres, gens: () => [r.personne] });
+export async function ouvrirReglement(svg, r, apres, { lu, remplace } = {}) {   // lu, remplace : une autre transaction qui devient un remboursement
+  const { comptes, gens } = await charger(), v = r ?? lu, sens = r?.sens ?? (lu.entree ? 'doit' : 'dois');
+  fenetre(svg, 'fi-dlg-reglement', 'Remboursement', `${champType('reglement', comptes)}${montantEtDate(v.montant, v.date)}${r ? '' : `<label class="gr-champ">Sens<select name="sens" data-liste><option value="doit"${sens === 'doit' ? ' selected' : ''}>On m’a remboursé</option><option value="dois"${sens === 'dois' ? ' selected' : ''}>J’ai remboursé</option></select></label>`}${choixPersonne(gens, v.personne ?? v.personnes?.[0], 'Avec')}${champCompte(comptes, v.sur || undefined)}`, { intitule: v.note === 'Remboursement' ? '' : v.note ?? '', existant: !!r, apres, supprimer: () => supprimerAnnulable(r, 'Remboursement', svg),
+    enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0) && (!r || nombre(r.montant))) return erreurMontant(f); const personne = await personneChoisie(f);
+      if (!personne && (!r || r.personne)) { f.dataset.refus = '1'; informer('Choisis une personne'); return false; }
+      const { dette, ...reste } = r ?? { heure: maintenant(), ...base(remplace), nature: 'reglement' };   // une autre personne : il ne règle plus la même dette
+      await enregistrerObjet({ ...reste, ...(dette && personne === r.personne ? { dette } : {}), sens: f.sens?.value ?? sens, personne, montant, note: f.note.value.trim(), sur: f.sur?.value ?? v.sur ?? '', date: f.date.value, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
+  brancherType(document.querySelector('#fi-dlg-reglement form'), { svg, d: r, remplace, apres, gens: () => [document.querySelector('#fi-dlg-reglement form').personne.value] });
 }
 // La page d'une personne : ses dettes, ses remboursements, et le bouton pour en noter un
 export async function ouvrirPersonne(svg, id, apres) {

@@ -6,7 +6,7 @@ import { charger } from './finances.js';
 
 const NOMS = { depense: 'Dépense', revenu: 'Revenu', emprunt: 'Emprunt', pret: 'Prêt', virement: 'Virement', reglement: 'Remboursement', correction: 'Solde corrigé' };
 export const typeObjet = (o) => (o.nature === 'dette' ? (o.sens === 'doit' ? 'pret' : 'emprunt') : o.nature);
-export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(['reglement', 'correction'].includes(type) ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', ...(comptes.length > 1 ? ['virement'] : [])].map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
+export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', 'reglement', ...(comptes.length > 1 ? ['virement'] : [])].map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket
 export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}) } : { id: nouvelId(), cree: Date.now() });
 
@@ -19,7 +19,7 @@ export function brancherType(form, { svg, d, remplace, apres, gens }) {
     const liees = remplace?.liees ?? tous.filter((o) => o.nature === 'dette' && o.avec === objet.id), reglements = remplace?.reglements ?? tous.filter((o) => o.nature === 'reglement' && o.dette && [objet, ...liees].some((x) => x.id === o.dette));
     const f = (n) => form.elements[n]?.value, choisis = gens?.().filter(Boolean) ?? [], source = typeObjet(objet), sur = f('sur') ?? f('de') ?? avant.sur ?? objet.sur ?? objet.de;
     const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu, entree = source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0);
-    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], ...(entree ? { compte: false } : {}),
+    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], entree, ...(entree ? { compte: false } : {}),
       personnes: choisis.length ? choisis : avant.personnes ?? [objet.personne].filter(Boolean),
       ...(classee ? { categorie: form.querySelector('[name=categorie]:checked').value, sous: form.querySelector('[name=sous]:checked')?.value ?? '' } : { categorie: avant.categorie, sous: avant.sous }) };
     form.closest('dialog').close(); await ouvrirType(svg, type, apres, type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } });
@@ -32,7 +32,7 @@ async function ouvrirType(svg, type, apres, { d = null, lu, remplace }) {
   if (type === 'revenu') return F.ouvrirRevenu(svg, d, apres, { lu: lu && { ...lu, categorie: undefined, sous: undefined }, remplace });
   if (type === 'pret' || type === 'emprunt') return D.ouvrirDette(svg, d, apres, lu ? { ...lu, sens: type === 'pret' ? 'doit' : 'dois', remplace } : {});
   if (type === 'virement') return A.ouvrirVirement(svg, d, tout.comptes, lu?.sur, apres, { lu, remplace });
-  if (type === 'reglement') return D.ouvrirReglement(svg, d, apres); return A.ouvrirCorrection(svg, d, apres);
+  if (type === 'reglement') return D.ouvrirReglement(svg, d, apres, { lu, remplace }); return A.ouvrirCorrection(svg, d, apres);
 }
 // Une fois la nouvelle transaction enregistrée : ce qui n'allait qu'avec l'ancienne part, et un appui remet tout. crees : les fiches ajoutées
 export async function finirType(svg, r, apres, crees = []) {
