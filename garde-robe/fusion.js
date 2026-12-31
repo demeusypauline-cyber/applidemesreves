@@ -1,8 +1,9 @@
 // Garde-robe › Fusionner des pièces en double : j'en garde une. Ses champs vides se remplissent avec les autres ; tenues, jours portés, capsules et liens la suivent. Annulable.
 import { echapper, preparerFenetre, annulable } from './commun.js';
+import { epinglesDe } from './listes.js';
 import { tousLesObjets, enregistrerObjet, supprimerObjet, lirePhoto, enregistrerPhoto } from './donnees.js';
 
-const vide = (v) => v == null || v === '' || (Array.isArray(v) && !v.length), JAMAIS = new Set(['id', 'cree', 'modifie', 'photoMaj', 'photoOrigine', 'sansNom', 'intitule', 'supprime']);
+const vide = (v) => v == null || v === '' || (Array.isArray(v) && !v.length), JAMAIS = new Set(['id', 'cree', 'modifie', 'photoMaj', 'photoOrigine', 'sansNom', 'intitule', 'supprime', 'epingle', 'epingles']);
 // Partout où « de » est écrit, « vers » le remplace ; une liste ne garde pas la même pièce deux fois
 export function remplacer(v, de, vers) {
   if (typeof v === 'string') return de.has(v) ? vers : v;
@@ -16,7 +17,7 @@ export function reunir(garde, autres) {
     if (o.sansNom && !a.sansNom) { o.intitule = a.intitule; o.sansNom = false; }
     for (const [k, v] of Object.entries(a)) if (!JAMAIS.has(k) && vide(o[k]) && !vide(v)) o[k] = v;
     for (const k of ['saisons', 'occasions']) if (a[k]?.length) o[k] = [...new Set([...(o[k] ?? []), ...a[k]])];
-    if (a.epingle) o.epingle = true; if (a.cree && a.cree < (o.cree ?? Infinity)) o.cree = a.cree;
+    if (a.epingle) { o.epingles = [...new Set([...epinglesDe(o), ...epinglesDe(a)])]; o.epingle = true; } if (a.cree && a.cree < (o.cree ?? Infinity)) o.cree = a.cree;
   }
   return o;
 }

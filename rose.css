@@ -160,6 +160,7 @@
   & .fi-montant .fi-unite:not(#s) { position: absolute; inset-inline-end: 4px; inset-block-end: 4px; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--sp-plein); color: var(--sp-sur); font: 700 1.05rem var(--police); cursor: pointer; }
 
   /* ---------- Partager une somme : une ligne par personne ---------- */
+  & .gr-occasions:not(#s#s) { flex-wrap: wrap !important; gap: 4px !important; overflow: visible !important; padding-block-start: 4px; } & .gr-occasions:not(#s#s) .gr-puce { flex: 1 1 auto !important; justify-content: center; padding-inline: 4px !important; font-size: .875rem !important; position: relative; } & .gr-occasions:not(#s#s) .gr-puce small { position: absolute; inset-block-start: -5px; inset-inline-end: 2px; inline-size: 16px; block-size: 16px; margin: 0; display: grid; place-items: center; border-radius: 50%; background: var(--d-menthe); color: #FFFFFF; font-size: 10px; line-height: 1; }   /* les cinq occasions de la tenue du jour, visibles d'un coup */
   & .fi-parts { display: grid; gap: 4px; min-inline-size: 0; } & .fi-parts-liste { list-style: none; margin: 0; padding: 0; display: grid; }
   & .fi-parts-liste li { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 44px; align-items: center; gap: 8px; min-block-size: 52px; font-weight: 600; } & .fi-parts-liste li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & :is(.fi-parts-noms, .fi-parts-seul) li { grid-template-columns: minmax(0, 1fr) 44px !important; }

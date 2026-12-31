@@ -66,6 +66,12 @@ export const TEINTES_SAISON = { 'Printemps': 'var(--saison-printemps)', 'Été':
 
 export const OCCASIONS = ['Études', 'Sortie en ville', 'Sortie chic', 'Sortie nocturne', 'Soirées en boîte', 'Gala', 'Sport', 'Baignade', 'Maison', 'Lingerie'];
 
+// « Tenue du jour » : les occasions proposées
+export const OCCASIONS_TENUE = ['Journée', 'Sortie', 'Sport', 'Soirée', 'Pyjama'];   // les seules (Pauline, 31 décembre 2026) ; « Journée » = la tenue sans occasion (ancien enregistrement)
+export const cleOccasion = (o) => (!o || o === 'Journée' ? '' : OCCASIONS_TENUE.includes(o) ? o : 'Sortie');   // une occasion supprimée (« Cours »…) compte comme Sortie (Pauline, 31 décembre 2026)
+// Les occasions où cette pièce est épinglée. Une épingle d'avant valait partout sauf Pyjama : elle continue ainsi tant que je n'y touche pas.
+export const epinglesDe = (o) => o.epingles ?? (o.epingle ? OCCASIONS_TENUE.filter((x) => x !== 'Pyjama') : []);
+
 // Pièces hors des stats d'utilisation (taux sur un an, moins portées, à trier) : catégorie cochée « hors stats » (Pyjama),
 // ou pièce rattachée seulement à des occasions cochées « hors stats » (Maison). Modifiable dans Paramètres › Garde-robe › Mes listes.
 export const HORS_STATS = { categories: new Set(['Pyjama']), occasions: new Set(['Maison']) };
