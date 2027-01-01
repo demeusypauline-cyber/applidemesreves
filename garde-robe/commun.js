@@ -41,7 +41,7 @@ export function preparerFenetre(id) {
     d.addEventListener('click', (e) => {
       if (!e.target.closest('[data-fermer]')) return;
       const f = d.querySelector(':scope > form');
-      if (f && f.querySelector('[type=submit]')) {
+      if (f && f.querySelector('[type=submit]') && !f.dataset.jetable) {
         if (!f.checkValidity()) {
           // les champs obligatoires sont vides : rien à enregistrer, on ferme ; une saisie invalide est signalée et la fenêtre reste ouverte
           if ([...f.elements].filter((x) => x.willValidate && !x.checkValidity()).every((x) => !String(x.value ?? '').trim())) { d.close(); return; }

@@ -41,6 +41,7 @@ export const typeDe = (d) => (d.tri ? 'tricount' : d.recu ? 'revenu' : d.dette ?
 export const caseCadeau = (svg) => `<span class="fi-case" role="img" aria-label="Offert" title="Offert" style="--c:var(--d-lavande)">${svg('cadeau')}</span>`;
 // Ce que je prête n'a pas de catégorie : le logo d'un prêt
 export const casePret = (svg) => `<span class="fi-case" role="img" aria-label="Prêté" title="Prêté" style="--c:var(--d-ciel)">${svg('pret')}</span>`;
+export const caseEmprunt = (svg) => `<span class="fi-case" role="img" aria-label="Emprunt" title="Emprunt" style="--c:var(--d-miel)">${svg('emprunt')}</span>`;
 export function caseType(svg, cats, d) {
   const t = typeDe(d), [nom, fleche] = TYPE[t] ?? [], rond = (cl) => `<i class="${cl}" role="img" aria-label="${nom}" title="${nom}">${svg(fleche)}</i>`;
   if (d.prete) return `<span class="fi-tete" data-genre="${t}">${casePret(svg)}${t === 'tricount' ? rond('fi-genre') : ''}</span>`;

@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const A = process.env.ADRESSE ?? 'ht
     await p.locator('[data-ouvrir]').first().click(); await p.waitForSelector('.sp-scores[data-resultat=gagne]'); await paire('score de la fenêtre', '.sp-score-a input', '.sp-score-b input', 'fond'); await paire('Elo gagné et perdu', '.sp-delta em.gain', '.sp-delta em.perte', 'texte');
     await p.fill('[name=scoreB]', '25'); ok(await p.$('.sp-scores[data-resultat=perdu]'), `${theme} : le score change, les couleurs suivent`);
     await aller('garde-robe/dressing', '.gr-linge'); await paire('linge porté et au lavage', '.gr-linge[data-linge="1"]', '.gr-linge[data-linge="2"]', 'fond');
-    await aller('finances/dettes', '.fi-deux'); await paire('je dois et on me doit', '.fi-deux [data-ton=mal]', '.fi-deux [data-ton=bien]', 'texte'); await paire('chaque personne', '.fi-ligne [data-ton=mal]', '.fi-ligne [data-ton=bien]', 'texte');
+    await aller('finances/dettes', '.fi-deux'); await paire('je dois et on me doit', '.fi-deux [data-ton=emprunt]', '.fi-deux [data-ton=pret]', 'texte'); await paire('chaque personne', '.fi-ligne [data-ton=emprunt]', '.fi-ligne [data-ton=pret]', 'texte');
     await aller('maison/menage', '[data-ton=mal]'); ok((await lire('small [data-ton=mal]')).r >= 4.5, `${theme} ménage en retard : lisible`);
     ok(!err.length, theme + ' : aucune erreur ' + err.join(' | '));
   }));
