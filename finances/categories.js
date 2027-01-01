@@ -88,9 +88,12 @@ export function brancherCategorie(form, cats) {
       form.querySelector(`[name=${mere ? 'sous' : 'categorie'}]:checked`)?.focus();
     } });
   });
-  return (cle, s) => { const r = [...form.querySelectorAll('[name=categorie]')].find((x) => x.value === cle); if (touche || !r) return; r.checked = true; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, cle, s); choisie = s; };
+  haut.addEventListener('change', () => { haut.dataset.sue = '1'; });
+  return (cle, s) => { const r = [...form.querySelectorAll('[name=categorie]')].find((x) => x.value === cle); if (touche || !r) return; r.checked = true; haut.dataset.sue = '1'; zone.querySelector('.fi-carres').innerHTML = pucesSous(cats, cle, s); choisie = s; };
 }
-export const categorieChoisie = (form) => ({ categorie: form.querySelector('[name=categorie]:checked')?.value ?? FOURRE_TOUT, sous: form.querySelector('[name=sous]:checked')?.value ?? '' });
+// La catégorie ne se demande que si je dépense pour moi plus de 0 € (Pauline, 1er janvier 2027). Cachée, elle garde ce qu'elle avait ou ce que le titre a fait deviner (« sue ») ; sinon, le fourre-tout.
+export function montrerCategorie(form, oui, connue) { const haut = form.querySelector('.fi-categories'); if (connue) haut.dataset.sue = '1'; haut.hidden = form.querySelector('.fi-sous').hidden = !oui; }
+export const categorieChoisie = (form) => (form.querySelector('.fi-categories[hidden]:not([data-sue])') ? { categorie: FOURRE_TOUT, sous: '' } : { categorie: form.querySelector('[name=categorie]:checked')?.value ?? FOURRE_TOUT, sous: form.querySelector('[name=sous]:checked')?.value ?? '' });
 // Toutes les catégories dans une seule liste (lignes d'un ticket) : la valeur est « catégorie/sous »
 export const optionsCategories = (cats, valeur) => { const l = cats.liste.flatMap((c) => [[c.cle + '/', c.nom], ...c.sous.map((s) => [`${c.cle}/${s.cle}`, `${c.nom} › ${s.nom}`])]); if (!l.some(([v]) => v === valeur)) l.unshift([valeur, cats.texte(...couper(valeur))]);
   return l.map(([v, t]) => `<option value="${echapper(v)}"${v === valeur ? ' selected' : ''}>${echapper(t)}</option>`).join(''); };

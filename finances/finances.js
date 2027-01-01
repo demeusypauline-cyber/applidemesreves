@@ -11,13 +11,13 @@ import { achatsDesSpheres, ventesDesSpheres, toutesLesDepenses, sansAbonnements 
 import { nombre, echeances, prochaineEcheance, aLaDate, maPart, coutMensuel, debutDe, plusJours, depensesDesAbonnements, dettesDesAbonnements, depensesDesDettes, aVenir, soldes, fluxDuMois, mouvements, soldesParCompte, repartir } from './comptes.js';
 import { ouvrirDette, ouvrirReglement, rembourser } from './dettes.js';
 import { brute } from './rendu.js';
-import { champPartage, brancherPartage, enregistrerTransaction, champOffert, lireOfferts } from './partage.js';
+import { champPartage, brancherPartage, enregistrerTransaction, champOffert, lireOfferts, partsOffertes, lirePartsOffertes, offertsEcrits } from './partage.js';
 import { heureEtCompte, lireHeureEtCompte, champCompte, rangeeComptes, brancherComptes, ouvrirMouvement, signe, choisirType, caseType, textesLigne, typeDe } from './argent.js';
 import { champType, brancherType, finirType, base } from './types.js';
 import { rechercheArgent } from './recherche.js';
 import { compteBitcoin, BITCOIN, auCours, suitLeCours, dessinerAuCours, ouvrirUnite, montantEcrit, suivreCours, changerTextes, dernierCours } from './bitcoin.js';
 import { brancherSelection } from './selection.js';
-import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, ouvrirCategories, retenir, plat, couper, pastille, vague, GENS } from './categories.js';
+import { lireCategories, choixCategorie, brancherCategorie, categorieChoisie, montrerCategorie, ouvrirCategories, retenir, plat, couper, pastille, vague, GENS } from './categories.js';
 
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 export const auj = () => iso(new Date());
@@ -140,6 +140,7 @@ export async function ouvrirRevenu(svg, r, apres, { lu, ou, remplace } = {}) {
   const { comptes, cats, gens } = await charger(), v = r ?? lu; let de; fenetre(svg, 'fi-dlg-recu', r ? 'Revenu' : 'Nouveau revenu', `${r || remplace ? champType('revenu', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!r)}${champPartage('De', 'recu')}${choixCategorie(svg, cats, v?.categorie || 'Revenu', v?.sous, true)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>`, { intitule: v?.note ?? '', existant: !!r, apres, supprimer: () => brute(r).then((o) => supprimerAnnulable(o, 'Argent reçu', svg)),
       enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0)) return erreurMontant(f); await enregistrerObjet({ ...(r ?? { ...base(remplace), nature: 'revenu' }), ...montantEcrit(f, r), note: f.note.value.trim(), ...categorieChoisie(f), ...lireHeureEtCompte(f), detail: f.detail.value.trim(), date: f.date.value, recuDe: await lireOfferts(de), personne: undefined, qui: undefined, modifie: Date.now() }); await finirType(svg, remplace, apres); } });
   const f = document.querySelector('#fi-dlg-recu form'), suivre = brancherCategorie(f, cats); brancherIntitule(f, { svg, cats, genre: 'revenu', suivre: v && !vague(v) ? null : suivre });
+  montrerCategorie(f, false, true);   // de l'argent reçu : je n'ai rien dépensé, sa catégorie ne se demande pas
   de = brancherPartage(f, { svg, gens, nom: 'recu', montants: false, parts: recuDe(v).map((personne) => ({ personne })) });
   ouvrirUnite(f, r?.btc); if (f.type) f.type.dataset.revenu = '1'; brancherType(f, { svg, d: r, remplace, apres, gens: () => de.personnes() });
 }
@@ -148,18 +149,18 @@ export const listeArticles = (d, m) => (d?.articles?.length ? `<ul class="fi-art
 export async function ouvrirDepense(svg, d, apres, { lu, ou, remplace } = {}) {
   const tout = await charger(), { comptes, cats, gens, dettes, reglage } = tout, m = reglage.masquer;
   if (d && dettes.some((x) => x.avec === d.id && x.personne && x.sens === 'doit')) return ouvrirDette(svg, d, apres);   // partagée : c'est un prêt
-  const v = d ?? lu; let offert;
-  fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${d || remplace ? champType('depense', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}${champOffert()}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
+  const v = d ?? lu; let offert; const detailler = () => { if (offert) montrerCategorie(document.querySelector('#fi-dlg-dep form'), !offert.rienPourMoi(), !!v?.categorie); };
+  fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${d || remplace ? champType('depense', comptes) : ''}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${champOffert()}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
   ${listeArticles(d, m)}`, {
   intitule: v?.note ?? '', existant: !!d, apres,
-  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); const choix = categorieChoisie(f), note = f.note.value.trim();
-    const crees = await enregistrerTransaction({ d, neuve: remplace && base(remplace), total, ecrit: montantEcrit(f, d), offertA: await lireOfferts(offert), choix, note, detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) }); await finirType(svg, remplace, apres, crees);
+  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); if (offert.trop()) { f.dataset.refus = '1'; informer('Les parts dépassent le montant'); return false; } const choix = categorieChoisie(f), note = f.note.value.trim();
+    const crees = await enregistrerTransaction({ d, neuve: remplace && base(remplace), total, ecrit: montantEcrit(f, d), ...await lirePartsOffertes(offert, total), choix, note, detail: f.detail.value.trim(), date: f.date.value, ou: lireHeureEtCompte(f) }); await finirType(svg, remplace, apres, crees);
     if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
   supprimer: () => brute(d).then((o) => supprimerAnnulable(o, 'Dépense', svg)) });
   const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats);
-  offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: (v?.offertA ?? []).map((personne) => ({ personne })) }); ouvrirUnite(form, d?.btc);
+  offert = brancherPartage(form, { svg, gens, nom: 'offert', moi: 'choix', ...partsOffertes(v), change: detailler }); detailler(); form.addEventListener('input', detailler); ouvrirUnite(form, d?.btc);   // « Partagé » : j'offre une partie, je garde le reste ; rien n'est dû
   brancherIntitule(form, { svg, cats, genre: 'depense', suivre: v && !vague(v) ? null : suivre });
-  brancherType(form, { svg, d, remplace, apres });
+  brancherType(form, { svg, d, remplace, apres, offerts: () => offertsEcrits(offert, nombre(form.montant.value)) });
 }
 export async function afficherDepenses(conteneur, svg) {
   let montres = 40; const adresse = (() => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } })();   // jours affichés ; la suite arrive en faisant défiler. adresse : un seul compte (#/finances/depenses/<compte>) ou une recherche (#/finances/depenses/cherche:<mots>)
@@ -171,6 +172,10 @@ export async function afficherDepenses(conteneur, svg) {
     const trajets = new Map(donnees.virements.map((v) => [v.id, [v.de, v.vers]])), aide = { cats, qui, ici: compte?.id, nomCompte: (id) => [...comptes, donnees.bitcoin].find((c) => c.id === id)?.nom };
     // une ligne : l'icône et la flèche du type, l'intitulé, la sous-catégorie, le montant ; le reste se lit dans la fenêtre
     const avance = (x) => (x.mouvement || x.recu ? 0 : totalDepenses(donnees.prets.filter((y) => y.avec && y.avec === x.id)));   // la part des autres : la ligne montre ce qui est vraiment sorti
+    // partagée : ce qu'on me doit en bleu + ma part en rouge, au lieu du total (Pauline, 1er janvier 2027)
+    const du = (x) => (x.recu || (x.mouvement && !['depense', 'abonnement'].includes(x.genre)) ? 0 : totalDepenses(donnees.prets.filter((y) => y.avec && y.avec === x.id)));
+    // ce que j'en offre, puis ma part : les deux en rouge, car c'est moi qui ai tout dépensé
+    const offertes = new Map([...depenses, ...dettes].filter((d) => d.offertParts?.length).map((d) => [d.id, d.offertParts.reduce((t, x) => t + x.k, 0)]));
     const chercheur = rechercheArgent(donnees, { ...aide, avance, trajets });
     // remboursé : une coche devant le montant ; une dépense partagée l'est quand toutes les parts sont rendues
     const rendu = (x) => donnees.finies.has(x.id) || ((l) => l.length > 0 && l.every((y) => donnees.finies.has(y.id)))(dues.get(x.id) ?? []), dues = new Map(); for (const y of donnees.dues) { const k = y.avec ?? (y.auto ? `abo-${y.abo}-${y.date}` : null); if (k && y.sens === 'doit') dues.set(k, [...(dues.get(k) ?? []), y]); }
@@ -179,8 +184,10 @@ export async function afficherDepenses(conteneur, svg) {
     const ligne = (d) => {
       const x = { ...d, avance: avance(d) };
       const genre = typeDe(x), [titre, petit] = textesLigne({ ...x, trajet: trajets.get(x.id) }, aide), sous = (cherche && chercheur.extrait(d, cherche)) || petit, n = x.mouvement ? x.montant : nombre(x.montant) + x.avance, lien = x.lie ? x.lien : { abonnement: 'finances/abonnements' }[x.mouvement && x.genre];
-      const montant = `${rendu(x) ? `<i class="fi-fait" role="img" aria-label="Remboursé" title="Remboursé">${svg('coche')}</i>` : ''}${x.mouvement || x.recu ? signe(n, m) : euros(n, m)}`, pointer = aPointer.has(x.id), dedans = `${caseType(svg, cats, x)}<span>${echapper(titre)}${sous ? `<small>${echapper(sous)}</small>` : ''}</span>${pointer ? '<i class="fi-place"></i>' : ''}<b>${montant}</b>`, cle = x.recu ? 'revenu' : x.mouvement ? { depense: 'dep', revenu: 'revenu', dette: 'dette', reglement: 'reglement' }[x.genre] ?? 'mouvement' : x.dette ? 'dette' : 'dep';
-      const classe = `class="fi-ligne${x.recu || (x.mouvement && n > 0) ? ' fi-entree' : n && (!x.mouvement || n < 0) && !['virement', 'correction'].includes(genre) ? ' fi-sortie' : ''}" data-genre="${genre}"`; return `<li>${lien ? `<a ${classe} href="#/${lien}"${x.cible ? ` data-cible="${echapper(x.cible)}"` : ''}>${dedans}</a>` : `<button type="button" ${classe} data-${cle}="${x.id}">${dedans}</button>`}${pointer ? `<div class="fi-pointer"><button type="button" data-pointer="${x.id}" aria-label="Valider ${echapper(titre)}" title="Valider">${svg('banque')}</button><b aria-hidden="true">${montant}</b></div>` : ''}</li>`; };
+      const pour = x.dette ? totalDepenses(dettes.filter((y) => y.pour === x.id)) : 0;   // un emprunt partagé où je dois aussi la part de quelqu'un : il me la doit
+      const deux = du(x) + pour, reste = Math.abs(n) + pour - deux, offre = x.recu || (x.mouvement && x.genre !== 'depense') ? 0 : reste * (offertes.get(x.id) ?? 0), mien = reste - offre, sommes = [deux > 0.0005 && `<i class="fi-du" title="On me doit">${euros(deux)}</i>`, offre > 0.0005 && `<i class="fi-mien" title="Offert">${svg('cadeau')}${euros(offre)}</i>`, mien > 0.0005 && `<i class="fi-mien" title="Ma part">${euros(mien)}</i>`].filter(Boolean), partagee = !m && sommes.length > 1;
+      const montant = `${rendu(x) ? `<i class="fi-fait" role="img" aria-label="Remboursé" title="Remboursé">${svg('coche')}</i>` : ''}${partagee ? sommes.map((t, i) => (i ? `<span>+ ${t}</span>` : t)).join('') : x.mouvement || x.recu ? signe(n, m) : euros(n, m)}`, detail = partagee ? ' class="fi-detail"' : '', pointer = aPointer.has(x.id), dedans = `${caseType(svg, cats, x)}<span>${echapper(titre)}${sous ? `<small>${echapper(sous)}</small>` : ''}</span>${pointer ? '<i class="fi-place"></i>' : ''}<b${detail}>${montant}</b>`, cle = x.recu ? 'revenu' : x.mouvement ? { depense: 'dep', revenu: 'revenu', dette: 'dette', reglement: 'reglement' }[x.genre] ?? 'mouvement' : x.dette ? 'dette' : 'dep';
+      const classe = `class="fi-ligne${x.recu || (x.mouvement && n > 0) ? ' fi-entree' : n && (!x.mouvement || n < 0) && !['virement', 'correction'].includes(genre) ? ' fi-sortie' : ''}" data-genre="${genre}"`; return `<li>${lien ? `<a ${classe} href="#/${lien}"${x.cible ? ` data-cible="${echapper(x.cible)}"` : ''}>${dedans}</a>` : `<button type="button" ${classe} data-${cle}="${x.id}">${dedans}</button>`}${pointer ? `<div class="fi-pointer"><button type="button" data-pointer="${x.id}" aria-label="Valider ${echapper(titre)}" title="Valider">${svg('banque')}</button><b aria-hidden="true"${detail}>${montant}</b></div>` : ''}</li>`; };
     // la liste seule se redessine pendant que je cherche : le clavier reste ouvert
     let trouvees = [], jours = []; const liste = () => { trouvees = cherche ? tri.filter((d) => chercheur.trouve(d, cherche)) : tri; jours = [...new Set(trouvees.map((d) => d.date))]; return trouvees.length ? jours.slice(0, montres).map((j) => `<section class="fi-jour"><h2>${((t) => t[0].toUpperCase() + t.slice(1))(new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(j.slice(0, 4) === auj().slice(0, 4) ? {} : { year: 'numeric' }) }))}${cherche ? '' : `<small>${compte ? signe(trouvees.filter((d) => d.date === j).reduce((t, d) => t + d.montant, 0), m) : ((l) => (l.length ? euros(totalDepenses(l), m) : ''))(donnees.sorties.filter((d) => d.date === j))}</small>`}</h2><ul class="fi-liste">${trouvees.filter((d) => d.date === j).map(ligne).join('')}</ul></section>`).join('') + (jours.length > montres ? '<div id="fi-suite"></div>' : '') : cherche ? `<div class="gr-vide" role="status">${svg('recherche')}<span class="sr">Aucun résultat</span></div>` : vide(svg, 'Ma première transaction'); };
     const ajouter = () => choisirType(svg, ['depense', 'revenu', 'emprunt', 'pret'], (t) => (t === 'depense' ? ouvrirDepense(svg, null, dessiner, { ou: surFiltre }) : t === 'revenu' ? ouvrirRevenu(svg, null, dessiner, { ou: surFiltre }) : ouvrirDette(svg, null, dessiner, t === 'pret' ? { sens: 'doit', ...surFiltre } : { sens: 'dois' })));
@@ -268,7 +275,8 @@ export async function afficherAbonnements(conteneur, svg) {
       supprimer: () => supprimerAnnulable(a, a.nom, svg) });
       const f = document.querySelector('#fi-dlg-abo form');
       const suivre = brancherCategorie(f, cats); if (!a || vague(a)) suivreIntitule(f, f.nom, tousLesObjets().then((tous) => devineur(tous, 'depense', cats)), suivre);
-      partage = brancherPartage(f, { svg, gens, parts: anciennes, change: (l) => { f.querySelector('.fi-partage').hidden = !l.length; } });
+      const detailler = () => { if (partage) montrerCategorie(f, !partage.rienPourMoi(), !!a?.categorie); };
+      partage = null; partage = brancherPartage(f, { svg, gens, parts: anciennes, change: (l) => { f.querySelector('.fi-partage').hidden = !l.length; detailler(); } }); detailler(); f.addEventListener('input', detailler);
     };
     conteneur.querySelectorAll('#fi-ajouter, [data-ajouter]').forEach((b) => { b.onclick = () => ouvrir(null); });
     conteneur.querySelectorAll('[data-abo]').forEach((b) => { b.onclick = () => ouvrir(abonnements.find((x) => x.id === b.dataset.abo)); });

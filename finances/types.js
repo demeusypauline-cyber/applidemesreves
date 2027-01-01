@@ -15,15 +15,15 @@ export const champType = (type, comptes) => `<label class="gr-champ">Type<select
 export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}), ...(r.d.pointe ? { pointe: r.d.pointe } : {}) } : { id: nouvelId(), cree: Date.now() });
 
 // d : la transaction ouverte ; remplace : un changement déjà commencé ; gens() : les personnes choisies dans la fenêtre
-export function brancherType(form, { svg, d, remplace, apres, gens, etat }) {
+export function brancherType(form, { svg, d, remplace, apres, gens, etat, offerts }) {
   const choix = form.type; if (!choix) return;
   choix.addEventListener('change', async (e) => {
     e.stopPropagation(); const type = choix.value, tous = (await tousLesObjets()).filter((o) => !o.supprime), avant = remplace?.lu ?? {};
     const objet = remplace?.d ?? tous.find((o) => o.id === d.id); if (!objet) return;
     const liees = remplace?.liees ?? tous.filter((o) => o.nature === 'dette' && (o.avec === objet.id || o.pour === objet.id)), reglements = remplace?.reglements ?? tous.filter((o) => o.nature === 'reglement' && o.dette && [objet, ...liees].some((x) => x.id === o.dette));
     const f = (n) => form.elements[n]?.value, choisis = gens?.().filter(Boolean) ?? [], source = typeObjet(objet, liees), sur = f('sur') ?? f('de') ?? avant.sur ?? objet.sur ?? objet.de;
-    const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu && !form.querySelector('.fi-si-compte')?.hidden, entree = source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0);
-    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, offertA: avant.offertA ?? objet.offertA ?? [], ...(etat?.() ?? { partage: avant.partage, parts: avant.parts, nb: avant.nb, avecQui: avant.avecQui }), entree, ...(entree ? { compte: false } : {}),
+    const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu && !form.querySelector('.fi-si-compte')?.hidden && !form.querySelector('.fi-categories')?.hidden, entree = source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0);
+    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, ...(offerts?.() ?? { offertA: avant.offertA ?? objet.offertA ?? [], offertParts: avant.offertParts ?? objet.offertParts }), ...(etat?.() ?? { partage: avant.partage, parts: avant.parts, nb: avant.nb, avecQui: avant.avecQui }), entree, ...(entree ? { compte: false } : {}),
       personnes: choisis.length ? choisis : avant.personnes ?? [objet.personne].filter(Boolean),
       ...(classee ? { categorie: form.querySelector('[name=categorie]:checked').value, sous: form.querySelector('[name=sous]:checked')?.value ?? '' } : { categorie: avant.categorie, sous: avant.sous }) };
     await enDouceur(form, () => ouvrirType(svg, type, apres, type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } }));

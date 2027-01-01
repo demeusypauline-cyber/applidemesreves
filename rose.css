@@ -12,7 +12,7 @@
 [data-sphere]:is([data-sphere="journal"], [data-sphere="methode-des-j"], [data-sphere="finances"], [data-sphere="cinematheque"]) { --teinte: #AE1754; --teinte-haut: #D42A72; }
 
 /* Les couleurs des données : graphiques, étiquettes, pastilles. Jamais pour un bouton ni un fond, qui restent roses. */
-:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; --d-sortie: #C4231B; --d-attention: #8A5A00; }
+:root { --d-corail: #FF8A5B; --d-miel: #F2B632; --d-menthe: #2FB391; --d-ciel: #4AA3F0; --d-lavande: #9B7BF0; --d-lavande-pale: #CFE6FC; --saison-ete: #F9DC6B; --d-entree: #0F7A5E; --d-sortie: #C4231B; --d-attention: #8A5A00; --d-du: #1463AE; }
 
 :is(#s #s #s #s #s #s #s, :root)[data-style="spotify"] {
   /* ---------- La base ---------- */
@@ -228,10 +228,14 @@
   & .fi-pointer { position: absolute; inset-block: 0; inset-inline-end: 0; display: flex; align-items: center; pointer-events: none; } & .fi-pointer > b { visibility: hidden; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
   & .fi-pointer > button:not(#s#s) { pointer-events: auto; display: grid; place-items: center; inline-size: 44px !important; block-size: 44px !important; min-inline-size: 0 !important; min-block-size: 0 !important; padding: 0 !important; margin-inline-end: -4px !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--sp-doux) !important; } & .fi-pointer svg:not(#s#s) { inline-size: 16px !important; block-size: 16px !important; stroke-width: 1.5 !important; color: var(--sp-doux) !important; stroke: var(--sp-doux) !important; }
   & .fi-choix .fi-pointer { display: none; }
+  /* une somme partagée : ce qu'on me doit en bleu + ma part en rouge ; trop longue pour le téléphone, elle passe sur deux lignes */
+  & .fi-jour .fi-detail:not(#s#s) { flex: none; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: .3em; color: var(--sp-doux) !important; line-height: 1.3; } & .fi-detail > *:not(#s) { white-space: nowrap; } & .fi-detail :is(.fi-du, .fi-mien):not(#s#s) { font-style: normal; } & .fi-detail .fi-du:not(#s#s) { color: var(--d-du) !important; } & .fi-detail .fi-mien:not(#s#s) { color: var(--d-sortie) !important; } & .fi-detail .fi-mien svg:not(#s#s) { inline-size: 14px !important; block-size: 14px !important; margin-inline-end: 3px; vertical-align: -1px; color: var(--d-sortie) !important; stroke: var(--d-sortie) !important; } & .fi-detail .fi-fait:not(#s#s) { margin-inline-end: 2px; }
+  @media (max-width: 600px) { & .fi-jour .fi-detail:not(#s#s) { max-inline-size: 176px; } }
   & .fi-fait:not(#s#s) { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; margin-inline-end: 6px; border-radius: 50%; background: var(--d-menthe) !important; vertical-align: -4px; } & .fi-fait:not(#s#s) svg { inline-size: 14px !important; block-size: 14px !important; stroke-width: 3 !important; color: #240612 !important; stroke: #240612 !important; }
   & .fi-rendre { display: grid; gap: 14px; justify-items: start; } & .fi-rendre-plus { display: grid; gap: 14px; inline-size: 100%; } & .fi-rendre-plus[hidden] { display: none; }
   & .fi-rendre .gr-puce:not(#s#s) { min-block-size: 44px; padding-inline: 16px; } & .fi-rendre .gr-puce:not(#s#s) span { display: inline-flex; align-items: center; gap: 8px; } & .fi-rendre .gr-puce:not(#s#s) svg { inline-size: 18px; block-size: 18px; }
   & .fi-rendre .gr-puce:not(#s#s):has(input:checked) { background: var(--d-menthe) !important; color: #240612 !important; } & .fi-rendre .gr-puce:not(#s#s):has(input:checked) :is(span, svg) { color: #240612 !important; }
+  & .fi-arrivees { display: grid; gap: 12px; margin-block-start: 12px; } & .fi-arrivees[hidden]:not(#s) { display: none !important; }
   & .fi-parts-rendre .fi-parts-liste li { grid-template-columns: minmax(0, 1fr) 5.5rem 44px 44px; gap: 4px; } & .fi-coche:not(#s#s)[aria-pressed="true"] { background: var(--d-menthe) !important; border-radius: 50% !important; } & .fi-coche:not(#s#s)[aria-pressed="true"] svg { color: #240612 !important; stroke: #240612 !important; }
   /* ---------- La page d'une personne : à rendre d'abord, ce qui est remboursé est replié ---------- */
   & .fi-rendus summary { display: flex; align-items: center; gap: 8px; min-block-size: 48px; cursor: pointer; list-style: none; font-weight: 700; } & .fi-rendus summary::-webkit-details-marker { display: none; } & .fi-rendus summary small { color: var(--sp-doux); font-weight: 600; } & .fi-rendus summary svg { inline-size: 20px; block-size: 20px; margin-inline-start: auto; transition: transform .2s; } & .fi-rendus:not([open]) summary svg { transform: rotate(180deg); }
@@ -241,7 +245,7 @@
   & .fi-choix:not(#s) { padding-block-end: 150px !important; }
 }
 /* l'argent reçu : un vert lisible sur chaque fond */
-:root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; } }
+:root[data-theme="sombre"] { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; --d-du: var(--d-ciel); } @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --d-entree: #2FB391; --d-sortie: #FF7D6E; --d-attention: #F2B632; --d-du: var(--d-ciel); } }
 
 /* Ce qui est caché ne se voit jamais, quelle que soit la règle d'affichage (31 décembre 2026 : un groupe de sphères replié restait affiché, tout écrasé) */
 [hidden]:not(#s#s#s#s#s#s#s#s#s#s#s#s) { display: none !important; }
