@@ -15,6 +15,8 @@ import { charger, auj, listeArticles } from './finances.js';
 const ecrire = (n) => String(Math.round(n * 1000) / 1000).replace('.', ',');
 // Ce que seules les anciennes fiches portaient
 const ANCIEN = Object.fromEntries(['sens', 'personne', 'personnes', 'qui', 'recuDe', 'compte', 'avec', 'pour', 'partDe', 'nb', 'mien', 'avecQui', 'offertA', 'offertParts', 'rendre', 'fige'].map((k) => [k, undefined]));
+// Je ne participe que si je me coche (Pauline, 1er janvier 2027) : pas cochée, ma part est écrite à 0.
+export const jeParticipe = (x) => !x.fixe || nombre(x.part) > 0;
 // Une phrase (« repas avancé par Alix de 11 € ») ou un autre type déjà rempli, en lignes. J'ai payé, sauf si je dois
 export function lignesDepart(lu = {}) {
   const montant = nombre(lu.montant), gens = (lu.personnes?.length ? lu.personnes : [lu.personne]).filter(Boolean), l = lu.lignes?.map((x) => ({ ...x }));
@@ -22,7 +24,7 @@ export function lignesDepart(lu = {}) {
   const neuve = (personne, paye, fixe = false) => ({ id: personne === MOI ? MOI : nouvelId(), personne, paye, part: 0, fixe });
   if (lu.sens === 'dois' && gens.length) return [neuve(MOI, 0), neuve(gens[0], montant, true)];
   const offerts = lu.offertA ?? [], parts = lu.offertParts;   // une dépense dont j'offrais une partie
-  return [neuve(MOI, montant, lu.sens === 'doit' || (offerts.length > 0 && !parts)), ...offerts.map((p) => ({ ...neuve(p, 0, !!parts), part: (parts?.find((x) => x.personne === p)?.k ?? 0) * montant, offert: true })), ...gens.filter((p) => !offerts.includes(p)).map((p) => neuve(p, 0))];
+  return [neuve(MOI, montant, !montant || lu.sens === 'doit' || (offerts.length > 0 && !parts)), ...offerts.map((p) => ({ ...neuve(p, 0, !!parts), part: (parts?.find((x) => x.personne === p)?.k ?? 0) * montant, offert: true })), ...gens.filter((p) => !offerts.includes(p)).map((p) => neuve(p, 0))];
 }
 
 // d : un tricount, ou un ancien prêt, emprunt ou partage, montré dans le tableau sans rien changer tant que je ne touche à rien
@@ -38,7 +40,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
       const refus = (texte) => { f.dataset.refus = '1'; informer(texte); return false; }, t = Date.now(), seul = !l.some((x) => x.personne !== MOI);
       if (d && !remplace && empreinte() === depart) return undefined;
       let b = bilan({ lignes: l }); if (!(b.total > 0)) return f.dataset.croix ? false : refus('Écris qui a dépensé');   // la croix d'un tableau vide ferme sans rien dire
-      if (Math.abs(b.ecart) > 0.002) return refus('Les parts ne font pas le total'); if (!b.paye && !b.depense && !b.gens.length) return refus('Il n’y a rien pour toi dans ce tricount');
+      if (seul && !jeParticipe(l[0])) return refus('Coche « Moi » ou ajoute quelqu’un'); if (Math.abs(b.ecart) > 0.002) return refus('Les parts ne font pas le total'); if (!b.paye && !b.depense && !b.gens.length) return refus('Il n’y a rien pour toi dans ce tricount');
       for (const x of l) if (x.personne.startsWith('nouveau:')) x.personne = (await (await import('../relations/contacts.js')).contactDeNom(x.personne.slice(8)))?.id ?? '';
       b = bilan({ lignes: l });   // avec les contacts créés
       const racine = d ? await brute(d) : base(remplace), note = f.note.value.trim(), choix = categorieChoisie(f), avant = remplace ? [remplace.d, ...remplace.liees.filter((x) => x.avec)] : natif ? [fiche] : d ? [v] : [], enBtc = avant.length && avant.every((x) => nombre(x.btc)) ? avant.reduce((s, x) => s + nombre(x.btc), 0) / avant.reduce((s, x) => s + nombre(x.montant), 0) * b.total : undefined;
@@ -60,7 +62,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
   const coche = (x, i, quoi, icone, nom) => `<button type="button" class="gr-icone gr-icone-discrete fi-coche" data-${quoi}="${i}" aria-pressed="${!!x[quoi]}" aria-label="${nom}" title="${nom}">${svg(icone)}</button>`;
   const dessiner = () => {
     const seul = l.length < 2; f.querySelector('.fi-tri').classList.toggle('fi-tri-seul', seul);
-    table.innerHTML = `<div role="row" class="fi-tri-tete"><span role="columnheader">Qui</span><span role="columnheader">Dépensé</span><span role="columnheader">Sa part</span><span role="columnheader" class="fi-tri-t">Tampon</span><span role="columnheader">Offrir</span></div>${l.map((x, i) => { const nom = echapper(nomDe(x.personne)), moi = x.personne === MOI; return `<div role="row" data-i="${i}"><span role="cell" class="fi-tri-nom">${moi ? '<b>Moi</b>' : `<button type="button" data-sans="${i}" aria-label="Retirer ${nom}" title="Retirer ${nom}"><b>${echapper(prenom(x))}</b>${svg('fermer')}</button>`}</span>
+    table.innerHTML = `<div role="row" class="fi-tri-tete"><span role="columnheader">Qui</span><span role="columnheader">Dépensé</span><span role="columnheader">Sa part</span><span role="columnheader" class="fi-tri-t">Tampon</span><span role="columnheader">Offrir</span></div>${l.map((x, i) => { const nom = echapper(nomDe(x.personne)), moi = x.personne === MOI; return `<div role="row" data-i="${i}"><span role="cell" class="fi-tri-nom">${moi ? `<button type="button" class="fi-moi" data-moi aria-pressed="${jeParticipe(x)}" aria-label="Je participe" title="Je participe"><i>${svg('coche')}</i><b>Moi</b></button>` : `<button type="button" data-sans="${i}" aria-label="Retirer ${nom}" title="Retirer ${nom}"><b>${echapper(prenom(x))}</b>${svg('fermer')}</button>`}</span>
       <input data-paye inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Dépensé par ${nom}" value="${nombre(x.paye) ? ecrire(nombre(x.paye)) : ''}"><input data-part inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Part de ${nom}" value="">${moi ? '<span class="fi-tri-t"></span><span></span>' : `<span class="fi-tri-t">${coche(x, i, 'tampon', 'tampon', `J’avance la part de ${nom}`)}</span>${coche(x, i, 'offert', 'cadeau', `J’offre sa part à ${nom}`)}`}</div>`; }).join('')}<div role="row" class="fi-tri-total"><span role="cell">Total</span><b role="cell"></b><b role="cell"></b><span class="fi-tri-t"></span><span></span></div>`;
     suivre();
   };
@@ -69,7 +71,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
     const b = bilan({ lignes: l }), { lignes: p } = repartirParts(l); let tampons = false;
     table.querySelectorAll('[data-i]').forEach((li) => { const i = Number(li.dataset.i), c = li.querySelector('[data-part]'); if (!l[i]) return; if (document.activeElement !== c || !l[i].fixe) c.value = b.total || l[i].fixe ? ecrire(p[i].part) : ''; c.classList.toggle('fi-ecrite', !!l[i].fixe);
       const t = li.querySelector('[data-tampon]'), oui = avancable(l[i], b); if (t) { t.hidden = !oui; if (!oui) { l[i].tampon = false; t.setAttribute('aria-pressed', 'false'); } tampons ||= oui; } });
-    f.querySelector('.fi-tri').classList.toggle('fi-tri-avances', tampons);
+    f.querySelector('.fi-tri').classList.toggle('fi-tri-avances', tampons); table.querySelector('[data-moi]')?.setAttribute('aria-pressed', jeParticipe(l.find((x) => x.personne === MOI)));
     const [a, z] = table.querySelectorAll('.fi-tri-total b'); a.textContent = `${ecrire(b.total)} €`; z.textContent = `${ecrire(b.total - b.ecart)} €`; z.toggleAttribute('data-faux', Math.abs(b.ecart) > 0.002);
     const html = b.gens.map(({ ligne, sens, montant }) => { const i = l.findIndex((x) => x.id === ligne.id), x = l[i], nom = echapper(nomDe(x.personne)), deja = x.rendu.e && !x.rendu.e.fini && x.rendu.e.rendu > 0 ? ` <small>${ecrire(x.rendu.e.rendu)} € déjà rendus</small>` : ''; return `<li data-sens="${sens}"><span>${sens === 'doit' ? `${nom} me doit` : `Je dois à ${nom}`}${deja}</span><b>${ecrire(montant)} €</b><button type="button" class="gr-icone gr-icone-discrete fi-coche" data-rendu="${i}" aria-pressed="${x.rendu.oui}" aria-label="Remboursé : ${nom}" title="Remboursé">${svg('coche')}</button></li>${x.rendu.oui ? `<li class="fi-rendu-plus" data-de="${i}"><div class="fi-dates"><label class="gr-champ">Rendu le<input name="rendule-${i}" type="date" value="${x.rendu.date}"></label>${reels.length > 1 ? champCompte(reels, x.rendu.sur || f.sur?.value, `rendusur-${i}`, 'Rendu sur') : ''}</div></li>` : ''}`; }).join('');
     if (dus.dataset.vu !== html) { dus.dataset.vu = html; dus.innerHTML = html; } dus.hidden = !html;
@@ -78,7 +80,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
   f.qui.addEventListener('change', () => { const p = f.qui.value; if (!p) return; if (!l.some((x) => x.personne === p)) l.push({ id: nouvelId(), personne: p, paye: 0, part: 0, fixe: false, rendu: { oui: false, date: auj(), sur: '' } }); f.qui.value = ''; dessiner(); });
   table.addEventListener('input', (e) => { e.stopPropagation(); const x = l[e.target.closest('[data-i]')?.dataset.i]; if (!x) return; if ('paye' in e.target.dataset) x.paye = nombre(e.target.value); else { x.fixe = !!e.target.value.trim(); x.part = nombre(e.target.value); } if (!x.fixe && 'part' in e.target.dataset) { const garde = e.target; suivre(); garde.value = ''; return; } suivre(); });
   table.addEventListener('focusout', () => suivre());
-  table.addEventListener('click', (e) => { const sans = e.target.closest('[data-sans]'), t = e.target.closest('[data-tampon]'), o = e.target.closest('[data-offert]'); if (sans) { l.splice(Number(sans.dataset.sans), 1); dessiner(); return; }
+  table.addEventListener('click', (e) => { const sans = e.target.closest('[data-sans]'), t = e.target.closest('[data-tampon]'), o = e.target.closest('[data-offert]'); if (e.target.closest('[data-moi]')) { const x = l.find((y) => y.personne === MOI); x.fixe = jeParticipe(x); x.part = 0; suivre(); return; } if (sans) { l.splice(Number(sans.dataset.sans), 1); dessiner(); return; }
     const x = l[(t ?? o)?.dataset[t ? 'tampon' : 'offert']]; if (!x) return; const quoi = t ? 'tampon' : 'offert'; x[quoi] = !x[quoi]; if (quoi === 'offert' && x.offert) x.tampon = false; (t ?? o).setAttribute('aria-pressed', x[quoi]); suivre(); });
   dus.addEventListener('click', (e) => { const r = e.target.closest('[data-rendu]'); if (!r) return; const x = l[r.dataset.rendu]; x.rendu.oui = !x.rendu.oui; suivre(); });
   dus.addEventListener('change', (e) => { const x = l[e.target.closest('[data-de]')?.dataset.de]; if (!x) return; if (e.target.type === 'date') x.rendu.date = e.target.value || auj(); else x.rendu.sur = e.target.value; });
