@@ -3,6 +3,7 @@
 import { echapper, annulable } from '../garde-robe/commun.js';
 import { enregistrerObjet, supprimerObjet, nouvelId, tousLesObjets } from '../garde-robe/donnees.js';
 import { nombre, repartir } from './comptes.js';
+import { lignesDe } from './tableau.js';
 import { maintenant, champCompte } from './argent.js';
 import { BITCOIN, bitcoinsPour, bitcoinsRendus } from './bitcoin.js';
 import { charger, auj } from './finances.js';
@@ -64,7 +65,7 @@ export function brancherRendu(form, e, { du = () => nombre(form.montant.value), 
 // La fiche telle qu'elle est rangée : pour la remettre après une suppression, avec ses euros du premier jour
 export const brute = async (x) => (await tousLesObjets()).find((o) => o.id === x.id) ?? x;
 // Supprimer un prêt emporte ses remboursements : sinon ils resteraient seuls dans la liste
-export const avecRendus = async (fiches) => { const ids = new Set(fiches.map((x) => x.id)), tous = await tousLesObjets(); return [...fiches.map((x) => tous.find((o) => o.id === x.id) ?? x), ...tous.filter((o) => !o.supprime && o.nature === 'reglement' && ids.has(o.dette))]; };
+export const avecRendus = async (fiches) => { const ids = new Set(fiches.flatMap((x) => [x.id, ...lignesDe(x)])), tous = await tousLesObjets(); return [...fiches.map((x) => tous.find((o) => o.id === x.id) ?? x), ...tous.filter((o) => !o.supprime && o.nature === 'reglement' && ids.has(o.dette))]; };
 export async function supprimerDettes(fiches, nom, svg, apres) {
   const l = await avecRendus(fiches); for (const x of l) await supprimerObjet(x.id);
   annulable(`Supprimé : ${nom}`, svg, async () => { for (const x of l) await enregistrerObjet({ ...x, modifie: Date.now() }); apres(); }, 5000);

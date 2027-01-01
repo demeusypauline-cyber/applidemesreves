@@ -97,9 +97,9 @@ export function convertir(T, cats, choix, aujourdhui) {
 }
 // Ce qui est déjà dans l'appli : un import refait n'ajoute que le nouveau, et une ligne que j'avais notée à la main (même jour, même montant, même nom) n'est pas doublée
 export function trier(fiches, objets) {
-  const par = new Map(objets.map((o) => [o.id, o])), encore = fiches.some((f) => par.has(f.id) && !par.get(f.id).supprime), miennes = objets.filter((o) => !o.supprime && !String(o.id).startsWith('cashew-') && ['depense', 'revenu', 'dette', 'offert', 'abonnement'].includes(o.nature)), double = new Set(), oubli = new Set();
+  const par = new Map(objets.map((o) => [o.id, o])), encore = fiches.some((f) => par.has(f.id) && !par.get(f.id).supprime), miennes = objets.filter((o) => !o.supprime && !String(o.id).startsWith('cashew-') && ['depense', 'revenu', 'dette', 'tricount', 'offert', 'abonnement'].includes(o.nature)), double = new Set(), oubli = new Set();
   const l = fiches.filter((f) => { if (par.has(f.id) && (encore || !par.get(f.id).supprime)) return false;
-    const m = miennes.find((o) => !double.has(o) && o.nature === f.nature && (f.nature === 'abonnement' ? plat(o.nom) === plat(f.nom) : o.date === f.date && Math.abs(nombre(o.montant) - f.montant) < 0.005 && (plat(o.note) === plat(f.note) || partage(mots(o.note), mots(f.note))))); if (!m) return true; double.add(m); oubli.add(f.id); return false; });
+    const m = miennes.find((o) => !double.has(o) && (o.nature === f.nature || (o.nature === 'tricount' && ['depense', 'dette'].includes(f.nature))) && (f.nature === 'abonnement' ? plat(o.nom) === plat(f.nom) : o.date === f.date && Math.abs(nombre(o.montant) - f.montant) < 0.005 && (plat(o.note) === plat(f.note) || partage(mots(o.note), mots(f.note))))); if (!m) return true; double.add(m); oubli.add(f.id); return false; });
   return { neuves: l.filter((f) => !f.dette || !oubli.has(f.dette)), doubles: double.size };
 }
 

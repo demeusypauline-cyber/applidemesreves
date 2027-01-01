@@ -47,7 +47,7 @@ export function preparerFenetre(id) {
           if ([...f.elements].filter((x) => x.willValidate && !x.checkValidity()).every((x) => !String(x.value ?? '').trim())) { d.close(); return; }
           f.reportValidity(); return;
         }
-        delete f.dataset.refus; f.requestSubmit();
+        delete f.dataset.refus; f.dataset.croix = '1'; f.requestSubmit(); delete f.dataset.croix;
         if (f.dataset.refus && !f.dataset.averti) { f.dataset.averti = '1'; return; }   // il manque quelque chose : un message le dit, la saisie n'est pas perdue ; la croix une seconde fois ferme
         if (d.open) d.close();
       } else d.close();

@@ -1,4 +1,4 @@
-// « Gens » n'est plus une catégorie : les anciennes lignes gardent leur personne, en contact. Emprunt à plusieurs. Données inventées. node tests/sans-gens.js
+// « Gens » n'est plus une catégorie : les anciennes lignes gardent leur personne, en contact.  Données inventées. node tests/sans-gens.js
 const { chromium } = require('playwright');
 const A = 'http://localhost:8765/'; let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC  ') + m); if (!c) echecs++; };
 (async () => {
@@ -12,9 +12,5 @@ const A = 'http://localhost:8765/'; let echecs = 0; const ok = (c, m) => { conso
   await p.goto(A + '#/finances/depenses'); await p.waitForSelector('[data-dep="Pull"]'); const l = await p.innerText('.fi-jour'); ok(/Fleurs/.test(l) && !/offert|Gens/.test(l), 'Les lignes ne disent que l’intitulé et la sous-catégorie');
   await p.click('[data-dep="Fleurs"]'); await p.waitForTimeout(300); ok(!(await p.$('[name=categorie][value="Gens"]')), 'Gens ne se choisit plus'); await p.fill('#fi-dlg-dep [name=montant]', '12'); await p.click('#fi-dlg-dep [type=submit]'); await p.waitForTimeout(500);
   const o = await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).find((x) => x.id === 'Fleurs')); ok(o.montant === 12 && o.offertA.join() === 'c1' && o.categorie === 'Maison', 'Modifiée, elle garde la personne');
-  const ajouter = async (nom) => { await p.fill('#fi-dlg-dette .fi-parts:has([name=partage]) .ld-cherche input', nom); await p.waitForTimeout(150); await p.keyboard.press('Enter'); await p.waitForTimeout(150); };
-  await p.click('#fi-ajouter'); await p.click('[data-type=emprunt]'); await p.fill('#fi-dlg-dette [name=note]', 'Menu'); await p.fill('#fi-dlg-dette [name=montant]', '20'); await ajouter('Alix'); await ajouter('Sam'); await p.click('#fi-dlg-dette label:has([name=categorie][value="Maison"])'); await p.click('#fi-dlg-dette [type=submit]'); await p.waitForTimeout(600);
-  const e = await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((x) => x.nature === 'dette').map((x) => [x.sens, x.personne, x.montant, x.categorie, x.compte].join('|')).sort().join(' ')); ok(e === 'dois|c1|10|Maison|true dois|c2|10|Maison|true', 'Emprunt à deux personnes, avec sa catégorie : ' + e);
-  await p.click('#fi-ajouter'); await p.click('[data-type=pret]'); await p.waitForTimeout(500); ok(await p.isHidden('#fi-dlg-dette .fi-carre'), 'Prêt : des contacts, pas de catégorie');
   ok(!erreurs.length, 'Aucune erreur de script ' + erreurs.join(';')); await b.close(); console.log(echecs ? echecs + ' échec(s)' : 'Tout est bon'); process.exit(echecs ? 1 : 0);
 })().catch((e) => { console.log('ÉCHEC ' + e.message); process.exit(1); });

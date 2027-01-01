@@ -73,6 +73,7 @@ export const icones = {
   pret: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M12 18h-7a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4.5" /> <path d="M18 12h.01" /> <path d="M6 12h.01" /> <path d="M16 19h6" /> <path d="M19 16l3 3l-3 3" />', // cash-banknote-move
   billets: '<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8" /> <path d="M18 12h.01" /> <path d="M6 12h.01" />', // cash-banknote
   gens: '<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />', // users
+  tampon: '<path d="M21 17.85h-18c0 -4.05 1.421 -4.05 3.79 -4.05c5.21 0 1.21 -4.59 1.21 -6.8a4 4 0 1 1 8 0c0 2.21 -4 6.8 1.21 6.8c2.369 0 3.79 0 3.79 4.05" /> <path d="M5 21h14" />', // rubber-stamp
   carteBancaire: '<path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8" /> <path d="M3 10l18 0" /> <path d="M7 15l.01 0" /> <path d="M11 15l2 0" />', // credit-card
   voiture: '<path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-6l2 -5h9l4 5h1a2 2 0 0 1 2 2v4h-2m-4 0h-6m-6 -6h15m-6 0v-5" />', // car
   assiette: '<path d="M4 3h8l-1 9h-6l-1 -9" /> <path d="M7 18h2v3h-2l0 -3" /> <path d="M20 3v12h-5c-.023 -3.681 .184 -7.406 5 -12" /> <path d="M20 15v6h-1v-3" /> <path d="M8 12l0 6" />', // tools-kitchen

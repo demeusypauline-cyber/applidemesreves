@@ -24,7 +24,7 @@ const routeDe = (o) => {
     case 'envie-idee': return ['#/relations/wishlist', 'Wishlist'];
     case 'recette': return ['#/maison/repas', 'Recettes'];
     case 'article': return ['#/maison/courses', 'Courses'];
-    case 'depense': case 'revenu': case 'dette': case 'virement': case 'reglement': case 'correction': return ['#/finances/depenses', 'Transactions'];
+    case 'depense': case 'revenu': case 'dette': case 'tricount': case 'virement': case 'reglement': case 'correction': return ['#/finances/depenses', 'Transactions'];
     case 'offert': return ['#/relations/wishlist', 'Cadeaux'];
     case 'abonnement': return ['#/finances/abonnements', 'Abonnements'];
     case 'epargne': return ['#/finances/epargne', 'Épargne'];
@@ -39,7 +39,7 @@ const routeDe = (o) => {
     default: return null;
   }
 };
-const ARGENT = new Set(['depense', 'revenu', 'dette', 'virement', 'reglement', 'correction']);
+const ARGENT = new Set(['depense', 'revenu', 'dette', 'tricount', 'virement', 'reglement', 'correction']);
 const nomDe = (o) => (o.nature === 'contact' ? [o.prenom, o.nom].filter(Boolean).join(' ') || o.surnom : null) ?? o.nom ?? o.titre ?? o.destination ?? o.prenom ?? o.intitule ?? (ARGENT.has(o.nature) && o.nature !== 'revenu' ? o.note || o.categorie : o.nature === 'revenu' ? o.note || 'Argent reçu' : null) ?? o.texte?.slice(0, 40) ?? '';
 const texteDe = (o) => Object.values(o).filter((v) => typeof v === 'string' && !v.startsWith('data:')).join(' ').toLowerCase();
 const sans = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

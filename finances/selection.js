@@ -29,14 +29,14 @@ export function brancherSelection(conteneur, svg, tout) {
   const lot = async (garder = () => true) => (await tousLesObjets()).filter((o) => !o.supprime && (choisis.has(o.id) || (o.nature === 'dette' && (choisis.has(o.avec) || choisis.has(o.pour)))) && garder(o));   // les parts avancées suivent leur dépense
   const finir = (avant, texte) => { choisis = null; tout().redessiner(); annulable(texte, svg, async () => { for (const o of avant) await enregistrerObjet({ ...o, modifie: Date.now() }); tout().redessiner(); }, 5000); };
   const changer = async (garder, nouveau, texte, rien) => { const l = await lot(garder); if (!l.length) return void informer(rien); const t = Date.now(); for (const o of l) await enregistrerObjet({ ...o, ...nouveau, modifie: t }); finir(l, texte); };
-  const classable = (o) => ['depense', 'revenu'].includes(o.nature) || (o.nature === 'dette' && o.sens !== 'doit' && !o.avec && !o.pour);
+  const classable = (o) => ['depense', 'revenu', 'tricount'].includes(o.nature) || (o.nature === 'dette' && o.sens !== 'doit' && !o.avec && !o.pour);
   const actions = {
     fermer,
     tout: () => { choisis = new Set(montants.keys()); appliquer(); },   // proposé au premier choix, quand toute la liste est affichée (après une recherche, par exemple)
     rendre: () => rendre(true), derendre: () => rendre(false),
     categorie: async () => { const { donnees: { cats } } = tout(), v = (await lot(classable))[0]; if (!v) return informer(AILLEURS);
       fenetre(svg, 'fi-dlg-lot', 'Catégorie', choixCategorie(svg, cats, v.categorie || 'Manger', v.sous), { apres: () => {}, enregistrer: (f) => changer(classable, categorieChoisie(f), 'Catégorie changée', AILLEURS) }); brancherCategorie(document.querySelector('#fi-dlg-lot form'), cats); },
-    compte: async () => { const { donnees: { comptes } } = tout(), a = (o) => ['depense', 'revenu', 'dette'].includes(o.nature), v = (await lot(a))[0]; if (!v) return informer(AILLEURS);
+    compte: async () => { const { donnees: { comptes } } = tout(), a = (o) => ['depense', 'revenu', 'dette', 'tricount'].includes(o.nature), v = (await lot(a))[0]; if (!v) return informer(AILLEURS);
       fenetre(svg, 'fi-dlg-lot', 'Compte', champCompte(comptes, v.sur || undefined), { apres: () => {}, enregistrer: (f) => changer(a, { sur: f.sur.value }, 'Compte changé', AILLEURS) }); },
     supprimer: async () => { const l = await lot(), n = l.filter((o) => choisis.has(o.id)).length; if (!n) return void informer(AILLEURS); const ote = await avecRendus(l); for (const o of ote) await supprimerObjet(o.id); finir(ote, n > 1 ? `${n} transactions supprimées` : 'Transaction supprimée'); },
   };

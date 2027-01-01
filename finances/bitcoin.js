@@ -21,7 +21,7 @@ async function lirePasse() { try { const l = Object.values((await demander(PASSE
 // ---------- Une transaction écrite en bitcoins suit le cours, même enregistrée (Pauline, 31 décembre 2026) ----------
 // « btc » : la quantité écrite. « montant » : ses euros le jour où je l'ai écrite, ce qui a vraiment bougé sur un compte en euros.
 // À la lecture seulement, « montant » devient la valeur du moment et « fige » garde les euros écrits. Ce qui m'a été rendu ne bouge plus : seul le reste d'un prêt suit le cours.
-const SUIT = ['depense', 'revenu', 'dette', 'virement', 'correction'], arrondi = (n, p) => Math.round(n * p) / p;
+const SUIT = ['depense', 'revenu', 'dette', 'tricount', 'virement', 'correction'], arrondi = (n, p) => Math.round(n * p) / p;
 export const suitLeCours = (o) => !o.supprime && !!nombre(o.btc) && SUIT.includes(o.nature);
 const prixDe = (d) => dernierCours()?.prix || (nombre(d.fige ?? d.montant) / nombre(d.btc)) || 0;
 export const bitcoinsRendus = (d, r) => nombre(r.btc) || nombre(r.montant) / (nombre(d.fige ?? d.montant) / nombre(d.btc) || 1);
@@ -103,7 +103,6 @@ export function montantEcrit(form, avant) {
   if (nombre(avant?.btc) && (q ? Math.abs(q - nombre(avant.btc)) < 1.1e-8 : form.montant.value === form.montant.dataset.depart)) return garde();
   return { montant: nombre(form.montant.value), btc: q || undefined, fige: undefined };
 }
-export const partEcrite = (u, k, montant) => (u.btc ? { montant: arrondi(u.montant * k, 1e6), btc: u.btc * k, fige: undefined } : { montant, btc: undefined, fige: undefined });
 const nommer = (b, nom) => { b.title = nom; b.setAttribute('aria-label', nom); };
 
 // ---------- En direct ----------

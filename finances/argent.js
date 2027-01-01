@@ -35,20 +35,23 @@ export function brancherComptes(conteneur, svg, tout, apres) {
 // ---------- Un compte : son solde et ses gestes ----------
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
 // Le type d'une ligne de Transactions : une flèche dans un rond de couleur, sur l'icône de la catégorie ; rien pour une simple dépense
-const TYPE = { revenu: ['Revenu', 'entree'], emprunt: ['Emprunt', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'] };
-export const typeDe = (d) => (d.recu ? 'revenu' : d.dette ? 'emprunt' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'pret' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'pret') : d.genre);
+const TYPE = { tricount: ['Tricount', 'gens'], revenu: ['Revenu', 'entree'], emprunt: ['À rendre', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'] };
+export const typeDe = (d) => (d.tri ? 'tricount' : d.recu ? 'revenu' : d.dette ? 'tricount' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'tricount' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'tricount') : d.genre);   // les anciens prêts et partages s'ouvrent en tricount ; emprunt : de l'argent reçu, à rendre
 // La case à gauche : l'icône de la catégorie et son rond ; sans catégorie, la flèche seule ; un cadeau quand j'ai tout offert (Pauline, 1er janvier 2027)
 export const caseCadeau = (svg) => `<span class="fi-case" role="img" aria-label="Offert" title="Offert" style="--c:var(--d-lavande)">${svg('cadeau')}</span>`;
+// Ce que je prête n'a pas de catégorie : le logo d'un prêt
+export const casePret = (svg) => `<span class="fi-case" role="img" aria-label="Prêté" title="Prêté" style="--c:var(--d-ciel)">${svg('pret')}</span>`;
 export function caseType(svg, cats, d) {
   const t = typeDe(d), [nom, fleche] = TYPE[t] ?? [], rond = (cl) => `<i class="${cl}" role="img" aria-label="${nom}" title="${nom}">${svg(fleche)}</i>`;
+  if (d.prete) return `<span class="fi-tete" data-genre="${t}">${casePret(svg)}${t === 'tricount' ? rond('fi-genre') : ''}</span>`;
   return d.offerte || d.categorie || t === 'depense' ? `<span class="fi-tete" data-genre="${t}">${d.offerte ? caseCadeau(svg) : pastille(svg, cats, d.categorie || 'Autres achats', d.sous)}${nom ? rond('fi-genre') : ''}</span>` : `<span class="fi-tete" data-genre="${t}">${rond('fi-signe')}</span>`;
 }
 // Les deux textes d'une ligne : l'intitulé et la sous-catégorie, rien d'autre (Pauline, 31 décembre 2026). Sans intitulé : la personne, les deux comptes, ou la catégorie.
 export function textesLigne(d, { cats, qui, nomCompte, ici }) {   // ici : le portefeuille déjà choisi, inutile de le redire
   const vide = !d.note || ['Prêt', 'Emprunt', 'Remboursement', 'Virement'].includes(d.note), t = typeDe(d);
   const de = t === 'revenu' && enListe((d.recuDe ?? []).map(qui).filter(Boolean));   // sans intitulé : qui me l'a donné
-  const titre = (vide && (de || (t === 'virement' ? d.trajet?.map(nomCompte).filter(Boolean).join(' → ') : (d.mouvement || t === 'revenu') && qui(d.personne)))) || d.note || (d.categorie ? cats.nom(d.categorie) : TYPE[t]?.[0] ?? cats.nom('Autres achats'));
-  const sous = cats.nomSous(d.categorie, d.sous) || (d.categorie && d.categorie !== 'Autres achats' ? cats.nom(d.categorie) : '') || (t === 'correction' && d.sur !== ici && nomCompte(d.sur)) || ''; return [titre, sous === titre || sous === TYPE[t]?.[0] ? '' : sous];
+  const titre = (vide && (de || (t === 'tricount' && enListe((d.avecEux ?? []).map(qui).filter(Boolean))) || (t === 'virement' ? d.trajet?.map(nomCompte).filter(Boolean).join(' → ') : (d.mouvement || t === 'revenu') && qui(d.personne)))) || d.note || (d.categorie ? cats.nom(d.categorie) : TYPE[t]?.[0] ?? cats.nom('Autres achats'));
+  const sous = d.sansCategorie ? '' : cats.nomSous(d.categorie, d.sous) || (d.categorie && d.categorie !== 'Autres achats' ? cats.nom(d.categorie) : '') || (t === 'correction' && d.sur !== ici && nomCompte(d.sur)) || ''; return [titre, sous === titre || sous === TYPE[t]?.[0] ? '' : sous];
 }
 export async function ouvrirCompte(svg, id, apres) {
   const dlg = preparerFenetre('fi-dlg-compte'); dlg.setAttribute('aria-labelledby', 'fi-compte-t');   // les transactions ne sont pas ici : le bouton ouvre la liste des dépenses, filtrée sur ce compte
@@ -92,7 +95,7 @@ export function ouvrirVirement(svg, v, comptes, de, apres, { lu, remplace } = {}
 }
 
 // ---------- Le + : d'abord ce que c'est ----------
-export const TYPES = { depense: ['Dépense', 'ticket'], revenu: ['Revenu', 'billets'], emprunt: ['Emprunt', 'emprunt'], pret: ['Prêt', 'pret'] };
+export const TYPES = { depense: ['Dépense', 'ticket'], revenu: ['Revenu', 'billets'], tricount: ['Tricount', 'gens'] };
 export function choisirType(svg, types, choisir) {
   const dlg = preparerFenetre('fi-dlg-quoi'); dlg.setAttribute('aria-labelledby', 'fi-quoi-t');
   dlg.innerHTML = `<div class="gr-form">${entete(svg, 'fi-quoi-t', 'Ajouter')}<div class="fi-types">${types.map((t) => `<button type="button" class="fi-type" data-type="${t}">${svg(TYPES[t][1])}<span>${TYPES[t][0]}</span></button>`).join('')}</div></div>`;
