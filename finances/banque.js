@@ -39,6 +39,8 @@ function rangerMagasin(note, m, deviner, cats) {
   if (m.get(plat(note))?.categorie || cats.regles?.[plat(note)]) return deviner(note); const v = categorieMagasin(note); if (v !== 'Autre/') { const [categorie, sous] = couper(cats.deviner(v)); if (categorie !== FOURRE_TOUT) return { categorie, sous }; }
   const mots = note.split(' '); return deviner(mots.length > 1 ? mots.slice(0, -1).join(' ') : note);
 }
+// Je pointe une transaction arrivée seule : je l'ai vue, son logo s'en va. avantPointe : elle n'a pas changé pour autant.
+export async function pointerBanque(id) { const o = (await tousLesObjets()).find((x) => x.id === id && !x.supprime), t = Date.now(); if (o) await enregistrerObjet({ ...o, pointe: t, avantPointe: o.modifie, modifie: t }); }
 // Range ce que la banque envoie. Rend { ajoutees, rendues }.
 export async function rangerBanque(liste, reglage, attendues = true) {
   const tout = await charger(), tous = await tousLesObjets(), vifs = tous.filter((o) => !o.supprime), connus = new Set(tous.map((o) => o.id)), recus = new Set(liste.map((x) => 'banque-' + x.id)), t = Date.now(), fiches = []; let k = 0, rendues = 0;
@@ -50,7 +52,7 @@ export async function rangerBanque(liste, reglage, attendues = true) {
   const passeesLues = lues.filter((x) => !x.attente), attentes = lues.filter((x) => x.attente), suivies = vifs.filter((o) => o.nature === 'banque-attente'), closes = new Set(), cleJour = (x) => `${x.sur}|${x.montant}|${x.quand}`;
   const neuves = passeesLues.filter((x) => !connus.has(x.fiche) && !((n) => n > 0 && passees.set(x.passee, n - 1))(passees.get(x.passee) ?? 0)).sort((a, b) => a.date.localeCompare(b.date));
   // un paiement que j'avais déjà en attente vient de passer : la même ligne, telle que je l'ai laissée (même changée ou supprimée)
-  const parId = new Map(tous.map((o) => [o.id, o])), enCommun = (a, b) => { const m = new Set(a.split(' ')); return b.split(' ').filter((y) => y.length > 2 && m.has(y)).length; }, intacte = (s) => { const o = parId.get(s.fiche); return o && !o.supprime && o.nature === 'depense' && o.modifie === s.pose ? o : null; };
+  const parId = new Map(tous.map((o) => [o.id, o])), enCommun = (a, b) => { const m = new Set(a.split(' ')); return b.split(' ').filter((y) => y.length > 2 && m.has(y)).length; }, intacte = (s) => { const o = parId.get(s.fiche); return o && !o.supprime && o.nature === 'depense' && o.modifie === s.pose ? o : null; }, pointee = (s) => { const o = parId.get(s.fiche); return o && !o.supprime && o.nature === 'depense' && o.pointe && o.modifie === o.pointe && o.avantPointe === s.pose ? o : null; };
   const passer = (x, s) => { closes.add(s.id); const o = parId.get(s.fiche); poser(x, { nature: 'banque-vu', cle: o?.nature === 'banque-vu' ? o.cle : `depense|${s.fiche}|${s.sur}`, date: x.quand }); return s; };
   for (const memeNom of [true, false]) for (const x of neuves) {   // d'abord ceux du même magasin ; la banque écrit parfois un autre nom une fois le paiement passé
     if (x.fait) continue; const s = suivies.filter((s) => !closes.has(s.id) && s.sur === x.sur && Math.abs(s.montant - x.montant) < 0.005 && x.date >= s.date && ecart(s.date, x.quand) <= (memeNom ? 12 : 3) && (!memeNom || enCommun(s.mots, x.libelle))).sort((a, b) => ecart(a.date, x.quand) - ecart(b.date, x.quand))[0]; if (s) passer(x, s);
@@ -58,7 +60,7 @@ export async function rangerBanque(liste, reglage, attendues = true) {
   // le montant a changé entre-temps (essence, pourboire) : même jour, même magasin
   const restent = new Map(); for (const x of attentes) restent.set(cleJour(x), (restent.get(cleJour(x)) ?? 0) + 1);
   const disparues = suivies.filter((s) => { if (closes.has(s.id)) return false; const k = `${s.sur}|${s.montant}|${s.date}`, n = restent.get(k) ?? 0; if (n) restent.set(k, n - 1); return !n; });
-  for (const s of disparues) { const x = neuves.find((x) => !x.fait && x.sur === s.sur && x.montant < 0 && ecart(s.date, x.quand) <= 1 && enCommun(s.mots, x.libelle)); if (!x) continue; passer(x, s); const o = intacte(s); if (o) fiches.push({ ...o, montant: Math.abs(x.montant), modifie: t }); }
+  for (const s of disparues) { const x = neuves.find((x) => !x.fait && x.sur === s.sur && x.montant < 0 && ecart(s.date, x.quand) <= 1 && enCommun(s.mots, x.libelle)); if (!x) continue; passer(x, s); const o = intacte(s) ?? pointee(s); if (o) fiches.push({ ...o, montant: Math.abs(x.montant), pointe: undefined, avantPointe: undefined, modifie: t }); }   // déjà pointée : elle est à revoir
   // jamais passé au bout de dix jours : il a été annulé, la ligne s'en va si je n'y ai pas touché
   const annulees = attendues ? disparues.filter((s) => !closes.has(s.id) && s.date >= reglage.depuis && Object.values(reglage.comptes).includes(s.sur) && ecart(s.date, auj()) > 10) : []; for (const s of annulees) closes.add(s.id);
   // les nouveaux paiements en attente ; la banque peut en renuméroter un : il est reconnu à son jour et à son montant

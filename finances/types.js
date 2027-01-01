@@ -12,7 +12,7 @@ export const typeObjet = (o, liees = []) => (o.nature === 'depense' && liees.len
 // Virement n'est pas un type à choisir (Pauline, 31 décembre 2026) : il se fait depuis un compte ; seul un virement déjà noté le montre
 export const champType = (type, comptes) => `<label class="gr-champ">Type<select name="type" data-liste>${[...(type === 'correction' ? [type] : []), 'depense', 'revenu', 'emprunt', 'pret', ...(['reglement', 'virement'].includes(type) ? [type] : [])].map((t) => `<option value="${t}" data-icone="${ICONES[t]}"${t === type ? ' selected' : ''}>${NOMS[t]}</option>`).join('')}</select></label>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket
-export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}) } : { id: nouvelId(), cree: Date.now() });
+export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}), ...(r.d.pointe ? { pointe: r.d.pointe } : {}) } : { id: nouvelId(), cree: Date.now() });
 
 // d : la transaction ouverte ; remplace : un changement déjà commencé ; gens() : les personnes choisies dans la fenêtre
 export function brancherType(form, { svg, d, remplace, apres, gens, etat }) {
