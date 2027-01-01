@@ -192,7 +192,9 @@ export async function afficherDepenses(conteneur, svg) {
       conteneur.querySelectorAll('[data-revenu]').forEach((b) => { b.onclick = () => ouvrirRevenu(svg, revenus.find((r) => r.id === b.dataset.revenu), dessiner); });
       conteneur.querySelectorAll('[data-reglement]').forEach((b) => { b.onclick = () => ouvrirReglement(svg, donnees.reglements.find((r) => r.id === b.dataset.reglement), dessiner); });
       conteneur.querySelectorAll('[data-dette]').forEach((b) => { b.onclick = () => ouvrirDette(svg, dettes.find((d) => d.id === b.dataset.dette), dessiner); });
-      conteneur.querySelectorAll('[data-pointer]').forEach((b) => { b.onclick = async () => { b.disabled = true; await (await import('./banque.js')).pointerBanque(b.dataset.pointer); const li = b.closest('li'); li?.querySelector('.fi-place')?.remove(); b.closest('.fi-pointer').remove(); }; });
+      conteneur.querySelectorAll('[data-pointer]').forEach((b) => { b.onclick = async () => { b.disabled = true; const plus = await (await import('./banque.js')).pointerBanque(b.dataset.pointer);
+        for (const l of Object.values(donnees)) if (Array.isArray(l)) for (const o of l) if (o?.id === b.dataset.pointer) Object.assign(o, plus);   // la fenêtre s'ouvre sur ces fiches-là et les réenregistre en se fermant
+        const li = b.closest('li'); li?.querySelector('.fi-place')?.remove(); b.closest('.fi-pointer').remove(); }; });
       conteneur.querySelectorAll('[data-dep]').forEach((b) => { b.onclick = () => ouvrirDepense(svg, depenses.find((d) => d.id === b.dataset.dep), dessiner); });
       conteneur.querySelectorAll('[data-ajouter]').forEach((b) => { b.onclick = ajouter; });
     };

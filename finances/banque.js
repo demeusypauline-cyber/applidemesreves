@@ -40,7 +40,7 @@ function rangerMagasin(note, m, deviner, cats) {
   const mots = note.split(' '); return deviner(mots.length > 1 ? mots.slice(0, -1).join(' ') : note);
 }
 // Je pointe une transaction arrivée seule : je l'ai vue, son logo s'en va. avantPointe : elle n'a pas changé pour autant.
-export async function pointerBanque(id) { const o = (await tousLesObjets()).find((x) => x.id === id && !x.supprime), t = Date.now(); if (o) await enregistrerObjet({ ...o, pointe: t, avantPointe: o.modifie, modifie: t }); }
+export async function pointerBanque(id) { const o = (await tousLesObjets()).find((x) => x.id === id && !x.supprime), t = Date.now(); if (!o) return null; const plus = { pointe: t, avantPointe: o.modifie, modifie: t }; await enregistrerObjet({ ...o, ...plus }); return plus; }
 // Range ce que la banque envoie. Rend { ajoutees, rendues }.
 export async function rangerBanque(liste, reglage, attendues = true) {
   const tout = await charger(), tous = await tousLesObjets(), vifs = tous.filter((o) => !o.supprime), connus = new Set(tous.map((o) => o.id)), recus = new Set(liste.map((x) => 'banque-' + x.id)), t = Date.now(), fiches = []; let k = 0, rendues = 0;
@@ -84,7 +84,7 @@ export async function rangerBanque(liste, reglage, attendues = true) {
   const m = memoire(vifs, 'depense', tout.cats), devine = devineur(vifs, 'depense', tout.cats, m), deviner = { depense: (note) => rangerMagasin(note, m, devine, tout.cats), revenu: devineur(vifs, 'revenu', tout.cats) }, ajoutees = [];
   const appris = new Map(); for (const o of [...vifs].sort((a, b) => (a.modifie ?? 0) - (b.modifie ?? 0))) if (o.libelle && ['depense', 'revenu'].includes(o.nature)) appris.set(`${o.nature}|${o.libelle}`, o);
   for (const x of neuves) { if (x.fait) continue; const nature = x.montant < 0 ? 'depense' : 'revenu', a = appris.get(`${nature}|${x.libelle}`), rang = a?.categorie ? { categorie: a.categorie, sous: a.sous ?? '' } : deviner[nature](x.note) ?? (nature === 'depense' ? { categorie: FOURRE_TOUT, sous: '' } : {});
-    ajoutees.push(x); poser(x, { nature, note: a?.note || x.note, montant: Math.abs(x.montant), ...rang, date: x.quand, heure: '', sur: x.sur, detail: '', libelle: x.libelle, ...(nature === 'revenu' && x.qui ? { recuDe: [x.qui] } : {}) }); }
+    ajoutees.push(x); poser(x, { nature, note: a?.note || x.note, montant: Math.abs(x.montant), ...rang, date: x.quand, heure: '', sur: x.sur, detail: '', libelle: x.libelle, ...(nature === 'revenu' ? (x.qui ? { recuDe: [x.qui] } : {}) : { offertA: [] }) }); }
   for (const x of attentes) if (x.fait) fiches.push({ id: 'banque-attente-' + x.fiche.slice(9), nature: 'banque-attente', fiche: x.fiche, sur: x.sur, montant: x.montant, date: x.quand, mots: x.libelle, pose: fiches.find((f) => f.id === x.fiche).modifie, cree: t, modifie: t });
   for (const f of fiches) await enregistrerObjet(f); for (const s of annulees) if (intacte(s)) await supprimerObjet(s.fiche); for (const id of closes) await supprimerObjet(id);
   return { ajoutees: ajoutees.length, rendues, vues: fiches.length + annulees.length };
