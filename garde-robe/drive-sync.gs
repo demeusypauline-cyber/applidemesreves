@@ -256,12 +256,15 @@ function jetonBanque_(app, cle) {
   const texte = base64Url_(JSON.stringify({ typ: 'JWT', alg: 'RS256', kid: app })) + '.' + base64Url_(JSON.stringify({ iss: 'enablebanking.com', aud: 'api.enablebanking.com', iat: t, exp: t + 3600 }));
   try { return texte + '.' + base64Url_(Utilities.computeRsaSha256Signature(texte, pem)); } catch (e) { throw { erreur: 'cle-banque' }; }
 }
-function appelBanque_(chemin, corps, methode) {
+// presence : ce que dit mon navigateur quand l'appli est ouverte devant moi ; la banque accepte alors de répondre plus de quatre fois par jour
+function appelBanque_(chemin, corps, methode, presence) {
   const p = PropertiesService.getScriptProperties(), options = { method: methode || (corps ? 'post' : 'get'), muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + jetonBanque_(p.getProperty('BANQUE_APP').trim(), p.getProperty('BANQUE_CLE')) } };
+  const la = presence && p.getProperty('BANQUE_PRESENCE') !== 'non'; if (la) Object.keys(presence).forEach(function (k) { options.headers[k] = presence[k]; });
   if (corps) { options.contentType = 'application/json'; options.payload = JSON.stringify(corps); }
   const r = UrlFetchApp.fetch(BANQUE + chemin, options), code = r.getResponseCode(); let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) { /* réponse vide */ }
   if (code >= 400) {
     const e = String(j.error || '');
+    if (la && /PSU_HEADER/.test(e)) { p.setProperty('BANQUE_PRESENCE', 'non'); return appelBanque_(chemin, corps, methode); }   // elle en demande plus : je lis comme avant
     throw { erreur: /SESSION/.test(e) && e !== 'WRONG_SESSION_STATUS' ? 'session' : e === 'ASPSP_RATE_LIMIT_EXCEEDED' || code === 429 ? 'limite' : e === 'WRONG_TRANSACTIONS_PERIOD' ? 'periode' : e === 'REDIRECT_URI_NOT_ALLOWED' ? 'retour' : /AUTHORIZATION_CODE/.test(e) ? 'code' : 'banque', detail: [code, e, String(j.message || '').slice(0, 160)].filter(String).join(' ') };
   }
   return j;
@@ -285,7 +288,7 @@ function banque_(q) {
       const etat = p.getProperty('BANQUE_ATTENTE'); if (!etat || etat !== q.etat) return json_({ erreur: 'code' });
       const r = appelBanque_('/sessions', { code: String(q.code) }); p.deleteProperty('BANQUE_ATTENTE');
       const s = { id: r.session_id, fin: (r.access && r.access.valid_until) || '', comptes: (r.accounts || []).filter(function (c) { return c.uid; }).map(function (c, i) { return { uid: c.uid, id: court_(c.identification_hash || c.uid), nom: String(c.details || c.product || c.name || 'Compte ' + (i + 1)).slice(0, 60) }; }) };
-      p.setProperty('BANQUE_SESSION', JSON.stringify(s)); p.deleteProperty('BANQUE_LU');
+      p.setProperty('BANQUE_SESSION', JSON.stringify(s)); ['BANQUE_LU', 'BANQUE_PRESENCE', 'BANQUE_LIMITE'].forEach(function (k) { p.deleteProperty(k); });
       return json_({ reliee: true, fin: s.fin, comptes: comptesBanque_(s) });
     }
     if (q.quoi === 'delier') {
@@ -294,36 +297,44 @@ function banque_(q) {
     }
     if (q.quoi === 'lire') {
       if (!session) return json_({ erreur: 'session' });
-      // ma banque ne répond qu'environ quatre fois par jour : tous mes appareils partagent la même attente
-      const lu = Number(p.getProperty('BANQUE_LU')) || 0, t = new Date().getTime(); if (!q.forcer && t - lu < 5.8 * 36e5) return json_({ attendre: true, lu: lu });
+      // appli ouverte devant moi : toutes les deux minutes au plus ; sinon, ou si la banque en a assez, toutes les six heures. Tous mes appareils partagent la même attente
+      const lu = Number(p.getProperty('BANQUE_LU')) || 0, t = new Date().getTime(), presence = presence_(q.present), repos = t - (Number(p.getProperty('BANQUE_LIMITE')) || 0), vite = presence && p.getProperty('BANQUE_PRESENCE') !== 'non' && repos > 5.8 * 36e5;
+      if (!q.forcer && (repos < 36e5 || t - lu < (vite ? 110000 : 5.8 * 36e5))) return json_({ attendre: true, lu: lu });
       const suivis = q.comptes || [], transactions = [];
-      session.comptes.filter(function (c) { return suivis.indexOf(c.id) >= 0; }).forEach(function (c) { lireCompte_(c, String(q.depuis || '')).forEach(function (x) { transactions.push(x); }); });
+      session.comptes.filter(function (c) { return suivis.indexOf(c.id) >= 0; }).forEach(function (c) { lireCompte_(c, String(q.depuis || ''), presence).forEach(function (x) { transactions.push(x); }); });
       p.setProperty('BANQUE_LU', String(t));
-      return json_({ transactions: transactions, lu: t, fin: session.fin });
+      return json_({ transactions: transactions, attentes: true, lu: t, fin: session.fin });
     }
     return json_({ erreur: 'action inconnue' });
   } catch (e) {
+    if (e && e.erreur === 'limite') p.setProperty('BANQUE_LIMITE', String(new Date().getTime()));
     if (e && e.erreur) return json_(e);
     return json_({ erreur: 'banque', detail: String(e && e.message || e).slice(0, 200) });
   }
 }
 function comptesBanque_(s) { return s.comptes.map(function (c) { return { id: c.id, nom: c.nom }; }); }   // ni IBAN ni numéro : l'appli n'en a pas besoin
 function court_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).slice(0, 10).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
-function lireCompte_(c, depuis) {
+function presence_(x) {
+  if (!x || !x.agent) return null; const net = function (t) { return String(t || '').replace(/[^\x20-\x7e]/g, '').slice(0, 300); };
+  return { 'Psu-User-Agent': net(x.agent), 'Psu-Accept': 'application/json', 'Psu-Accept-Language': net(x.langue) || 'fr' };
+}
+function lireCompte_(c, depuis, presence) {
   const jour = function (n) { return Utilities.formatDate(new Date(new Date().getTime() - n * 864e5), 'Europe/Paris', 'yyyy-MM-dd'); }, tot = jour(88);
   let de = /^\d{4}-\d\d-\d\d$/.test(depuis) && depuis > tot ? depuis : tot, lues; if (de > jour(0)) de = jour(0);
-  try { lues = pagesBanque_(c.uid, de); } catch (e) { if (e && e.erreur === 'periode') lues = pagesBanque_(c.uid, jour(29)); else throw e; }
+  try { lues = pagesBanque_(c.uid, de, presence); } catch (e) { if (e && e.erreur === 'periode') lues = pagesBanque_(c.uid, jour(29), presence); else throw e; }
   const rangs = {};
-  return lues.filter(function (x) { return x.status === 'BOOK'; }).map(function (x) {   // seulement ce qui est passé : une opération en attente peut encore changer
-    const sortie = x.credit_debit_indicator === 'DBIT', montant = Math.abs(Number(x.transaction_amount.amount)) * (sortie ? -1 : 1), date = x.booking_date || x.value_date || x.transaction_date || '';
+  // un paiement par carte tout juste fait : BoursoBank l'écrit sans date de comptabilisation, puis le remplace quand il est passé
+  const enAttente = function (x) { return !x.booking_date && /^(OTHR|PDNG|HOLD)$/.test(x.status) && x.credit_debit_indicator === 'DBIT'; };
+  return lues.filter(function (x) { return x.status === 'BOOK' || enAttente(x); }).map(function (x) {
+    const sortie = x.credit_debit_indicator === 'DBIT', montant = Math.abs(Number(x.transaction_amount.amount)) * (sortie ? -1 : 1), attente = enAttente(x), date = x.booking_date || x.value_date || x.transaction_date || jour(0);
     const texte = (x.remittance_information || []).join(' ').slice(0, 200), nom = String(((sortie ? x.creditor : x.debtor) || {}).name || '').slice(0, 80);
     const cle = c.id + '|' + (x.entry_reference || [date, montant, nom, texte].join('|')); rangs[cle] = (rangs[cle] || 0) + 1;
-    return { id: court_(cle + '|' + rangs[cle]), compte: c.id, date: date, jour: x.transaction_date || '', montant: montant, devise: x.transaction_amount.currency, nom: nom, texte: texte };
+    return { id: court_(cle + '|' + rangs[cle]), compte: c.id, date: date, jour: x.transaction_date || '', montant: montant, devise: x.transaction_amount.currency, nom: nom, texte: texte, attente: attente };
   });
 }
-function pagesBanque_(uid, de) {
+function pagesBanque_(uid, de, presence) {
   let l = [], suite = '', n = 0;
-  do { const r = appelBanque_('/accounts/' + encodeURIComponent(uid) + '/transactions?date_from=' + de + (suite ? '&continuation_key=' + encodeURIComponent(suite) : '')); l = l.concat(r.transactions || []); suite = r.continuation_key || ''; } while (suite && ++n < 25);
+  do { const r = appelBanque_('/accounts/' + encodeURIComponent(uid) + '/transactions?date_from=' + de + (suite ? '&continuation_key=' + encodeURIComponent(suite) : ''), null, 'get', presence); l = l.concat(r.transactions || []); suite = r.continuation_key || ''; } while (suite && ++n < 25);
   return l;
 }
 

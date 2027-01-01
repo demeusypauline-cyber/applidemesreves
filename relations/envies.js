@@ -596,7 +596,7 @@ async function ouvrirIdee(svg, element, liste, apres, predef = {}) {
     if (!memesDonneurs(n, element)) await direDonneur(apresLien);
     return apresLien;
   }
-  form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (form.dataset.envoi) return; form.dataset.envoi = '1'; const n = dlg.open && await enregistrer(); delete form.dataset.envoi; if (n) { dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
+  form.addEventListener('submit', async (ev) => { ev.preventDefault(); if (form.dataset.envoi) return; form.dataset.envoi = '1'; const n = dlg.open && await enregistrer(); delete form.dataset.envoi; if (n) { if (form.isConnected) dlg.close(); await apres?.(); if (!element && n.genre === 'general') ouvrirPlanche(svg, n.id, liste, apres); } });
   dlg.querySelector('#ev-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(i, 'Idée', svg); apres?.(); });
   dlg.showModal();
   if (!element) form.titre.focus();

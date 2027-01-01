@@ -519,8 +519,11 @@ function dessinerParametresSynchro(c) {
         <label class="gr-champ">Adresse de synchronisation<input type="url" inputmode="url" id="gr-adresse" autocomplete="off" spellcheck="false"></label>
         <label class="gr-champ">Clé secrète<input type="password" id="gr-cle" autocomplete="off" spellcheck="false"></label>
         <button type="submit" class="gr-pilule">${svg('synchro')}<span>Synchroniser maintenant</span></button>
+        <button type="button" class="gr-pilule gr-pilule-claire" id="gr-copier-script">${svg('copier')}<span>Copier le script Drive</span></button>
         <p class="gr-message" id="gr-etat-synchro" role="status"></p>
       </form>`;
+  // mon script, tel qu'il doit être collé sur script.google.com : tout d'un coup
+  $('#gr-copier-script').onclick = async () => { const { informer } = await import('./garde-robe/commun.js'); try { const r = await fetch('garde-robe/drive-sync.gs', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); await navigator.clipboard.writeText(await r.text()); informer('Script copié'); } catch { informer('Copie impossible'); } };
   // synchronisation Drive
   import('./garde-robe/synchro.js').then((s) => {
     if (!c.isConnected) return;
