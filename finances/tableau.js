@@ -1,5 +1,6 @@
 // Tricount (Pauline, 1er janvier 2027) : un tableau, une ligne par personne. Colonne 1, ce que chacun a dépensé ; colonne 2, sa part (égale d'office, ou écrite à la main).
 // Deux coches par personne : « tampon », j'avance aux autres ce qu'elle leur doit et c'est à moi qu'elle le rend ; « offert », sa part devient ma dépense.
+// pourA : à qui j'offre ma part (un cadeau commun : Alix me doit la sienne, et le cadeau est pour Sam) ; tout ce que je dépense est alors offert (Pauline, 2 janvier 2027).
 // Une seule fiche : { nature tricount, montant (le total), lignes [{ id, personne (« moi » pour moi), paye, part, fixe, tampon, offert }], note, date, heure, sur, categorie, sous, detail }.
 // Le reste de Finances lit toujours des dépenses et des dettes : deplier() les calcule à la volée, rien n'est recopié. Fonctions pures, testées dans tests/tricount.js.
 import { nombre } from './comptes.js';
@@ -18,12 +19,14 @@ export function bilan(t) {
   const net = (x) => x.paye - (x.offert ? 0 : x.part), moi = paye - somme(miennes, (x) => x.part) - offert, credits = somme(autres, (x) => Math.max(0, net(x))) + Math.max(0, moi), tampon = somme(autres.filter((x) => x.tampon), (x) => Math.max(0, -net(x)));
   const gens = credits < PEU ? [] : autres.map((x) => { const n = net(x); return n < 0 ? { ligne: x, sens: 'doit', montant: mille(x.tampon ? -n : -n * Math.max(0, moi) / credits) } : { ligne: x, sens: 'dois', montant: mille((Math.max(0, -moi) + tampon) * n / credits) }; }).filter((x) => x.montant > PEU);
   const du = fin(somme(gens.filter((x) => x.sens === 'doit'), (x) => x.montant)), dois = fin(somme(gens.filter((x) => x.sens === 'dois'), (x) => x.montant)), depense = Math.max(0, fin(paye - du + dois));
-  return { total, lignes, ecart, paye, depense, offert: Math.min(offert, depense), mien: Math.max(0, fin(depense - offert)), avance: Math.max(0, fin(paye - depense)), du, dois, gens };
+  const mien = Math.max(0, fin(depense - offert)), donne = t.pourA?.length ? mien : 0;
+  return { total, lignes, ecart, paye, depense, offert: Math.min(offert + donne, depense), mien: mien - donne, avance: Math.max(0, fin(paye - depense)), du, dois, gens };
 }
 // Le tricount comme une dépense (ce que je dépense) et des dettes, toutes reliées à lui par « tri »
 export function deplier(t) {
-  const b = bilan(t), k = b.total ? nombre(t.btc) / b.total : 0, somme2 = (n) => (k ? { montant: n, btc: n * k } : { montant: n }), { lignes, montant, btc, ...reste } = t, offerts = b.lignes.filter((x) => x.offert && x.personne !== MOI && x.part > PEU);
-  return [...(b.depense > PEU ? [{ ...reste, nature: 'depense', tri: t.id, ...somme2(b.depense), ...(offerts.length ? { offertA: offerts.map((x) => x.personne), offertParts: offerts.map((x) => ({ personne: x.personne, k: x.part / b.depense })) } : {}) }] : []),
+  const b = bilan(t), k = b.total ? nombre(t.btc) / b.total : 0, somme2 = (n) => (k ? { montant: n, btc: n * k } : { montant: n }), { lignes, montant, btc, ...reste } = t, offerts = new Map(); for (const x of b.lignes) if (x.offert && x.personne !== MOI && x.part > PEU) offerts.set(x.personne, x.part);
+  const miens = b.lignes.filter((x) => x.personne === MOI).reduce((n, x) => n + x.part, 0); if (miens > PEU) for (const p of t.pourA ?? []) offerts.set(p, (offerts.get(p) ?? 0) + miens / t.pourA.length);
+  return [...(b.depense > PEU ? [{ ...reste, nature: 'depense', tri: t.id, ...somme2(b.depense), ...(offerts.size ? { offertA: [...offerts.keys()], offertParts: [...offerts].map(([personne, n]) => ({ personne, k: n / b.depense })) } : {}) }] : []),
     ...b.gens.map(({ ligne, sens, montant: n }, i) => ({ id: ligne.id, nature: 'dette', tri: t.id, avec: t.id, sens, personne: ligne.personne, ...somme2(n), compte: true, ...(sens === 'doit' ? { sorti: b.avance / b.du, categorie: '', sous: '' } : { categorie: t.categorie, sous: t.sous }), note: t.note, date: t.date, heure: t.heure, sur: t.sur, cree: (t.cree ?? 0) + i, modifie: t.modifie }))];
 }
 export const deplierTout = (tous) => (tous.some((o) => o.nature === 'tricount') ? tous.flatMap((o) => (o.nature === 'tricount' && !o.supprime ? [o, ...deplier(o)] : [o])) : tous);

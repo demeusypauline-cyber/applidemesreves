@@ -11,7 +11,7 @@ export function rechercheArgent(donnees, { cats, qui, nomCompte, avance, trajets
   const texte = (d) => {
     if (vus.has(d)) return vus.get(d);
     parts ??= dettes.reduce((m, x) => ((k) => (k ? m.set(k, [...(m.get(k) ?? []), x.personne]) : m))(x.avec ?? x.pour), new Map());
-    const f = fiche(d), a = avance(d), gens = [...(f.lignes ?? tricounts.find((x) => x.id === d.tri)?.lignes ?? []).map((x) => x.personne), f.personne, ...(f.offertA ?? []), ...(f.recuDe ?? []), ...(parts.get(d.id) ?? [])].map(qui), montant = Math.abs(nombre(d.montant)) + a;
+    const f = fiche(d), a = avance(d), gens = [...(f.lignes ?? tricounts.find((x) => x.id === d.tri)?.lignes ?? []).map((x) => x.personne), f.personne, ...(f.offertA ?? []), ...(f.pourA ?? []), ...(f.recuDe ?? []), ...(parts.get(d.id) ?? [])].map(qui), montant = Math.abs(nombre(d.montant)) + a;
     const r = { t: [d.note, f.note, f.detail, d.categorie && cats.texte(d.categorie, d.sous), ...gens, ...(trajets.get(d.id) ?? [d.sur]).map(nomCompte), TYPES[typeDe({ ...d, avance: a })], (a > 0 || f.sens === 'doit' || dettes.some((x) => x.tri && x.tri === d.tri && x.sens === 'doit')) && 'pret', (f.sens === 'dois' || dettes.some((x) => x.tri && x.tri === d.tri && x.sens === 'dois')) && 'emprunt', donnees.finies.has(d.id) && 'rembourse', (a > 0 || f.partDe || f.offertParts) && 'partage partagee', f.offertA?.length > 0 && 'offert offerte', ...(f.articles ?? []).map((x) => x.nom)].filter(Boolean).map(plat).join(' · '), n: [montant, nombre(f.montant)].flatMap((n) => [String(n), n.toFixed(2)]) };
     vus.set(d, r); return r;
   };

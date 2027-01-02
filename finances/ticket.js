@@ -2,6 +2,7 @@
 // 1. preparerImage : gris, ombres effacées. 2. lireTexte. 3. analyserTicket et classer : fonctions pures, testées avec des tickets inventés. 4. la fenêtre de vérification, puis une dépense par sous-catégorie.
 import { echapper, preparerFenetre, informer, annulable } from '../garde-robe/commun.js';
 import { champCompte, maintenant } from './argent.js';
+import { sansPortefeuille } from '../garde-robe/formulaire.js';
 import { ecrireObjet, enregistrerObjet, supprimerObjet, nouvelId } from '../garde-robe/donnees.js';
 import { categorieDuLibelle } from './csv.js';
 import { plat, optionsCategories, couper, retenir } from './categories.js';
@@ -147,6 +148,7 @@ export async function scannerTicket(svg, fichier, apres) {
   dessiner();
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const total = nombre(f.montant.value); if (!(total > 0)) { f.dataset.refus = '1'; informer('Il manque le total'); return; }
+    if (!f.personne.value && sansPortefeuille(f)) return;
     if (f.dataset.fait) return; f.dataset.fait = '1';
     const e = ecart(), tout = l.filter((a) => nombre(a.prix) > 0).map((a) => ({ ...a, nom: a.nom.trim() || 'Article' })); if (Math.abs(e) >= 0.005) tout.push({ nom: e < 0 ? 'Remise' : 'Non lu', prix: e, ou: reste.ou });
     const personne = await personneChoisie(f), ticket = nouvelId(), n = Date.now(), note = f.magasin.value.trim() || 'Ticket';

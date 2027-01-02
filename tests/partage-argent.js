@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const A = 'http://localhost:8765/'; let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC  ') + m); if (!c) echecs++; };
 const PLUS = ':is(#fi-ajouter, .gr-vide [data-ajouter]):visible';
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: process.argv[2] === 'sombre' ? 'dark' : 'light', deviceScaleFactor: 1 }), erreurs = []; p.setDefaultTimeout(6000); p.on('pageerror', (e) => erreurs.push(e.message));
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: process.argv[2] === 'sombre' ? 'dark' : 'light', deviceScaleFactor: 1 }), erreurs = []; p.setDefaultTimeout(6000); await require('./poche.js')(p); p.on('pageerror', (e) => erreurs.push(e.message));
   await p.route(/kraken|coinbase/, (r) => r.fulfill({ json: { result: { X: { c: ['50000'] } } } }));
   await p.goto(A); await p.waitForSelector('.zone');
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of [{ id: 'c1', nature: 'contact', prenom: 'Alix' }, { id: 'c2', nature: 'contact', prenom: 'Sam' }, { id: 'c3', nature: 'contact', prenom: 'Zoé' }, { id: 'k1', nature: 'compte-argent', nom: 'Banque' }]) await d.ecrireObjet({ ...o, cree: 1, modifie: 1 }); });

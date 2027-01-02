@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const A = 'http://localhost:8765/'; let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC  ') + m); if (!c) echecs++; };
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }), erreurs = []; p.setDefaultTimeout(6000); p.on('pageerror', (e) => erreurs.push(e.message));
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }), erreurs = []; p.setDefaultTimeout(6000); await require('./poche.js')(p); p.on('pageerror', (e) => erreurs.push(e.message));
   await p.route(/kraken|coinbase/, (r) => r.fulfill({ json: { result: { X: { c: ['50000'] } } } })); await p.goto(A); await p.waitForSelector('.zone');
   await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'), x = (id, plus) => ({ id, nature: 'depense', montant: 10, note: id, categorie: 'Gens', date: '2026-12-05', ...plus });
     for (const o of [{ id: 'c1', nature: 'contact', prenom: 'Alix', nom: 'Test' }, { id: 'c2', nature: 'contact', prenom: 'Sam' }, { id: 'k1', nature: 'compte-argent', nom: 'Banque' }, x('Fleurs', { sous: 'Alix' }), x('Pull', { sous: 'Inconnu' }), x('Divers', { sous: 'Autres' }), x('Ampoule', { categorie: 'Maison' }), x('ampoule', { sous: 'Sam' }), x('Kebab', { sous: 'Sam' }), x('Colis', { nature: 'revenu', sous: 'Sam' }), { id: 'env-Gens', nature: 'enveloppe', categorie: 'Gens', sous: '', prevu: 30 },

@@ -26,7 +26,7 @@ function ameliorer(sel) {
   const maj = () => {
     bouton.innerHTML = `${dessin(sel.options[sel.selectedIndex])}<span>${libelle(sel).replace(/</g, '&lt;') || '&nbsp;'}</span>${FLECHE}`;
     bouton.disabled = sel.disabled;
-    liste.innerHTML = [...sel.options].map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>${dessin(o)}${o.textContent.trim().replace(/</g, '&lt;') || '&nbsp;'}</li>`).join('');
+    liste.innerHTML = [...sel.options].map((o, i) => o.hidden ? '' : `<li role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}"${o.disabled ? ' aria-disabled="true"' : ''}>${dessin(o)}${o.textContent.trim().replace(/</g, '&lt;') || '&nbsp;'}</li>`).join('');
   };
   maj();
   // une valeur changée par le code met aussi l'affichage à jour

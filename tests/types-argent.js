@@ -1,7 +1,7 @@
 // Changer le type d'une transaction déjà notée, et l'intitulé partout. Noms inventés.  python3 -m http.server 8765 puis  NODE_PATH=$(npm root -g) node tests/types-argent.js
 const { chromium } = require('playwright'), S = process.env.S, ADRESSE = 'http://localhost:8765/';
 (async () => {
-  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage(), erreurs = []; let rate = 0; p.setDefaultTimeout(8000);
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage(), erreurs = []; let rate = 0; p.setDefaultTimeout(8000); await require('./poche.js')(p);
   p.on('pageerror', (e) => erreurs.push(e.message)); await p.route(/kraken|coinbase/, (r) => r.abort());
   const ok = (v, t) => { if (!v) rate++; console.log(v ? 'ok ' : 'ÉCHEC', t); }, vue = (n) => (S ? p.screenshot({ path: `${S}/ty-${n}.png` }) : null), vivant = () => p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => !o.supprime));
   await p.goto(ADRESSE); await p.evaluate(async () => { const d = await import('./garde-robe/donnees.js'); for (const o of [{ id: 'c1', nature: 'contact', prenom: 'Alix' }, { id: 'c2', nature: 'contact', prenom: 'Sam' }, { id: 'k1', nature: 'compte-argent', nom: 'Banque' }, { id: 'k2', nature: 'compte-argent', nom: 'Liquide', cree: 2 },

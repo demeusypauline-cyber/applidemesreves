@@ -28,7 +28,7 @@ export async function ouvrirDette(svg, d, apres, plus = {}) {
 // Un remboursement qui ne vise pas un prêt précis : tout, ou une somme, qui éteint les plus anciens d'abord. Aucune ligne en plus.
 export async function rembourser(svg, p, apres, lu = {}) {
   const { comptes } = await charger();
-  fenetre(svg, 'fi-dlg-rendre', 'Remboursement', `${montantEtDate(lu.montant ?? (Math.abs(p.net) || ''), lu.date)}${champCompte(comptes)}`, { apres, enregistrer: async (f) => {
+  fenetre(svg, 'fi-dlg-rendre', 'Remboursement', `${montantEtDate(lu.montant ?? (Math.abs(p.net) || ''), lu.date)}${champCompte(comptes)}`, { existant: false, apres, enregistrer: async (f) => {
     const montant = nombre(f.montant.value), entier = montant >= Math.abs(p.net) - 0.005; if (!(montant > 0) && p.net) return erreurMontant(f);
     const reste = new Map(reglementsPour(p, montant).map((r) => [r.sens, r.montant])), cibles = [];
     for (const x of [...p.lignes].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.cree ?? 0) - (b.cree ?? 0))) { const n = entier ? x.reste : Math.min(x.reste, reste.get(x.sens) ?? 0); if (n < 0.0005) continue; reste.set(x.sens, (reste.get(x.sens) ?? 0) - n); cibles.push({ id: x.id, montant: nombre(x.montant) - x.reste + n, tout: n > x.reste - 0.0005, date: f.date.value, sur: f.sur?.value ?? '' }); }
@@ -39,7 +39,7 @@ export async function rembourser(svg, p, apres, lu = {}) {
 // Un remboursement resté seul (sa dette n'est notée nulle part) : son intitulé, son montant, sa date, son compte, son type
 export async function ouvrirReglement(svg, r, apres) {
   const { comptes, gens } = await charger();
-  fenetre(svg, 'fi-dlg-reglement', 'Remboursement', `${champType(svg, 'reglement')}${montantEtDate(r.montant, r.date)}${choixPersonne(gens, r.personne, 'Avec')}${champCompte(comptes, r.sur || undefined)}`, { intitule: r.note === 'Remboursement' ? '' : r.note ?? '', existant: true, apres, supprimer: () => supprimerAnnulable(r, 'Remboursement', svg),
+  fenetre(svg, 'fi-dlg-reglement', 'Remboursement', `${champType(svg, 'reglement')}${montantEtDate(r.montant, r.date)}${choixPersonne(gens, r.personne, 'Avec')}${champCompte(comptes, r.sur)}`, { intitule: r.note === 'Remboursement' ? '' : r.note ?? '', existant: true, apres, supprimer: () => supprimerAnnulable(r, 'Remboursement', svg),
     enregistrer: async (f) => { const montant = nombre(f.montant.value); if (!(montant > 0) && nombre(r.montant)) return erreurMontant(f); const personne = await personneChoisie(f);
       if (!personne && r.personne) { f.dataset.refus = '1'; informer('Choisis une personne'); return false; }
       await enregistrerObjet({ ...r, personne, montant, note: f.note.value.trim(), sur: f.sur?.value ?? r.sur ?? '', date: f.date.value, modifie: Date.now() }); } });
