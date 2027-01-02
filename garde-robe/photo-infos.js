@@ -1,7 +1,7 @@
 // Une fiche qui s'aide de sa photo et de son lien. La photo est lue sur l'appareil ; quand le nom et la marque sont connus, un lien est proposé « à vérifier ».
 // Règle : un champ vide se remplit ; un champ déjà rempli a son bouton pour prendre la nouvelle valeur ou remettre l'ancienne. Rien n'est remplacé sans moi.
 import { echapper, informer, plat } from './commun.js';
-import { apercuLien } from './synchro.js';
+import { apercuLien, completerLecture } from './synchro.js';
 import { tousLesObjets, enregistrerObjet, lirePhoto, reduirePhoto } from './donnees.js';
 
 export const SANS_NOM = 'Sans nom';
@@ -57,13 +57,15 @@ export function assister(form, svg, { o, champs, photo, entree, lire, trouver, p
     if (l) { propose = l; if (!seul) dire(''); return montrerLien(); } if (!seul) googler(panne ? 'La recherche ne répond pas.' : 'Aucun lien sûr trouvé.');
   }
   loupe.addEventListener('click', () => { if (!enCours) placer(sousLien); lancer(loupe, () => chercher(false)); });
-  relire.addEventListener('click', () => { if (!enCours) placer(sousLien); lancer(relire, async () => {
+  // lu : une page déjà lue (favori de Chrome) ; titre : ce que le partage a donné, si la boutique ne répond pas
+  const lireLien = ({ lu, titre = '' } = {}) => { if (!enCours) placer(sousLien); return lancer(relire, async () => {
     const url = lien.value.trim(); if (!valide(url)) return dire('Colle une adresse qui commence par https://'); dire('Je regarde le lien…');
-    const r = await apercuLien(url, {}); let neuf = { ...r, type: typeDe?.(r.titre ?? '') ?? null, nom: r.titre ? nettoyer(r.titre, r.marque).slice(0, 160) : '', prix: Number(r.prix) > 0 ? r.prix : '', texte: r.titre ?? '' };
+    const r = lu ? await completerLecture(lu, url) : await apercuLien(url, {}).catch((e) => { if (!titre) throw e; return { titre }; }); let neuf = { ...r, type: typeDe?.(r.titre ?? '') ?? null, nom: r.titre ? nettoyer(r.titre, r.marque).slice(0, 160) : '', prix: Number(r.prix) > 0 ? r.prix : '', texte: r.titre ?? '' };
     if (r.data && photo) neuf.photo = await reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 900);
     if (enrichir) neuf = await enrichir(neuf, url);
     if (!ouvert()) return; const t = proposer(neuf); dire(t.length ? `Trouvé : ${t.join(', ')}` : choix.hidden ? 'Rien de nouveau sur cette page' : '');
-  }); });
+  }); };
+  relire.addEventListener('click', () => lireLien());
 
   // ---------- la photo ----------
   const scanner = lire && rond('scanner', 'Lire la photo'); if (scanner) { scanner.className = 'gr-icone pi-lire'; scanner.hidden = true; (entree.parentElement.parentElement.querySelector('[data-camera]') ?? entree.closest('label')).after(scanner); }
@@ -84,5 +86,5 @@ export function assister(form, svg, { o, champs, photo, entree, lire, trouver, p
   }
   if (lire) { entree.addEventListener('change', () => { original = entree.files[0] ?? original; setTimeout(majScanner, 400); if (entree.files[0]) lancer(scanner, () => lireLaPhoto(true)); }); scanner.addEventListener('click', () => lancer(scanner, () => lireLaPhoto(false))); setTimeout(majScanner, 500); }
   montrerLien();
-  return { majScanner, garder: () => (lien.value.trim() ? { lienPropose: null } : { lienPropose: propose, lienCherche: cherche }) };
+  return { majScanner, lireLien, fini: () => enCours, garder: () => (lien.value.trim() ? { lienPropose: null } : { lienPropose: propose, lienCherche: cherche }) };
 }

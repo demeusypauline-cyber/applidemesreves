@@ -17,8 +17,20 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const fermer = async () => { await p.click('#lo-dlg [data-fermer]'); await p.waitForSelector('#lo-dlg[open]', { state: 'detached' }).catch(() => {}); await p.waitForTimeout(300); };
 
   await p.goto(A + '?titre=T&texte=' + encodeURIComponent('https://boutique.exemple/a')); await p.waitForSelector('.pa-lieu');
-  ok(await p.locator('.pa-lieu').count() === 6, 'Six endroits proposés');
+  ok(await p.locator('.pa-lieu').count() === 9, 'Neuf endroits proposés');
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + 'pa1.png' });
+
+  // parfum, soin, maquillage : droit dans Beauté, rien dans la wishlist
+  page = { data: PNG, type: 'image/png', titre: 'Nuit Inventée Eau de toilette 50 ml', marque: 'Maison Fictive', prix: 42, parfum: 'Notes de tête : bergamote. Notes de cœur : rose. Notes de fond : vanille.' };
+  const beaute = async (nom, lien, fen) => { await p.goto(A + '?' + new URLSearchParams({ titre: nom, texte: lien })); await p.click('.pa-lieu:has-text("' + fen[1] + '")'); await p.waitForSelector(fen[0] + '[open]'); await p.waitForFunction((d) => document.querySelector(d + ' [name=nom]').value && !document.querySelector(d + ' [aria-busy]'), fen[0]); };
+  await beaute('Nuit', 'https://boutique.exemple/nuit', ['#pf-dlg', 'Parfum']); ok(/beaute\/parfums/.test(p.url()) && /Nuit/.test(await p.inputValue('#pf-dlg [name=nom]')) && await p.inputValue('#pf-dlg [name=marque]') === 'Maison Fictive' && await p.inputValue('#pf-dlg [name=prix]') === '42' && !!(await p.$('#pf-apercu img')), 'Parfum : la fiche s’ouvre dans Beauté, déjà remplie');
+  await p.click('#pf-dlg [type=submit]'); await p.waitForTimeout(600); let bt = await objets('beaute'); ok(bt.length === 1 && bt[0].rayon === 'Parfum' && bt[0].etat === 'En cours' && bt[0].photoMaj && bt[0].fond.join() === 'Vanille' && !(await objets('envie-idee')).length && await p.isVisible('.lo-carte'), 'Parfum gardé dans Beauté, avec sa photo et ses notes, rien dans la wishlist');
+  await p.goto(A + '?' + new URLSearchParams({ titre: 'Nuit', texte: 'https://boutique.exemple/nuit' })); await p.click('.pa-lieu:has-text("Parfum")'); await p.waitForSelector('#pf-dlg[open]'); await p.waitForTimeout(300); await p.click('#pf-dlg [type=submit]'); await p.waitForTimeout(400); ok((await objets('beaute')).length === 1, 'Le même parfum deux fois : pas de doublon');
+  page = { ...page, titre: 'Sérum Inventé 30 ml', prix: 12 }; await beaute('Sérum', 'https://boutique.exemple/serum', ['#bt-dlg-produit', 'Skin care']); ok(await p.inputValue('#bt-dlg-produit [name=type]') === 'Sérum' && !!(await p.$('#bt-apercu img')), 'Skin care : pareil'); await p.click('#bt-dlg-produit [type=submit]'); await p.waitForTimeout(600); ok((await objets('beaute')).some((x) => x.rayon === 'Skin care' && x.photoMaj) && await p.isVisible('.gr-carte'), 'Skin care gardé, et visible');
+  page = { erreur: 'page', code: 403 }; await beaute('Rouge Inventé', 'https://boutique.exemple/rouge', ['#bt-dlg-produit', 'Maquillage']); ok(/Rouge Inventé/.test(await p.inputValue('#bt-dlg-produit [name=nom]')), 'Boutique qui bloque : au moins le nom et le lien'); await p.evaluate(() => document.querySelector('#bt-dlg-produit').close());
+  // le + de l'onglet Finis garde le parfum dans Finis
+  await p.goto(A + '#/beaute/parfums'); await p.reload(); await p.click('[data-onglet=finis]'); await p.click('.gr-vide [data-plus]'); await p.waitForSelector('#pf-dlg[open]'); await p.fill('#pf-dlg [name=nom]', 'Flacon fini'); await p.click('#pf-dlg [type=submit]'); await p.waitForTimeout(500); ok(/Flacon fini/.test(await p.innerText('#lo-liste')) && await p.getAttribute('[data-onglet=finis]', 'aria-selected') === 'true', 'Le + : le nouveau parfum se voit tout de suite');
+  page = { data: PNG, type: 'image/png' };
 
   // livre avec ISBN
   biblio = { title: 'Le Jardin fictif', authors: [{ name: 'Autrice Inventée' }], number_of_pages: 312 };

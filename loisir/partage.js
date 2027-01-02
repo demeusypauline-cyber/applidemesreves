@@ -13,6 +13,9 @@ const LIEUX = [
   { nom: 'Film', icone: 'film', onglet: 'films', cle: 'films', type: 'Film' },
   { nom: 'Série', icone: 'serie', onglet: 'series', cle: 'films', type: 'Série' },
   { nom: 'Animé', icone: 'anime', onglet: 'animes', cle: 'films', type: 'Animé' },
+  { nom: 'Parfum', icone: 'beaute', beaute: 'parfums' },   // droit dans Beauté, sans passer par la wishlist (Pauline, 2 janvier 2027)
+  { nom: 'Skin care', icone: 'skincare', beaute: 'skin-care', rayon: 'Skin care' },
+  { nom: 'Maquillage', icone: 'maquillage', beaute: 'maquillage', rayon: 'Maquillage' },
 ];
 
 // « Titre - Auteur - Boutique » → « Titre » ; « Titre (2010) - IMDb » → « Titre »
@@ -97,6 +100,10 @@ export function choisirPartage(svg, texte, titre, lu = null) {
   d.querySelector('.pa-lieux')?.addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-lieu]'); if (!b) return;
     const lieu = LIEUX[b.dataset.lieu];
+    if (lieu.beaute) {
+      d.close(); location.hash = '#/beaute/' + lieu.beaute; const page = { lien, titre, lu };
+      return lieu.rayon ? (await import('../beaute/inventaire.js')).recevoirProduit(svg, lieu.rayon, page) : (await import('../beaute/parfums.js')).recevoirParfum(svg, page);
+    }
     if (!lieu.cle) { d.close(); location.hash = '#/relations/wishlist'; return (await import('../relations/envies.js')).recevoirPartage(texte, titre, lu); }
     d.querySelectorAll('.pa-lieu').forEach((x) => { x.disabled = true; }); b.setAttribute('aria-pressed', 'true');
     d.querySelector('.pa-etat').textContent = 'Je remplis la fiche…';

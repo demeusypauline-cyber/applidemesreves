@@ -118,11 +118,12 @@ export async function afficherParfums(conteneur, svg) {
       return `<li class="gr-stat lo-carte"><button type="button" class="lo-ouvrir" data-ouvrir="${p.id}">
         <span class="lo-icone${p.photoMaj ? ' lo-couv' : ''}"${p.photoMaj ? ` data-couv="${p.id}"` : ''}>${svg('beaute')}</span>
         <span class="lo-texte"><b>${echapper(p.nom)}</b>${sous ? `<small>${echapper(sous)}</small>` : ''}${prixAux100(p) ? `<small class="bt-aux100">${prixAux100(p)}</small>` : ''}${p.lienPropose && !p.lien ? '<small class="pf-a-verifier">Vérifier le lien</small>' : ''}${p.note ? `<span class="lo-ligne">${etoiles(svg, p.note)}</span>` : ''}</span></button></li>`;
-    }).join('')}</ul>` : `<div class="gr-vide">${parfums.length ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>Mon premier parfum</span></button>`}</div>`;
+    }).join('')}</ul>` : `<div class="gr-vide">${f ? 'Aucun parfum ne correspond.' : `<button type="button" class="gr-pilule" data-plus>${svg('plus')}<span>${parfums.length ? 'Ajouter un parfum' : 'Mon premier parfum'}</span></button>`}</div>`;
     chargerPochettes();
   }
   const chargerPochettes = () => montrerPhotos(ecran);
   const recharger = async () => { await charger(); dessiner(); proposerLiens(parfums, () => { if (ecran.isConnected) recharger(); }); };
+  const voirNeuf = async (n) => { if (n) { onglet = ongletDe(n); recherche = ecran.querySelector('#pf-recherche').value = ''; } await recharger(); };   // le nouveau parfum se voit tout de suite, dans son onglet
   ecran.querySelector('#pf-recherche').addEventListener('input', (e) => { recherche = e.target.value; dessiner(); });
   ecran.addEventListener('click', (e) => {
     const on = e.target.closest('[data-onglet]'); if (on) { onglet = on.dataset.onglet; try { sessionStorage.setItem('reves-onglet-parfums', onglet); } catch { /* non gardé */ } return dessiner(); }
@@ -132,9 +133,9 @@ export async function afficherParfums(conteneur, svg) {
     if (ouvrir) return ouvrirParfum(svg, parfums.find((p) => p.id === ouvrir.dataset.ouvrir), parfums, recharger);
     if (e.target.closest('#pf-sentir')) return sentirParfum(svg, { connues: [...new Set([...parfums.flatMap(toutesLesNotes), ...NOTES])], marques: marquesDe(parfums),
       apres: async (garde) => { if (garde) { onglet = 'essayes'; recherche = ecran.querySelector('#pf-recherche').value = ''; } await recharger(); } });   // l'onglet Essayés montre le parfum que je viens de sentir
-    if (e.target.closest('#bt-ajouter')) return ouvrirParfum(svg, null, parfums, recharger, onglet === 'essayes' ? 'Essayé' : 'En cours');
+    if (e.target.closest('#bt-ajouter')) return ouvrirParfum(svg, null, parfums, voirNeuf, { essayes: 'Essayé', finis: 'Fini' }[onglet]);
   });
-  const surSynchro = () => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); recharger(); };
+  const surSynchro = (e) => { if (!ecran.isConnected) return window.removeEventListener('gr-synchronise', surSynchro); if (e.detail?.parfum) voirNeuf(e.detail.parfum); else recharger(); };
   window.addEventListener('gr-synchronise', surSynchro);
   let aOuvrir = null; try { aOuvrir = sessionStorage.getItem('reves-parfum-ouvrir'); sessionStorage.removeItem('reves-parfum-ouvrir'); } catch { /* ignoré */ }
   const vise = (aOuvrir && parfums.find((p) => p.id === aOuvrir)) || ficheDemandee(parfums); if (vise) onglet = ongletDe(vise);   // venu de la wishlist
@@ -144,7 +145,12 @@ export async function afficherParfums(conteneur, svg) {
 const marquesDe = (l) => [...new Set([...l.map((p) => p.marque).filter(Boolean), ...MARQUES])].sort((a, b) => a.localeCompare(b, 'fr'));
 
 // Fiche d'un parfum
-function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
+// page : { lien, titre, lu }, une page de boutique partagée vers l'appli : la fiche neuve se remplit avec elle
+export async function recevoirParfum(svg, page) {
+  const parfums = (await tousLesObjets()).filter((o) => !o.supprime && o.nature === 'beaute' && o.rayon === 'Parfum'), deja = parfums.find((p) => p.lien === page.lien);
+  ouvrirParfum(svg, deja ?? null, parfums, (n) => window.dispatchEvent(new CustomEvent('gr-synchronise', { detail: { parfum: n } })), 'En cours', deja ? null : page);   // déjà noté : sa fiche s'ouvre, pas de doublon
+}
+function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours', page = null) {
   const dlg = preparerFenetre('pf-dlg');
   dlg.setAttribute('aria-labelledby', 'pf-titre-dlg');
   const p = element ? structuredClone(element) : { id: nouvelId(), nature: 'beaute', rayon: 'Parfum', nom: '', etat, type: RAYONS.Parfum[0], cree: Date.now() };
@@ -274,13 +280,13 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
   // lien de la boutique : nom, marque, photo et notes, seulement là où c'est vide
   let photoDuLien = null, lecture = null;   // lecture du lien en cours : enregistrer l'attend, sinon la photo serait perdue
   function lancer(bouton, travail) { if (lecture) return; bouton.setAttribute('aria-busy', 'true'); lecture = travail().finally(() => { lecture = null; bouton.removeAttribute('aria-busy'); }); }
-  form.querySelector('#pf-recuperer').addEventListener('click', (ev) => lancer(ev.currentTarget, lireLien));
-  async function lireLien() {
+  form.querySelector('#pf-recuperer').addEventListener('click', (ev) => lancer(ev.currentTarget, () => lireLien()));
+  async function lireLien({ lu, titre = '' } = {}) {
     const etat = form.querySelector('#pf-statut'), dire = (t) => { etat.hidden = !t; etat.textContent = t; }, url = form.lien.value.trim();
     if (!lienValide(url)) return dire('Colle une adresse qui commence par https://');
     dire('Je regarde le lien…');
     try {
-      const r = await apercuLien(url, {}), neuf = { nom: r.titre ? nomPropre(r.titre, r.marque).slice(0, 160) : '', marque: r.marque ?? '', type: typeDuTexte(r.titre ?? ''), prix: Number(r.prix) > 0 ? r.prix : '' };
+      const vu = await apercuLien(url, lu?.data ? { sansPhoto: true } : {}).catch((e) => { if (!lu && !titre) throw e; return { titre, parfum: '' }; }), r = lu ? { ...vu, ...lu, data: lu.data ?? vu.data, type: lu.data ? lu.type : vu.type, prix: lu.prix || vu.prix } : vu, neuf = { nom: r.titre ? nomPropre(r.titre, r.marque).slice(0, 160) : '', marque: r.marque ?? '', type: typeDuTexte(r.titre ?? ''), prix: Number(r.prix) > 0 ? r.prix : '' };
       if (r.data && r.data !== photoDuLien) { photoDuLien = r.data; const b = await reduirePhoto(new File([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], 'lien', { type: r.type || 'image/jpeg' }), 900); neuf.photo = { photo: b, url: URL.createObjectURL(b) }; }
       const trouve = proposer(neuf), ml = contenanceDuTexte(r.titre); if (ml && !form.contenance.value) { form.contenance.value = ml.n; form.contenance.dispatchEvent(new Event('input', { bubbles: true })); trouve.push('contenance'); }
       const notes = notesDuTexte(r.parfum, [...connues, ...Object.keys(SYNONYMES)], canon);
@@ -304,10 +310,10 @@ function ouvrirParfum(svg, element, parfums, apres, etat = 'En cours') {
     if (la) { for (const k of ['tete', 'coeur', 'fond']) if (!(p[k] ?? []).length && !n[k].length && la[k]?.length) n[k] = la[k]; if (!p.marque && !n.marque && la.marque) n.marque = la.marque; if (la.lienPropose && p.lienPropose === undefined && !n.lien) Object.assign(n, { lienPropose: la.lienPropose, lienCherche: la.lienCherche }); }
     await enregistrerObjet(n);
     if (photo === 'retirer') await enregistrerPhoto(p.id, null); else if (photo) await enregistrerPhoto(p.id, photo);
-    dlg.close(); apres();
+    dlg.close(); apres(element ? null : n);
   });
   dlg.querySelector('#pf-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(p, 'Parfum', svg); apres(); });
   const contenu = () => JSON.stringify([[...new FormData(form)].filter(([, v]) => typeof v === 'string'), lireSens(form), lirePrefere(form)]), depart = contenu();
   dlg.showModal();
-  if (!element) form.nom.focus();
+  if (page) { form.lien.value = page.lien; lancer(form.querySelector('#pf-recuperer'), () => lireLien(page)); } else if (!element) form.nom.focus();
 }

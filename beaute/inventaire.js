@@ -104,7 +104,8 @@ export async function afficherInventaire(conteneur, svg, rayon) {
 
 // Fiche d'un produit (fenêtre) : photo, nom, marque, type, état ; actifs et zones (skin care) ; teinte (maquillage) ;
 // date d'ouverture, prix, lien, notes.
-export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu = '' }, produit, apres) {
+// page : { lien, titre, lu }, une page de boutique partagée vers l'appli : la fiche neuve se remplit avec elle
+export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu = '', page }, produit, apres) {
   const dlg = preparerFenetre('bt-dlg-produit');
   const nouveau = !produit;
   const o = produit ?? { id: nouvelId(), nature: 'beaute', rayon, etat: 'En cours', ...(lieu ? { lieu } : {}), actifs: [], zones: rayon === 'Skin care' ? ['Visage'] : [] };
@@ -188,8 +189,9 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu
   });
   dlg.querySelector('#bt-supprimer')?.addEventListener('click', async () => { dlg.close(); await supprimerAnnulable(o, o.nom || 'Produit', svg); apres(); });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const d = new FormData(e.target);
+    e.preventDefault(); const f = e.target;
+    if (page && aide.fini()) { if (f.dataset.envoi) return; f.dataset.envoi = '1'; await Promise.race([aide.fini(), new Promise((k) => setTimeout(k, 20000))]); delete f.dataset.envoi; if (!dlg.open || !f.isConnected) return; }   // la page se lit encore : sa photo serait perdue
+    const d = new FormData(f);
     const texte = (k) => (d.get(k) ?? '').trim();
     if (nouveau && !photo && !['nom', 'marque', 'lien', 'notes', 'prix'].some(texte)) return dlg.close();   // rien de rempli : rien à garder
     const fiche = {
@@ -213,5 +215,9 @@ export function ouvrirFicheProduit({ svg, rayon, produits, photo: vignette, lieu
     }
   });
   dlg.showModal();
-  if (nouveau) dlg.querySelector('[name=nom]').focus();
+  if (page) { form.lien.value = page.lien; aide.lireLien(page); } else if (nouveau) dlg.querySelector('[name=nom]').focus();
+}
+export async function recevoirProduit(svg, rayon, page) {
+  const produits = await produitsVisibles(rayon), deja = produits.find((o) => o.lien === page.lien), dire = () => window.dispatchEvent(new CustomEvent('gr-synchronise'));
+  ouvrirFicheProduit({ svg, rayon, produits, photo: cachePhotos().photo, page: deja ? undefined : page }, deja ?? null, dire);   // déjà notée : sa fiche s'ouvre, pas de doublon
 }
