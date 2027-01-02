@@ -4,12 +4,13 @@ import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../ga
 import { nombre } from './comptes.js';
 import { lignesDe } from './tableau.js';
 import { charger } from './finances.js';
+import { offerteEnPartie } from './partage.js';
 import { origineDe } from './origine.js';
 import { lireUnite, remettreUnite } from './bitcoin.js';
 
 const TUILES = { depense: ['Dépense', 'ticket'], revenu: ['Revenu', 'billets'], tricount: ['Tricount', 'gens'] };   // les mêmes dessins que derrière le +
 // Trois types (Pauline, 1er janvier 2027). Les anciens prêts, emprunts et partages sont des tricounts ; de l'argent qu'on m'a prêté est un revenu à rendre
-export const typeObjet = (o, liees = []) => ((o.nature === 'depense' && liees.length) || (o.nature === 'dette' && !(o.sens === 'dois' && o.compte === false)) ? 'tricount' : o.nature === 'dette' ? 'revenu' : o.nature);
+export const typeObjet = (o, liees = []) => ((o.nature === 'depense' && (liees.length || offerteEnPartie(o))) || (o.nature === 'dette' && !(o.sens === 'dois' && o.compte === false)) ? 'tricount' : o.nature === 'dette' ? 'revenu' : o.nature);
 // Un virement, un remboursement ou un solde corrigé n'est pas un type à choisir : aucune tuile n'est allumée
 export const champType = (svg, type) => `<div class="fi-sortes" role="group" aria-label="Type"><input type="hidden" name="type" value="${type}">${Object.entries(TUILES).map(([t, [nom, icone]]) => `<button type="button" class="fi-sorte" data-genre="${t}" aria-pressed="${t === type}">${svg(icone)}<span>${nom}</span></button>`).join('')}</div>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket

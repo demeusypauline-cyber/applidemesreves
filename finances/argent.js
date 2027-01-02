@@ -1,6 +1,7 @@
 // Finances : mes comptes (Banque, Argent liquide…), les virements, et les corrections de solde. (Ce qu'on m'a offert est un registre en texte : relations/offerts.js.)
 // Natures : « compte-argent » {nom} · « virement » {de, vers, montant, date, heure} · « correction » {sur, montant (+ ou −), date, heure, note}
 // Chaque dépense, revenu, dette, remboursement et abonnement dit son compte dans « sur ». Le solde se recalcule à chaque fois (mouvements, dans comptes.js).
+import { offerteEnPartie } from './partage.js';
 import { enListe } from '../relations/donneurs.js';
 import { echapper, supprimerAnnulable, preparerFenetre, informer } from '../garde-robe/commun.js';
 import { fenetre } from '../garde-robe/formulaire.js';
@@ -44,7 +45,7 @@ export function brancherComptes(conteneur, svg, tout, apres) {
 const entete = (svg, id, titre) => `<div class="gr-entete"><h1 id="${id}">${echapper(titre)}</h1><span></span><button type="button" class="gr-icone gr-icone-discrete" data-fermer aria-label="Fermer">${svg('fermer')}</button></div>`;
 // Le type d'une ligne de Transactions : une flèche dans un rond de couleur, sur l'icône de la catégorie ; rien pour une simple dépense
 const TYPE = { tricount: ['Tricount', 'gens'], revenu: ['Revenu', 'entree'], emprunt: ['À rendre', 'entree'], pret: ['Prêt', 'sortie'], reglement: ['Remboursement', 'annuler'], virement: ['Virement', 'echange'], correction: ['Correction', 'crayon'], abonnement: ['Abonnement', 'repetition'] };
-export const typeDe = (d) => (d.tri ? 'tricount' : d.recu ? 'revenu' : d.dette ? 'tricount' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'tricount' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'tricount') : d.genre);   // les anciens prêts et partages s'ouvrent en tricount ; emprunt : de l'argent reçu, à rendre
+export const typeDe = (d) => (d.tri ? 'tricount' : d.recu ? 'revenu' : d.dette || ((!d.mouvement || d.genre === 'depense') && offerteEnPartie(d)) ? 'tricount' : d.abo ? 'abonnement' : !d.mouvement ? (d.avance ? 'tricount' : 'depense') : d.genre === 'dette' ? ((d.sens ? d.sens === 'dois' : d.montant > 0) ? 'emprunt' : 'tricount') : d.genre);   // les anciens prêts et partages s'ouvrent en tricount ; emprunt : de l'argent reçu, à rendre
 // La case à gauche : l'icône de la catégorie et son rond ; sans catégorie, la flèche seule ; un cadeau quand j'ai tout offert (Pauline, 1er janvier 2027)
 export const caseCadeau = (svg) => `<span class="fi-case fi-cadeau" role="img" aria-label="Offert" title="Offert">${svg('cadeau')}</span>`;
 // Ce que je prête n'a pas de catégorie : le logo d'un prêt

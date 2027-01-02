@@ -14,7 +14,7 @@ import { ouvrirDette, ouvrirReglement, rembourser, choixPersonne, personneChoisi
 import { ouvrirTricount } from './tricount.js';
 import { bilan, deplierTout, MOI } from './tableau.js';
 import { brute, champRendu, brancherRendu, etatDe, supprimerDettes, avecRendus } from './rendu.js';
-import { champPartage, brancherPartage, champOffert, lireOfferts, partsOffertes, lirePartsOffertes, offertsEcrits, partOfferte } from './partage.js';
+import { champPartage, brancherPartage, champOffert, lireOfferts, partOfferte, offerteEnPartie } from './partage.js';
 import { heureEtCompte, lireHeureEtCompte, champCompte, demanderCompte, rangeeComptes, brancherComptes, ouvrirMouvement, signe, choisirType, caseType, caseCadeau, casePret, textesLigne, typeDe } from './argent.js';
 import { champType, brancherType, finirType, base } from './types.js';
 import { rechercheArgent } from './recherche.js';
@@ -167,19 +167,19 @@ export async function ouvrirRevenu(svg, r, apres, { lu, ou, remplace } = {}) {
 export const listeArticles = (d, m) => (d?.articles?.length ? `<ul class="fi-articles">${d.articles.map((a) => `<li><span>${echapper(a.nom)}</span><b>${euros(nombre(a.prix), m)}</b></li>`).join('')}</ul>` : '');
 export async function ouvrirDepense(svg, d, apres, { lu, ou, remplace } = {}) {
   const tout = await charger(), { comptes, cats, gens, dettes, reglage } = tout, m = reglage.masquer;
-  if (d && (d.tri || dettes.some((x) => x.avec === d.id && x.sens === 'doit'))) return ouvrirDette(svg, d, apres);   // partagée : c'est un tricount
-  const v = d ?? lu; let offert; const detailler = () => { if (offert) montrerCategorie(document.querySelector('#fi-dlg-dep form'), !offert.rienPourMoi(), !!v?.categorie); };
+  if (d && (d.tri || offerteEnPartie(d) || dettes.some((x) => x.avec === d.id && x.sens === 'doit'))) return ouvrirDette(svg, d, apres);   // partagée : c'est un tricount
+  const v = d ?? lu, pour = v?.pourA ?? (offerteEnPartie(v ?? {}) ? [] : v?.offertA ?? []), offertes = async () => { const offertA = await lireOfferts(offert); return { offertA, offertParts: offertA.join() === (d?.offertA ?? []).join() ? d?.offertParts : undefined }; }; let offert; const detailler = () => { if (offert) montrerCategorie(document.querySelector('#fi-dlg-dep form'), !offert.personnes().length, !!v?.categorie); };
   fenetre(svg, 'fi-dlg-dep', d ? 'Dépense' : 'Nouvelle dépense', `${champType(svg, 'depense')}${montantEtDate(v?.montant, v?.date)}${heureEtCompte(comptes, { ...ou, ...v }, !!d)}${champOffert()}${choixCategorie(svg, cats, v?.categorie ?? 'Manger', v?.sous)}<label class="gr-champ">Note<textarea name="detail" rows="2" autocomplete="off">${echapper(v?.detail ?? '')}</textarea></label>
   ${listeArticles(d, m)}`, {
   intitule: v?.note ?? '', existant: !!d, apres,
-  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); if (offert.trop()) { f.dataset.refus = '1'; informer('Les parts dépassent le montant'); return false; } const choix = categorieChoisie(f), note = f.note.value.trim();
-    await enregistrerObjet({ ...(d ?? { ...base(remplace), nature: 'depense', ...origineDe(f.dataset) }), ...montantEcrit(f, d), ...await lirePartsOffertes(offert, total), ...choix, note, detail: f.detail.value.trim(), date: f.date.value, ...lireHeureEtCompte(f), modifie: Date.now() }); await suivreOrigine(tout, f.dataset, { montant: total, date: f.date.value }); await finirType(svg, remplace, apres);
+  enregistrer: async (f) => { const total = nombre(f.montant.value); if (!(total > 0)) return erreurMontant(f); const choix = categorieChoisie(f), note = f.note.value.trim();
+    await enregistrerObjet({ ...(d ?? { ...base(remplace), nature: 'depense', ...origineDe(f.dataset) }), ...montantEcrit(f, d), ...(await offertes()), ...choix, note, detail: f.detail.value.trim(), date: f.date.value, ...lireHeureEtCompte(f), modifie: Date.now() }); await suivreOrigine(tout, f.dataset, { montant: total, date: f.date.value }); await finirType(svg, remplace, apres);
     if (v && note && !v.ticket && (choix.categorie !== v.categorie || choix.sous !== (v.sous ?? ''))) await retenir([[note, `${choix.categorie}/${choix.sous}`]]); },
   supprimer: () => brute(d).then((o) => supprimerAnnulable(o, 'Dépense', svg)) });
   const form = document.querySelector('#fi-dlg-dep form'), suivre = brancherCategorie(form, cats); montrerOrigine(form, svg, tout, d ?? v);
-  offert = brancherPartage(form, { svg, gens, nom: 'offert', moi: 'choix', ...partsOffertes(v), change: detailler }); detailler(); form.addEventListener('input', detailler); ouvrirUnite(form, d?.btc);   // « Partagé » : j'offre une partie, je garde le reste ; rien n'est dû
+  offert = brancherPartage(form, { svg, gens, nom: 'offert', montants: false, parts: pour.map((personne) => ({ personne })), change: detailler }); detailler(); ouvrirUnite(form, d?.btc);   // tout est offert, ou rien : une dépense ne se partage pas
   brancherIntitule(form, { svg, cats, genre: 'depense', suivre: v && !vague(v) ? null : suivre });
-  brancherType(form, { svg, d, remplace, apres, offerts: () => offertsEcrits(offert, nombre(form.montant.value)) });
+  brancherType(form, { svg, d, remplace, apres, offerts: () => ({ offertA: offert.personnes(), offertParts: undefined }) });
 }
 export async function afficherDepenses(conteneur, svg) {
   let montres = 40; const adresse = (() => { try { return decodeURIComponent(location.hash.split('/')[3] ?? ''); } catch { return ''; } })();   // jours affichés ; la suite arrive en faisant défiler. adresse : un seul compte (#/finances/depenses/<compte>) ou une recherche (#/finances/depenses/cherche:<mots>)
