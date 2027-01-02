@@ -17,7 +17,7 @@ let echecs = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'ÉCHEC ') + m
       regle: JSON.stringify(c.reglementsPour({ net: -8, dois: 20, doit: 12 }, 8)), part: JSON.stringify(c.reglementsPour({ net: -8, dois: 20, doit: 12 }, 5)), sans: l.sansAbonnements([{ montant: 12, date: '2026-03-02', note: 'PRLV MUSIQUE SA' }, { montant: 12, date: '2026-03-02', note: 'Pull' }], [{ montant: 12, date: '2026-03-01', note: 'Musique' }]).length };
   });
   ok(r.dep === '20,10', 'Ce que je dois est une dépense, pas l’argent prêté (' + r.dep + ')'); ok(r.reste === '0,5,12,20' && r.x === 7 && r.y === -20, `Remboursement : la plus ancienne d’abord (${r.reste} ; ${r.x} ; ${r.y})`);
-  ok(r.flux === -42 && r.fev === 50, `Avant le 2 janvier 2027, comme avant ; une dette déjà comptée ne bouge plus (${r.flux}, ${r.fev})`);
+  ok(r.flux === -42 && r.fev === 50, `Argent prêté et emprunté : sorti, entré, rendu ; une dette déjà comptée ne bouge plus (${r.flux}, ${r.fev})`);
   ok(r.sem === '2026-03-02,2026-03-16,2026-03-30' && r.fin31 === '2026-01-31,2026-02-28,2026-03-31,2026-04-30' && r.tri === '2026-03-15,2026-06-15,2026-09-15,2026-12-15', `Rythmes (${r.sem} ; ${r.fin31} ; ${r.tri})`); ok(r.fini === null && r.saut === '2026-04-30', 'Terminé, sauté');
   ok(r.abos === '01-31:10,02-28:6,04-30:6' && r.dabo === 'doit6,doit6', `Prix changé, partage, saut (${r.abos} ; ${r.dabo})`); ok(r.autre === 4.5 && r.cout === 43.45, 'Ma part, coût mensuel ' + r.cout);
   ok(r.regle === '[{"sens":"dois","montant":20},{"sens":"doit","montant":12}]' && r.part === '[{"sens":"dois","montant":5}]' && r.sans === 1, 'Tout régler, une partie, relevé sans doublon');
