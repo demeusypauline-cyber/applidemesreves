@@ -168,7 +168,7 @@
   & .fi-poches .fi-ligne > svg:not(#s) { flex: none; inline-size: 24px; block-size: 24px; }
   & .fi-cadeau:not(#s#s#s) { background: #C4231B !important; } & .fi-cadeau:not(#s#s#s) svg { color: #FFFFFF !important; stroke: #FFFFFF !important; }   /* offert : rouge, comme son prix, dessin blanc (Pauline, 2 janvier 2027) */
   /* ---------- Tricount : un tableau, une ligne par personne ---------- */
-  & .fi-tri { display: grid; gap: 12px; min-inline-size: 0; } & .fi-tri-compte[hidden], & .fi-comptes-faits[hidden] { display: none !important; }
+  & .fi-tri { display: grid; gap: 12px; min-inline-size: 0; } & :is(.fi-je, .fi-tableau, .fi-tri-total)[hidden]:not(#s#s#s), & .fi-tri-compte[hidden], & .fi-depensee[hidden], & .fi-parts[hidden], & .fi-comptes-faits[hidden] { display: none !important; }
   & .fi-tableau { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 40px; align-items: center; gap: 4px 6px; } & .fi-tri-avances .fi-tableau { grid-template-columns: minmax(0, 1fr) 5rem 40px 40px; } & .fi-tri-parts .fi-tableau { grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem 40px; } & .fi-tri-parts.fi-tri-avances .fi-tableau { grid-template-columns: minmax(0, 1fr) 3.7rem 3.7rem 40px 40px; column-gap: 4px; } & .fi-tri-parts.fi-tri-avances .fi-sans:not(#s#s#s) { inline-size: 20px; } & .fi-tri:not(.fi-tri-avances) .fi-tri-t, & .fi-tri:not(.fi-tri-parts) .fi-tri-p:not(#s#s) { display: none !important; } & .fi-tri-seul .fi-tableau { grid-template-columns: minmax(0, 1fr) 5.5rem; } & .fi-tri-seul .fi-tableau > * > :last-child { display: none; } & .fi-tri-seul.fi-tri-parts .fi-tableau { grid-template-columns: minmax(0, 1fr) 5rem 5rem; }
   & .fi-tableau > * { display: contents; } & .fi-tri-tete > span { font-size: .75rem; font-weight: 600; color: var(--sp-doux); text-align: end; white-space: nowrap; } & .fi-tri-tete > span:first-child { text-align: start; } & .fi-tri-tete > :is(.fi-tri-t, :last-child) { text-align: center; }
   & .fi-tri-nom { display: flex; align-items: center; min-inline-size: 0; } & .fi-tri-nom > * { display: flex; align-items: center; min-block-size: 44px; } & .fi-tri-nom b { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; line-height: 1.15; } & .fi-tri-nom button:not(#s#s) { inline-size: auto; min-inline-size: 0; padding: 0 !important; border: 0 !important; background: none !important; color: var(--sp-encre) !important; text-align: start; font: inherit; cursor: pointer; } & .fi-tri-nom svg:not(#s) { flex: none; inline-size: 14px !important; block-size: 14px !important; color: var(--sp-doux) !important; stroke: var(--sp-doux) !important; }
@@ -271,3 +271,6 @@
 [hidden]:not(#s#s#s#s#s#s#s#s#s#s#s#s) { display: none !important; }
 /* En bas d'une transaction née dans une autre sphère : « Ouvrir dans Dressing » */
 .fi-origine.fi-origine { display: flex !important; inline-size: 100%; justify-content: center; align-items: center; text-decoration: none; margin-block-start: 4px; }
+.fi-tri .fi-depensee:not(#s) { justify-self: start; }
+.fi-sens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fi-sens > .gr-puce:not(#s#s) { inline-size: 100% !important; justify-content: center; }

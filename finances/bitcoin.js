@@ -44,7 +44,7 @@ export async function dessinerAuCours(conteneur, dessiner) {
 export function compteBitcoin(tous, mouvs, auj) {
   const fiche = tous.find((o) => o.id === BITCOIN && !o.supprime), fixes = new Map(tous.filter((o) => o.nature === 'cours-bitcoin').map((o) => [o.id, o])), prix = dernierCours()?.prix ?? 0, manque = [];
   let quantite = nombre(fiche?.quantite), investi = nombre(fiche?.investi), bouge = 0;
-  for (const x of mouvs) { if (x.sur !== BITCOIN) continue; if (x.genre !== 'correction') bouge += x.fixe ?? x.montant; if (x.btc !== undefined) { quantite += x.btc; continue; } const f = fixes.get('btc-' + x.id), voulu = saisi(x), c = voulu ? (f?.cours === voulu ? voulu : 0) : f?.jour === x.date ? f.cours : 0; if (!c) manque.push(x); if (c || voulu || prix) quantite += x.montant / (c || voulu || prix); }
+  for (const x of mouvs) { if (x.sur !== BITCOIN || x.horsSolde) continue; if (x.genre !== 'correction') bouge += x.fixe ?? x.montant; if (x.btc !== undefined) { quantite += x.btc; continue; } const f = fixes.get('btc-' + x.id), voulu = saisi(x), c = voulu ? (f?.cours === voulu ? voulu : 0) : f?.jour === x.date ? f.cours : 0; if (!c) manque.push(x); if (c || voulu || prix) quantite += x.montant / (c || voulu || prix); }
   if (manque.length) fixer(manque, auj);
   return { id: BITCOIN, nom: fiche?.nom || 'Bitcoin', icone: 'bitcoin', fiche, quantite, investi: investi + bouge, bouge, neuf: !fiche && !mouvs.some((x) => x.sur === BITCOIN), valeur: quantite * prix };
 }

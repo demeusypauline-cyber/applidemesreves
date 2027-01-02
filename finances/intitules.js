@@ -6,7 +6,7 @@ import { apprendre } from '../garde-robe/deviner.js';
 import { comprendre } from './phrase.js';
 import { auj } from './finances.js';
 
-const DE = { depense: (o) => o.nature === 'depense' || o.nature === 'tricount' || (o.nature === 'dette' && o.sens === 'dois'), revenu: (o) => o.nature === 'revenu', pret: (o) => ['depense', 'dette', 'tricount'].includes(o.nature), offert: (o) => ['offert', 'depense', 'dette', 'tricount'].includes(o.nature) };
+const DE = { depense: (o) => o.nature === 'depense' || (o.nature === 'tricount' && !o.recu) || (o.nature === 'dette' && o.sens === 'dois'), revenu: (o) => o.nature === 'revenu', pret: (o) => ['depense', 'dette', 'tricount'].includes(o.nature), offert: (o) => ['offert', 'depense', 'dette', 'tricount'].includes(o.nature) };
 // Un seul par intitulé, le plus récent ; fois : combien de fois je l'ai écrit. « Autres achats » ne compte que si je n'ai jamais mieux rangé ce titre.
 export function memoire(tous, genre, cats) {
   const m = new Map(), l = tous.filter((o) => !o.supprime && DE[genre](o) && String(o.note ?? '').trim()).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (b.cree ?? 0) - (a.cree ?? 0));

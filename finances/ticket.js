@@ -148,7 +148,7 @@ export async function scannerTicket(svg, fichier, apres) {
   dessiner();
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault(); const total = nombre(f.montant.value); if (!(total > 0)) { f.dataset.refus = '1'; informer('Il manque le total'); return; }
-    if (!f.personne.value && sansPortefeuille(f)) return;
+    if (sansPortefeuille(f)) return;   // même payé par quelqu'un : ma dépense est déduite de ce portefeuille
     if (f.dataset.fait) return; f.dataset.fait = '1';
     const e = ecart(), tout = l.filter((a) => nombre(a.prix) > 0).map((a) => ({ ...a, nom: a.nom.trim() || 'Article' })); if (Math.abs(e) >= 0.005) tout.push({ nom: e < 0 ? 'Remise' : 'Non lu', prix: e, ou: reste.ou });
     const personne = await personneChoisie(f), ticket = nouvelId(), n = Date.now(), note = f.magasin.value.trim() || 'Ticket';

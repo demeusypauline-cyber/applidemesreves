@@ -33,7 +33,8 @@ export function intituleBanque({ nom = '', texte = '' }) {
 export function jourBanque(x) { const m = String(x.texte ?? '').match(/\b(\d{2})[/.](\d{2})[/.](?:20)?(\d{2})\b/), d = m && `20${m[3]}-${m[2]}-${m[1]}`, juste = (j) => j && !Number.isNaN(Date.parse(j)) && j <= x.date && ecart(j, x.date) <= 12; return juste(d) ? d : juste(x.jour) ? x.jour : x.date; }
 
 // D'un de mes comptes à mon livret, ou l'inverse : leur somme est réunie dans le même portefeuille
-const livret = (t) => /^(?:(?:vir|virement)\b.*\blivret\b|livret a\b)/.test(plat(t)), livretApart = (comptes) => comptes.some((c) => /\blivret\b/.test(plat(c.nom)));
+// (les intérêts, eux, sont un vrai revenu : Pauline, 2 janvier 2027)
+const livret = (t) => /^(?:(?:vir|virement)\b.*\blivret\b|livret a\b)/.test(plat(t)) && !/\binterets?\b/.test(plat(t)), livretApart = (comptes) => comptes.some((c) => /\blivret\b/.test(plat(c.nom)));
 // Un magasin dit mieux que la ville où il est : « Primark Colmar » n'est pas un trajet vers Colmar
 function rangerMagasin(note, m, deviner, cats) {
   if (m.get(plat(note))?.categorie || cats.regles?.[plat(note)]) return deviner(note); const v = categorieMagasin(note); if (v !== 'Autre/') { const [categorie, sous] = couper(cats.deviner(v)); if (categorie !== FOURRE_TOUT) return { categorie, sous }; }
@@ -71,7 +72,7 @@ export async function rangerBanque(liste, reglage, attendues = true) {
   }
   // déjà écrite par moi : le même montant sur le même compte, à cinq jours près, ne compte qu'une fois
   const cleDe = (m) => `${m.genre}|${m.id}|${m.sur}`, libres = tout.mouvements.filter((m) => !String(m.id).startsWith('banque-') && !prises.has(cleDe(m)));
-  for (const x of neuves) { if (x.fait) continue; const m = libres.filter((m) => m.sur === x.sur && !prises.has(cleDe(m)) && Math.abs(nombre(m.fixe ?? m.montant) - x.montant) < 0.005 && Math.min(ecart(m.date, x.quand), ecart(m.date, x.date)) <= 5).sort((a, b) => ecart(a.date, x.quand) - ecart(b.date, x.quand))[0]; if (m) vu(x, cleDe(m)); }
+  for (const x of neuves) { if (x.fait) continue; const m = libres.filter((m) => m.sur === x.sur && !prises.has(cleDe(m)) && Math.abs(nombre(m.reel ?? m.fixe ?? m.montant) - x.montant) < 0.005 && Math.min(ecart(m.date, x.quand), ecart(m.date, x.date)) <= 5).sort((a, b) => ecart(a.date, x.quand) - ecart(b.date, x.quand))[0]; if (m) vu(x, cleDe(m)); }
   // d'un de mes comptes à l'autre : un seul virement
   for (const a of neuves) { if (a.fait || a.attente || a.montant > 0) continue; const b = neuves.find((y) => !y.fait && y.compte !== a.compte && Math.abs(y.montant + a.montant) < 0.005 && ecart(a.date, y.date) <= 2); if (!b) continue; if (a.sur === b.sur) { for (const x of [a, b]) vu(x, `meme|${a.fiche}`); continue; } poser(a, { nature: 'virement', note: '', montant: b.montant, de: a.sur, vers: b.sur, date: a.quand, heure: '' }); poser(b, { nature: 'banque-vu', cle: `virement|${a.fiche}|${b.sur}`, date: b.quand }); }
   // avec mon livret, que la banque n'envoie pas : sa somme est déjà dans mon portefeuille
