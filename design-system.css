@@ -1142,8 +1142,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .so-v1, .so-p1 { --vf: var(--wine); --vt: #fff; }
 .so-v2, .so-p2 { --vf: var(--framboise); --vt: #fff; }
 .so-v3, .so-p3 { --vf: var(--rose-doux); --vt: #000; }
-.so-v4, .so-p4 { --vf: var(--blush); --vt: #000; }
-.so-v5, .so-p5 { --vf: var(--jaune-beurre); --vt: #000; }
+.so-v4, .so-p4 { --vf: var(--jaune-beurre); --vt: #000; }
+.so-v5, .so-p5 { --vf: var(--d-vert-pale); --vt: #000; }
 .so-visage[class*="so-v"] { color: var(--vt) !important; }
 .so-visage[class*="so-v"] circle:first-child { fill: var(--vf); stroke: var(--wine); stroke-width: 1.4; }
 .so-humeur .so-visage { inline-size: 34px; block-size: 34px; }
@@ -1405,8 +1405,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 
 /* === Santé › Agenda (15 décembre 2026) : un seul écran ; poids et taille, agenda, statistiques === */
 .sa, .jour-cycle { --sa-puce: #fff; --sa-piste: #FFF0F6; --sa-accent: var(--framboise); --sa-ideal: var(--wine); --sa-l2: var(--wine); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--rose-doux); } }
-:root[data-theme="sombre"] :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--rose-doux); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--jaune-beurre); } }
+:root[data-theme="sombre"] :is(.sa, .jour-cycle) { --sa-puce: #000; --sa-piste: #000; --sa-accent: var(--rose-doux); --sa-ideal: var(--creme); --sa-l2: var(--jaune-beurre); }
 .sa { display: grid; gap: 14px; }
 .sa-corps { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 10px; align-items: end; }
 .sa-champ { display: grid; gap: 3px; font: 600 .72rem/1.2 var(--police); }
@@ -1422,8 +1422,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-tuile h3 { margin: 4px 0 0; font: 700 .78rem/1.2 var(--police); }
 .sa-tuile b { font: 600 clamp(1.1rem, 17cqi, 1.9rem)/1.1 var(--police); letter-spacing: -.03em; white-space: nowrap; }
 .sa-tuile small { font: 500 .7rem/1.2 var(--police); opacity: .85; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-tuile { background: var(--wine) !important; color: var(--creme); } }
-:root[data-theme="sombre"] .sa-tuile { background: var(--wine) !important; color: var(--creme); }
 .sa-agenda, .sa-carte { padding: 14px; border-radius: 24px; background: var(--surface); }
 .sa-stats { display: grid; gap: 14px; }
 .sa-carte h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font: 700 1rem/1.2 var(--police); }
@@ -1697,8 +1695,8 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .jour .jour-choix .so-humeur[aria-pressed="true"] :is(circle, rect), .so-reveil .gr-puce[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); }
 .jour .jour-choix .so-humeur[aria-pressed="true"] svg, .so-reveil .gr-puce[aria-pressed="true"] svg {  }
 [data-jour-humeur="1"], [data-jour-forme="1"] { --vf: var(--wine); } [data-jour-humeur="2"], [data-jour-forme="2"] { --vf: var(--framboise); }
-[data-jour-humeur="3"], [data-jour-forme="3"] { --vf: var(--rose-doux); } [data-jour-humeur="4"], [data-jour-forme="4"] { --vf: var(--blush); }
-[data-jour-humeur="5"], [data-jour-forme="5"] { --vf: var(--jaune-beurre); }
+[data-jour-humeur="3"], [data-jour-forme="3"] { --vf: var(--rose-doux); } [data-jour-humeur="4"], [data-jour-forme="4"] { --vf: var(--jaune-beurre); }
+[data-jour-humeur="5"], [data-jour-forme="5"] { --vf: var(--d-vert-pale); }
 [data-jour-reveil="spontane"], [data-reveil="spontane"] { --vf: var(--jaune-beurre); } [data-jour-reveil="alarme"], [data-reveil="alarme"] { --vf: var(--framboise); }
 
 /* Répartition des 5 couleurs de la palette (18 décembre 2026) : les listes, cartes, pastilles et barres tournent sur blush, rose doux, jaune beurre, framboise et lie-de-vin au lieu d'une seule teinte. En sombre, les cartes restent lie-de-vin ; seules les petites pastilles gardent leurs couleurs (le lie-de-vin y devient blush). */
@@ -1725,7 +1723,7 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 :is(.jour-choix, .so-humeurs) .so-humeur[aria-pressed="false"] .so-visage[class*="so-v"] circle:first-child { fill: none; }
 .so-humeurs .so-humeur, .so-humeurs .so-humeur[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; border: 0 !important; }
 .so-humeurs .so-humeur[aria-pressed="true"] :is(circle, rect) { fill: var(--vf, var(--framboise)); } .so-humeurs .so-humeur[aria-pressed="true"] svg {  }
-.so-forme .so-humeur:nth-child(1) { --vf: var(--wine); } .so-forme .so-humeur:nth-child(2) { --vf: var(--framboise); } .so-forme .so-humeur:nth-child(3) { --vf: var(--rose-doux); } .so-forme .so-humeur:nth-child(4) { --vf: var(--blush); } .so-forme .so-humeur:nth-child(5) { --vf: var(--jaune-beurre); }
+.so-forme .so-humeur:nth-child(1) { --vf: var(--wine); } .so-forme .so-humeur:nth-child(2) { --vf: var(--framboise); } .so-forme .so-humeur:nth-child(3) { --vf: var(--rose-doux); } .so-forme .so-humeur:nth-child(4) { --vf: var(--jaune-beurre); } .so-forme .so-humeur:nth-child(5) { --vf: var(--d-vert-pale); }
 
 /* Cartes : les 5 couleurs en rotation (framboise et lie-de-vin avec texte clair) ; en sombre toutes restent lie-de-vin */
 :root { --c-4: var(--framboise); --c-5: var(--wine); --c-t45: #fff; }
@@ -1947,8 +1945,6 @@ html:has(.gr-ecran-tenue), body:has(.gr-ecran-tenue) { background: var(--surface
 .sa-barres .sa-moy { justify-content: flex-end; gap: 4px; }
 .sa-barres .sa-moy .sa-mini { inline-size: 22px; block-size: 22px; }
 :root:not([data-theme="sombre"]) .sa-tuile:has(.sa-moy) { background: #fff; color: #000; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .sa-tuile:has(.sa-moy) { background: var(--wine); color: var(--creme); } }
-:root[data-theme="sombre"] .sa-tuile:has(.sa-moy) { background: var(--wine); color: var(--creme); }
 .sa-reg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .sa-reg-c { display: grid; place-items: center; aspect-ratio: 1; }
 .sa-reg-c svg { inline-size: 100%; block-size: 100%; }
@@ -2626,7 +2622,7 @@ button.gr-rond::after { content: ''; position: absolute; inset: -6px; border-rad
 .in-case { all: unset; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--blush); color: var(--framboise); box-sizing: border-box; min-inline-size: 0; min-block-size: 0; } button.in-case { cursor: pointer; } .in-case img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .in-apercu { margin: 0; gap: 4px; aspect-ratio: 1; grid-auto-rows: minmax(0, 1fr); border-radius: 12px; overflow: hidden; background: var(--blush); } .in-apercu .in-case { border-radius: 0; }
 .in-nuancier { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 12px; } .in-nuance { all: unset; aspect-ratio: 1; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px var(--blush); }
-.in-grande { min-block-size: 16rem; border-radius: 12px; overflow: hidden; } .in-grande img { display: block; inline-size: 100%; max-block-size: 28rem; object-fit: contain; }
+.in-grande { min-block-size: 16rem; border-radius: 12px; overflow: hidden; } .in-grande:has(img) { min-block-size: 0; } .in-grande img { display: block; inline-size: 100%; block-size: auto; }
 .in-case:focus-visible, .in-nuance:focus-visible, .ma-article:focus-visible, .ma-recette:focus-visible { box-shadow: 0 0 0 2px var(--framboise); }
 .ma-outils { display: flex !important; justify-content: space-between; } .ma-cuisine > .gr-segments { margin-block-end: 16px; }
 /* Santé : score de la nuit, nuage, zone de poids, impression */

@@ -45,8 +45,8 @@ export function droite(pts, L, H, couleur = 'sa-l1', base = H - 18, paliers = nu
   if (cours.length) troncons.push(cours);
   const teinte = couleur === 'sa-l2' ? 'var(--sa-l2)' : 'var(--framboise)', id = 'sa-degrade-' + couleur + (paliers ? '-humeur' : '');
   const d = troncons.map(lisse).join('');
-  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisse(t)}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"/>`).join('');
-  return `<defs>${paliers ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${paliers.haut}" x2="0" y2="${paliers.bas}">${paliers.couleurs.map((c, i, t) => `<stop offset="${(i / (t.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient>`}</defs>${aires}<path class="sa-ligne ${couleur}" d="${d}"/>${pts.map((p, i) => p && (!sansPoints || (!pts[i - 1] && !pts[i + 1])) ? `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>` : '').join('')}`;
+  const aires = troncons.filter((t) => t.length > 1).map((t) => `<path d="${lisse(t)}L${t.at(-1)[0].toFixed(1)},${base}L${t[0][0].toFixed(1)},${base}Z" fill="url(#${id})" stroke="none"${paliers ? ' opacity=".45"' : ''}/>`).join('');
+  return `<defs>${paliers ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${paliers.haut}" x2="0" y2="${paliers.bas}">${paliers.couleurs.map((c, i, t) => `<stop offset="${(i / (t.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${teinte}" stop-opacity="1"/><stop offset="1" stop-color="${teinte}" stop-opacity=".45"/></linearGradient>`}</defs>${aires}<path class="sa-ligne ${couleur}"${paliers ? ` style="stroke:url(#${id})!important"` : ''} d="${d}"/>${pts.map((p, i) => p && (!sansPoints || (!pts[i - 1] && !pts[i + 1])) ? `<circle class="sa-pt ${couleur}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>` : '').join('')}`;
 }
 
 /* ----- Sommeil ----- */
@@ -145,7 +145,7 @@ function horairesSemaine(h30) {
   };
   return dessin(par((j) => coucherMin(j.coucher)), 'sa-l1', 'Coucher') + dessin(par((j) => minutes(j.lever)), 'sa-l2', 'Lever');
 }
-const COUL_SOMM = ['var(--wine)', 'var(--framboise)', 'var(--rose-doux)', 'var(--blush)', 'var(--jaune-beurre)'];   // du plus court au plus long
+const COUL_SOMM = ['var(--wine)', 'var(--framboise)', 'var(--rose-doux)', 'var(--jaune-beurre)', 'var(--blush)'];   // du plus court au plus long
 const coulNuit = (h, besoin) => { const r = h / (besoin || 8.5); return r >= 1 ? 'var(--jaune-beurre)' : r >= 0.85 ? 'var(--rose-doux)' : r >= 0.7 ? 'var(--framboise)' : 'var(--wine)'; };   // barres des nuits : couleurs bien visibles sur fond blanc
 function repartition(nuits, auj) {
   const l = nuits.filter((j) => j.date > plus(auj, -90) && j.date <= auj && j.sommeil > 0);
@@ -233,7 +233,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   const l30 = depuis(30), l7 = depuis(7);
   if (!l30.length) return carte(titre, vide(`Note ${champ === 'humeur' ? 'ton humeur' : 'ta forme'} dans l’agenda pour voir tes statistiques.`), champ === 'humeur' ? 'humeur' : 'sante', svg);
   const m7 = moy(l7.map((j) => j[champ])), m30 = moy(l30.map((j) => j[champ]));
-  const vm = (m) => `<span class="sa-moy"><span class="sa-mini">${champ === 'forme' ? batterie(Math.min(5, Math.max(1, Math.round(m))), true) : dessin(Math.min(5, Math.max(1, Math.round(m))))}</span>${fr(m)}</span>`;
+  const vm = (m) => `<span class="sa-moy" data-note="${Math.min(5, Math.max(1, Math.round(m)))}"><span class="sa-mini">${champ === 'forme' ? batterie(Math.min(5, Math.max(1, Math.round(m))), true) : dessin(Math.min(5, Math.max(1, Math.round(m))))}</span>${fr(m)}</span>`;
   const bons = Math.round((l30.filter((j) => j[champ] >= 4).length / l30.length) * 100);
   const L = 320, H = 110, bas = 16, haut = 10, jours = Array.from({ length: 30 }, (_, i) => plus(auj, i - 29));
   // les jours non notés sont sautés : la courbe relie les points, sauf après plus de 3 jours sans note
@@ -242,7 +242,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
   // courbe plus douce : chaque point est mêlé à ses voisins (hors coupures), deux fois
   for (let r = 0; r < 2; r++) { const y = pts.map((p) => p && p[1]); pts.forEach((p, k) => { if (!p) return; const a = pts[k - 1] ? y[k - 1] : y[k], b = pts[k + 1] ? y[k + 1] : y[k]; p[1] = a * 0.25 + y[k] * 0.5 + b * 0.25; }); }
   const bars = [5, 4, 3, 2, 1].map((n) => { const p = Math.round((l30.filter((j) => j[champ] === n).length / l30.length) * 100); return `<li><span class="sa-mini">${dessin(n)}</span><span class="sa-piste"><i style="inline-size:${p}%"></i></span><b>${p} %</b></li>`; }).join('');
-  const COUL = { 5: 'var(--jaune-beurre)', 4: 'var(--blush)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
+  const COUL = { 5: 'var(--d-vert-pale)', 4: 'var(--jaune-beurre)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
   const parNiveau = [5, 4, 3, 2, 1].map((n) => ({ n, p: l30.filter((j) => j[champ] === n).length / l30.length }));
   const barreReg = (nom, l) => `<div class="sa-reg-ligne"><span>${nom}</span><div class="sa-reg-barre">${[1, 2, 3, 4, 5].map((n) => [n, l.filter((j) => j[champ] === n).length]).filter((x) => x[1]).map((x) => `<i style="flex:${x[1]};background:${COUL[x[0]]}"></i>`).join('')}</div></div>`;
   const notes = nuits.filter((j) => j[champ] > 0 && j.date <= auj).map((j) => j.date).sort(), premier = notes[0] && notes[0] < jours[0] ? notes[0] : jours[0], tous = [];
@@ -271,7 +271,7 @@ export function htmlNote(champ, nuits, svg, joursCycle = []) {
     if (niv.some((x) => x.m !== null)) selonForme = carte('Mon humeur selon ma forme', `<ul class="sa-barres sa-phases">${niv.map((x) => `<li><span class="sa-mini">${batterie(x.n)}</span><span class="sa-piste"><i style="inline-size:${x.m === null ? 0 : (x.m / 5) * 100}%;background:${x.m === null ? 'transparent' : COUL[Math.min(5, Math.max(1, Math.round(x.m)))]}"></i></span><b>${x.m === null ? '—' : fr(x.m)}</b></li>`).join('')}</ul>`, 'sante', svg);
   }
   return `<div class="sa-tuiles">${tuile('7 derniers jours', m7 ? vm(m7) : '—', '', champ === 'humeur' ? 'humeur' : 'sante', svg)}${tuile('30 derniers jours', vm(m30), '', 'stats', svg)}${tuile('Bons jours', bons + ' %', 'niveau 4 ou 5', 'coeur', svg)}</div>
-    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, null, champ === 'humeur')}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
+    ${carte(titre + ' sur 30 jours', `<svg class="sa-svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} sur 30 jours">${[1, 2, 3, 4, 5].map((n) => { const yy = (H - bas - ((n - 1) / 4) * (H - bas - haut)).toFixed(1); return `<line class="sa-grad" x1="10" x2="${L - 10}" y1="${yy}" y2="${yy}"/>`; }).join('')}${droite(pts, L, H, 'sa-l1', H - bas, { haut, bas: H - bas, couleurs: [5, 4, 3, 2, 1].map((n) => COUL[n]) }, true)}<text class="sa-axe sa-axe-g" x="10" y="${H - 3}">${dateCourte(jours[0])}</text><text class="sa-axe sa-axe-d" x="${L - 10}" y="${H - 3}">${dateCourte(auj)}</text></svg>`, null, svg)}
     ${carte('Répartition', champ === 'humeur' ? regularite : `${barreReg('Tout', nuits.filter((j) => j[champ] > 0))}${barreReg('30 j', l30)}`, null, svg)}${plus_}${phasesHtml}${selonForme}`;
 }
 

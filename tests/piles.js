@@ -2,7 +2,7 @@
 // Lancer un serveur à la racine : python3 -m http.server 8765, puis node tests/piles.js
 let echecs = 0, vues = 0;
 const { chromium } = require('playwright');
-const NOMS = { 'rgb(165, 18, 79)': 'wine', 'rgb(219, 26, 110)': 'framboise', 'rgb(255, 95, 162)': 'rose', 'rgb(255, 220, 234)': 'blush', 'rgb(255, 156, 197)': 'beurre', none: 'vide' };
+const NOMS = { 'rgb(165, 18, 79)': 'wine', 'rgb(219, 26, 110)': 'framboise', 'rgb(255, 95, 162)': 'rose', 'rgb(255, 220, 234)': 'blush', 'rgb(255, 156, 197)': 'beurre', 'rgb(168, 230, 195)': 'vert', none: 'vide' };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 800 } });
   p.on('pageerror', (e) => console.log('ERR', e.message));
@@ -11,7 +11,7 @@ const NOMS = { 'rgb(165, 18, 79)': 'wine', 'rgb(219, 26, 110)': 'framboise', 'rg
   const serie = async (nom, sel) => {
     const r = [];
     for (let i = 0; i < 5; i++) { const c = p.locator(sel).nth(i); await c.scrollIntoViewIfNeeded(); await c.click(); await p.mouse.move(1, 1); await p.waitForTimeout(350); const f = await lire(sel); r.push((NOMS[f[i]] ?? f[i]) + (f.filter((x) => x !== 'none').length === 1 ? '' : '!' + f.map((x) => NOMS[x] ?? x))); }
-    const bon = r.join(' ') === 'wine framboise rose blush beurre'; vues++; if (!bon) echecs++; console.log((bon ? 'OK   ' : 'ÉCHEC ') + nom + ' : ' + r.join(' '));
+    const bon = r.join(' ') === 'wine framboise rose beurre vert'; vues++; if (!bon) echecs++; console.log((bon ? 'OK   ' : 'ÉCHEC ') + nom + ' : ' + r.join(' '));
   };
   if (await p.$('#jour-forme .so-humeur')) { await serie('accueil forme', '#jour-forme .so-humeur'); await serie('accueil humeur', '#jour-humeur .so-humeur'); }
   await p.goto('http://localhost:8765/' + '#/sante/cycle'); await p.reload(); await p.waitForTimeout(1000);

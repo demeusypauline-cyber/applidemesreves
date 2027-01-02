@@ -12,7 +12,7 @@ const ok = (v, t) => { console.log((v ? 'OK     ' : 'ÉCHEC  ') + t); if (!v) ec
   await p.waitForFunction(() => document.querySelector('dialog[open] form').titre.value, null, { timeout: 60000 }); await p.waitForTimeout(400);
   const v = await p.$eval('dialog[open] form', (f) => [f.titre.value, f.auteur.value, f.pagesTotales.value, f.lien.value, f.querySelector('.pf-verifier').innerText]);
   ok(v[0] === 'Le Petit Prince' && v[1] === 'Antoine de Saint-Exupéry' && v[2] === '96', 'Couverture lue : titre, auteur, pages'); ok(v[3] === '' && /Vérifie le lien/.test(v[4]), 'Lien proposé, jamais posé tout seul');
-  await p.click('dialog[open] [data-fermer]'); await p.waitForTimeout(700);
+  await p.click('dialog[open] .gr-actions .gr-rond'); await p.waitForTimeout(700);
   const l = await p.evaluate(async () => (await (await import('./garde-robe/donnees.js')).tousLesObjets()).filter((o) => o.nature === 'livre')); ok(l.length === 1 && l[0].photoMaj && /openlibrary/.test(l[0].lienPropose?.url) && !l[0].lien, 'Livre gardé avec sa photo, lien encore à vérifier');
   // un livre que la base ne connaît pas, dans une fiche déjà remplie : rien ne change
   await ouvrir(); await p.fill('dialog[open] [name=titre]', 'Mon titre'); await poser([['Zoé Martin', 200, 60], ['Les Brumes', 560, 100]]); await p.waitForFunction(() => /…/.test(document.querySelector('dialog[open] .ev-statut').textContent)); await p.waitForFunction(() => !/…/.test(document.querySelector('dialog[open] .ev-statut').textContent), null, { timeout: 60000 });

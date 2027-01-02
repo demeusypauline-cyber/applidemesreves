@@ -36,7 +36,7 @@ const tous = (p) => p.evaluate(async () => {
       const v = p.locator('#lo-dlg [data-carte="1"] .gr-puce', { has: p.locator(`input[value="${statut}"]`) });
       if (await v.count()) await v.first().click(); else await p.click(`#lo-dlg .gr-puce:has(input[name=statut][value="${statut}"])`);
     }
-    await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+    await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   };
   await ajouter({ titre: 'Le Petit Prince', auteur: 'Saint-Exupéry' }, 'En cours');
   await ajouter({ titre: 'Dune', auteur: 'Frank Herbert' });
@@ -49,7 +49,7 @@ const tous = (p) => p.evaluate(async () => {
   // Fini : passe à Lu avec la date du jour, puis la fiche s'ouvre pour noter
   await p.click('.lo-carte:has-text("Le Petit Prince") [data-fini]'); await p.waitForSelector('#lo-dlg[open]');
   await p.click('#lo-dlg [data-ouvrir-partie="1"]'); await p.click('#lo-dlg [data-carte="1"] .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [data-carte="1"] [name=pavis]', 'Très beau');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   const prince = (await tous(p)).find((x) => x.titre === 'Le Petit Prince');
   ok(prince.statut === 'Lu' && prince.fin && prince.note === 4 && prince.avis === 'Très beau', 'Fini : Lu, date de fin, note 4, avis');
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('1 / 20') && await p.$$eval('.lo-carte:has-text("Le Petit Prince") [data-pleine]', (s) => s.length) === 4, 'Tuile 1 / 20 et 4 étoiles sur la carte');
@@ -93,7 +93,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.locator('.lo-carte', { hasText: 'Film Test' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$('#lo-dlg [name=etiquette][value="BL"]:not(:checked)'), 'Fiche : étiquettes déjà utilisées proposées');
   ok(await p.$eval('#lo-dlg [name=debut]', (e) => e.value) === '2026-09-26' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '2026-09-27', 'Fiche : commencé le et vu le (dates de Notion)');
-  await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.press('#lo-dlg [name=nouvelleEtiquette]', 'Enter'); await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.fill('#lo-dlg [name=nouvelleEtiquette]', 'Nolan'); await p.press('#lo-dlg [name=nouvelleEtiquette]', 'Enter'); await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Film Test').etiquettes.join() === 'Nolan', 'Nouvelle étiquette ajoutée');
   const filmsEnCours = films.filter((x) => x.type === 'Film' && x.statut === 'En cours').length;
   ok((await p.$eval('#lo-resume', (e) => e.innerText)).replace(/\s+/g, ' ').includes('En cours ' + filmsEnCours) || (await p.$eval('#lo-resume', (e) => e.innerText)).includes(String(filmsEnCours)), 'Résumé : seulement les films en cours (' + filmsEnCours + ')');
@@ -115,12 +115,12 @@ const tous = (p) => p.evaluate(async () => {
   ok((await p.locator('.lo-carte', { hasText: 'Drama BL Test' }).locator('.lo-etiq').innerText()) === 'BL', 'Étiquette BL sur la carte');
   await p.locator('.lo-carte', { hasText: 'Drama BL Test' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Sans date connue : champ vide, pas la date du jour');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Drama BL Test').fin === null, 'Enregistrer sans date : pas de date inventée');
   await p.goto(ADRESSE + '#/cinematheque/series'); await p.reload(); await p.waitForSelector('.lo-carte');
   // abandonner un titre
   await p.click('[data-filtre="En cours"]'); await p.locator('.lo-carte', { hasText: 'Série Test' }).locator('[data-ouvrir]').click(); await p.waitForSelector('#lo-dlg[open]');
-  await p.locator('#lo-dlg .lo-resume:has(.lo-pastille[data-s="cours"])').first().click(); await p.locator('#lo-dlg .lo-encadre-ouvert .gr-puce:has(input[value="Abandonné"])').click(); await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.locator('#lo-dlg .lo-resume:has(.lo-pastille[data-s="cours"])').first().click(); await p.locator('#lo-dlg .lo-encadre-ouvert .gr-puce:has(input[value="Abandonné"])').click(); await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   await p.click('[data-filtre="Abandonné"]');
   ok((await tous(p)).find((x) => x.titre === 'Série Test').statut === 'Abandonné' && (await p.$eval('#lo-liste', (e) => e.innerText)).includes('Série Test'), 'Catégorie Abandonné');
   await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]');
@@ -128,7 +128,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.fill('#lo-dlg [name=titre]', 'Friends'); await p.click('#lo-dlg fieldset:has([name=genre]) .lo-cherche'); await p.click('#lo-dlg .gr-puce:has(input[value="Comédie"])'); await p.fill('#lo-dlg [data-carte="1"] [name=nbEp]', '10');
   for (const k of [1, 2, 3, 4]) await p.click(`#lo-dlg [data-carte="1"] .lo-ep[data-ep="${k}"]`);
   ok(await p.$eval('#lo-dlg [data-carte="1"] .lo-resume, #lo-dlg [data-carte="1"] [name^=pstatut]:checked', (e) => (e.value ?? e.innerText).includes('En cours')), 'Série : épisodes cochés, la saison 1 passe En cours toute seule');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   ok((await p.locator('.lo-carte', { hasText: 'Friends' }).innerText()).includes('S1 · É5'), 'Carte : S1 · É5');
   await p.locator('.lo-carte', { hasText: 'Friends' }).locator('[data-episode]').click(); await p.waitForTimeout(300);
   const fr = (await tous(p)).find((x) => x.titre === 'Friends');
@@ -169,7 +169,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#lo-dlg [data-carte="2"] .gr-puce:has(input[name=pstatut-2][value="À voir"])');
   ok(await p.$eval('#lo-dlg [name=statut]:checked', (e) => e.value) === 'En cours' && await p.$eval('#lo-dlg [name=fin]', (e) => e.value) === '', 'Une saison repasse à voir : le titre redevient En cours');
   ok(await p.$eval('#lo-dlg [data-carte="2"] [name=pstatut-2]:checked', (e) => e.value) === 'À voir' && await p.$eval('#lo-dlg [data-carte="2"] [name=pfin]', (e) => e.value) === '', 'Saison 2 indépendante : À voir, sans date');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   const nova = (await tous(p)).find((x) => x.titre === 'Nova');
   ok(nova.saisons.length === 2 && nova.saisons[0].statut === 'Vu' && nova.saisons[0].fin === '2026-01-10' && nova.saisons[0].vus.join() === '1,2' && nova.saisons[1].statut === 'À voir' && nova.saisons[1].eps === 3, 'Saisons enregistrées, chacune avec son statut et ses dates');
   ok(nova.saisons[0].titre === 'Premier arc', 'Titre d’une saison enregistré');
@@ -184,7 +184,7 @@ const tous = (p) => p.evaluate(async () => {
   for (let i = 0; i < 2; i++) await p.click('#lo-dlg [data-partie-plus]');   // le volume 1 existe déjà
   ok((await p.$$('#lo-dlg [data-carte]')).length === 3 && await p.$eval('#lo-dlg form', (f) => f.classList.contains('lo-decoupe')), 'Film : 3 encadrés de volumes, statut du titre masqué');
   await ouvrir(2); await p.fill('#lo-dlg [data-carte="2"] [name=ptitre]', 'Deuxième film'); await p.fill('#lo-dlg [data-carte="2"] [name=pfin]', '2026-03-03');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   const saga = (await tous(p)).find((x) => x.titre === 'Saga fictive');
   ok(saga.volumes === 3 && saga.parties['2'].statut === 'Vu' && saga.parties['2'].fin === '2026-03-03' && saga.parties['2'].titre === 'Deuxième film', 'Volume 2 : titre, Vu avec sa date, indépendant des autres');
   // Anime Test : saisons reprises (S3 · É7 = 2 saisons vues + 6 épisodes)
@@ -196,8 +196,8 @@ const tous = (p) => p.evaluate(async () => {
   await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]'); await p.fill('#lo-dlg [name=titre]', 'Livre à pages');
   ok(await p.isVisible('#lo-dlg [name=pagesTotales]') && !(await p.isVisible('#lo-dlg [name=pagesLues]')), 'Livre à lire : nombre de pages visible, pas « pages lues »');
   await p.fill('#lo-dlg [name=pagesTotales]', '320'); await p.waitForTimeout(700);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]')); await p.waitForTimeout(300);
   ok((await tous(p)).find((x) => x.titre === 'Livre à pages')?.pagesTotales === 320, 'Livre : nombre de pages enregistré');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
   // saga : dans la bibliothèque, chaque livre est séparé, rangé selon son propre statut ; un toucher ouvre la fiche générale
   await p.evaluate(async () => { const { enregistrerObjet } = await import('./garde-robe/donnees.js');
     await enregistrerObjet({ id: 'livre-saga-test', nature: 'livre', titre: 'Saga Test', statut: 'En cours', cree: 1, modifie: Date.now(), volumes: 3, parties: { 1: { statut: 'Lu', titre: 'Premier tome', fin: '2026-02-01', pages: 400 }, 2: { statut: 'En cours', debut: '2026-03-01' }, 3: { statut: 'À lire' } } }); });
@@ -209,13 +209,13 @@ const tous = (p) => p.evaluate(async () => {
   ok(await p.$eval('.lo-plat', (e) => e.innerText.trim() === 'Ancien emprunt' && e.style.getPropertyValue('--e') === '14px'), 'Ancien « Emprunté » : rangé comme non possédé ; sans pages, épaisseur de 100 pages');
   await p.click('.lo-plat'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.$$eval('#lo-dlg [name=origine]', (l) => l.map((x) => x.value + (x.checked ? '*' : '')).join()) === 'Bibliothèque,Non possédé*' && await p.isVisible('#lo-dlg [name=rendreLe]'), 'Possédé : deux choix, et la date de rendu pour un livre non possédé');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
   await p.click('.lo-dos:has-text("Premier tome")'); await p.waitForSelector('#lo-dlg[open]');
   ok(await p.inputValue('#lo-dlg [name=titre]') === 'Saga Test' && (await p.$$('#lo-dlg [data-carte]')).length === 3, 'Bibliothèque : toucher un livre de la saga ouvre la fiche générale');
   ok(!(await p.isVisible('#lo-dlg [name=pagesTotales]')), 'Saga : pas de nombre de pages global');
   await p.click('#lo-dlg [data-ouvrir-partie="3"]'); await p.fill('#lo-dlg [data-carte="3"] [name=ppages]', '250'); await p.waitForTimeout(700);
   ok((await tous(p)).find((x) => x.id === 'livre-saga-test').parties[3].pages === 250, 'Saga : nombre de pages par livre');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
   await p.evaluate(() => localStorage.setItem('livres-vue', 'liste'));
   // nouveau genre de film : par le bouton « + » et par la touche Entrée ; il est ensuite proposé partout
   await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('#lo-ajouter', { state: 'attached' });
@@ -223,13 +223,12 @@ const tous = (p) => p.evaluate(async () => {
     await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]'); await p.fill('#lo-dlg [name=titre]', titre);
     const zg = '#lo-dlg fieldset:has(> legend:text-is("Genre"))'; await p.fill(`${zg} .lo-cherche`, nom);
     if (touche) await p.press(`${zg} .lo-cherche`, 'Enter'); else await p.tap(`${zg} [data-creer]`);
-    await p.waitForTimeout(700);
+    await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]')); await p.waitForTimeout(300);
     ok((await tous(p)).find((x) => x.titre === titre)?.genre === nom, `Nouveau genre ajouté ${touche ? 'avec Entrée' : 'avec le bouton +'} : ${nom}`);
-    await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]')); await p.waitForTimeout(200);
   }
   await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]');
   ok((await p.$$eval('#lo-dlg [name=genre]', (l) => l.map((x) => x.value))).includes('Western'), 'Nouveau genre : proposé pour les titres suivants');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
+  await p.click('#lo-dlg [data-fermer]'); await p.waitForFunction(() => !document.querySelector('#lo-dlg[open]'));
   // Webtoons : titre, auteur, statut, dates, note, avis — ni pages, ni volumes, ni épisodes
   await p.goto(ADRESSE + '#/cinematheque/webtoons'); await p.reload(); await p.waitForSelector('#lo-ajouter', { state: 'attached' });
   await p.click('#lo-ajouter, [data-ajouter]'); await p.waitForSelector('#lo-dlg[open]');
@@ -238,7 +237,7 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('#lo-dlg .gr-puce:has(input[name=statut][value="Lu"])');
   await p.fill('#lo-dlg [name=debut]', '2026-01-05'); await p.fill('#lo-dlg [name=fin]', '2026-02-10'); await p.fill('#lo-dlg [name=dernierEp]', '12');
   await p.click('#lo-dlg .lo-etoiles label:nth-child(4)'); await p.fill('#lo-dlg [name=avis]', 'Super');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   const wt = (await tous(p)).find((x) => x.titre === 'Tower of Test');
   ok(wt && wt.nature === 'webtoon' && wt.auteur === 'Auteur Un' && wt.statut === 'Lu' && wt.debut === '2026-01-05' && wt.fin === '2026-02-10' && wt.note === 4 && wt.avis === 'Super' && wt.episode === 12 && !wt.volumes && !wt.saisons, 'Webtoon enregistré : auteur, début, fin, note, avis');
   ok((await p.$eval('.lo-carte', (e) => e.innerText)).includes('Tower of Test'), 'Onglet Webtoons : la carte apparaît');
@@ -246,29 +245,22 @@ const tous = (p) => p.evaluate(async () => {
   await p.click('.lo-carte:has-text("Tower of Test") [data-ouvrir]'); await p.waitForSelector('#lo-dlg[open]');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await p.setInputFiles('#lo-fichier', { name: 'pochette.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#lo-apercu img');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(500);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(500);
   const wt2 = (await tous(p)).find((x) => x.titre === 'Tower of Test');
   ok(wt2.photoMaj > 0 && await p.$('.lo-carte [data-couv] img') !== null, 'Webtoon : la pochette remplace l’icône sur la carte');
   // webtoon en cours : « 1 ép. » avance le dernier épisode lu
   await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]');
   await p.fill('#lo-dlg [name=titre]', 'Suite en cours'); await p.click('#lo-dlg .gr-puce:has(input[name=statut][value="En cours"])'); await p.fill('#lo-dlg [name=dernierEp]', '3');
-  await p.click('#lo-dlg .gr-entete [data-fermer]'); await p.waitForTimeout(300);
+  await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(300);
   await p.click('[data-filtre="En cours"]'); await p.click('.lo-carte:has-text("Suite en cours") [data-webtoon-ep]'); await p.waitForTimeout(300);
   const suite = (await tous(p)).find((x) => x.titre === 'Suite en cours');
   ok(suite.episode === 4 && suite.dernierLu === aujourdhuiIso && (await p.$eval('.lo-carte', (e) => e.innerText)).includes('Ép. 4'), 'Webtoon en cours : « 1 ép. » passe de 3 à 4, avec la date du jour');
-  // plus de bouton Enregistrer : tout se garde tout seul, « Annuler » remet comme à l'ouverture
-  await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]');
-  ok(!(await p.$('#lo-dlg button[type=submit]')) && await p.$('#lo-dlg #lo-annuler'), 'Fiche : pas de bouton Enregistrer, un bouton Annuler');
-  await p.fill('#lo-dlg [name=titre]', 'Brouillon'); await p.waitForTimeout(800);
-  ok((await tous(p)).some((x) => x.titre === 'Brouillon' && !x.supprime), 'Fiche : enregistrée toute seule pendant la saisie');
-  await p.click('#lo-dlg #lo-annuler'); await p.waitForTimeout(400);
-  ok(!(await tous(p)).some((x) => x.titre === 'Brouillon' && !x.supprime), 'Annuler une nouvelle fiche : elle disparaît');
-  await p.goto(ADRESSE + '#/cinematheque/films'); await p.reload(); await p.waitForSelector('.lo-carte');
-  await p.locator('.lo-carte [data-ouvrir]').first().click(); await p.waitForSelector('#lo-dlg[open]');
-  const titreOuvert = await p.$eval('#lo-titre-dlg', (e) => e.innerText);
-  await p.fill('#lo-dlg [name=titre]', 'texte à annuler'); await p.waitForTimeout(800);
-  await p.click('#lo-dlg #lo-annuler'); await p.waitForTimeout(400);
-  ok((await tous(p)).some((x) => x.titre === titreOuvert) && !(await tous(p)).some((x) => x.titre === 'texte à annuler'), 'Annuler une fiche existante : retour à son état d’ouverture');
+  // un bouton ✓ pour enregistrer, plus d'« Annuler » : la croix ne garde pas un nouveau titre (Pauline, 2 janvier 2027)
+  const ouvrirNeuf = async (nom) => { await p.$eval('#lo-ajouter', (e) => e.click()); await p.waitForSelector('#lo-dlg[open]'); await p.fill('#lo-dlg [name=titre]', nom); await p.press('#lo-dlg [name=titre]', 'Enter'); await p.waitForTimeout(700); };
+  const garde = async (nom) => (await tous(p)).some((x) => x.titre === nom && !x.supprime);
+  await ouvrirNeuf('Brouillon'); ok(await p.$('#lo-dlg .gr-actions [aria-label=Enregistrer]') && !(await p.$('#lo-annuler')) && await p.$('#lo-dlg[open]'), 'Fiche : un bouton ✓, plus d’Annuler, Entrée ne ferme pas');
+  ok(!(await garde('Brouillon')), 'Nouveau titre : rien n’est gardé avant ✓'); await p.click('#lo-dlg [data-fermer]'); await p.waitForTimeout(400); ok(!(await garde('Brouillon')) && !(await p.$('#lo-dlg[open]')), 'La croix ne garde pas un nouveau titre');
+  await ouvrirNeuf('Validé'); await p.click('#lo-dlg .gr-actions .gr-rond'); await p.waitForTimeout(400); ok(await garde('Validé') && !(await p.$('#lo-dlg[open]')), '✓ enregistre et ferme');
   const cm = await p.evaluate(async () => { const m = await import('./loisir/collection.js'), g = m.GENRES.films;
     const f = m.finisParMois([{ statut: 'Vu', fin: '2026-03-02' }, { statut: 'Vu', fin: '2026-03-20' }, { statut: 'Vu', fin: '2026-01-05' }, { statut: 'À voir', fin: '2026-03-09' }], g, '2026-03', 4);
     return { f: f.map((x) => x.mois + ':' + x.nb).join(','), h0: m.auHasard(['a', 'b', 'c'], 0), h1: m.auHasard(['a', 'b', 'c'], 0.999), vide: m.auHasard([]) }; });

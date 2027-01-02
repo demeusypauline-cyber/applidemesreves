@@ -169,10 +169,7 @@
   & #sphere .contenu .sa-stats .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; }
   & #sphere .contenu .sa-stats > .sa-onglets { margin-block: 0 14px !important; } & #sphere .contenu .sa-stats > .sa-ajout-ligne { display: contents !important; }
 }
-:root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--jaune-beurre) !important; }
-:root[data-style="spotify"]:not([data-theme="sombre"]) #sphere .contenu .sa-tuiles .sa-tuile.sa-tuile + .sa-tuile:has(.sa-moy):not(#s, #t, #u, #v, #w) { background: var(--rose-doux) !important; }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
-  & #sphere .contenu .sa-phases .sa-piste i { background: var(--sp-plein) !important; }   /* une barre rose pâle sur un fond rose pâle ne se voyait pas */
   & #sphere .contenu .sa-ligne ~ .sa-val { paint-order: stroke; stroke: var(--sp-page) !important; stroke-width: 3px; stroke-linejoin: round; }
 }
 :is(#s #s #s #s #s, :root)[data-style="spotify"] { & :is(#sphere .contenu, dialog) .jo-humeur .so-visage[class*="so-v"] :is(circle, path) { stroke: #000 !important; } }
@@ -250,12 +247,12 @@
 :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-liste, .re-rangee, .re-figurants) > li { max-inline-size: 100%; } :is(#s #s #s #s #s, :root)[data-style="spotify"] #sphere :is(.re-arbre-ami, .re-figurant) { max-inline-size: 100%; }
 /* livre emprunté : la date de rendu et sa coche « rendu » sur une ligne */
 .lo-rendre { display: flex; align-items: end; gap: 8px; } .lo-rendre[hidden] { display: none; } .lo-rendre > .gr-champ { flex: 0 1 auto; min-inline-size: 0; } .lo-rendre [data-rendu][hidden] { display: none !important; }
-/* Saisons toujours dans leur couleur (décision du 9 décembre 2026) : printemps vert, été jaune, automne pêche, hiver bleu ; choisie = anneau noir ; en sombre, contour coloré si non choisie */
+/* Saisons toujours dans leur couleur (décision du 9 décembre 2026) : printemps vert, été jaune, automne pêche, hiver bleu ; choisie = anneau noir, en clair comme en sombre */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
   & :is(.gr-puce, .gr-puce-anneau, .gr-actif, .gr-etiquette)[data-teinte][style*="--teinte"]:not(#s) { background: var(--teinte) !important; color: #000 !important; opacity: 1 !important; border-color: transparent !important; }
   & :is(.gr-puce:not(:has(input:checked)), .gr-puce-anneau:not([aria-pressed="true"]))[data-teinte][style*="--teinte"]:not(#s) { box-shadow: none !important; font-weight: 500 !important; }
   & :is(.gr-puce:has(input:checked), .gr-puce-anneau[aria-pressed="true"])[data-teinte][style*="--teinte"]:not(#s) { box-shadow: inset 0 0 0 2px #000 !important; font-weight: 700 !important; }
-  &:not([data-theme="clair"]) :is(.gr-puce:not(:has(input:checked)), .gr-puce-anneau:not([aria-pressed="true"]))[data-teinte][style*="--teinte"]:not(#s) { background: #000 !important; color: var(--teinte) !important; box-shadow: inset 0 0 0 2px var(--teinte) !important; }
+  &[data-theme="sombre"] :is(.gr-puce:has(input:checked), .gr-puce-anneau[aria-pressed="true"])[data-teinte][style*="--teinte"]:not(#s) { box-shadow: inset 0 0 0 2px #FFF0F6, inset 0 0 0 4px #240612 !important; }
 }
 /* Genres et étiquettes choisis dans la Cinémathèque : chacun sa couleur, en clair comme en sombre (Pauline, 29 décembre 2026) */
 :is(#s #s #s #s #s, :root)[data-style="spotify"] {
@@ -356,7 +353,6 @@
   /* champs et choix posés dans un encadré rose : fond de la page, sinon ils y disparaissent */
   & .lo-encadre :is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea, select, .ld-bouton, .gr-recherche):not(#s), & .lo-encadre .gr-puce:not(:has(input:checked), [aria-pressed="true"], #s) { background: var(--sp-page) !important; }
   /* graphiques en sombre : la courbe framboise se perdait dans la carte bordeaux */
-  &[data-theme="sombre"] :is(.lo-courbe, .sa-svg):not(#s) { --framboise: var(--rose-doux); }
   &[data-theme="sombre"] .ob-attendu:not(#s) { stroke: #fff !important; } & .gr-piste-anneau:not(#s) { stroke: var(--sp-carte) !important; }
   & .sa-entete:not(#s) { opacity: 1 !important; color: var(--sp-doux) !important; } & .sa-entete:not(#s) > * { color: inherit !important; } & .sa-svg .sa-axe:not(#s) { opacity: 1 !important; }
   /* composeur de tenues : les pièces voisines restent en retrait, mais lisibles */
@@ -385,7 +381,7 @@
   & .gr-plan-details:not(#s) { position: absolute; inset-block-start: 6px; inset-inline-end: 4px; z-index: 1; inline-size: 36px; block-size: 36px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-doux) !important; cursor: pointer; } & .gr-plan-details svg { inline-size: 19px; block-size: 19px; } & .gr-plan-details[aria-pressed="true"]:not(#s) { color: var(--sp-choix) !important; }
   & .gr-plan-corps { flex: 1; min-block-size: 0; display: grid; padding-block-start: 32px; }
   & .gr-plan-pose { display: flex; flex-direction: column; gap: 8px; min-block-size: 0; } & .gr-plan-pose > div { flex: 1.25 1 0; min-block-size: 0; display: flex; gap: 8px; } & .gr-plan-pose > .gr-plan-r2 { flex-grow: 1.7; } & .gr-plan-pose > .gr-plan-r3 { flex-grow: .8; } & .gr-plan-pose > .gr-plan-robe { flex-grow: 2.6; }
-  & .gr-plan-pose span { position: relative; flex: 1; min-inline-size: 0; } & .gr-plan-pose :is(img, svg) { position: absolute; inset: 0; margin: auto; max-inline-size: 100%; max-block-size: 100%; border-radius: 10px; } & .gr-plan-pose svg { inline-size: 32px; block-size: 32px; color: var(--sp-doux); }
+  & .gr-plan-pose span { position: relative; flex: 1; min-inline-size: 0; } & .gr-plan-pose :is(img, svg) { position: absolute; inset: 0; margin: auto; max-inline-size: 100%; max-block-size: 100%; border-radius: 10px; } & .gr-plan-pose img { inline-size: 100%; block-size: 100%; object-fit: cover; } & .gr-plan-pose svg { inline-size: 32px; block-size: 32px; color: var(--sp-doux); }
   & .gr-plan-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-content: start; } & .gr-plan-liste li { display: grid; min-inline-size: 0; } & .gr-plan-liste b { font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; } & .gr-plan-liste span { font-size: .78rem; color: var(--sp-doux); }
   & .gr-plan-pied { display: flex; align-items: center; gap: 4px; padding-block-start: 8px; } & .gr-plan-couleurs { flex: 1; min-inline-size: 0; display: flex; flex-wrap: wrap; gap: 5px; } & .gr-plan-couleurs .gr-pastille { inline-size: 14px; block-size: 14px; margin: 0; }
   & .gr-plan-garder:not(#s) { inline-size: 40px; block-size: 44px; display: grid; place-items: center; border: 0; background: none !important; color: var(--sp-choix) !important; cursor: pointer; } & .gr-plan-garder svg { inline-size: 24px; block-size: 24px; }

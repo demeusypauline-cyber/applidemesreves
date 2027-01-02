@@ -44,7 +44,7 @@ export function tendance(pts) {
   const mx = moy(pts.map((p) => p[0])), my = moy(pts.map((p) => p[1])), v = pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0); if (!v) return null;
   const a = pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / v; return { a, b: my - a * mx };
 }
-const COUL = { 5: 'var(--jaune-beurre)', 4: 'var(--blush)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
+const COUL = { 5: 'var(--d-vert-pale)', 4: 'var(--jaune-beurre)', 3: 'var(--rose-doux)', 2: 'var(--framboise)', 1: 'var(--wine)' };
 const carte = (titre, icone, corps, svg) => `<section class="sa-carte"><h2>${svg(icone)}${titre}</h2>${corps}</section>`;
 const duo = (titre, icone, c, noms, max, svg) => (c ? carte(titre, icone, `<ul class="sa-barres sa-phases">${[[noms[0], c.oui], [noms[1], c.non]].map(([n, v]) => `<li><span>${n}</span><span class="sa-piste"><i style="inline-size:${Math.round(v / (max ?? (Math.max(c.oui, c.non) || 1)) * 100)}%;background:${max === 5 ? COUL[Math.min(5, Math.max(1, Math.round(v)))] : 'var(--framboise)'}"></i></span><b>${fr(v)}</b></li>`).join('')}</ul>`, svg) : '');
 

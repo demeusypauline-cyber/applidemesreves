@@ -3,8 +3,8 @@
    Le « :is(#s #s #s, …) » donne à ces règles la priorité sur design-system.css sans rien y changer. Seul dégradé : le haut de la page. */
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 :root[data-style="spotify"] { --sp-haut: #FF9CC5; --sp-page: #fff; --sp-encre: #240612; --sp-doux: #6B4853; --sp-voile: #FFDCEA; --sp-carte: #FFF0F6; --sp-choix: #DB1A6E; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #FFC0DA; --sp-vide: #FFDCEA; --sp-planche: #A5124F; --sp-tuile: #FFF0F6; }
-:root[data-style="spotify"][data-theme="sombre"] { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #FFF0F6; --sp-tuile: #2B0D1B; }
-@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #FFF0F6; --sp-tuile: #2B0D1B; } }
+:root[data-style="spotify"][data-theme="sombre"] { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #C2185F; --sp-tuile: #2B0D1B; }
+@media (prefers-color-scheme: dark) { :root[data-style="spotify"]:not([data-theme="clair"]) { --sp-mode: dark; --sp-haut: #C2185F; --sp-page: #12050B; --sp-encre: #FFF0F6; --sp-doux: #DDBFCB; --sp-voile: #48172E; --sp-carte: #2B0D1B; --sp-choix: #FF6FAA; --sp-plein: #FF5FA2; --sp-sur: #240612; --sp-trait: #6E2A49; --sp-vide: #48172E; --sp-planche: #C2185F; --sp-tuile: #2B0D1B; } }
 :is(#s #s #s, :root)[data-style="spotify"] {
   --police: Figtree, Roboto, system-ui, sans-serif; --anneau-blanc: none;
   background: var(--sp-page) !important;
