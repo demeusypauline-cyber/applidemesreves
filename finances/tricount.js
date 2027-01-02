@@ -10,6 +10,7 @@ import { champOffert, brancherPartage, lireOfferts } from './partage.js';
 import { brancherIntitule } from './intitules.js';
 import { champType, brancherType, finirType, base } from './types.js';
 import { etatDe, ecrireRendus, supprimerDettes, brute } from './rendu.js';
+import { montrerOrigine, origineDe } from './origine.js';
 import { BITCOIN } from './bitcoin.js';
 import { charger, auj, listeArticles } from './finances.js';
 
@@ -51,7 +52,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
       b = bilan({ lignes: l, pourA: pourA() }); const pour = await lireOfferts(offert);   // avec les contacts créés
       const racine = d ? await brute(d) : base(remplace), note = f.note.value.trim(), choix = categorieChoisie(f), avant = remplace ? [remplace.d, ...remplace.liees.filter((x) => x.avec)] : natif ? [fiche] : d ? [v] : [], enBtc = avant.length && avant.every((x) => nombre(x.btc)) ? avant.reduce((s, x) => s + nombre(x.btc), 0) / avant.reduce((s, x) => s + nombre(x.montant), 0) * b.total : undefined;
       const tous = (await tousLesObjets()).filter((o) => !o.supprime), cibles = new Set([racine.id, ...liees.map((x) => x.id), ...tenus.map((x) => x.id), ...l.flatMap((x) => [x.id, x.de]), ...(remplace?.liees ?? []).map((x) => x.id)]), rendus = tous.filter((o) => o.nature === 'reglement' && o.dette && cibles.has(o.dette)), gardes = new Set();
-      const commun = { ...racine, ...ANCIEN, note, detail: f.detail.value.trim(), date: f.date.value, ...lireHeureEtCompte(f), ...choix, montant: b.total, btc: enBtc, modifie: t };
+      const commun = { ...racine, ...ANCIEN, ...origineDe(f.dataset), note, detail: f.detail.value.trim(), date: f.date.value, ...lireHeureEtCompte(f), ...choix, montant: b.total, btc: enBtc, modifie: t };
       // personne d'autre que moi : ce n'est qu'une dépense
       await enregistrerObjet(seul ? { ...commun, nature: 'depense', lignes: undefined, pourA: undefined, offertA: pour } : { ...commun, nature: 'tricount', pourA: pour.length ? pour : undefined, lignes: b.lignes.map(({ id, personne, paye, part, fixe, tampon, offert, sur }) => ({ id, personne, paye, part, fixe: !!fixe, ...(sur === undefined ? {} : { sur }), ...(tampon ? { tampon } : {}), ...(offert ? { offert } : {}) })) });
       for (const x of [...liees, ...tenus]) await supprimerObjet(x.id);
@@ -93,7 +94,7 @@ export async function ouvrirTricount(svg, d, apres, { lu, ou, remplace } = {}) {
   je.onclick = () => basculer(l.findIndex((x) => x.personne === MOI)); table.addEventListener('click', (e) => { const la = e.target.closest('[data-present]'); if (la) basculer(la.dataset.present); });
   dus.addEventListener('click', (e) => { const r = e.target.closest('[data-rendu]'); if (!r) return; const x = l[r.dataset.rendu]; x.rendu.oui = !x.rendu.oui; suivre(); });
   dus.addEventListener('change', (e) => { const x = l[e.target.closest('[data-de]')?.dataset.de]; if (!x) return; if (e.target.type === 'date') x.rendu.date = e.target.value || auj(); else x.rendu.sur = e.target.value; });
-  dessiner();
+  dessiner(); montrerOrigine(f, svg, tout, d ?? v);
   offert = brancherPartage(f, { svg, gens, nom: 'offert', montants: false, parts: (v.pourA ?? []).map((personne) => ({ personne })), change: () => { if (offert) suivre(); } });
   brancherIntitule(f, { svg, cats, genre: 'pret', suivre: v.categorie && !vague(v) ? null : brancherCategorie(f, cats) }); if (v.categorie && !vague(v)) brancherCategorie(f, cats);
   brancherType(f, { svg, d, remplace, apres, etat: () => { const b = bilan({ lignes: l, pourA: pourA() }); const offerts = b.lignes.filter((x) => x.offert && x.part > 0), k = b.total || 1; return { pourA: pourA().length ? pourA() : undefined, montant: b.total, offertA: [...new Set([...offerts.map((x) => x.personne), ...pourA()])], offertParts: offerts.length && !pourA().length && offerts.reduce((t, x) => t + x.part, 0) < b.total - 0.002 ? offerts.map((x) => ({ personne: x.personne, k: x.part / k })) : undefined, lignes: b.lignes.map(({ rendu, ...x }) => x), personnes: l.filter((x) => x.personne !== MOI).map((x) => x.personne) }; } });

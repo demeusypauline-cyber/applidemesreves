@@ -7,14 +7,14 @@ const PAS_A_MOI = ['Shopping', 'Rupture'];
 // [{ id, date, montant, categorie, note, lien }] : les achats datés des autres sphères
 export function achatsDesSpheres(objets) {
   const la = objets.filter((o) => !o.supprime), listes = new Map(la.filter((o) => o.nature === 'envie-liste').map((l) => [l.id, l.personne])), l = [], idees = new Set();
-  const noter = (o, date, montant, categorie, note, lien, cible = o.id) => { if (date && nombre(montant)) l.push({ id: 'lien-' + o.id, date, montant: nombre(montant), categorie, note, lien, cible, lie: true }); };
+  const noter = (o, date, montant, categorie, note, lien, cible = o.id, plus) => { if (date && nombre(montant)) l.push({ id: 'lien-' + o.id, date, montant: nombre(montant), categorie, note, lien, cible, lie: true, achatDe: o.id, ...plus }); };
   for (const i of la) {
     if (i.nature !== 'envie-idee' || i.statut !== 'achete') continue;
     const aMoi = !listes.has(i.liste) || listes.get(i.liste) === 'moi';
     if (aMoi) idees.add(i.id);
     if (aMoi && (i.offertParId || i.offertPar)) continue;   // on me l'a offert : je n'ai rien payé
     const [categorie, lien] = aMoi ? SPHERE[i.sphere] ?? ['Autre', 'relations/wishlist'] : ['Cadeaux', 'relations/wishlist'];
-    noter(i, i.offertLe, i.prix, categorie, i.titre, lien, (aMoi && SPHERE[i.sphere] && la.find((o) => o.envie === i.id)?.id) || i.id);
+    noter(i, i.offertLe, i.prix, categorie, i.titre, lien, (aMoi && SPHERE[i.sphere] && la.find((o) => o.envie === i.id)?.id) || i.id, aMoi ? {} : { offertA: [listes.get(i.liste)] });
   }
   for (const o of la) {
     if (o.envie && idees.has(o.envie)) continue;   // déjà compté avec son idée de la wishlist
@@ -27,12 +27,20 @@ export function achatsDesSpheres(objets) {
   return l;
 }
 // Mes ventes de vêtements, datées : une entrée d'argent
-export const ventesDesSpheres = (objets) => objets.filter((o) => !o.supprime && !o.nature && o.statut === 'Vendu' && o.dateVente && nombre(o.prixVente)).map((o) => ({ id: 'vente-' + o.id, date: o.dateVente, montant: nombre(o.prixVente), note: o.intitule, lien: 'garde-robe/vente', cible: o.id, lie: true }));
+export const ventesDesSpheres = (objets) => objets.filter((o) => !o.supprime && !o.nature && o.statut === 'Vendu' && o.dateVente && nombre(o.prixVente)).map((o) => ({ id: 'vente-' + o.id, date: o.dateVente, montant: nombre(o.prixVente), note: o.intitule, lien: 'garde-robe/vente', cible: o.id, lie: true, venteDe: o.id }));
+// La fiche d'origine quand je change le prix ou le jour dans la transaction : il n'y a qu'un prix, le même des deux côtés. Rend les fiches à réenregistrer
+export function origineModifiee(objets, x, { montant, date }) {
+  if (nombre(x.montant) === nombre(montant) && x.date === date) return [];
+  const ecrire = (o, prix, jour) => ({ ...o, [prix]: typeof o[prix] === 'string' ? String(montant) : montant, [jour]: date, modifie: Date.now() }), vivants = objets.filter((o) => !o.supprime);
+  if (x.venteDe) return vivants.filter((o) => o.id === x.venteDe).map((o) => ecrire(o, 'prixVente', 'dateVente'));
+  const v = vivants.find((o) => o.nature === 'voyage' && o.id === x.cible); if (v) return [{ ...v, postes: v.postes.map((p) => (`${v.id}-${p.id}` === x.achatDe ? ecrire(p, 'montant', 'date') : p)).map(({ modifie, ...p }) => p), modifie: Date.now() }];
+  return vivants.filter((o) => o.id === x.achatDe || (o.envie === x.achatDe && nombre(o.prix) === nombre(x.montant))).map((o) => (o.nature === 'envie-idee' ? ecrire(o, 'prix', 'offertLe') : ecrire(o, 'prix', 'dateAchat')));
+}
 
 // Mes dépenses saisies et celles des autres sphères, sans compter deux fois le même achat (même montant, même catégorie, à trois jours près : la saisie à la main l'emporte)
-export function toutesLesDepenses(saisies, liees) {
+export function toutesLesDepenses(saisies, liees, paires = new Map()) {   // paires : la dépense saisie → l'achat qu'elle représente
   const jours = (a, b) => Math.abs(new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5, prises = new Set();
-  return [...saisies, ...liees.filter((x) => { const d = saisies.find((s) => !prises.has(s) && s.categorie === x.categorie && Math.abs(nombre(s.montant) - x.montant) < 0.005 && jours(s.date, x.date) <= 3); if (d) prises.add(d); return !d; })];
+  return [...saisies, ...liees.filter((x) => { const d = saisies.find((s) => !prises.has(s) && !s.achatDe && s.categorie === x.categorie && Math.abs(nombre(s.montant) - x.montant) < 0.005 && jours(s.date, x.date) <= 3); if (d) { prises.add(d); paires.set(d.id, x); } return !d; })];
 }
 // Un abonnement déjà débité et lu dans mon relevé de banque ne compte qu'une fois : même montant à trois jours près, et son nom dans le libellé
 const lettres = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');

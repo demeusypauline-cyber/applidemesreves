@@ -269,3 +269,5 @@
 
 /* Ce qui est caché ne se voit jamais, quelle que soit la règle d'affichage (31 décembre 2026 : un groupe de sphères replié restait affiché, tout écrasé) */
 [hidden]:not(#s#s#s#s#s#s#s#s#s#s#s#s) { display: none !important; }
+/* En bas d'une transaction née dans une autre sphère : « Ouvrir dans Dressing » */
+.fi-origine.fi-origine { display: flex !important; inline-size: 100%; justify-content: center; align-items: center; text-decoration: none; margin-block-start: 4px; }

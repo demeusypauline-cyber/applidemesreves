@@ -4,6 +4,7 @@ import { tousLesObjets, enregistrerObjet, supprimerObjet, nouvelId } from '../ga
 import { nombre } from './comptes.js';
 import { lignesDe } from './tableau.js';
 import { charger } from './finances.js';
+import { origineDe } from './origine.js';
 import { lireUnite, remettreUnite } from './bitcoin.js';
 
 const TUILES = { depense: ['Dépense', 'ticket'], revenu: ['Revenu', 'billets'], tricount: ['Tricount', 'gens'] };   // les mêmes dessins que derrière le +
@@ -12,7 +13,7 @@ export const typeObjet = (o, liees = []) => ((o.nature === 'depense' && liees.le
 // Un virement, un remboursement ou un solde corrigé n'est pas un type à choisir : aucune tuile n'est allumée
 export const champType = (svg, type) => `<div class="fi-sortes" role="group" aria-label="Type"><input type="hidden" name="type" value="${type}">${Object.entries(TUILES).map(([t, [nom, icone]]) => `<button type="button" class="fi-sorte" data-genre="${t}" aria-pressed="${t === type}">${svg(icone)}<span>${nom}</span></button>`).join('')}</div>`;
 // Ce qu'une transaction garde quand elle change de type : sa place, sa date de création, sa note, son ticket
-export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}), ...(r.d.pointe ? { pointe: r.d.pointe } : {}) } : { id: nouvelId(), cree: Date.now() });
+export const base = (r) => (r ? { id: r.d.id, cree: r.d.cree, heure: r.lu.heure ?? '', detail: r.lu.detail ?? '', ...(r.d.articles ? { articles: r.d.articles } : {}), ...(r.d.ticket ? { ticket: r.d.ticket } : {}), ...(r.d.libelle ? { libelle: r.d.libelle, passee: r.d.passee } : {}), ...origineDe(r.d), ...(r.d.pointe ? { pointe: r.d.pointe } : {}) } : { id: nouvelId(), cree: Date.now() });
 
 let brouillon = null;   // une nouvelle transaction qui change de type : ce que les autres fenêtres avaient retenu
 // d : la transaction ouverte (aucune : elle est nouvelle) ; remplace : un changement déjà commencé ; gens() : les personnes choisies dans la fenêtre
@@ -25,7 +26,7 @@ export function brancherType(form, { svg, d, remplace, apres, gens, etat, offert
     const liees = neuve ? [] : remplace?.liees ?? tous.filter((o) => o.nature === 'dette' && (o.avec === objet.id || o.pour === objet.id)), reglements = neuve ? [] : remplace?.reglements ?? tous.filter((o) => o.nature === 'reglement' && o.dette && [objet, ...liees].some((x) => x.id === o.dette || lignesDe(x).includes(o.dette)));
     const f = (n) => form.elements[n]?.value, choisis = gens?.().filter(Boolean) ?? [], source = neuve ? depart : typeObjet(objet, liees), sur = f('sur') ?? f('de') ?? avant.sur ?? objet.sur ?? objet.de;
     const classee = form.querySelector('[name=categorie]:checked') && !form.type.dataset.revenu && !form.querySelector('.fi-si-compte')?.hidden && !form.querySelector('.fi-categories')?.hidden, entree = !neuve && (source === 'revenu' || (source === 'reglement' && objet.sens === 'doit') || (source === 'correction' && nombre(objet.montant) > 0));
-    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, ...(offerts?.() ?? { offertA: avant.offertA ?? objet.offertA ?? [], offertParts: avant.offertParts ?? objet.offertParts }), lignes: avant.lignes ?? objet.lignes, aRendre: form.arendre?.checked ?? avant.aRendre ?? false, entree, ...etat?.(),
+    const lu = { montant: Math.abs(nombre(f('montant'))) || '', date: f('date') || objet.date, note: f('note')?.trim() ?? objet.note ?? '', ...origineDe(form.dataset), heure: f('heure') ?? avant.heure ?? objet.heure ?? '', detail: f('detail')?.trim() ?? avant.detail ?? objet.detail ?? '', sur, vers: f('vers') ?? avant.vers, ...(offerts?.() ?? { offertA: avant.offertA ?? objet.offertA ?? [], offertParts: avant.offertParts ?? objet.offertParts }), lignes: avant.lignes ?? objet.lignes, aRendre: form.arendre?.checked ?? avant.aRendre ?? false, entree, ...etat?.(),
       personnes: choisis.length ? choisis : avant.personnes ?? [objet.personne].filter(Boolean),
       ...(classee ? { categorie: form.querySelector('[name=categorie]:checked').value, sous: form.querySelector('[name=sous]:checked')?.value ?? '' } : { categorie: avant.categorie, sous: avant.sous }) };
     await enDouceur(form, () => ouvrirType(svg, type, apres, neuve ? { lu } : type === source ? { d: objet } : { lu, remplace: { d: objet, liees, reglements, lu } }));
